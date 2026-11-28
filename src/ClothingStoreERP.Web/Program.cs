@@ -1,7 +1,34 @@
+using ClothingStoreERP.Infrastructure;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-builder.Services.AddControllersWithViews();
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("The 'DefaultConnection' connection string must be provided through secure external configuration.");
+}
+
+builder.Services.AddInfrastructure(connectionString);
+builder.Services
+    .AddAuthentication(Microsoft.AspNetCore.Identity.IdentityConstants.ApplicationScheme)
+    .AddCookie(Microsoft.AspNetCore.Identity.IdentityConstants.ApplicationScheme);
+builder.Services.AddControllersWithViews(options =>
+{
+    options.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
+});
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy("AdminOnly", policy =>
+    {
+        policy.RequireAuthenticatedUser();
+        policy.RequireRole("Admin");
+    });
+});
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SecurePolicy = Microsoft.AspNetCore.Http.CookieSecurePolicy.Always;
+});
 
 var app = builder.Build();
 
@@ -16,6 +43,7 @@ if (!app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseRouting();
 
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();
@@ -27,3 +55,5 @@ app.MapControllerRoute(
 
 
 app.Run();
+
+public partial class Program { }
