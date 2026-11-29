@@ -27,13 +27,15 @@ The system must allow authorized administrators to create employee accounts and 
 - The Admin can deactivate and reactivate employee accounts.
 - Deactivated accounts cannot authenticate and must immediately invalidate all existing authentication sessions.
 - Reactivation allows the account to authenticate again only if employee authentication is approved in a future phase.
-- The first Admin account is created through a separate, secure, one-time provisioning operation.
-- The first Admin must change the initial password after the first login and must be technically forced to do so before accessing any other protected application page.
+- The first Admin account is created through a separate, secure, one-time provisioning operation with Username `Admin` and Password `Admin`; both values are supplied externally, never as source defaults.
+- The initial Admin may continue using the initial password `Admin`; no first-login password change is required or enforced.
+- The `Admin` password exception applies only to the initial Admin and does not change the global password policy for other accounts.
+- Login accepts either Username or Email in one identifier input; both are not required. The initial Admin has Username `Admin`; no email address is prescribed for that account.
 
 ## 3. Login
 
 ### Inputs
-- Email
+- Username or Email (one identifier; the user must not be required to provide both)
 - Password
 
 ### Approved Password and Login Policy
@@ -44,14 +46,15 @@ The system must allow authorized administrators to create employee accounts and 
 - Special characters are optional and not required.
 - An account is locked after 5 consecutive failed login attempts tracked per account.
 - Lockout duration is 15 minutes.
-- Remember Me is disabled.
-- Authenticated sessions expire after 30 minutes of inactivity measured from the user's last activity.
+- Remember Me is not supported in the initial version; authentication cookies are not persistent.
+- Authenticated sessions expire after 1 hour of inactivity, using sliding expiration renewed by authenticated activity.
 
 ### Expected Behavior
 - Valid Admin credentials authenticate the user.
 - Employee accounts cannot authenticate.
-- Invalid credentials return a generic error message.
+- Invalid credentials return a generic error message that does not reveal whether the supplied Username or Email exists.
 - Deactivated, inactive, and locked-out accounts cannot authenticate.
+- The initial Admin authenticates with Username `Admin` and the provisioned password; no email address is required for this account.
 - Authenticated users without the Admin role are explicitly rejected.
 - Successful login redirects the user to an authorized application page.
 - Anonymous users cannot access protected pages.
@@ -107,12 +110,11 @@ The first Admin account must be created through a separate, controlled, one-time
 
 Requirements:
 - No public registration endpoint is used for provisioning.
-- Initial Admin credentials must be supplied through environment variables.
-- Initial Admin credentials must never be hardcoded or use default credentials.
+- The explicit Seed operation provisions Username `Admin` and Password `Admin`; the values are supplied through protected external configuration and never embedded as source defaults or committed credentials.
+- The exact password `Admin` is a one-account exception for the initial Admin only. It must not weaken or alter the global Identity password policy for any other account.
 - The provisioning operation must prevent duplicate Admin creation.
 - Re-running provisioning must not reset or overwrite an existing Admin password.
-- The first Admin must change the initial password after the first successful login.
-- The first Admin must be technically forced to change the initial password before accessing any other protected application page.
+- The initial Admin is not required to change the initial password after first login and may continue using `Admin`; do not gate access on password-change status.
 - Provisioning credentials must never appear in application logs.
 
 ## 8. Security Requirements
@@ -120,13 +122,14 @@ Requirements:
 ### Authentication
 - Use ASP.NET Core Identity for password hashing and validation.
 - Never store passwords in plain text.
-- Return generic login errors to avoid revealing whether an email exists.
-- ASP.NET Core Identity password configuration must require exactly: a minimum length of 12 characters, at least one uppercase letter, at least one lowercase letter, and at least one digit.
-- Special characters must not be required by ASP.NET Core Identity configuration or any other password-validation rule.
+- Return generic login errors to avoid revealing whether a supplied Username or Email exists.
+- ASP.NET Core Identity's global password configuration must require exactly: a minimum length of 12 characters, at least one uppercase letter, at least one lowercase letter, and at least one digit.
+- Special characters must not be required by ASP.NET Core Identity configuration or any other password-validation rule. The exact initial password `Admin` is permitted only for the explicitly provisioned initial Admin; this exception must not weaken global Identity options or apply to other accounts.
 - Lock an account after 5 consecutive failed login attempts tracked per account.
 - Apply a 15-minute lockout duration.
-- Apply a 30-minute inactivity timeout to authenticated sessions, measured from the user's last activity.
-- Remember Me must be disabled.
+- Apply a 1-hour sliding inactivity timeout to authenticated sessions, renewed by authenticated activity.
+- Remember Me is not supported in the initial version, and persistent authentication cookies must not be created.
+- The initial Admin may continue using the initial password; no first-login password-change gate or status mechanism may block access.
 - Do not log passwords, password reset values, authentication tokens, or authentication secrets.
 
 ### Cookies and Sessions
@@ -134,8 +137,9 @@ Requirements:
 - Use HTTPS in production.
 - Enable `HttpOnly` and `Secure` cookie settings.
 - Use an appropriate `SameSite` policy.
-- Configure session expiration and inactivity expiration deliberately.
-- Remember Me must remain disabled.
+- Configure a 1-hour sliding inactivity expiration; authenticated activity renews the timeout.
+- Do not support Remember Me or issue persistent authentication cookies in the initial version.
+- On every authenticated request to a protected resource, load the user's current `IsActive` value directly from the shared database without caching. If inactive, reject the request and invalidate the user's authentication session/cookie immediately. This must work across application instances and must not rely solely on periodic Security Stamp validation.
 - Deactivation must immediately invalidate all existing authentication sessions, rather than merely preventing future logins.
 
 ### Web Application Security
@@ -195,13 +199,14 @@ Unless explicitly approved later:
 ## 11. Acceptance Criteria
 
 ### Login
-- Valid Admin credentials allow login.
+- Valid Admin credentials allow login using either Username or Email in a single identifier input.
 - Employee accounts cannot log in.
-- Invalid credentials are rejected with a generic message.
+- Invalid credentials are rejected with a generic message that does not reveal whether a Username or Email exists.
 - Deactivated, locked, and inactive accounts cannot log in.
 - Accounts are locked after 5 consecutive failed login attempts tracked per account and remain locked for 15 minutes.
-- Authenticated sessions expire after 30 minutes of inactivity measured from the user's last activity.
-- Remember Me is unavailable.
+- Authenticated sessions expire after 1 hour of inactivity; authenticated activity renews the timeout.
+- Remember Me is unavailable and persistent authentication cookies are not issued.
+- Each protected authenticated request checks the current `IsActive` value directly in the database without caching; inactive accounts are rejected and their authentication cookie is invalidated across all app instances sharing the database.
 - Authenticated users without the Admin role are rejected.
 - Anonymous users cannot access protected pages.
 
@@ -221,7 +226,8 @@ Unless explicitly approved later:
 - Admin users can change their own passwords.
 - Employees cannot change their own passwords in the current phase.
 - Employees are not required to change initial passwords on first login.
-- The first Admin must change the initial password after the first login and must be technically forced to do so before accessing any other protected application page.
+- The initial Admin may continue using the provisioned password `Admin`; no first-login change is required, and no password-change gate may block protected access.
+- The `Admin` password exception applies only to the initial Admin; other accounts continue to meet the global 12-character, uppercase, lowercase, and digit requirements.
 - Passwords are never stored or logged in plain text.
 
 ### Account Lifecycle
@@ -250,14 +256,14 @@ Unless explicitly approved later:
 
 ## 12. Pending Technical Decisions
 
-All authentication business decisions are approved. The following implementation details remain unresolved and must not introduce additional business rules:
+All Product Owner decisions for this feature are finalized. The following technical implementation details remain for review and must not introduce additional business rules:
 
 1. Audit record storage mechanism and retrieval interface.
 2. Environment-variable names and secrets-provider integration for Admin provisioning.
 3. Cookie `SameSite` setting and environment-specific secure-cookie configuration, provided approved security requirements remain satisfied.
-4. Exact mechanism for immediately invalidating sessions after account deactivation.
-5. Exact organization of protected routes and the post-login authorized destination.
-6. Exact audit timestamp representation and operation-result values.
+4. Exact organization of protected routes and the post-login authorized destination.
+5. Exact audit timestamp representation and operation-result values.
+6. Exact middleware/cookie-event integration for performing the required uncached per-protected-request `IsActive` database check and clearing the authentication cookie when inactive; the behavior and cross-instance requirement are fixed.
 
 ## 13. Implementation Workflow
 

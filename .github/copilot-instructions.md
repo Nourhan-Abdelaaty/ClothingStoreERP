@@ -44,6 +44,13 @@ Do not assume additional business rules unless they are explicitly documented or
 - Use database transactions for critical operations such as sales and purchases that affect inventory.
 - Add appropriate validation and error handling.
 
+## Feature-Based Spec-Driven Development Documentation
+- Organize feature documentation under `docs/specs/`, with one folder per defined feature named `[FEATURE-ID]-[FEATURE-NAME]`.
+- Keep each feature's `spec.md`, `plan.md`, and `tasks.md` together in its feature folder; do not create documentation for undefined features.
+- Do not create `tasks.md` until that feature's specification and plan have been reviewed and approved.
+- Do not begin implementation until the feature's specification, plan, and tasks are reviewed and approved; during implementation, work on one task at a time and use the approved documents as the source of truth.
+- When requirements change, update the specification first and identify the impact on the plan and tasks. Do not invent requirements or silently make Product Owner decisions.
+
 ## Testing and Verification
 - Add or update unit tests for business logic.
 - Run the relevant tests after implementation.

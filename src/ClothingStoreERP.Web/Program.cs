@@ -1,4 +1,5 @@
 using ClothingStoreERP.Infrastructure;
+using ClothingStoreERP.Web.Authentication;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -9,9 +10,16 @@ if (string.IsNullOrWhiteSpace(connectionString))
 }
 
 builder.Services.AddInfrastructure(connectionString);
+builder.Services.AddScoped<ActiveUserCookieEvents>();
 builder.Services
     .AddAuthentication(Microsoft.AspNetCore.Identity.IdentityConstants.ApplicationScheme)
-    .AddCookie(Microsoft.AspNetCore.Identity.IdentityConstants.ApplicationScheme);
+    .AddCookie(Microsoft.AspNetCore.Identity.IdentityConstants.ApplicationScheme)
+    .AddCookie(Microsoft.AspNetCore.Identity.IdentityConstants.TwoFactorRememberMeScheme, options =>
+    {
+        options.Cookie.Name = Microsoft.AspNetCore.Identity.IdentityConstants.TwoFactorRememberMeScheme;
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SecurePolicy = Microsoft.AspNetCore.Http.CookieSecurePolicy.Always;
+    });
 builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
@@ -26,6 +34,9 @@ builder.Services.AddAuthorization(options =>
 });
 builder.Services.ConfigureApplicationCookie(options =>
 {
+    options.EventsType = typeof(ActiveUserCookieEvents);
+    options.ExpireTimeSpan = TimeSpan.FromHours(1);
+    options.SlidingExpiration = true;
     options.Cookie.HttpOnly = true;
     options.Cookie.SecurePolicy = Microsoft.AspNetCore.Http.CookieSecurePolicy.Always;
 });
