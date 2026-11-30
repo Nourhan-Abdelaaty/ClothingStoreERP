@@ -1,3 +1,4 @@
+using ClothingStoreERP.Application.Authentication;
 using ClothingStoreERP.Infrastructure.Identity;
 using ClothingStoreERP.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -31,6 +32,7 @@ public static class DependencyInjection
             .AddEntityFrameworkStores<ApplicationDbContext>();
 
         services.AddScoped<InitialAdminProvisioner>();
+        services.AddScoped<IAuthenticationWorkflow, IdentityAuthenticationWorkflow>();
 
         return services;
     }

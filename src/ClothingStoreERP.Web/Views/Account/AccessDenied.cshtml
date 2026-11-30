@@ -1,0 +1,18 @@
+@{
+    ViewData["Title"] = "Access Denied";
+}
+
+<div class="status-page py-3 py-md-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-8 col-lg-6">
+            <section class="card auth-card border-0 shadow-sm" aria-labelledby="access-denied-heading">
+                <div class="card-body p-4 p-md-5">
+                    <p class="auth-eyebrow mb-2">CLOTHING STORE ERP</p>
+                    <h1 id="access-denied-heading" class="h2 mb-3">Access Denied</h1>
+                    <p class="text-secondary mb-4">You are not authorized to access this page. </p>
+                    <a asp-controller="Home" asp-action="Index" class="btn btn-primary">Return to Home</a>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>

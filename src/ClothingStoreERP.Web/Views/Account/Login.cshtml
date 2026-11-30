@@ -1,0 +1,74 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Sign in";
+    ViewData["MinimalShell"] = true;
+}
+
+
+<div class="auth-layout row g-0 min-vh-100">
+    <aside class="auth-brand-panel col-lg-6 d-none d-lg-flex" aria-label="Clothing Store ERP Admin Portal">
+        <div class="brand-panel-content">
+            <span class="brand-lockup">
+                <span class="brand-monogram" aria-hidden="true">CS</span>
+                <span>Clothing Store ERP</span>
+            </span>
+
+            <div class="brand-message">
+                <p class="brand-kicker">THE ADMIN PORTAL</p>
+                <h2>Every detail.<br />In good order.</h2>
+                <p>One considered place to keep your store moving — from the first rack to the final sale.</p>
+            </div>
+
+            <div class="brand-stitch" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <p class="brand-footer mb-0">A clearer view of your business.</p>
+        </div>
+    </aside>
+
+    <section class="auth-form-panel col-12 col-lg-6 d-flex align-items-start align-items-lg-center justify-content-center" aria-labelledby="login-heading">
+        <div class="login-card card border-0 shadow-lg">
+            <div class="card-body">
+                <div class="mobile-brand d-lg-none mb-4">
+                    <span class="brand-monogram" aria-hidden="true">CS</span>
+                    <span class="fw-semibold">Clothing Store ERP</span>
+                </div>
+
+                <p class="form-eyebrow mb-2">ADMIN PORTAL</p>
+                <h1 id="login-heading" class="login-heading">Welcome Back</h1>
+                <p class="login-supporting-text">Sign in to manage your store operations.</p>
+
+                <form asp-controller="Account" asp-action="Login" method="post" class="login-form">
+                    <input asp-for="ReturnUrl" type="hidden" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger auth-validation-summary" role="alert" aria-live="assertive"></div>
+
+                    <div class="mb-4">
+                        <label asp-for="Identifier" class="form-label"></label>
+                        <input asp-for="Identifier" class="form-control form-control-lg" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="Identifier-error" />
+                        <span asp-validation-for="Identifier" id="Identifier-error" class="field-validation-error small" aria-live="polite"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Password" class="form-label"></label>
+                        <div class="input-group input-group-lg password-input-group">
+                            <input asp-for="Password" id="Password" class="form-control" autocomplete="current-password" aria-describedby="Password-error" />
+                            <button type="button" class="btn password-toggle" data-password-toggle aria-controls="Password" aria-pressed="false" aria-label="Show password">Show</button>
+                        </div>
+                        <span asp-validation-for="Password" id="Password-error" class="field-validation-error small" aria-live="polite"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-lg w-100 login-submit">Sign in</button>
+                </form>
+
+                <p class="login-security-note mb-0">
+                    <span class="security-indicator" aria-hidden="true"></span>
+                    Authorized store personnel only
+                </p>
+            </div>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

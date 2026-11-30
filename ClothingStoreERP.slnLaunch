@@ -1,0 +1,12 @@
+[
+  {
+	"Name": "ClothingStoreERP.Web - HTTP (Development)",
+	"Projects": [
+	  {
+		"Path": "src\\ClothingStoreERP.Web\\ClothingStoreERP.Web.csproj",
+		"Action": "Start",
+		"LaunchProfile": "http"
+	  }
+	]
+  }
+]

@@ -367,7 +367,7 @@ public sealed class IdentityFoundationTests : IClassFixture<IdentityWebApplicati
     }
 
     [Fact]
-    public async Task MiddlewareAuthenticatesBeforeAuthorizationAndPublicHomeRemainsPublic()
+    public async Task MiddlewareAuthenticatesBeforeAuthorizationAndHomeRequiresAuthentication()
     {
         using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
         {
@@ -383,11 +383,15 @@ public sealed class IdentityFoundationTests : IClassFixture<IdentityWebApplicati
 
         var anonymousAdminResponse = await client.GetAsync("/__auth-tests/admin");
         Assert.Equal(System.Net.HttpStatusCode.Unauthorized, anonymousAdminResponse.StatusCode);
+        var anonymousHomeResponse = await client.GetAsync("/");
+        Assert.Equal(System.Net.HttpStatusCode.Unauthorized, anonymousHomeResponse.StatusCode);
 
         using var nonAdminRequest = new HttpRequestMessage(HttpMethod.Get, "/__auth-tests/admin");
         nonAdminRequest.Headers.Add(HeaderAuthenticationHandler.UserHeader, "test-user");
         var nonAdminResponse = await client.SendAsync(nonAdminRequest);
         Assert.Equal(System.Net.HttpStatusCode.Forbidden, nonAdminResponse.StatusCode);
+        Assert.Contains("Access Denied", await nonAdminResponse.Content.ReadAsStringAsync());
+        Assert.Null(nonAdminResponse.Headers.Location);
 
         using var adminRequest = new HttpRequestMessage(HttpMethod.Get, "/__auth-tests/admin");
         adminRequest.Headers.Add(HeaderAuthenticationHandler.UserHeader, "test-admin");
@@ -395,8 +399,10 @@ public sealed class IdentityFoundationTests : IClassFixture<IdentityWebApplicati
         var adminResponse = await client.SendAsync(adminRequest);
         Assert.Equal(System.Net.HttpStatusCode.OK, adminResponse.StatusCode);
 
-        var publicHomeResponse = await client.GetAsync("/Home/Index");
-        Assert.Equal(System.Net.HttpStatusCode.OK, publicHomeResponse.StatusCode);
+        using var authenticatedHomeRequest = new HttpRequestMessage(HttpMethod.Get, "/");
+        authenticatedHomeRequest.Headers.Add(HeaderAuthenticationHandler.UserHeader, "test-user");
+        var authenticatedHomeResponse = await client.SendAsync(authenticatedHomeRequest);
+        Assert.Equal(System.Net.HttpStatusCode.OK, authenticatedHomeResponse.StatusCode);
     }
 
     [Fact]

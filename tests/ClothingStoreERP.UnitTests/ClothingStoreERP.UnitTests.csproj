@@ -25,6 +25,7 @@
     <ProjectReference Include="..\..\src\ClothingStoreERP.Domain\ClothingStoreERP.Domain.csproj" />
     <ProjectReference Include="..\..\src\ClothingStoreERP.Application\ClothingStoreERP.Application.csproj" />
     <ProjectReference Include="..\..\src\ClothingStoreERP.Infrastructure\ClothingStoreERP.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\src\ClothingStoreERP.Web\ClothingStoreERP.Web.csproj" />
     <ProjectReference Include="..\..\src\ClothingStoreERP.Seed\ClothingStoreERP.Seed.csproj" />
   </ItemGroup>
 

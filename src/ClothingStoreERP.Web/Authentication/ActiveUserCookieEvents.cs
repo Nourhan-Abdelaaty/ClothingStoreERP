@@ -30,6 +30,12 @@ public sealed class ActiveUserCookieEvents : CookieAuthenticationEvents
         _timeProvider = _securityStampOptions.TimeProvider ?? TimeProvider.System;
     }
 
+    public override Task RedirectToAccessDenied(RedirectContext<CookieAuthenticationOptions> context)
+    {
+        context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        return Task.CompletedTask;
+    }
+
     public override Task SigningIn(CookieSigningInContext context)
     {
         var issuedUtc = context.Properties.IssuedUtc ?? _timeProvider.GetUtcNow();

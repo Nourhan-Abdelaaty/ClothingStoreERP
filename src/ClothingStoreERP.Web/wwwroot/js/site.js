@@ -1,4 +1,14 @@
-﻿// Please see documentation at https://learn.microsoft.com/aspnet/core/client-side/bundling-and-minification
-// for details on configuring this project to bundle and minify static web assets.
+﻿document.querySelectorAll("[data-password-toggle]").forEach((toggle) => {
+    const passwordInput = document.getElementById(toggle.getAttribute("aria-controls"));
+    if (!(passwordInput instanceof HTMLInputElement)) {
+        return;
+    }
 
-// Write your JavaScript code.
+    toggle.addEventListener("click", () => {
+        const shouldShowPassword = passwordInput.type === "password";
+        passwordInput.type = shouldShowPassword ? "text" : "password";
+        toggle.setAttribute("aria-pressed", String(shouldShowPassword));
+        toggle.setAttribute("aria-label", shouldShowPassword ? "Hide password" : "Show password");
+        toggle.textContent = shouldShowPassword ? "Hide" : "Show";
+    });
+});

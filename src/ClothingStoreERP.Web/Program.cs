@@ -35,6 +35,8 @@ builder.Services.AddAuthorization(options =>
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.EventsType = typeof(ActiveUserCookieEvents);
+    options.LoginPath = "/Account/Login";
+    options.AccessDeniedPath = "/Account/AccessDenied";
     options.ExpireTimeSpan = TimeSpan.FromHours(1);
     options.SlidingExpiration = true;
     options.Cookie.HttpOnly = true;
@@ -52,7 +54,9 @@ if (!app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseStaticFiles();
 app.UseRouting();
+app.UseStatusCodePagesWithReExecute("/Account/AccessDenied");
 
 app.UseAuthentication();
 app.UseAuthorization();
