@@ -3,68 +3,6 @@ using ClothingStoreERP.Web.Authentication;
 using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
-if (builder.Environment.IsDevelopment())
-{
-    const string key = "ConnectionStrings:DefaultConnection";
-    var configurationRoot =
-        (Microsoft.Extensions.Configuration.IConfigurationRoot)builder.Configuration;
-
-    string? lastProviderName = null;
-    var providerIndex = 0;
-
-    foreach (var provider in configurationRoot.Providers)
-    {
-        if (provider.TryGet(key, out var providerValue) && providerValue is not null)
-        {
-            var providerName = provider.GetType().FullName ?? provider.GetType().Name;
-
-            if (provider is Microsoft.Extensions.Configuration.Json.JsonConfigurationProvider jsonProvider)
-            {
-                providerName += $" (file: {jsonProvider.Source.Path})";
-            }
-
-            Console.WriteLine(
-                $"Development configuration provider [{providerIndex}] supplies {key}: {providerName}");
-
-            lastProviderName = providerName;
-        }
-
-        providerIndex++;
-    }
-
-    if (lastProviderName is null)
-    {
-        Console.WriteLine($"No configuration provider supplies {key}.");
-    }
-    else
-    {
-        var resolvedConnectionString = builder.Configuration.GetConnectionString("DefaultConnection");
-
-        if (string.IsNullOrWhiteSpace(resolvedConnectionString))
-        {
-            Console.WriteLine(
-                $"Effective provider: {lastProviderName}; connection string is empty.");
-        }
-        else
-        {
-            try
-            {
-                var parsedConnectionString =
-                    new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(resolvedConnectionString);
-
-                Console.WriteLine(
-                    $"Effective provider: {lastProviderName}; " +
-                    $"SQL Server: {parsedConnectionString.DataSource}; " +
-                    $"Database: {parsedConnectionString.InitialCatalog}");
-            }
-            catch (ArgumentException)
-            {
-                Console.WriteLine(
-                    $"Effective provider: {lastProviderName}; connection string could not be parsed.");
-            }
-        }
-    }
-}
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
 {
