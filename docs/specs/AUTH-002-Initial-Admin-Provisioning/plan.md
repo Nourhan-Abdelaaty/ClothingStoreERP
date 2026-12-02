@@ -5,7 +5,7 @@
 
 ## 1. Objective and planning basis
 
-Plan a controlled, explicit Seed operation for the initial Admin, relying on the completed AUTH-001 account-security foundation. Seed will use the externally supplied bootstrap username and password without fixed credential values. The password may bypass global password-policy validators only during this initial provisioning operation; global Identity policy remains unchanged for all other account operations. Seed must not be part of Web startup and must be idempotent under repeated and concurrent runs.
+Plan a controlled, explicit Seed operation for the initial Admin, relying on the completed AUTH-001 account-security foundation. Seed loads the target from the environment-selected Web appsettings file and prompts the operator for a flexible username and masked password/password confirmation. The password may bypass global password-policy validators only during this initial provisioning operation; global Identity policy remains unchanged for all other account operations. Seed must not be part of Web startup and must be idempotent under repeated and concurrent runs.
 
 This plan is based on:
 
@@ -14,14 +14,14 @@ This plan is based on:
 - `docs/specs/AUTH-002-Initial-Admin-Provisioning/spec.md` (latest AUTH-002)
 - Current project files, project references, Identity registration, Web composition, tests, and solution layout.
 
-All Product Owner decisions are finalized and incorporated below. AUTH-001 and AUTH-002 agree on the Username-or-Email Login identifier, externally configurable bootstrap username/password, no forced first-login password change, lockout, inactivity, cookie persistence, and session invalidation requirements.
+All Product Owner decisions are finalized and incorporated below. AUTH-001 and AUTH-002 agree on the Username-or-Email Login identifier, interactively entered bootstrap username/password, no forced first-login password change, lockout, inactivity, cookie persistence, and session invalidation requirements.
 
 ## 2. Scope and boundaries
 
 ### Planned in scope
 
 - A separate, operator-invoked Seed executable.
-- Creation of the `Admin` role if missing, and creation of one active initial Admin account using externally configured username/password values and membership in that role.
+- Creation of the `Admin` role if missing, and creation of one active initial Admin account using operator-entered username/password values and membership in that role.
 - A narrowly scoped password-validator exception during this one account's initial provisioning that preserves the configured global Identity password policy unchanged for all other accounts and operations.
 - Idempotency, cross-process concurrency protection, atomic role/account/membership writes, safe diagnostics, explicit Seed execution, and unit/integration tests.
 - AUTH-001's completed Identity password policy, lockout, Security Stamp and cookie behavior, and uncached `IsActive` enforcement are prerequisites to preserve and regression-check, not new AUTH-002 implementation work.
@@ -60,9 +60,11 @@ All Product Owner decisions are finalized and incorporated below. AUTH-001 and A
 - `src/ClothingStoreERP.Web/Authentication/ActiveUserCookieEvents.cs` composes Identity Security Stamp validation and performs an uncached current-database `IsActive` lookup on authenticated protected requests, rejecting/signing out inactive or missing users and failing closed on lookup errors.
 - `src/ClothingStoreERP.Infrastructure/Persistence/Migrations/` contains the reviewed `20261128205347_IdentityFoundationInitial` migration and model snapshot. The migration represents standard Identity tables and the approved `ApplicationUser.IsActive` property; it has been applied to the approved isolated test database. Do not regenerate it. Verify migration state read-only for each explicitly selected Seed/test target.
 
-### Configuration and environment finding
+### Configuration and environment decision
 
-Both `src/ClothingStoreERP.Web/appsettings.json` and `appsettings.Development.json` currently contain a local `ClothingStoreERP_Dev` SQL Server connection string. Seed must not silently consume this source-controlled development target for a provisioning run. Its connection must be explicit for the intended environment, preferably provided by an environment variable that overrides configuration, and the operator must verify the target. No credential or connection setting will be added to tracked configuration by this plan.
+Seed reads `ConnectionStrings:DefaultConnection` from the Web project's `appsettings.Development.json` for `ASPNETCORE_ENVIRONMENT=Development` and from `appsettings.json` for `Production` (the default when unset). It loads only the selected file and rejects missing files, unsupported environments, and missing/invalid targets without falling back between environments. Production deployments supply their customer-specific connection string in the deployed Web `appsettings.json`; protect that file with server permissions and keep sensitive values out of source control. Seed locates the Web configuration directory relative to its executable, not the current working directory.
+
+The Admin username is entered at the console; the password is requested twice without echo. Target, credential, and final confirmations precede the single call to `InitialAdminProvisioner`. Credentials are never read from configuration, command arguments, or URLs.
 
 ### Existing Identity foundation plan alignment
 
@@ -76,12 +78,13 @@ Create a small `ClothingStoreERP.Seed` console project. The operator invokes thi
 
 The Seed composition root will:
 
-1. Load configuration required for the Seed process, including the target SQL Server connection and externally supplied bootstrap credentials.
-2. Accept the username and password supplied through `AUTH_SEED_ADMIN_USERNAME` and `AUTH_SEED_ADMIN_PASSWORD`; reject missing/whitespace-only or technically invalid values without applying global password-complexity validators to the bootstrap password. Do not introduce fixed values or defaults. Never place either credential in tracked settings, command-line arguments, logs, or console output.
-3. Reuse Infrastructure's existing `AddInfrastructure(connectionString)` registration and resolve the provisioning service in a DI scope.
-4. Return distinct successful-created, safe-no-op, and failure/conflict process outcomes. Do not print secret values or sensitive connection details.
+1. Read `ASPNETCORE_ENVIRONMENT` explicitly, defaulting to `Production` only when unset; support only `Development` and `Production`.
+2. Load only `ConnectionStrings:DefaultConnection` from the corresponding Web appsettings file. Locate the Web configuration directory from the executable path, independently of the current working directory; do not use connection-string environment variables or cross-environment fallback.
+3. Display only the parsed SQL Server and database names and require target confirmation. Prompt for a flexible Admin username and masked password/password confirmation, then require a final creation confirmation.
+4. Reuse Infrastructure's existing `AddInfrastructure(connectionString)` registration and resolve `InitialAdminProvisioner` in a DI scope exactly once. Do not invoke migrations.
+5. Return distinct created, safe-no-op, conflict, configuration, failure, and operator-cancelled exit outcomes. Never print credentials, hashes, exception text, or the full connection string.
 
-The Seed command must require explicit environment-specific target configuration and must not silently use the tracked local development value. Keep the password out of the process command line/history.
+Local Development selects the Web `appsettings.Development.json`. Customer Production selects the deployed Web `appsettings.json`; deployment supplies the customer-specific connection string there and protects the file with appropriate server permissions. No per-customer source change or rebuild is required.
 
 ### 4.2 Infrastructure provisioning service
 
@@ -146,12 +149,12 @@ The precise SQL lock command and transaction API are technical implementation de
 
 ## 7. Database, migration, and invocation workflow
 
-1. Provision/configure the intended SQL Server target explicitly. Do not rely on the current checked-in local development connection string for Seed.
-2. Use the existing reviewed `IdentityFoundationInitial` migration and snapshot. Do not regenerate or modify the approved migration for AUTH-002; verify that the explicitly selected target has the expected schema/migration state before Seed runs.
-3. Use the existing EF Core SQL Server and Identity packages. Seed must not generate or apply migrations, and Web startup must not call `Database.Migrate()` or run Seed.
-4. Supply Seed's target connection and credentials via the approved external environment/secrets configuration contract, using the configured username/password values without placing them in command arguments, source files, or logs.
-5. Run Seed intentionally. A run with missing configuration, wrong target, unavailable DB, missing schema, invalid state, or Identity errors must exit non-successfully and report a safe diagnostic. Success and safe no-op must be distinguishable.
-6. Verify the persisted active user, role, role membership, and password hash without printing the password/hash. Do not run Seed automatically on future Web starts.
+1. Set `ASPNETCORE_ENVIRONMENT` to `Development` locally or `Production` for customer deployment. If unset, Seed selects `Production`; other values are rejected.
+2. Configure `ConnectionStrings:DefaultConnection` in the Web project's selected appsettings file: `appsettings.Development.json` for Development and `appsettings.json` for Production. Production deploys the customer-specific connection in the latter; protect it with server permissions and do not commit sensitive connection strings.
+3. Show the parsed server/database names to the operator and require confirmation before asking for credentials. Enter the username, masked password, and masked confirmation interactively, then confirm creation.
+4. Use the existing reviewed `IdentityFoundationInitial` migration and snapshot. Do not regenerate, modify, or apply migrations; verify schema state separately before Seed runs.
+5. Invoke Seed intentionally. Missing configuration, wrong target, unavailable DB, missing schema, invalid state, mismatched passwords, declined confirmation, or Identity errors must not produce provisioning; diagnostics remain safe and success/no-op/conflict/failure/cancellation outcomes are distinct.
+6. Verify persisted state only in an explicitly approved isolated test environment; never display the password/hash or the full connection string. Web startup must not run Seed or migrations.
 
 The reviewed Identity migration is an existing approved artifact, already applied to the approved isolated test database. AUTH-002 must not generate, modify, or apply migrations. Provisioning integration tests must use an explicitly configured isolated SQL Server database and verify its migration state without pointing to ordinary development or production data.
 
@@ -190,7 +193,7 @@ No edits are planned for `ApplicationUser.cs`, `ApplicationDbContext.cs`, the ex
 1. Preserve the finalized decisions: one Username-or-Email Login identifier; externally configured initial Admin username/password with no prescribed email; no first-login password change; five failed attempts/15-minute lockout; one-hour sliding inactivity expiry; no Remember Me/persistent cookies; and direct uncached `IsActive` enforcement.
 2. Treat AUTH-001 Phase 1 as complete: its password policy, lockout, Security Stamp/cookie integration, account-deactivation enforcement, reviewed migration, and tested behavior are dependencies, not AUTH-002 implementation work.
 3. Confirm the existing reviewed `IdentityFoundationInitial` migration and expected schema state on the explicitly selected Seed/integration target. Do not generate, modify, or apply a migration in AUTH-002.
-4. Define the external Seed configuration contract and explicitly approved target selection without using tracked development settings or command-line secrets.
+4. Define the environment-specific Web appsettings contract and interactive credential/target-confirmation flow without command-line secrets or Production-to-Development fallback.
 5. Verify a dedicated initial-provisioning password path against ASP.NET Core Identity 10.0.15; do not weaken global options or validators.
 
 ### Phase 1 — Establish explicit Seed host and configuration contract
@@ -231,10 +234,11 @@ No edits are planned for `ApplicationUser.cs`, `ApplicationDbContext.cs`, the ex
 
 ### Unit tests
 
-- Required bootstrap values are rejected when missing, whitespace-only, or technically invalid; no fixed credential values or fallback defaults are supplied.
+- Environment selection chooses Development or Production explicitly, loads the corresponding Web appsettings file, rejects missing/unsupported settings, and never falls back from Production to Development.
+- Target display exposes only SQL Server/database names. Password input is masked, confirmation must match, target/final declines cancel, and no credentials leak into output.
 - The password-policy exception is bound to initial bootstrap creation only and cannot be selected as a general “skip password validation” flag; verify the selected Identity 10.0.15 API path hashes and verifies the supplied bootstrap password.
 - Global `IdentityOptions.Password` remains unchanged: 12 characters, uppercase/lowercase/digit required, non-alphanumeric optional, zero required unique characters.
-- Provisioning outcomes distinguish created, safe no-op, conflict, and failure without credential-bearing messages.
+- Provisioning outcomes and existing exit codes distinguish created, safe no-op, conflict, configuration error, and failure without credential-bearing messages; operator cancellation has its own non-success exit.
 - No code path adds a first-login password-change state, gate, or custom `ApplicationUser` property.
 
 ### Integration tests — isolated SQL Server only
@@ -258,8 +262,8 @@ The integration factory resolves the isolated test connection in this order: exp
 
 ## 12. Security considerations
 
-- Bootstrap credentials are externally configured and may remain in use after provisioning. Protect their delivery and runtime availability; never write them to source/config files, process arguments, logs, exception details, or test output.
-- Seed must fail closed on missing values or ambiguous targets; never supply default credentials, silently select a database, or run at every Web startup.
+- Bootstrap credentials are entered interactively and may remain in use after provisioning. Never write them to configuration files, process arguments, logs, exception details, or test output; password prompts must not echo characters.
+- Seed must fail closed on missing configuration, missing/ambiguous targets, or unsupported environments; never silently select a database or run at every Web startup.
 - Keep the global Identity password policy unchanged. Bypass password validators only in the narrow initial bootstrap creation path; do not extend the exception to ordinary account or password-change operations.
 - Use Identity's password hasher and verifier; store only the resulting hash. Never create a plaintext password column or log hashes.
 - Transaction and cross-process serialization prevent partial provisioning and duplicate Admin accounts. DB unique indexes remain a secondary safeguard.
@@ -283,12 +287,12 @@ No Product Owner decisions remain unresolved.
 
 ### Technical items and risks for review
 
-1. **Seed configuration:** AUTH-002 leaves exact environment-variable names/secrets-provider integration open. Define the external credential source and require explicit target selection; do not rely on tracked appsettings defaults or put credentials in command arguments/logs.
+1. **Seed configuration:** The environment-specific appsettings and interactive input contract is finalized. Protect production appsettings with server permissions; do not place real credentials or sensitive connection strings in source, command arguments, logs, or output.
 2. **Database test target:** the reviewed migration is already applied to the approved isolated test database. Provisioning integration tests must require an explicit isolated SQL Server connection; the existing test factory's default is intentionally unreachable and SQL Server-only tests skip without a configured target.
-3. **Bootstrap password exception mechanics:** verify the narrow Identity hasher/store creation path against installed Identity 10.0.15 so externally configured bootstrap passwords do not need to satisfy global password validators. Do not weaken global Identity options or validators.
+3. **Bootstrap password exception mechanics:** verify the narrow Identity hasher/store creation path against installed Identity 10.0.15 so interactively entered bootstrap passwords do not need to satisfy global password validators. Do not weaken global Identity options or validators.
 4. **Single Admin invariant:** Seed serialization must prevent duplicate Admin creation by concurrent Seed processes. Ensure the role/account membership checks are transactionally coordinated; do not broaden account-management scope without approval.
 5. **SQL application lock:** a transaction-owned SQL application lock is SQL Server-specific; test it against actual EF transaction/connection usage and error paths.
-6. **Credential exposure:** the externally configured bootstrap password may remain in use. Require protected external delivery and runtime availability; never log it or silently force a password change contrary to the decision.
+6. **Credential exposure:** the interactively entered bootstrap password may remain in use. Keep it out of configuration and command history, never log or echo it, and do not silently force a password change contrary to the decision.
 
 ### Technical risks
 
@@ -301,3 +305,11 @@ No Product Owner decisions remain unresolved.
 The Product Owner approved AUTH-002 implementation and tests after final acceptance. T01–T07 are complete, including the approved-target SQL Server tests and read-only migration-state verification. The existing Identity migration was not regenerated, modified, or applied.
 
 This approval covers implementation and test completion only. It does not authorize execution of Seed, creation of the actual initial Admin account, database changes, or migrations; those actions require separate explicit authorization. AUTH-001 password, lockout, cookie, Security Stamp, and active-account enforcement behavior is completed and must not be reimplemented here. Do not implement Login/Logout endpoints, employee account management, audit persistence, or a first-login password-change flow as part of this plan.
+
+## 15. Approved web setup implementation amendment
+
+The approved delivery adds a manually accessed `/seed` MVC page without removing the standalone Seed project or adding startup behavior or navigation links. There is no HTTP Basic Authentication or setup username/password. The operator enters `https://<host>/seed?token=<AccessToken>`; compare against `InitialSetup:AccessToken` in constant time, then establish a five-minute server-side setup session in a Secure, HttpOnly, SameSite=Strict cookie and immediately redirect to clean `/seed`. Local Development uses `src/ClothingStoreERP.Web/appsettings.Development.json`; Production supplies `InitialSetup__AccessToken` through deployment secret configuration. Subsequent requests require the temporary session; POST also requires antiforgery validation. Keep HTTPS, rate limiting and setup response security headers. Query-string tokens can appear in browser history and infrastructure/access logs, so this is not as secure as POST-body or header transmission; clean redirects, no-store and Referrer-Policy reduce but cannot eliminate that exposure. Anyone obtaining the token can attempt the first Admin setup while the users table is empty. Do not commit Production secrets; rotate/remove the token after bootstrap.
+
+Add an Application `IInitialAdminSetupWorkflow` contract, implemented by the existing Infrastructure `InitialAdminProvisioner`, for availability and provisioning. The availability query checks `ApplicationDbContext.Users`; the provisioning operation rechecks under its existing transaction and SQL application lock. Do not permit a second user, promote/modify existing users, or alter the hasher, rollback, conflict, or password-policy protections. The Web controller handles only MVC validation, safe messages, and redirects. Add the English accessible form and display a safe success notice on Login.
+
+Build-only and DB-free tests verify gate behavior, setup eligibility workflow mapping, validation, message safety, non-echo of credentials, and antiforgery rejection. Do not execute SQL-backed tests without separate approval for the exact target. Needed SQL scenarios are existing-user rejection, successful first Admin creation, concurrent submissions, and rollback/retry. No Seed, real account, database, or migration action is authorized by this amendment.

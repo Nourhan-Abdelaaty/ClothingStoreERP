@@ -6,7 +6,7 @@
 
 ## Feature boundary
 
-Implement only the approved AUTH-003 Login and Logout UI/workflows. Preserve AUTH-001 Identity policy/configuration and AUTH-002 provisioning behavior. Authentication verifies identity through existing Identity services; authorization remains separate and protected application functionality continues to require `AdminOnly`. Do not add registration, password reset/change, account provisioning, an Employee role, new auth mechanisms, schema changes, or a first-login password gate.
+Implement only the approved AUTH-003 Login and Logout UI/workflows. Preserve AUTH-001 Identity policy/configuration and the separate AUTH-002 provisioning workflow. The AUTH-002 `/seed` page uses an HTTPS query-token exchange and temporary setup session, not HTTP Basic or Identity authentication; it is not linked from authentication navigation and is not part of AUTH-003. Login performs no provisioning. Authentication verifies identity through existing Identity services; authorization remains separate and protected application functionality continues to require `AdminOnly`. Do not add registration, password reset/change, account provisioning to AUTH-003, an Employee role, new auth mechanisms, schema changes, or a first-login password gate.
 
 Approved decisions to preserve: Username-or-Email plus Password; only active Admin users may authenticate; non-Admin and employee accounts never receive authenticated sessions; `Home/Index` default after login; dedicated Access Denied page with HTTP 403; POST Logout redirects to Login; English UI; WCAG 2.2 Level AA; existing 5-attempt/15-minute lockout, non-persistent cookie, one-hour sliding session, and secure cookie requirements. Admin membership is authentication eligibility; `AdminOnly` independently protects restricted resources.
 
@@ -348,8 +348,8 @@ AUTH-003-T01 through AUTH-003-T09 accepted. Database-backed tests are conditiona
 1. Build the affected Application, Infrastructure, and Web projects; build the full solution if focused builds pass.
 2. Run focused unit tests, the authorized integration tests, and existing IdentityFoundation regression tests. Run SQL-backed tests only under the previously approved isolated target; do not run migrations.
 3. Verify exact Identity password/lockout/cookie options and existing active-account/Security Stamp behavior are unchanged. Reuse existing assertions rather than duplicating or modifying policies.
-4. Review the diff for only AUTH-003 implementation/test files; no Domain model, database schema, migration, package, Seed, or initial Admin change is expected.
-5. Review for role separation, open redirects, generic errors, password/log exposure, antiforgery, English UI, WCAG evidence, and all approved destinations/status codes.
+4. Review the AUTH-003 diff for no Domain model, database schema, migration, Seed execution, or initial Admin creation. The separate AUTH-002 setup implementation is covered by AUTH-002-T08.
+5. Review for role separation, open redirects, generic errors, password/log exposure, antiforgery, English UI, WCAG evidence, and all approved destinations/status codes; confirm Login can display only the safe AUTH-002 setup success notice.
 6. Report executed tests/builds, skips, approval-gated work, and unresolved failures accurately.
 
 **Acceptance criteria**

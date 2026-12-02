@@ -1,83 +1,88 @@
+using ClothingStoreERP.Application.Authentication;
 using ClothingStoreERP.Infrastructure.Identity;
 using ClothingStoreERP.Seed;
 using ClothingStoreERP.Infrastructure;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace ClothingStoreERP.UnitTests.Authentication;
 
 public sealed class InitialAdminProvisionerTests
 {
-    [Fact]
-    public void SeedConfigurationRejectsMissingTarget()
+    [Theory]
+    [InlineData(null, "Production")]
+    [InlineData("Development", "Development")]
+    [InlineData("Production", "Production")]
+    public void ResolveEnvironmentNameDefaultsToProductionAndPreservesExplicitSelection(string? value, string expected)
     {
-        var configuration = new ConfigurationBuilder().Build();
+        Assert.Equal(expected, SeedConfiguration.ResolveEnvironmentName(value));
+    }
 
-        var result = SeedConfiguration.TryLoad(configuration);
+    [Fact]
+    public void LoadsDevelopmentConnectionOnlyFromDevelopmentAppsettings()
+    {
+        using var settings = new TemporarySettingsDirectory();
+        settings.Write("appsettings.json", "Server=production-server;Database=production-db");
+        settings.Write("appsettings.Development.json", "Server=development-server;Database=development-db");
+
+        var result = SeedConfiguration.TryLoad("Development", settings.Path);
+
+        Assert.True(result.IsValid);
+        Assert.Equal("development-server", result.Configuration?.SqlServer);
+        Assert.Equal("development-db", result.Configuration?.Database);
+    }
+
+    [Fact]
+    public void LoadsProductionConnectionOnlyFromBaseAppsettings()
+    {
+        using var settings = new TemporarySettingsDirectory();
+        settings.Write("appsettings.json", "Server=production-server;Database=production-db");
+        settings.Write("appsettings.Development.json", "Server=development-server;Database=development-db");
+
+        var result = SeedConfiguration.TryLoad("Production", settings.Path);
+
+        Assert.True(result.IsValid);
+        Assert.Equal("production-server", result.Configuration?.SqlServer);
+        Assert.Equal("production-db", result.Configuration?.Database);
+    }
+
+    [Fact]
+    public void ProductionDoesNotFallBackToDevelopmentSettings()
+    {
+        using var settings = new TemporarySettingsDirectory();
+        settings.Write("appsettings.Development.json", "Server=development-server;Database=development-db");
+
+        var result = SeedConfiguration.TryLoad("Production", settings.Path);
 
         Assert.False(result.IsValid);
-        Assert.Equal("MissingTargetConnection", result.ErrorCode);
+        Assert.Equal("MissingConfigurationFile", result.ErrorCode);
         Assert.Null(result.Configuration);
     }
 
     [Fact]
-    public void SeedConfigurationRejectsMissingBootstrapValues()
+    public void MissingConnectionStringAndUnsupportedEnvironmentAreRejected()
     {
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                [SeedConfiguration.ConnectionStringEnvironmentVariable] = "Server=approved-target;Database=approved-test-db",
-                [SeedConfiguration.UsernameEnvironmentVariable] = " ",
-                [SeedConfiguration.PasswordEnvironmentVariable] = ""
-            })
-            .Build();
+        using var settings = new TemporarySettingsDirectory();
+        settings.Write("appsettings.json", null);
 
-        var result = SeedConfiguration.TryLoad(configuration);
+        var missingConnection = SeedConfiguration.TryLoad("Production", settings.Path);
+        var unsupportedEnvironment = SeedConfiguration.TryLoad("Staging", settings.Path);
 
-        Assert.False(result.IsValid);
-        Assert.Equal("MissingBootstrapUsername", result.ErrorCode);
+        Assert.Equal("MissingTargetConnection", missingConnection.ErrorCode);
+        Assert.Equal("UnsupportedEnvironment", unsupportedEnvironment.ErrorCode);
     }
 
     [Fact]
-    public void SeedConfigurationRejectsMissingBootstrapPassword()
+    public void ConfigurationLocatorFindsWebSettingsFromExecutableDirectory()
     {
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                [SeedConfiguration.ConnectionStringEnvironmentVariable] = "Server=approved-target;Database=approved-test-db",
-                [SeedConfiguration.UsernameEnvironmentVariable] = "configured-bootstrap-user",
-                [SeedConfiguration.PasswordEnvironmentVariable] = " "
-            })
-            .Build();
+        using var settings = new TemporarySettingsDirectory();
+        var seedDirectory = Directory.CreateDirectory(Path.Combine(settings.Path, "ClothingStoreERP.Seed", "bin")).FullName;
+        var webDirectory = Directory.CreateDirectory(Path.Combine(settings.Path, "ClothingStoreERP.Web")).FullName;
+        File.WriteAllText(Path.Combine(webDirectory, "appsettings.json"), "{}");
 
-        var result = SeedConfiguration.TryLoad(configuration);
-
-        Assert.False(result.IsValid);
-        Assert.Equal("MissingBootstrapPassword", result.ErrorCode);
-    }
-
-    [Fact]
-    public void SeedConfigurationAcceptsExternallySuppliedValuesWithoutPasswordPolicyValidation()
-    {
-        var username = "configured-bootstrap-user";
-        var password = "short test password";
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                [SeedConfiguration.ConnectionStringEnvironmentVariable] = "Server=approved-target;Database=approved-test-db",
-                [SeedConfiguration.UsernameEnvironmentVariable] = username,
-                [SeedConfiguration.PasswordEnvironmentVariable] = password
-            })
-            .Build();
-
-        var result = SeedConfiguration.TryLoad(configuration);
-
-        Assert.True(result.IsValid);
-        Assert.NotNull(result.Configuration);
-        Assert.Equal(username, result.Configuration.Username);
-        Assert.Equal(password, result.Configuration.Password);
+        Assert.Equal(webDirectory, SeedConfiguration.FindWebConfigurationDirectory(seedDirectory));
     }
 
     [Theory]
@@ -87,7 +92,12 @@ public sealed class InitialAdminProvisionerTests
     [InlineData("non-empty-username", " ")]
     public async Task ProvisionerRejectsMissingOrWhitespaceBootstrapValuesBeforeDatabaseAccess(string username, string password)
     {
-        var provisioner = new InitialAdminProvisioner(null!, null!, null!, null!);
+        var provisioner = new InitialAdminProvisioner(
+            null!,
+            null!,
+            null!,
+            null!,
+            NullLogger<InitialAdminProvisioner>.Instance);
 
         var result = await provisioner.ProvisionAsync(username, password);
 
@@ -130,7 +140,7 @@ public sealed class InitialAdminProvisionerTests
             new SensitiveDatabaseException($"{bootstrapPassword} {connectionSecret}"),
             new OperationCanceledException($"{bootstrapPassword} {connectionSecret}")
         };
-        var invalidConfiguration = SeedExecutionResult.ForConfigurationError("MissingBootstrapPassword");
+        var invalidConfiguration = SeedExecutionResult.ForConfigurationError("MissingTargetConnection");
         var injectedConfiguration = SeedExecutionResult.ForConfigurationError($"{bootstrapPassword} {connectionSecret}");
         var failures = exceptionMessages.Select(SeedExecutionResult.FromException).ToArray();
         using var capturedConsole = new StringWriter();
@@ -142,7 +152,7 @@ public sealed class InitialAdminProvisionerTests
         }
 
         var consoleOutput = capturedConsole.ToString();
-        Assert.Contains("missing bootstrap password", consoleOutput, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("missing ConnectionStrings:DefaultConnection", consoleOutput, StringComparison.OrdinalIgnoreCase);
         Assert.All(failures, failure => Assert.Equal(4, failure.ExitCode));
         Assert.All(exceptionMessages, exception =>
         {
@@ -168,6 +178,25 @@ public sealed class InitialAdminProvisionerTests
         Assert.True(options.RequireDigit);
         Assert.False(options.RequireNonAlphanumeric);
         Assert.Equal(0, options.RequiredUniqueChars);
+    }
+
+    private sealed class TemporarySettingsDirectory : IDisposable
+    {
+        public string Path { get; } = Directory.CreateTempSubdirectory("seed-settings-").FullName;
+
+        public void Write(string fileName, string? connectionString)
+        {
+            var json = connectionString is null
+                ? "{}"
+                : System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    ConnectionStrings = new { DefaultConnection = connectionString }
+                });
+            File.WriteAllText(System.IO.Path.Combine(Path, fileName), json);
+        }
+
+        public void Dispose()
+            => Directory.Delete(Path, recursive: true);
     }
 
     private sealed class SensitiveDatabaseException(string message) : System.Data.Common.DbException(message);

@@ -38,6 +38,11 @@
                 <h1 id="login-heading" class="login-heading">Welcome Back</h1>
                 <p class="login-supporting-text">Sign in to manage your store operations.</p>
 
+                @if (TempData["InitialSetupSuccess"] is string successMessage)
+                {
+                    <div class="alert alert-success" role="status" aria-live="polite">@successMessage</div>
+                }
+
                 <form asp-controller="Account" asp-action="Login" method="post" class="login-form">
                     <input asp-for="ReturnUrl" type="hidden" />
                     <div asp-validation-summary="ModelOnly" class="alert alert-danger auth-validation-summary" role="alert" aria-live="assertive"></div>

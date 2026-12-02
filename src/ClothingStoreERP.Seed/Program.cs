@@ -1,66 +1,80 @@
 ﻿using System.Data.Common;
+using ClothingStoreERP.Application.Authentication;
 using ClothingStoreERP.Infrastructure;
 using ClothingStoreERP.Infrastructure.Identity;
 using ClothingStoreERP.Seed;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
-var configuration = new ConfigurationBuilder()
-    .AddEnvironmentVariables()
-    .Build();
+var environmentName = SeedConfiguration.ResolveEnvironmentName(
+    Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT"));
+var configurationDirectory = SeedConfiguration.FindWebConfigurationDirectory(AppContext.BaseDirectory);
+if (configurationDirectory is null)
+{
+    return SeedExecutionResult.ForConfigurationError("MissingWebConfigurationDirectory").WriteTo(Console.Error);
+}
 
-var validation = SeedConfiguration.TryLoad(configuration);
+var validation = SeedConfiguration.TryLoad(environmentName, configurationDirectory);
 if (!validation.IsValid)
 {
-    var result = SeedExecutionResult.ForConfigurationError(validation.ErrorCode!);
-    return result.WriteTo(Console.Error);
+    return SeedExecutionResult.ForConfigurationError(validation.ErrorCode!).WriteTo(Console.Error);
 }
 
 var seedConfiguration = validation.Configuration!;
-var builder = Host.CreateApplicationBuilder(args);
-builder.Configuration.AddEnvironmentVariables();
-builder.Services.AddInfrastructure(seedConfiguration.ConnectionString);
-
-using var host = builder.Build();
-using var cancellation = new CancellationTokenSource();
-Console.CancelKeyPress += (_, eventArgs) =>
+SeedOperatorInteraction.DisplayTarget(seedConfiguration, Console.Out);
+if (Console.IsInputRedirected)
 {
-    eventArgs.Cancel = true;
-    cancellation.Cancel();
-};
+    return new SeedExecutionResult(2, "Seed requires an interactive console for confirmations and password entry.")
+        .WriteTo(Console.Error);
+}
+
+if (!SeedOperatorInteraction.ConfirmTarget(Console.In, Console.Out))
+{
+    return SeedExecutionResult.Cancelled().WriteTo(Console.Out);
+}
+
+var credentials = SeedOperatorInteraction.PromptForAdminCredentials(
+    Console.In,
+    Console.Out,
+    () => Console.ReadKey(intercept: true));
+if (credentials is null || !SeedOperatorInteraction.ConfirmCreation(Console.In, Console.Out))
+{
+    return SeedExecutionResult.Cancelled().WriteTo(Console.Out);
+}
 
 try
 {
-    await host.StartAsync(cancellation.Token);
-    using var scope = host.Services.CreateScope();
+    var services = new ServiceCollection();
+    services.AddLogging();
+    services.AddInfrastructure(seedConfiguration.ConnectionString);
+    await using var serviceProvider = services.BuildServiceProvider();
+    await using var scope = serviceProvider.CreateAsyncScope();
     var provisioner = scope.ServiceProvider.GetRequiredService<InitialAdminProvisioner>();
+    using var cancellation = new CancellationTokenSource();
+    Console.CancelKeyPress += (_, eventArgs) =>
+    {
+        eventArgs.Cancel = true;
+        cancellation.Cancel();
+    };
+
     var result = await provisioner.ProvisionAsync(
-        seedConfiguration.Username,
-        seedConfiguration.Password,
+        credentials.Username,
+        credentials.Password,
         cancellation.Token);
 
-    var executionResult = SeedExecutionResult.FromProvisioningOutcome(result.Outcome);
-    return executionResult.WriteTo(Console.Out);
+    return SeedExecutionResult.FromProvisioningOutcome(result.Outcome).WriteTo(Console.Out);
 }
 catch (OperationCanceledException exception)
 {
-    var result = SeedExecutionResult.FromException(exception);
-    return result.WriteTo(Console.Error);
+    return SeedExecutionResult.FromException(exception).WriteTo(Console.Error);
 }
 catch (DbException exception)
 {
-    var result = SeedExecutionResult.FromException(exception);
-    return result.WriteTo(Console.Error);
+    return SeedExecutionResult.FromException(exception).WriteTo(Console.Error);
 }
 catch (InvalidOperationException exception)
 {
-    var result = SeedExecutionResult.FromException(exception);
-    return result.WriteTo(Console.Error);
-}
-finally
-{
-    await host.StopAsync(CancellationToken.None);
+    return SeedExecutionResult.FromException(exception).WriteTo(Console.Error);
 }
 
 

@@ -1,0 +1,77 @@
+@model InitialSetupViewModel
+@{
+    ViewData["Title"] = "Initial Admin Setup";
+    ViewData["MinimalShell"] = true;
+}
+
+<div class="auth-layout row g-0 min-vh-100">
+    <aside class="auth-brand-panel col-lg-6 d-none d-lg-flex" aria-label="Clothing Store ERP initial setup">
+        <div class="brand-panel-content">
+            <span class="brand-lockup">
+                <span class="brand-monogram" aria-hidden="true">CS</span>
+                <span>Clothing Store ERP</span>
+            </span>
+            <div class="brand-message">
+                <p class="brand-kicker">ADMIN PORTAL</p>
+                <h2>Initial setup</h2>
+                <p>Create the first Admin account to begin using the system.</p>
+            </div>
+            <div class="brand-stitch" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <p class="brand-footer mb-0">A clearer view of your business.</p>
+        </div>
+    </aside>
+
+    <section class="auth-form-panel col-12 col-lg-6 d-flex align-items-start align-items-lg-center justify-content-center" aria-labelledby="setup-heading">
+        <div class="login-card card border-0 shadow-lg">
+            <div class="card-body">
+                <div class="mobile-brand d-lg-none mb-4">
+                    <span class="brand-monogram" aria-hidden="true">CS</span>
+                    <span class="fw-semibold">Clothing Store ERP</span>
+                </div>
+
+                <p class="form-eyebrow mb-2">ADMIN PORTAL</p>
+                <h1 id="setup-heading" class="login-heading">Initial Admin Setup</h1>
+
+                @if (!string.IsNullOrEmpty(Model.StatusMessage))
+                {
+                    <div class="alert @(Model.CanCreateAdmin ? "alert-danger" : "alert-info")" role="status" aria-live="polite">
+                        @Model.StatusMessage
+                    </div>
+                }
+
+                @if (Model.CanCreateAdmin)
+                {
+                    <form asp-controller="InitialSetup" asp-action="Create" method="post" class="login-form">
+                        <div asp-validation-summary="All" class="alert alert-danger auth-validation-summary" role="alert" aria-live="assertive"></div>
+
+                        <div class="mb-4">
+                            <label asp-for="Username" class="form-label"></label>
+                            <input asp-for="Username" class="form-control form-control-lg" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="Username-error" />
+                            <span asp-validation-for="Username" id="Username-error" class="field-validation-error small" aria-live="polite"></span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label asp-for="Password" class="form-label"></label>
+                            <input asp-for="Password" type="password" class="form-control form-control-lg" autocomplete="new-password" aria-describedby="Password-error" />
+                            <span asp-validation-for="Password" id="Password-error" class="field-validation-error small" aria-live="polite"></span>
+                        </div>
+
+                        <div class="mb-4">
+                            <label asp-for="ConfirmPassword" class="form-label"></label>
+                            <input asp-for="ConfirmPassword" type="password" class="form-control form-control-lg" autocomplete="new-password" aria-describedby="ConfirmPassword-error" />
+                            <span asp-validation-for="ConfirmPassword" id="ConfirmPassword-error" class="field-validation-error small" aria-live="polite"></span>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-lg w-100 login-submit">Create Admin</button>
+                    </form>
+                }
+            </div>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

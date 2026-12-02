@@ -11,7 +11,7 @@ Source of truth:
 
 - `docs/specs/AUTH-003-Login-Logout/spec.md` — approved behavior and acceptance criteria.
 - `docs/specs/AUTH-001-Identity-Foundation/spec.md` and `plan.md` — existing Identity security policies and service boundary.
-- `docs/specs/AUTH-002-Initial-Admin-Provisioning/spec.md`, `plan.md`, and `tasks.md` — separate, completed provisioning feature; no Seed behavior is part of AUTH-003.
+- `docs/specs/AUTH-002-Initial-Admin-Provisioning/spec.md`, `plan.md`, and `tasks.md` — separate provisioning feature, including the HTTPS query-token exchange and temporary-session `/seed` page; provisioning remains outside AUTH-003.
 - Existing solution projects, MVC routes/views, DI, and test harness.
 
 This approved plan does not reopen approved product decisions. Execute implementation sequentially under the approved task breakdown and stop at its explicit approval gates.
@@ -34,10 +34,10 @@ This approved plan does not reopen approved product decisions. Execute implement
 ### Solution boundaries
 
 - `ClothingStoreERP.Domain`: domain library; no authentication responsibility is needed for this UI workflow.
-- `ClothingStoreERP.Application`: application layer currently references Domain and does not contain authentication use cases.
+- `ClothingStoreERP.Application`: application layer references Domain and owns the AUTH-003 authentication workflow contract plus the separate AUTH-002 initial setup contract.
 - `ClothingStoreERP.Infrastructure`: owns ASP.NET Core Identity, `ApplicationUser`, Identity EF stores, SQL Server configuration, and `AddInfrastructure`.
 - `ClothingStoreERP.Web`: MVC composition root with conventional `{controller=Home}/{action=Index}/{id?}` routing, controller/view convention, cookie configuration, `AdminOnly`, global MVC antiforgery validation, and authentication/authorization middleware ordering.
-- `ClothingStoreERP.UnitTests`: xUnit project, currently has no authored test source beyond AUTH-002 test coverage; it references Infrastructure and other libraries but not Web.
+- `ClothingStoreERP.UnitTests`: xUnit project with AUTH-002/003 unit coverage; it references Web, Infrastructure, and other libraries.
 - `ClothingStoreERP.IntegrationTests`: xUnit and `Microsoft.AspNetCore.Mvc.Testing`; existing `IdentityFoundationTests.cs` provides `WebApplicationFactory` and a SQL Server test guard. Existing Identity foundation integration tests cover cookie, antiforgery, middleware, and Admin authorization behavior.
 
 ### Relevant existing behavior

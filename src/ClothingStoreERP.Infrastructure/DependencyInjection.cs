@@ -32,6 +32,8 @@ public static class DependencyInjection
             .AddEntityFrameworkStores<ApplicationDbContext>();
 
         services.AddScoped<InitialAdminProvisioner>();
+        services.AddScoped<IInitialAdminSetupWorkflow>(provider =>
+            provider.GetRequiredService<InitialAdminProvisioner>());
         services.AddScoped<IAuthenticationWorkflow, IdentityAuthenticationWorkflow>();
 
         return services;

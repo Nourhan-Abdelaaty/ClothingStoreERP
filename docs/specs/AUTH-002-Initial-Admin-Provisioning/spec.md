@@ -14,8 +14,8 @@ This document records the approved AUTH-002 behavior. The AUTH-002 implementatio
 
 ### In scope
 
-- A deliberate Seed operation to create the initial Admin account and ensure the `Admin` role exists and is assigned.
-- Secure external input of the initial Admin identity and password.
+- A deliberate Seed operation and a dedicated, manually accessed `/seed` web page to create the initial Admin account and ensure the `Admin` role exists and is assigned.
+- Secure external authorization and secure input of the initial Admin identity and password.
 - Safe execution prerequisites, invocation, idempotency, diagnostics, and failure behavior.
 - Account activation/deactivation security requirements, including immediate invalidation of existing sessions after deactivation.
 - Password rules, approved lockout and inactivity policy, and non-persistent cookie behavior needed to define Login security.
@@ -27,7 +27,7 @@ This document records the approved AUTH-002 behavior. The AUTH-002 implementatio
 - Employee account creation, management, or authentication; Admin account management beyond the initial provisioning operation.
 - Public registration, an Employee role, or additional roles/permissions.
 - Password reset/change workflows, email delivery or verification, two-factor authentication, and external authentication.
-- Audit storage/retention design, route design, or implementation planning.
+- Audit storage/retention design or implementation planning.
 - Source code, tests, configuration, packages, migrations, or database changes as part of this specification task.
 
 ## 3. Confirmed business decisions
@@ -38,7 +38,8 @@ This document records the approved AUTH-002 behavior. The AUTH-002 implementatio
 - The first Admin is provisioned through an explicit Seed mechanism.
 - Admin creates employee accounts and sets their initial passwords; those workflows are outside this feature.
 - Passwords for all accounts other than the explicitly provisioned initial Admin must be at least 12 characters and include at least one uppercase letter, one lowercase letter, and one digit. Special characters are optional. No extra complexity rule is to be introduced.
-- The initial Admin username and password are supplied through the configured external environment variables; neither value is fixed or hardcoded. The bootstrap password may be any non-empty technically valid supplied value, even when it does not meet the global Identity password policy. This exception is limited to initial bootstrap provisioning and must not weaken global Identity options or apply to any other account.
+- Seed loads `ConnectionStrings:DefaultConnection` from the Web project's `appsettings.Development.json` when `ASPNETCORE_ENVIRONMENT=Development`, and from `appsettings.json` when the environment is `Production` (the default when unset). It rejects other environments and never falls back from Production to Development.
+- The initial Admin username and password are entered interactively at the console; the password is entered twice without echo. Neither credential is fixed, hardcoded, passed through command-line arguments/URLs, or read from configuration. The bootstrap password may be any non-empty technically valid supplied value, even when it does not meet the global Identity password policy. This exception is limited to initial bootstrap provisioning and must not weaken global Identity options or apply to any other account.
 - The initial Admin is not required to change the supplied password after first login and can continue using it. No first-login password-change gate or other access restriction based on password-change status may be introduced.
 - `ApplicationUser` has exactly one custom property in the current Identity foundation: `IsActive`. Do not add `MustChangePassword` or any other custom Identity user property.
 - A deactivated account must not authenticate, and deactivation must immediately invalidate its existing authentication sessions.
@@ -59,14 +60,15 @@ No Login or provisioning implementation currently exists. The foundation plan de
 
 ### 5.1 Initial provisioning
 
-1. An authorized operator prepares the database connection and required initial Admin credentials through deployment-approved environment configuration or a secrets provider. Values are not committed to source control or included in command history, logs, or client-visible configuration.
-2. The operator confirms the target is the intended environment and that the Identity schema has already been applied through the approved database deployment process.
-3. The operator invokes a dedicated Seed command/entry point intentionally. The normal Web application startup must not automatically provision an Admin.
-4. Seed checks the persisted Identity state. If an Admin account already exists, it makes no account/password changes and reports a safe no-op. It must not reset or replace credentials on rerun.
-5. If initial provisioning is still required, Seed validates the required inputs, ensures the `Admin` role exists, creates the initial account as active, and assigns that account to `Admin`.
-6. Seed reports success or a clear failure without printing passwords, secrets, or authentication material. It exits with an outcome that allows an operator or deployment process to distinguish success, safe no-op, and failure.
+1. An authorized operator sets `ASPNETCORE_ENVIRONMENT` to `Development` or `Production` and ensures the selected Web appsettings file contains the intended `ConnectionStrings:DefaultConnection`. If unset, Seed selects `Production`. The configured file must be protected on deployed servers; credentials and sensitive connection strings must not be committed.
+2. Seed locates the Web configuration directory relative to its executable, displays only the parsed SQL Server and database names, and requires explicit target confirmation. The Identity schema must already have been applied through the approved database deployment process.
+3. The operator enters the Admin username and enters the password twice through masked console prompts, then confirms the provisioning operation. Passwords are never accepted through arguments, URLs, or configuration.
+4. The operator invokes the standalone Seed command intentionally. Normal Web startup must not automatically provision an Admin or apply migrations.
+5. Seed checks persisted Identity state. If an Admin account already exists, it makes no account/password changes and reports a safe no-op. It must not reset or replace credentials on rerun.
+6. If initial provisioning is still required, Seed ensures the `Admin` role exists, creates the initial account as active, and assigns that account to `Admin`.
+7. Seed reports safe success/failure outcomes without printing passwords, secrets, or the full connection string. Cancellation at either confirmation or mismatched passwords makes no provisioning call.
 
-The exact configuration key names and secrets-provider integration are technical details for implementation; they are not specified here. The operation must fail closed if required configuration or persistence is unavailable.
+Development selects only `appsettings.Development.json`; Production selects only `appsettings.json` and never falls back to Development. Both files are located in the Web project's configuration directory and use `ConnectionStrings:DefaultConnection`. Configuration and persistence failures fail closed.
 
 ### 5.2 Authentication and account-status enforcement (for the later Login implementation)
 
@@ -88,14 +90,15 @@ The exact configuration key names and secrets-provider integration are technical
 
 **Acceptance criteria:** Starting the Web application with an empty Identity database does not create an Admin. Invoking Seed against a prepared target database creates the initial Admin. Invoking it again does not create a duplicate or change the existing password.
 
-### FR-2: Secure credential input and prerequisites
+### FR-2: Secure configuration, credential input, and prerequisites
 
-- The initial Admin username and password must be supplied through the configured external environment variables `AUTH_SEED_ADMIN_USERNAME` and `AUTH_SEED_ADMIN_PASSWORD`, or an approved external secrets provider. Accept the supplied username rather than enforcing a fixed value; reject missing/whitespace-only or technically invalid usernames. Accept any non-empty technically valid password without applying global password-complexity rules. Neither value may be hardcoded, defaulted, placed in tracked configuration, exposed to the browser, or echoed in command-line arguments/history.
-- The SQL Server connection configuration and migrated Identity schema must be available before provisioning. The operator must be able to identify and verify the target environment/database before execution.
-- Missing, empty, whitespace-only, or technically invalid required input, unavailable storage, or a missing Identity schema must produce a clear failure and no successful/partial Admin provisioning. The password-policy exception applies only to initial bootstrap provisioning; ordinary Identity password operations retain global validation.
-- Secret values must not appear in normal, verbose, diagnostic, or error logs. Diagnostics may identify a missing configuration key by name, but must not disclose its value.
+- Seed selects configuration from `ASPNETCORE_ENVIRONMENT`: `Development` loads only the Web project's `appsettings.Development.json`; `Production` loads only its `appsettings.json`; an unset value defaults to `Production`. Unsupported environments and missing selected files are rejected. No connection-string environment variable or Production-to-Development fallback is used.
+- Both files use `ConnectionStrings:DefaultConnection`. The selected SQL Server target and migrated Identity schema must be available before provisioning. The operator must see the SQL Server/database names and explicitly confirm the target.
+- The operator supplies a flexible username and enters the password twice through a non-echoing console prompt. Credentials are not hardcoded, configured, passed on a command line or URL, or logged. Any non-empty technically valid bootstrap password is accepted without global password-complexity rules; the exception applies only to initial bootstrap provisioning.
+- Missing/invalid target configuration, missing schema, unavailable storage, empty username/password, mismatched password confirmation, or operator cancellation must not result in successful/partial provisioning. Ordinary Identity password operations retain global validation.
+- Protect deployed appsettings files with appropriate server permissions. Secret values, password hashes, and the full connection string must not appear in normal, verbose, diagnostic, or error output.
 
-**Acceptance criteria:** With required configuration absent or technically invalid, Seed fails explicitly and creates no Admin account. Valid externally supplied username/password values are used as supplied, including passwords that do not meet global complexity rules. A successful provisioning run produces no log/console output containing the supplied password or secret values.
+**Acceptance criteria:** Development and Production each select only their designated Web appsettings file; Production does not fall back to Development. Missing configuration fails explicitly. Operators verify the parsed target, provide credentials only through masked/interactive input, and confirm before provisioning. A successful run produces no output containing credentials or connection-string secrets.
 
 ### FR-3: Admin role creation and assignment
 
@@ -193,9 +196,9 @@ Tests should use an isolated test database/store and must not target production 
 - Seed does not run merely because Web starts or restarts.
 - Rerunning Seed creates no duplicate account/role and does not change the existing password or status.
 - Seed with an existing Admin and a different configured password does not replace the stored credential; the original password remains valid and the supplied new password does not become valid.
-- Missing/invalid configured username or password, missing schema, and unavailable database fail explicitly without successful provisioning.
-- A configured username colliding with an existing non-Admin account does not promote, activate, or reset that account.
-- The initial Admin accepts the externally supplied password even if it fails global complexity validation; ordinary Identity password validation remains unchanged for every other account, including rejection of passwords that fail the global 12-character policy.
+- Missing/invalid appsettings configuration, missing schema, unavailable database, empty username/password, mismatched password confirmation, or declined confirmation fails/cancels without successful provisioning.
+- A username colliding with an existing non-Admin account does not promote, activate, or reset that account.
+- The initial Admin accepts the interactively supplied password even if it fails global complexity validation; ordinary Identity password validation remains unchanged for every other account, including rejection of passwords that fail the global 12-character policy.
 - Existing `Admin` role is reused; no other role is created or assigned.
 - Concurrent Seed invocations result in no duplicate bootstrap accounts and no partially privileged account.
 - Captured logs and process output contain none of the supplied password or secret values for success and failure cases.
@@ -233,6 +236,18 @@ All Product Owner decisions for this feature are finalized. These remaining tech
 - The middleware/cookie-event integration and database access pattern must guarantee an uncached current `IsActive` database read for every authenticated protected request across instances.
 - Any audit-event persistence and retention mechanism is outside this feature. No audit period or storage mechanism is approved here.
 
-## 13. Approval status
+## 13. Approved web setup amendment
 
-The Product Owner approved AUTH-002 implementation and test completion after T01–T07 passed final acceptance. The initial Admin account must still be provisioned only through a separate, explicitly authorized Seed operation. This approval does not authorize Seed execution, actual bootstrap account creation, database changes, migrations, or implementation of Login/Logout.
+- Operators manually enter `/seed`; the app never opens it automatically and no navigation link or button points to it.
+- Setup does not use HTTP Basic Authentication, a setup username/password, or Identity authentication. The operator opens `https://<host>/seed?token=<AccessToken>`; the token is compared to `IConfiguration["InitialSetup:AccessToken"]` in constant time. Local Development reads it from `src/ClothingStoreERP.Web/appsettings.Development.json`; Production supplies `InitialSetup__AccessToken` through deployment secret configuration. Never commit Production values.
+- A valid token is exchanged for a five-minute server-side setup session using a Secure, HttpOnly, SameSite=Strict cookie, then immediately redirected to clean `/seed`. The token is not stored in that session or returned in HTML, redirects, or response bodies. Subsequent GET and POST requests require that session; POST also requires antiforgery validation. HTTPS, rate limiting, no-store, anti-framing, content-type, referrer, and restrictive content-security headers remain required.
+- This is not equivalent to sending a token in a POST body or header: query-string tokens can appear in browser history and infrastructure/access logs. The redirect, no-store and Referrer-Policy headers reduce subsequent exposure but cannot erase the original request URL from browser or infrastructure records. Anyone able to obtain the token can attempt the first setup while there are no Identity users; this is not authenticated access control. Rotate/remove the token after bootstrap.
+- Query the Identity users table only after token/session validation. Show the form only when it contains no users; otherwise show exactly: `Initial setup is unavailable. Users already exist in the system.` Database query failure must display a distinct status-verification error and must never be treated as evidence that users exist.
+- After authorization, query the Identity users table. Show the form only when it contains no users; otherwise show exactly: `Initial setup is unavailable. Users already exist in the system.`
+- Recheck inside the existing `InitialAdminProvisioner` operation, under its SQL transaction/application lock. Any existing user prevents creation or account changes. Preserve registered password hashing, rollback, conflict handling, and the narrowly scoped bootstrap password-policy bypass; do not alter global Identity policy.
+- The page has Username, masked Password, masked Confirm Password, and Create Admin controls; it uses server validation and antiforgery protection. Success displays a safe message on Login; failures remain generic and never echo credentials or exception details.
+- AUTH-002 unit tests use a fake workflow and do not connect to SQL. SQL-backed tests requiring separate approval: existing user blocks provisioning; first Admin creation; concurrent submissions produce at most one Admin; rollback/retry leaves no partial state.
+
+## 14. Approval status
+
+The Product Owner approved the AUTH-002 web setup amendment and the query-token-to-temporary-session access mechanism. The original AUTH-002 implementation and test completion remain accepted. The initial Admin account must still be created only through an explicitly authorized operation; this document does not authorize Seed execution, actual bootstrap account creation, database changes, migrations, or SQL-backed integration-test execution.

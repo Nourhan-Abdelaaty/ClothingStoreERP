@@ -20,6 +20,7 @@ Specify the sign-in and sign-out user interface and workflows for the existing A
 - Unauthenticated challenge and authenticated-but-unauthorized behavior.
 - Authentication navigation visibility.
 - Open-redirect protection, accessibility, responsive behavior, and relevant tests.
+- Integration with the separately specified AUTH-002 initial Admin setup only through a safe post-setup Login success notice; AUTH-003 does not own or expose setup provisioning.
 
 ### Out of scope
 
@@ -41,7 +42,8 @@ The following are approved decisions from AUTH-001 and AUTH-002, not new AUTH-00
 - The application authentication cookie is non-persistent, HttpOnly, and Secure; there is no Remember Me option. Authenticated sessions expire after one hour of inactivity with sliding renewal.
 - The current `IsActive` status is enforced by the existing authentication foundation. Inactive users are denied; every authenticated request to a protected resource checks current status in the shared database without caching, and an inactive account's session is invalidated. AUTH-003 must not duplicate or bypass that behavior.
 - The existing `AdminOnly` authorization policy, authentication/authorization middleware, HTTPS redirection, and global MVC antiforgery validation remain the enforcement foundation.
-- Initial Admin provisioning remains an explicit, separate operation; it is not part of Web startup or Login.
+- Initial Admin provisioning remains a separate AUTH-002 operation. Its manually accessed `/seed` page exchanges an HTTPS query-string token for a five-minute setup session; it does not use HTTP Basic or Identity authentication, is not part of Web startup or Login, and AUTH-003 adds no navigation link. The query token may appear in browser history and infrastructure/access logs; it is not as secure as POST/header delivery.
+- After AUTH-002 setup succeeds, the operator is redirected to Login and sees only a safe success notice; Login continues to perform no provisioning.
 - The approved default post-login destination is `Home/Index`; the approved post-logout destination is the Login page.
 - The UI language for the current release is English, and the required accessibility conformance target is WCAG 2.2 Level AA.
 
