@@ -8,7 +8,7 @@
 
 Implement only the approved AUTH-003 Login and Logout UI/workflows. Preserve AUTH-001 Identity policy/configuration and the separate AUTH-002 provisioning workflow. The AUTH-002 `/seed` page uses an HTTPS query-token exchange and temporary setup session, not HTTP Basic or Identity authentication; it is not linked from authentication navigation and is not part of AUTH-003. Login performs no provisioning. Authentication verifies identity through existing Identity services; authorization remains separate and protected application functionality continues to require `AdminOnly`. Do not add registration, password reset/change, account provisioning to AUTH-003, an Employee role, new auth mechanisms, schema changes, or a first-login password gate.
 
-Approved decisions to preserve: Username-or-Email plus Password; only active Admin users may authenticate; non-Admin and employee accounts never receive authenticated sessions; `Home/Index` default after login; dedicated Access Denied page with HTTP 403; POST Logout redirects to Login; English UI; WCAG 2.2 Level AA; existing 5-attempt/15-minute lockout, non-persistent cookie, one-hour sliding session, and secure cookie requirements. Admin membership is authentication eligibility; `AdminOnly` independently protects restricted resources.
+Approved decisions to preserve: Username-or-Email plus Password; only active Admin users may authenticate; non-Admin and employee accounts never receive authenticated sessions; `Home/Index` default after login; dedicated Access Denied page with HTTP 403; POST Logout redirects to Login; Arabic/English UI governed by LOC-001; WCAG 2.2 Level AA in both cultures; existing 5-attempt/15-minute lockout, non-persistent cookie, one-hour sliding session, and secure cookie requirements. Admin membership is authentication eligibility; `AdminOnly` independently protects restricted resources.
 
 ## Ordered task checklist
 
@@ -89,7 +89,7 @@ AUTH-003-T01.
 1. Provide a required Username-or-Email identifier and required Password property with server-side validation metadata. Do not include Remember Me, registration, reset, or provisioning fields.
 2. Make Login accessible to anonymous users. Preserve an optional return destination through the form without putting credentials in a URL.
 3. On POST, validate model state and show field-associated errors for missing values. Do not invoke Identity sign-in for invalid model state.
-4. Delegate non-empty credentials to the workflow from T01. Render the same generic English message for all unsuccessful sign-ins. Never repopulate Password or add credential-bearing logging.
+4. Delegate non-empty credentials to the workflow from T01. Render the same generic localized message for all unsuccessful sign-ins in the active `ar-EG` or `en-US` culture under LOC-001. Never repopulate Password or add credential-bearing logging.
 5. On successful Admin authentication, use a local URL check before redirecting. Redirect to a safe local return destination when supplied; otherwise redirect to `Home/Index`. The controller does not perform Identity role checks; the delegated Identity workflow enforces Admin authentication eligibility before cookie issuance, and target endpoints independently enforce their authorization policies.
 6. Reject external, protocol-relative, malformed, or otherwise unsafe return destinations and use `Home/Index` instead.
 7. Keep request handling and redirects consistent with the existing MVC conventions and global antiforgery filter.
@@ -110,7 +110,7 @@ AUTH-003-T01.
 ## AUTH-003-T03 — Implement accessible Login UI and authentication navigation
 
 **Objective and scope**  
-Create the English Login page and add authentication-dependent navigation to the existing shared layout, with no new registration or recovery surfaces.
+Create the Arabic/English Login page and add authentication-dependent navigation to the existing shared layout, using LOC-001 resources and RTL/LTR behavior, with no new registration or recovery surfaces.
 
 **Dependencies**  
 AUTH-003-T02.
@@ -126,11 +126,11 @@ AUTH-003-T02.
 3. Preserve the identifier after validation where safe; never render the submitted password.
 4. Show Login link only to anonymous users. Show a Logout POST form/action only to authenticated users (the endpoint is completed in T04). Do not add Sign Up, registration, reset, or Seed links.
 5. Keep existing Home/Privacy links and layout behavior; confirm the navigation works with keyboard and at narrow widths.
-6. Use English for all labels, validation, errors, buttons, and navigation.
+6. Use LOC-001 resources for all labels, validation, errors, buttons, navigation, and RTL/LTR layout behavior in `ar-EG` and `en-US`.
 
 **Acceptance criteria**
 - Login and shared navigation match approved visibility and scope; registration/recovery/provisioning are absent.
-- Labels, input types, validation associations, error announcement, focus behavior, English content, and responsive navigation meet the approved spec.
+- Labels, input types, validation associations, error announcement, focus behavior, localized Arabic/English content, and responsive RTL/LTR navigation meet the approved specifications.
 - Password is masked and never redisplayed after a failed POST.
 - Existing public navigation and layout are preserved.
 
@@ -184,7 +184,7 @@ AUTH-003-T02; preserve the existing `AdminOnly` policy and authorization middlew
 - Modify `src/ClothingStoreERP.Web/Program.cs` only if a status-code rendering hook is required to serve the page while preserving 403.
 
 **Implementation steps**
-1. Add a dedicated English Access Denied page with no sensitive account/role details.
+1. Add a dedicated Arabic/English Access Denied page using LOC-001 resources and RTL/LTR layout, with no sensitive account/role details.
 2. Ensure an anonymous challenge still routes to Login, while an authenticated principal forbidden by `AdminOnly` is not challenged back to Login.
 3. Ensure the complete HTTP exchange renders the dedicated page with final status 403. Use a status-code-preserving MVC mechanism; do not replace the 403 with a success status or introduce a redirect loop.
 4. Keep authorization server-side and leave the `AdminOnly` policy unchanged.
@@ -325,7 +325,7 @@ AUTH-003-T03 through AUTH-003-T05; rendered pages available in the Web applicati
 **Acceptance criteria**
 - All applicable WCAG 2.2 Level AA checks for the in-scope UI pass, or a specific blocker is documented and returned for approval before marking the task complete.
 - Keyboard, focus, form/error announcements, contrast, and responsive behavior meet the approved specification.
-- All user-facing content remains English and existing layout navigation remains functional.
+- All authentication user-facing content is localized in `ar-EG` and `en-US` under LOC-001, and existing layout navigation remains functional in RTL and LTR.
 
 **Required verification**
 - Record checklist/tool results for the Login, error, navigation, and Access Denied states; build Web and rerun affected view tests after fixes.
@@ -349,7 +349,7 @@ AUTH-003-T01 through AUTH-003-T09 accepted. Database-backed tests are conditiona
 2. Run focused unit tests, the authorized integration tests, and existing IdentityFoundation regression tests. Run SQL-backed tests only under the previously approved isolated target; do not run migrations.
 3. Verify exact Identity password/lockout/cookie options and existing active-account/Security Stamp behavior are unchanged. Reuse existing assertions rather than duplicating or modifying policies.
 4. Review the AUTH-003 diff for no Domain model, database schema, migration, Seed execution, or initial Admin creation. The separate AUTH-002 setup implementation is covered by AUTH-002-T08.
-5. Review for role separation, open redirects, generic errors, password/log exposure, antiforgery, English UI, WCAG evidence, and all approved destinations/status codes; confirm Login can display only the safe AUTH-002 setup success notice.
+5. Review for role separation, open redirects, generic errors, password/log exposure, antiforgery, localized `ar-EG`/`en-US` UI under LOC-001, WCAG evidence, and all approved destinations/status codes; confirm Login can display only the safe AUTH-002 setup success notice.
 6. Report executed tests/builds, skips, approval-gated work, and unresolved failures accurately.
 
 **Acceptance criteria**

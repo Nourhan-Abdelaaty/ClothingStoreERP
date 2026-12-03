@@ -1,5 +1,7 @@
 using ClothingStoreERP.Infrastructure;
 using ClothingStoreERP.Web.Authentication;
+using ClothingStoreERP.Web.Localization;
+using Microsoft.AspNetCore.Localization;
 using System.Threading.RateLimiting;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -23,6 +25,22 @@ builder.Services
 builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
+});
+builder.Services.AddLocalization();
+builder.Services.Configure<RequestLocalizationOptions>(options =>
+{
+    options.DefaultRequestCulture = new RequestCulture(SupportedCultures.ArabicEgypt);
+    options.SupportedCultures = new[]
+    {
+        SupportedCultures.ArabicEgypt,
+        SupportedCultures.EnglishUnitedStates
+    };
+    options.SupportedUICultures = new[]
+    {
+        SupportedCultures.ArabicEgypt,
+        SupportedCultures.EnglishUnitedStates
+    };
+    options.RequestCultureProviders = new List<IRequestCultureProvider>();
 });
 builder.Services.AddAuthorization(options =>
 {
@@ -81,6 +99,7 @@ if (!app.Environment.IsDevelopment())
 
 app.UseMiddleware<InitialSetupSecurityHeadersMiddleware>();
 app.UseHttpsRedirection();
+app.UseRequestLocalization();
 app.UseStaticFiles();
 app.UseRouting();
 app.UseStatusCodePagesWithReExecute("/Account/AccessDenied");

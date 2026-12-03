@@ -45,9 +45,10 @@ The following are approved decisions from AUTH-001 and AUTH-002, not new AUTH-00
 - Initial Admin provisioning remains a separate AUTH-002 operation. Its manually accessed `/seed` page exchanges an HTTPS query-string token for a five-minute setup session; it does not use HTTP Basic or Identity authentication, is not part of Web startup or Login, and AUTH-003 adds no navigation link. The query token may appear in browser history and infrastructure/access logs; it is not as secure as POST/header delivery.
 - After AUTH-002 setup succeeds, the operator is redirected to Login and sees only a safe success notice; Login continues to perform no provisioning.
 - The approved default post-login destination is `Home/Index`; the approved post-logout destination is the Login page.
-- The UI language for the current release is English, and the required accessibility conformance target is WCAG 2.2 Level AA.
+- The authentication UI supports Arabic (`ar-EG`) and English (`en-US`) under the approved LOC-001 application localization specification. UI language selection, resources, persistence, and RTL/LTR behavior follow LOC-001; this feature does not redefine those policies.
+- The required accessibility conformance target is WCAG 2.2 Level AA in both supported languages.
 
-The source foundation is described in `docs/specs/AUTH-001-Identity-Foundation/spec.md` and `docs/specs/AUTH-002-Initial-Admin-Provisioning/spec.md`. Those specifications remain authoritative if this document appears to conflict with an established policy.
+The source foundation is described in `docs/specs/AUTH-001-Identity-Foundation/spec.md`, `docs/specs/AUTH-002-Initial-Admin-Provisioning/spec.md`, and `docs/specs/LOC-001-Application-Localization/spec.md`. Those specifications remain authoritative within their respective scopes if this document appears to conflict with an established policy.
 
 ## 4. Functional requirements
 
@@ -89,7 +90,7 @@ The source foundation is described in `docs/specs/AUTH-001-Identity-Foundation/s
 - An unauthenticated request for a protected endpoint must be challenged and directed to Login, with only a safe local return destination preserved.
 - Authentication verifies identity; authorization determines whether that identity may access the requested resource. All protected application functionality remains guarded server-side by the existing `AdminOnly` policy.
 - An authenticated user who is not authorized for a requested endpoint must receive a dedicated Access Denied page with HTTP 403. Do not redirect this user to Login or create an authorization redirect loop. Do not treat successful authentication as authorization.
-- The Access Denied page must use English for the current release and must not disclose sensitive account or authorization details.
+- The Access Denied page must use the active `ar-EG` or `en-US` resources defined by LOC-001 and must not disclose sensitive account or authorization details.
 - Login must not issue an authenticated session to an account that fails Admin-only authentication eligibility. Independently, protected resources remain guarded by `AdminOnly`; the dedicated Access Denied response applies to any authenticated principal that is not authorized for a requested resource.
 
 ### FR-6: Logout
@@ -115,8 +116,8 @@ The source foundation is described in `docs/specs/AUTH-001-Identity-Foundation/s
 - Preserve entered identifier text after validation where safe; never repopulate the password.
 - The page and authentication navigation must adapt to mobile and desktop viewport sizes without clipped controls or horizontal page scrolling at supported viewport widths.
 - Maintain readable contrast and text sizing, and do not communicate validation or authorization state by color alone.
-- The Login/Logout UI and dedicated Access Denied page must conform to WCAG 2.2 Level AA.
-- All user-facing UI for the current release, including validation, authentication errors, navigation, and Access Denied, must be in English.
+- The Login/Logout UI and dedicated Access Denied page must conform to WCAG 2.2 Level AA in both `ar-EG` and `en-US`.
+- All authentication user-facing UI, including validation, authentication errors, navigation, and Access Denied, must use the Arabic/English resources and RTL/LTR behavior defined by LOC-001.
 
 ## 6. Testing requirements
 
@@ -140,8 +141,8 @@ The source foundation is described in `docs/specs/AUTH-001-Identity-Foundation/s
 - Authentication eligibility and resource authorization remain separate: Admin membership is mandatory before cookie issuance, and protected requests independently enforce `AdminOnly`. An authenticated but unauthorized request renders the dedicated Access Denied page with HTTP 403 and is not redirected to Login.
 - External and protocol-relative return destinations cannot cause an external redirect. A local but unauthorized destination is still protected by server-side authorization; absent a safe return destination, successful authentication redirects to `Home/Index`.
 - Logout requires antiforgery validation, invalidates the session, redirects to the Login page, and makes a subsequent protected request require authentication. A GET request does not log out.
-- Authentication navigation shows Login to anonymous users and Logout to authenticated users, with no registration link. User-facing UI is in English.
-- Verify form labels, validation associations/announcements, keyboard access, responsive layout at representative narrow and desktop viewports, and WCAG 2.2 Level AA conformance for the Login/Logout UI and Access Denied page.
+- Authentication navigation shows Login to anonymous users and Logout to authenticated users, with no registration link. Authentication user-facing UI is available in both `ar-EG` and `en-US` according to LOC-001.
+- Verify form labels, validation associations/announcements, keyboard access, responsive RTL/LTR layout at representative narrow and desktop viewports, and WCAG 2.2 Level AA conformance for the Login/Logout UI and Access Denied page in both cultures.
 - Existing cookie non-persistence, one-hour sliding inactivity behavior, secure cookie settings, and active-account checks remain unchanged; reuse or extend relevant AUTH-001 regression coverage rather than redefining these policies.
 
 ## 7. Acceptance criteria
@@ -153,13 +154,13 @@ The source foundation is described in `docs/specs/AUTH-001-Identity-Foundation/s
 - Successful authentication uses a safe local return destination when supplied; otherwise it redirects to `Home/Index`. External redirects are impossible, and authorization is enforced at the destination.
 - An unauthenticated request to a protected resource is challenged to Login. An authenticated but unauthorized request receives the dedicated Access Denied page with HTTP 403, not a Login redirect.
 - Authenticated users can explicitly log out; the logout is antiforgery-protected, invalidates the current session, and redirects to the Login page.
-- Authentication navigation exposes Login only to anonymous users and Logout to authenticated users; no registration flow or link is introduced. All current-release UI is in English.
+- Authentication navigation exposes Login only to anonymous users and Logout to authenticated users; no registration flow or link is introduced. Login, Logout, and Access Denied UI is localized for `ar-EG` and `en-US` according to LOC-001.
 - The Login/Logout UI and Access Denied page conform to WCAG 2.2 Level AA and meet the responsive behaviors in Section 5.
 - Unit and integration tests cover the scenarios in Section 6, including open-redirect attempts and regression of existing Identity policies.
 
 ## 8. Unresolved product decisions
 
-There are no unresolved Product Owner decisions for AUTH-003 in this specification. The approved decisions are recorded in Sections 3, 4, 5, 6, and 7: default post-login destination `Home/Index`; a dedicated Access Denied page returning HTTP 403; post-logout redirect to Login; English UI for the current release; and WCAG 2.2 Level AA conformance.
+There are no unresolved Product Owner decisions for AUTH-003 in this specification. The approved decisions are recorded in Sections 3, 4, 5, 6, and 7: default post-login destination `Home/Index`; a dedicated Access Denied page returning HTTP 403; post-logout redirect to Login; Arabic/English authentication UI governed by LOC-001; and WCAG 2.2 Level AA conformance in both supported cultures.
 
 The implementation plan and tasks are separate proposed artifacts and require their own review and approval before implementation. This specification alone does not authorize implementation.
 

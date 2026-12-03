@@ -10,6 +10,7 @@ Plan the Login and Logout UI/workflows defined in the approved AUTH-003 specific
 Source of truth:
 
 - `docs/specs/AUTH-003-Login-Logout/spec.md` — approved behavior and acceptance criteria.
+- `docs/specs/LOC-001-Application-Localization/spec.md` — authoritative language selection, resource localization, persistence, and RTL/LTR requirements.
 - `docs/specs/AUTH-001-Identity-Foundation/spec.md` and `plan.md` — existing Identity security policies and service boundary.
 - `docs/specs/AUTH-002-Initial-Admin-Provisioning/spec.md`, `plan.md`, and `tasks.md` — separate provisioning feature, including the HTTPS query-token exchange and temporary-session `/seed` page; provisioning remains outside AUTH-003.
 - Existing solution projects, MVC routes/views, DI, and test harness.
@@ -27,7 +28,7 @@ This approved plan does not reopen approved product decisions. Execute implement
 - Accept only a safe local return path. Use `Home/Index` when there is no safe return path. Authorization remains enforced by the destination's existing server-side policy; a local return URL is never authorization.
 - An unauthenticated protected request is challenged to Login. An authenticated but unauthorized request receives a dedicated Access Denied page with HTTP 403, not a Login redirect.
 - Logout is POST-only and antiforgery-protected, invalidates the current application session, and redirects to Login.
-- Current-release user-facing UI is English. Login/Logout and Access Denied must conform to WCAG 2.2 Level AA and be responsive.
+- Authentication and Logout UI is localized in `ar-EG` and `en-US` under LOC-001. Login, Logout, and Access Denied must conform to WCAG 2.2 Level AA and be responsive in both supported cultures.
 
 ## 3. Existing architecture and findings
 
@@ -48,7 +49,7 @@ This approved plan does not reopen approved product decisions. Execute implement
 - Web's `Program.cs` configures the existing application cookie, `AdminOnly`, global MVC antiforgery validation, middleware, and conventional route. The cookie has one-hour sliding expiration, HttpOnly/Secure settings, and `ActiveUserCookieEvents`.
 - `ActiveUserCookieEvents` composes Identity Security Stamp validation and performs the established uncached `IsActive` check only on authenticated protected requests. It does not add a sign-in-time active check. Reuse it as-is; do not duplicate the protected-request check.
 - Authentication and resource authorization are separate but cumulative: only active Admin users may receive an authenticated session, and `AdminOnly` independently protects restricted resources. The current login implementation is absent, so this feature must implement both approved layers without changing AUTH-001 or AUTH-002.
-- `Views/Shared/_Layout.cshtml` is the current shared English navigation/layout. Existing Bootstrap assets are available; no UI package is planned.
+- `Views/Shared/_Layout.cshtml` is the shared authentication navigation/layout. It must use LOC-001 resources and RTL/LTR layout behavior. Existing Bootstrap assets are available; no UI package or Bootstrap upgrade is planned.
 - There is no Login/Logout controller, view model, authentication view, or Access Denied page yet.
 - The integration test project has an explicit `SqlServerFact` guard that accepts only the approved isolated local test database identity. Database-backed test runs must retain that guard and the project's existing explicit database approval process.
 
@@ -95,7 +96,7 @@ No Domain, database model, Identity schema, migration, or persistence changes ar
 
 1. An unauthenticated visitor opens Login. A challenge from a protected endpoint may include a return path; preserve it only as a local destination.
 2. The Login POST validates required fields server-side. The Application workflow delegates to the Identity adapter. The adapter resolves Username first then Email fallback, invokes `CheckPasswordSignInAsync` with lockout enabled to verify the password without issuing a cookie, then checks active status and Admin membership. Only when all checks pass does it call `SignInAsync` with a non-persistent ticket.
-3. Invalid credentials, inactive/locked accounts, non-Admin accounts, and other non-success sign-in results render the same generic English feedback. Never include identifier existence, password correctness, lockout, active status, or role membership in the message. Do not log the password or retain/re-render it. A correct-password non-Admin rejection must not increment the invalid-password counter.
+3. Invalid credentials, inactive/locked accounts, non-Admin accounts, and other non-success sign-in results render the same generic, resource-localized feedback in the active `ar-EG` or `en-US` culture. Never include identifier existence, password correctness, lockout, active status, or role membership in the message. Do not log the password or retain/re-render it. A correct-password non-Admin rejection must not increment the invalid-password counter.
 4. On success, redirect to a safe local return path when supplied; otherwise redirect to `Home/Index`. The target endpoint enforces its own authorization policy. Never emit an external/protocol-relative redirect or treat a local URL as authorization.
 5. Protected functionality continues to use `AdminOnly`. An authenticated principal without required authorization receives the dedicated Access Denied UI with HTTP 403. Ensure the actual forbidden response is not converted into a Login challenge/loop.
 6. Logout is an antiforgery-validated POST. The workflow signs out of the existing Identity application scheme, then the controller redirects to Login. A GET request must not change authentication state.
@@ -110,8 +111,8 @@ No Domain, database model, Identity schema, migration, or persistence changes ar
 | `src/ClothingStoreERP.Infrastructure/DependencyInjection.cs` | Modify narrowly | Register the workflow implementation; leave all existing Identity options, stores, and policies unchanged. |
 | `src/ClothingStoreERP.Web/Models/LoginViewModel.cs` | Create | Required identifier/password input model and validation metadata. |
 | `src/ClothingStoreERP.Web/Controllers/AccountController.cs` | Create | MVC GET/POST actions for Login, POST Logout, and Access Denied; validation and safe redirects only. |
-| `src/ClothingStoreERP.Web/Views/Account/Login.cshtml` | Create | English accessible Login form and generic error display. |
-| `src/ClothingStoreERP.Web/Views/Account/AccessDenied.cshtml` | Create | English dedicated Access Denied presentation; response status remains 403. |
+| `src/ClothingStoreERP.Web/Views/Account/Login.cshtml` | Create | Accessible localized Arabic/English Login form and generic error display using LOC-001 resources and layout direction. |
+| `src/ClothingStoreERP.Web/Views/Account/AccessDenied.cshtml` | Create | Localized Arabic/English dedicated Access Denied presentation under LOC-001; response status remains 403. |
 | `src/ClothingStoreERP.Web/Views/Shared/_Layout.cshtml` | Modify narrowly | Authentication-dependent Login link / POST Logout form. Preserve existing navigation and responsive layout. |
 | `src/ClothingStoreERP.Web/Program.cs` | Modify only if required | Set Login challenge and 403 rendering behavior without changing `AdminOnly`, cookie security/lifetime, antiforgery, middleware ordering, or unrelated routes. |
 | `tests/ClothingStoreERP.UnitTests/ClothingStoreERP.UnitTests.csproj` | Modify only if needed | Add a test-only reference to Web to exercise MVC input-model validation; no production dependency changes. |
@@ -145,7 +146,7 @@ If real Identity persistence requires SQL Server, run tests only after explicit 
 - Verify generic failures do not vary by account existence, password correctness, active status, lockout, or role membership and that no password appears in rendered HTML, redirect URLs, responses, or logs.
 - Verify a correct-password non-Admin account is rejected before cookie issuance and does not increment Identity's invalid-password counter; verify an incorrect password uses Identity failure tracking/lockout.
 - Verify POST-only Logout, antiforgery rejection, session invalidation, and no policy/cookie configuration drift.
-- Review Login, navigation, and Access Denied against WCAG 2.2 Level AA, including accessible names, labels, validation associations/announcements, keyboard/focus use, contrast, reflow/responsive behavior, and error semantics. Use existing tooling where available; do not add packages without a concrete need and approval.
+- Review Login, navigation, and Access Denied in both `ar-EG` and `en-US` against WCAG 2.2 Level AA, including accessible names, labels, validation associations/announcements, keyboard/focus use, contrast, RTL/LTR reflow/responsive behavior, and error semantics. Use LOC-001 and existing tooling; do not add packages without a concrete need and approval.
 
 ### Final regression
 
