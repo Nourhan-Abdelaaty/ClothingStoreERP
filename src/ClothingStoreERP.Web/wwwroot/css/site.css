@@ -283,8 +283,8 @@ main {
 .password-toggle {
   min-width: 4.7rem;
   border: 1px solid var(--erp-line);
-  border-left: 0;
-  border-radius: 0 0.58rem 0.58rem 0;
+  border-inline-start: 0;
+  border-radius: 0.58rem;
   color: #485765;
   background-color: #f8f9fa;
   font-size: 0.85rem;
@@ -363,7 +363,7 @@ main {
 
 .auth-validation-summary ul {
   margin-bottom: 0;
-  padding-left: 1.15rem;
+  padding-inline-start: 1.15rem;
 }
 
 .field-validation-error {

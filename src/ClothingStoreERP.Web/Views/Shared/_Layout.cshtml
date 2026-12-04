@@ -1,55 +1,78 @@
-﻿@{
+﻿@using System.Globalization
+@inject IStringLocalizer<SharedResource> Localizer
+@{
     var minimalShell = ViewData["MinimalShell"] is true;
+    var currentCulture = CultureInfo.CurrentUICulture.Name;
+    var isArabic = currentCulture == "ar-EG";
+    var lang = isArabic ? "ar-EG" : "en-US";
+    var dir = isArabic ? "rtl" : "ltr";
+    var bootstrapCss = isArabic
+        ? "~/lib/bootstrap/dist/css/bootstrap.rtl.min.css"
+        : "~/lib/bootstrap/dist/css/bootstrap.min.css";
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+    var pageTitle = ViewData["Title"] as string;
 }
 <!DOCTYPE html>
-<html lang="en">
+<html lang="@lang" dir="@dir">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#172536" />
-    <title>@ViewData["Title"] - Clothing Store ERP</title>
+    <title>@(string.IsNullOrWhiteSpace(pageTitle) ? Localizer["Layout_Footer"] : pageTitle) - @Localizer["Layout_Footer"]</title>
     <script type="importmap"></script>
-    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" asp-append-version="true" />
+    <link rel="stylesheet" href="@bootstrapCss" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/ClothingStoreERP.Web.styles.css" asp-append-version="true" />
 </head>
 <body>
-
-
     @if (!minimalShell)
     {
         <header>
-            <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm" aria-label="Main navigation">
+            <nav class="navbar navbar-expand-lg navbar-light bg-white border-bottom shadow-sm" aria-label="@Localizer["Layout_MainNavigation"]">
                 <div class="container">
-                    <a class="navbar-brand fw-semibold" asp-area="" asp-controller="Home" asp-action="Index">Clothing Store ERP</a>
+                    <a class="navbar-brand fw-semibold" asp-area="" asp-controller="Home" asp-action="Index">@Localizer["Layout_Footer"]</a>
                     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent"
-                            aria-expanded="false" aria-label="Toggle navigation">
+                            aria-expanded="false" aria-label="@Localizer["Layout_ToggleNavigation"]">
                         <span class="navbar-toggler-icon"></span>
                     </button>
                     <div id="navbarSupportedContent" class="navbar-collapse collapse">
                         <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+                            <li class="nav-item">
+                                <form asp-controller="Culture" asp-action="Switch" method="post" class="d-flex align-items-center gap-1" aria-label="@Localizer["Language_SwitchLabel"]">
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <button type="submit" name="culture" value="ar-EG" class="nav-link btn btn-link text-decoration-none @(isArabic ? "fw-bold" : null)" aria-current="@(isArabic ? "true" : null)">@Localizer["Language_Arabic"]</button>
+                                    <button type="submit" name="culture" value="en-US" class="nav-link btn btn-link text-decoration-none @(!isArabic ? "fw-bold" : null)" aria-current="@(!isArabic ? "true" : null)">@Localizer["Language_English"]</button>
+                                </form>
+                            </li>
                             @if (User.Identity?.IsAuthenticated == true)
                             {
-                                <li class="nav-item">
-                                    <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                                </li>
+                                <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
                                 <li class="nav-item">
                                     <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
-                                        <button type="submit" class="nav-link btn btn-link text-decoration-none">Log out</button>
+                                        <button type="submit" class="nav-link btn btn-link text-decoration-none">@Localizer["Navigation_Logout"]</button>
                                     </form>
                                 </li>
                             }
                             else
                             {
-                                <li class="nav-item">
-                                    <a class="nav-link" asp-area="" asp-controller="Account" asp-action="Login">Login</a>
-                                </li>
+                                <li class="nav-item"><a class="nav-link" asp-area="" asp-controller="Account" asp-action="Login">@Localizer["Navigation_Login"]</a></li>
                             }
                         </ul>
                     </div>
                 </div>
             </nav>
         </header>
+    }
+
+    @if (minimalShell)
+    {
+        <nav class="position-absolute top-0 end-0 p-3" aria-label="@Localizer["Language_SwitchLabel"]">
+            <form asp-controller="Culture" asp-action="Switch" method="post" class="d-flex gap-1">
+                <input type="hidden" name="returnUrl" value="@returnUrl" />
+                <button type="submit" name="culture" value="ar-EG" class="btn btn-link text-decoration-none @(isArabic ? "fw-bold" : null)" aria-current="@(isArabic ? "true" : null)">@Localizer["Language_Arabic"]</button>
+                <button type="submit" name="culture" value="en-US" class="btn btn-link text-decoration-none @(!isArabic ? "fw-bold" : null)" aria-current="@(!isArabic ? "true" : null)">@Localizer["Language_English"]</button>
+            </form>
+        </nav>
     }
 
     <main role="main" class="@(minimalShell ? "auth-shell" : "container py-4")">
@@ -59,14 +82,16 @@
     @if (!minimalShell)
     {
         <footer class="border-top py-3 mt-auto text-muted">
-            <div class="container small">
-                &copy; 2026 Clothing Store ERP
-            </div>
+            <div class="container small">&copy; @DateTime.UtcNow.Year @Localizer["Layout_Footer"]</div>
         </footer>
     }
     <script src="~/lib/jquery/dist/jquery.min.js" asp-append-version="true"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/site.js" asp-append-version="true"
+            data-password-show="@Localizer["Password_Show"]"
+            data-password-hide="@Localizer["Password_Hide"]"
+            data-password-show-label="@Localizer["Password_ShowAccessible"]"
+            data-password-hide-label="@Localizer["Password_HideAccessible"]"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

@@ -22,15 +22,15 @@ public sealed class AuthenticationWorkflowUiTests : IClassFixture<Auth003WebAppl
     {
         using var client = CreateClient();
         using var response = await client.GetAsync("/Account/Login");
-        var html = await response.Content.ReadAsStringAsync();
+        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("<html lang=\"en\">", html, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("<html lang=\"ar-EG\" dir=\"rtl\">", html, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("name=\"viewport\"", html);
-        var bootstrapStylesheet = html.IndexOf("href=\"/lib/bootstrap/dist/css/bootstrap.min.css", StringComparison.Ordinal);
+        var bootstrapStylesheet = html.IndexOf("href=\"/lib/bootstrap/dist/css/bootstrap.rtl.min.css", StringComparison.Ordinal);
         var applicationStylesheet = html.IndexOf("href=\"/css/site.css", StringComparison.Ordinal);
         Assert.True(bootstrapStylesheet >= 0 && applicationStylesheet > bootstrapStylesheet);
-        Assert.Contains("Username or Email", html);
+        Assert.Contains("اسم المستخدم أو البريد الإلكتروني", html);
         Assert.Contains("for=\"Identifier\"", html);
         Assert.Contains("name=\"Identifier\"", html);
         Assert.Contains("autocomplete=\"username\"", html);
@@ -42,10 +42,10 @@ public sealed class AuthenticationWorkflowUiTests : IClassFixture<Auth003WebAppl
         Assert.Contains("class=\"login-card card border-0 shadow-lg\"", html);
         Assert.Contains("Clothing Store ERP", html);
         Assert.Contains("data-password-toggle", html);
-        Assert.Contains("aria-label=\"Show password\"", html);
-        Assert.Contains("Welcome Back", html);
-        Assert.Contains("Sign in to manage your store operations.", html);
-        Assert.Contains("Every detail.", html);
+        Assert.Contains("aria-label=\"إظهار كلمة المرور\"", html);
+        Assert.Contains("مرحبًا بعودتك", html);
+        Assert.Contains("سجّل الدخول لإدارة عمليات متجرك", html);
+        Assert.Contains("كل التفاصيل", html);
         Assert.Contains("d-none d-lg-flex", html);
         Assert.DoesNotContain("aria-label=\"Toggle navigation\"", html);
         Assert.DoesNotContain("navbar", html);
@@ -126,10 +126,10 @@ public sealed class AuthenticationWorkflowUiTests : IClassFixture<Auth003WebAppl
                 ["Password"] = string.Empty,
                 ["__RequestVerificationToken"] = token
             }));
-        var html = await validToken.Content.ReadAsStringAsync();
+        var html = WebUtility.HtmlDecode(await validToken.Content.ReadAsStringAsync());
 
         Assert.Equal(HttpStatusCode.OK, validToken.StatusCode);
-        Assert.Contains("Enter your password.", html);
+        Assert.Contains("أدخل كلمة المرور", html);
         Assert.Contains("id=\"Password-error\"", html);
         Assert.Contains("aria-describedby=\"Password-error\"", html);
         Assert.DoesNotContain("not-a-real-password", html);
@@ -141,13 +141,13 @@ public sealed class AuthenticationWorkflowUiTests : IClassFixture<Auth003WebAppl
         using var client = CreateClient();
 
         using var forbidden = await client.GetAsync("/Account/AccessDenied");
-        var forbiddenHtml = await forbidden.Content.ReadAsStringAsync();
+        var forbiddenHtml = WebUtility.HtmlDecode(await forbidden.Content.ReadAsStringAsync());
         using var notFound = await client.GetAsync("/__auth003-tests/not-found");
-        var notFoundHtml = await notFound.Content.ReadAsStringAsync();
+        var notFoundHtml = WebUtility.HtmlDecode(await notFound.Content.ReadAsStringAsync());
 
         Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
-        Assert.Contains("Access Denied", forbiddenHtml);
-        Assert.Contains("not authorized to access this page", forbiddenHtml);
+        Assert.Contains("تم رفض الوصول", forbiddenHtml);
+        Assert.Contains("ليست لديك الصلاحية للوصول إلى هذه الصفحة", forbiddenHtml);
         Assert.Equal(HttpStatusCode.NotFound, notFound.StatusCode);
         Assert.DoesNotContain("Access Denied", notFoundHtml);
     }

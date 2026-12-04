@@ -1,12 +1,12 @@
 @model LoginViewModel
+@inject IStringLocalizer<SharedResource> Localizer
 @{
-    ViewData["Title"] = "Sign in";
+    ViewData["Title"] = Localizer["Login_Title"];
     ViewData["MinimalShell"] = true;
 }
 
-
 <div class="auth-layout row g-0 min-vh-100">
-    <aside class="auth-brand-panel col-lg-6 d-none d-lg-flex" aria-label="Clothing Store ERP Admin Portal">
+    <aside class="auth-brand-panel col-lg-6 d-none d-lg-flex" aria-label="@Localizer["Login_AdminPortalAccessibleName"]">
         <div class="brand-panel-content">
             <span class="brand-lockup">
                 <span class="brand-monogram" aria-hidden="true">CS</span>
@@ -14,15 +14,15 @@
             </span>
 
             <div class="brand-message">
-                <p class="brand-kicker">THE ADMIN PORTAL</p>
-                <h2>Every detail.<br />In good order.</h2>
-                <p>One considered place to keep your store moving — from the first rack to the final sale.</p>
+                <p class="brand-kicker">@Localizer["Login_BrandKicker"]</p>
+                <h2>@Localizer["Login_BrandHeading"]</h2>
+                <p>@Localizer["Login_BrandText"]</p>
             </div>
 
             <div class="brand-stitch" aria-hidden="true">
                 <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
             </div>
-            <p class="brand-footer mb-0">A clearer view of your business.</p>
+            <p class="brand-footer mb-0">@Localizer["Login_BrandFooter"]</p>
         </div>
     </aside>
 
@@ -34,9 +34,9 @@
                     <span class="fw-semibold">Clothing Store ERP</span>
                 </div>
 
-                <p class="form-eyebrow mb-2">ADMIN PORTAL</p>
-                <h1 id="login-heading" class="login-heading">Welcome Back</h1>
-                <p class="login-supporting-text">Sign in to manage your store operations.</p>
+                <p class="form-eyebrow mb-2">@Localizer["Login_AdminPortal"]</p>
+                <h1 id="login-heading" class="login-heading">@Localizer["Login_WelcomeBack"]</h1>
+                <p class="login-supporting-text">@Localizer["Login_SupportingText"]</p>
 
                 @if (TempData["InitialSetupSuccess"] is string successMessage)
                 {
@@ -57,17 +57,17 @@
                         <label asp-for="Password" class="form-label"></label>
                         <div class="input-group input-group-lg password-input-group">
                             <input asp-for="Password" id="Password" class="form-control" autocomplete="current-password" aria-describedby="Password-error" />
-                            <button type="button" class="btn password-toggle" data-password-toggle aria-controls="Password" aria-pressed="false" aria-label="Show password">Show</button>
+                            <button type="button" class="btn password-toggle" data-password-toggle aria-controls="Password" aria-pressed="false" aria-label="@Localizer["Password_ShowAccessible"]">@Localizer["Password_Show"]</button>
                         </div>
                         <span asp-validation-for="Password" id="Password-error" class="field-validation-error small" aria-live="polite"></span>
                     </div>
 
-                    <button type="submit" class="btn btn-primary btn-lg w-100 login-submit">Sign in</button>
+                    <button type="submit" class="btn btn-primary btn-lg w-100 login-submit">@Localizer["Login_Submit"]</button>
                 </form>
 
                 <p class="login-security-note mb-0">
                     <span class="security-indicator" aria-hidden="true"></span>
-                    Authorized store personnel only
+                    @Localizer["Login_SecurityNote"]
                 </p>
             </div>
         </div>

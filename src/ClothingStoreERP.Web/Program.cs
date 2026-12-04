@@ -40,7 +40,10 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
         SupportedCultures.ArabicEgypt,
         SupportedCultures.EnglishUnitedStates
     };
-    options.RequestCultureProviders = new List<IRequestCultureProvider>();
+    options.RequestCultureProviders = new List<IRequestCultureProvider>
+    {
+        new LanguageCookieRequestCultureProvider()
+    };
 });
 builder.Services.AddAuthorization(options =>
 {

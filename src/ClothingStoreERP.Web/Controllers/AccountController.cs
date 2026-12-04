@@ -1,5 +1,7 @@
 using ClothingStoreERP.Application.Authentication;
 using ClothingStoreERP.Web.Models;
+using ClothingStoreERP.Web.Resources;
+using Microsoft.Extensions.Localization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -8,13 +10,13 @@ namespace ClothingStoreERP.Web.Controllers;
 
 public sealed class AccountController : Controller
 {
-    private const string GenericLoginFailureMessage = "Unable to sign in with those details.";
-
     private readonly IAuthenticationWorkflow _authenticationWorkflow;
+    private readonly IStringLocalizer<SharedResource> _localizer;
 
-    public AccountController(IAuthenticationWorkflow authenticationWorkflow)
+    public AccountController(IAuthenticationWorkflow authenticationWorkflow, IStringLocalizer<SharedResource> localizer)
     {
         _authenticationWorkflow = authenticationWorkflow;
+        _localizer = localizer;
     }
 
     [AllowAnonymous]
@@ -43,7 +45,7 @@ public sealed class AccountController : Controller
             cancellationToken);
         if (result.Outcome != AuthenticationOutcome.Succeeded)
         {
-            ModelState.AddModelError(string.Empty, GenericLoginFailureMessage);
+            ModelState.AddModelError(string.Empty, _localizer["Login_GenericFailure"]);
             ModelState.Remove(nameof(LoginViewModel.Password));
             model.Password = string.Empty;
             return View(model);

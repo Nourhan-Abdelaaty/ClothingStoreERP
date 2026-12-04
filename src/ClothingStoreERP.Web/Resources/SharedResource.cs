@@ -1,0 +1,87 @@
+using System.Globalization;
+using System.Resources;
+
+namespace ClothingStoreERP.Web.Resources;
+
+public sealed class SharedResource
+{
+    private static readonly ResourceManager ResourceManager = new(
+        "ClothingStoreERP.Web.Resources.SharedResource",
+        typeof(SharedResource).Assembly);
+
+    public static string Language_Arabic => GetString(nameof(Language_Arabic));
+    public static string Language_English => GetString(nameof(Language_English));
+    public static string Navigation_Home => GetString(nameof(Navigation_Home));
+    public static string Navigation_Login => GetString(nameof(Navigation_Login));
+    public static string Navigation_Logout => GetString(nameof(Navigation_Logout));
+    public static string Navigation_Privacy => GetString(nameof(Navigation_Privacy));
+    public static string Layout_MainNavigation => GetString(nameof(Layout_MainNavigation));
+    public static string Layout_ToggleNavigation => GetString(nameof(Layout_ToggleNavigation));
+    public static string Layout_Footer => GetString(nameof(Layout_Footer));
+    public static string Language_SwitchLabel => GetString(nameof(Language_SwitchLabel));
+
+    public static string Login_Title => GetString(nameof(Login_Title));
+    public static string Login_IdentifierLabel => GetString(nameof(Login_IdentifierLabel));
+    public static string Login_PasswordLabel => GetString(nameof(Login_PasswordLabel));
+    public static string Login_Submit => GetString(nameof(Login_Submit));
+    public static string Login_GenericFailure => GetString(nameof(Login_GenericFailure));
+    public static string Login_RequiredIdentifier => GetString(nameof(Login_RequiredIdentifier));
+    public static string Login_RequiredPassword => GetString(nameof(Login_RequiredPassword));
+    public static string Login_AdminPortal => GetString(nameof(Login_AdminPortal));
+    public static string Login_WelcomeBack => GetString(nameof(Login_WelcomeBack));
+    public static string Login_SupportingText => GetString(nameof(Login_SupportingText));
+    public static string Login_SecurityNote => GetString(nameof(Login_SecurityNote));
+    public static string Login_BrandKicker => GetString(nameof(Login_BrandKicker));
+    public static string Login_BrandHeading => GetString(nameof(Login_BrandHeading));
+    public static string Login_BrandText => GetString(nameof(Login_BrandText));
+    public static string Login_BrandFooter => GetString(nameof(Login_BrandFooter));
+    public static string Login_AdminPortalAccessibleName => GetString(nameof(Login_AdminPortalAccessibleName));
+    public static string Password_Show => GetString(nameof(Password_Show));
+    public static string Password_Hide => GetString(nameof(Password_Hide));
+    public static string Password_ShowAccessible => GetString(nameof(Password_ShowAccessible));
+    public static string Password_HideAccessible => GetString(nameof(Password_HideAccessible));
+
+    public static string Validation_Required => GetString(nameof(Validation_Required));
+    public static string Validation_StringLength => GetString(nameof(Validation_StringLength));
+    public static string Validation_ComparePasswords => GetString(nameof(Validation_ComparePasswords));
+
+    public static string AccessDenied_Title => GetString(nameof(AccessDenied_Title));
+    public static string AccessDenied_Message => GetString(nameof(AccessDenied_Message));
+    public static string AccessDenied_ReturnHome => GetString(nameof(AccessDenied_ReturnHome));
+
+    public static string InitialSetup_Title => GetString(nameof(InitialSetup_Title));
+    public static string InitialSetup_UsernameLabel => GetString(nameof(InitialSetup_UsernameLabel));
+    public static string InitialSetup_PasswordLabel => GetString(nameof(InitialSetup_PasswordLabel));
+    public static string InitialSetup_ConfirmPasswordLabel => GetString(nameof(InitialSetup_ConfirmPasswordLabel));
+    public static string InitialSetup_Submit => GetString(nameof(InitialSetup_Submit));
+    public static string InitialSetup_ExistingUsers => GetString(nameof(InitialSetup_ExistingUsers));
+    public static string InitialSetup_StatusFailure => GetString(nameof(InitialSetup_StatusFailure));
+    public static string InitialSetup_ProvisioningFailure => GetString(nameof(InitialSetup_ProvisioningFailure));
+    public static string InitialSetup_Created => GetString(nameof(InitialSetup_Created));
+    public static string InitialSetup_RequiredUsername => GetString(nameof(InitialSetup_RequiredUsername));
+    public static string InitialSetup_RequiredPassword => GetString(nameof(InitialSetup_RequiredPassword));
+    public static string InitialSetup_RequiredConfirmPassword => GetString(nameof(InitialSetup_RequiredConfirmPassword));
+    public static string InitialSetup_StringLengthUsername => GetString(nameof(InitialSetup_StringLengthUsername));
+    public static string InitialSetup_AdminPortalAccessibleName => GetString(nameof(InitialSetup_AdminPortalAccessibleName));
+    public static string InitialSetup_BrandKicker => GetString(nameof(InitialSetup_BrandKicker));
+    public static string InitialSetup_BrandText => GetString(nameof(InitialSetup_BrandText));
+
+    public static string Error_GeneralTitle => GetString(nameof(Error_GeneralTitle));
+    public static string Error_GeneralMessage => GetString(nameof(Error_GeneralMessage));
+    public static string Error_RequestIdLabel => GetString(nameof(Error_RequestIdLabel));
+    public static string Common_Cancel => GetString(nameof(Common_Cancel));
+    public static string Common_Submit => GetString(nameof(Common_Submit));
+    public static string Common_Return => GetString(nameof(Common_Return));
+    public static string Home_Title => GetString(nameof(Home_Title));
+    public static string Privacy_Title => GetString(nameof(Privacy_Title));
+    public static string Privacy_Content => GetString(nameof(Privacy_Content));
+    public static string Error_DevelopmentMode => GetString(nameof(Error_DevelopmentMode));
+    public static string Error_DevelopmentInstructions => GetString(nameof(Error_DevelopmentInstructions));
+    public static string Error_DevelopmentWarning => GetString(nameof(Error_DevelopmentWarning));
+
+    private static string GetString(string name)
+    {
+        return ResourceManager.GetString(name, CultureInfo.CurrentUICulture)
+            ?? throw new InvalidOperationException($"Missing shared resource: {name}");
+    }
+}

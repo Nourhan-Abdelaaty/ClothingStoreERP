@@ -1,23 +1,24 @@
 using System.ComponentModel.DataAnnotations;
+using ClothingStoreERP.Web.Resources;
 
 namespace ClothingStoreERP.Web.Models;
 
 public sealed class InitialSetupViewModel
 {
-    [Required(ErrorMessage = "Username is required.")]
-    [StringLength(256, ErrorMessage = "Username cannot exceed 256 characters.")]
-    [Display(Name = "Username")]
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.InitialSetup_RequiredUsername))]
+    [StringLength(256, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.InitialSetup_StringLengthUsername))]
+    [Display(ResourceType = typeof(SharedResource), Name = nameof(SharedResource.InitialSetup_UsernameLabel))]
     public string Username { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Password is required.")]
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.InitialSetup_RequiredPassword))]
     [DataType(DataType.Password)]
-    [Display(Name = "Password")]
+    [Display(ResourceType = typeof(SharedResource), Name = nameof(SharedResource.InitialSetup_PasswordLabel))]
     public string Password { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Confirm Password is required.")]
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.InitialSetup_RequiredConfirmPassword))]
     [DataType(DataType.Password)]
-    [Compare(nameof(Password), ErrorMessage = "Password and confirmation do not match.")]
-    [Display(Name = "Confirm Password")]
+    [Compare(nameof(Password), ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Validation_ComparePasswords))]
+    [Display(ResourceType = typeof(SharedResource), Name = nameof(SharedResource.InitialSetup_ConfirmPasswordLabel))]
     public string ConfirmPassword { get; set; } = string.Empty;
 
     public bool CanCreateAdmin { get; set; }

@@ -1,7 +1,8 @@
-﻿@{
-    ViewData["Title"] = "Home";
+﻿@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Home_Title"];
 }
 
 <section class="py-3" aria-labelledby="home-heading">
-    <h1 id="home-heading" class="h2">Clothing Store ERP</h1>
+    <h1 id="home-heading" class="h2">@Localizer["Layout_Footer"]</h1>
 </section>

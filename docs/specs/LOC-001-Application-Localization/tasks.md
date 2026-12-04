@@ -22,17 +22,17 @@ Execute implementation tasks only after this task breakdown is approved. Do not 
 ## Ordered task checklist
 
 - [x] LOC-001-T01 — Add localization infrastructure and constants
-- [ ] LOC-001-T02 — Implement and register the custom culture provider
-- [ ] LOC-001-T03 — Configure the language cookie and switching endpoint
-- [ ] LOC-001-T04 — Add the shared resource infrastructure
-- [ ] LOC-001-T05 — Localize shared layout, navigation, language switcher, and document direction
-- [ ] LOC-001-T06 — Localize authentication and setup views/controllers
-- [ ] LOC-001-T07 — Localize remaining pages, error UI, JavaScript text, and status messages
-- [ ] LOC-001-T08 — Implement Bootstrap 5.3.3 RTL/LTR asset selection and direction-aware styles
-- [ ] LOC-001-T09 — Localize ViewModels, DataAnnotations, server validation, and jQuery validation
-- [ ] LOC-001-T10 — Verify culture/cookie and language-switch behavior
-- [ ] LOC-001-T11 — Verify authentication, business-data, accessibility, and responsive behavior
-- [ ] LOC-001-T12 — Complete comprehensive localization regression verification
+- [x] LOC-001-T02 — Implement and register the custom culture provider
+- [x] LOC-001-T03 — Configure the language cookie and switching endpoint
+- [x] LOC-001-T04 — Add the shared resource infrastructure
+- [x] LOC-001-T05 — Localize shared layout, navigation, language switcher, and document direction
+- [x] LOC-001-T06 — Localize authentication and setup views/controllers
+- [x] LOC-001-T07 — Localize remaining pages, error UI, JavaScript text, and status messages
+- [x] LOC-001-T08 — Implement Bootstrap 5.3.3 RTL/LTR asset selection and direction-aware styles
+- [x] LOC-001-T09 — Localize ViewModels, DataAnnotations, server validation, and jQuery validation
+- [x] LOC-001-T10 — Verify culture/cookie and language-switch behavior
+- [x] LOC-001-T11 — Verify authentication, business-data, accessibility, and responsive behavior
+- [x] LOC-001-T12 — Complete comprehensive localization regression verification
 
 ---
 

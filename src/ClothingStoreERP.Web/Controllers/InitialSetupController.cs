@@ -1,5 +1,7 @@
 using ClothingStoreERP.Application.Authentication;
 using ClothingStoreERP.Web.Models;
+using ClothingStoreERP.Web.Resources;
+using Microsoft.Extensions.Localization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
@@ -10,14 +12,13 @@ namespace ClothingStoreERP.Web.Controllers;
 [Route("seed")]
 public sealed class InitialSetupController : Controller
 {
-    private const string ExistingUsersMessage = "Initial setup is unavailable. Users already exist in the system.";
-    private const string AvailabilityFailureMessage = "Initial setup status could not be verified. Please check the database connection.";
-    private const string ProvisioningFailureMessage = "Initial setup could not be completed. Please try again later.";
     private readonly IInitialAdminSetupWorkflow _setupWorkflow;
+    private readonly IStringLocalizer<SharedResource> _localizer;
 
-    public InitialSetupController(IInitialAdminSetupWorkflow setupWorkflow)
+    public InitialSetupController(IInitialAdminSetupWorkflow setupWorkflow, IStringLocalizer<SharedResource> localizer)
     {
         _setupWorkflow = setupWorkflow;
+        _localizer = localizer;
     }
 
     [HttpGet("")]
@@ -45,38 +46,38 @@ public sealed class InitialSetupController : Controller
         ClearPasswords(model);
         if (result.Outcome == InitialAdminProvisioningOutcome.Created)
         {
-            TempData["InitialSetupSuccess"] = "The Admin account was created. You can now sign in.";
+            TempData["InitialSetupSuccess"] = _localizer["InitialSetup_Created"].Value;
             return RedirectToAction("Login", "Account");
         }
 
         if (result.Outcome is InitialAdminProvisioningOutcome.NoOp or InitialAdminProvisioningOutcome.Conflict)
         {
             model.CanCreateAdmin = false;
-            model.StatusMessage = ExistingUsersMessage;
+            model.StatusMessage = _localizer["InitialSetup_ExistingUsers"].Value;
             return View("Index", model);
         }
 
         model.CanCreateAdmin = result.Outcome != InitialAdminProvisioningOutcome.InvalidConfiguration;
-        model.StatusMessage = ProvisioningFailureMessage;
+        model.StatusMessage = _localizer["InitialSetup_ProvisioningFailure"].Value;
         return View("Index", model);
     }
 
-    private static InitialSetupViewModel CreateViewModel(InitialAdminSetupAvailability availability)
+    private InitialSetupViewModel CreateViewModel(InitialAdminSetupAvailability availability)
     {
         var model = new InitialSetupViewModel();
         ApplyAvailability(model, availability);
         return model;
     }
 
-    private static void ApplyAvailability(
+    private void ApplyAvailability(
         InitialSetupViewModel model,
         InitialAdminSetupAvailability availability)
     {
         model.CanCreateAdmin = availability == InitialAdminSetupAvailability.Available;
         model.StatusMessage = availability switch
         {
-            InitialAdminSetupAvailability.UsersExist => ExistingUsersMessage,
-            InitialAdminSetupAvailability.Failure => AvailabilityFailureMessage,
+            InitialAdminSetupAvailability.UsersExist => _localizer["InitialSetup_ExistingUsers"].Value,
+            InitialAdminSetupAvailability.Failure => _localizer["InitialSetup_StatusFailure"].Value,
             _ => null
         };
     }

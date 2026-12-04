@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+	<xsd:element name="root" msdata:IsDataSet="true">
+	  <xsd:complexType><xsd:choice maxOccurs="unbounded"><xsd:element name="data"><xsd:complexType><xsd:sequence><xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" /><xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" /></xsd:sequence><xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" /><xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" /><xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" /></xsd:complexType></xsd:element></xsd:choice></xsd:complexType>
+	</xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+
+  <data name="Language_Arabic" xml:space="preserve"><value>Arabic</value></data>
+  <data name="Language_English" xml:space="preserve"><value>English</value></data>
+  <data name="Navigation_Home" xml:space="preserve"><value>Home</value></data>
+  <data name="Navigation_Login" xml:space="preserve"><value>Login</value></data>
+  <data name="Navigation_Logout" xml:space="preserve"><value>Log out</value></data>
+  <data name="Navigation_Privacy" xml:space="preserve"><value>Privacy</value></data>
+  <data name="Layout_MainNavigation" xml:space="preserve"><value>Main navigation</value></data>
+  <data name="Layout_ToggleNavigation" xml:space="preserve"><value>Toggle navigation</value></data>
+  <data name="Layout_Footer" xml:space="preserve"><value>Clothing Store ERP</value></data>
+
+  <data name="Login_Title" xml:space="preserve"><value>Sign in</value></data>
+  <data name="Login_IdentifierLabel" xml:space="preserve"><value>Username or Email</value></data>
+  <data name="Login_PasswordLabel" xml:space="preserve"><value>Password</value></data>
+  <data name="Login_Submit" xml:space="preserve"><value>Sign in</value></data>
+  <data name="Login_GenericFailure" xml:space="preserve"><value>Unable to sign in with those details.</value></data>
+
+  <data name="Validation_Required" xml:space="preserve"><value>This field is required.</value></data>
+  <data name="Validation_StringLength" xml:space="preserve"><value>The field must not exceed {1} characters.</value></data>
+  <data name="Validation_ComparePasswords" xml:space="preserve"><value>Password and confirmation do not match.</value></data>
+
+  <data name="AccessDenied_Title" xml:space="preserve"><value>Access denied</value></data>
+  <data name="AccessDenied_Message" xml:space="preserve"><value>You do not have permission to access this resource.</value></data>
+  <data name="AccessDenied_ReturnHome" xml:space="preserve"><value>Return home</value></data>
+
+  <data name="InitialSetup_Title" xml:space="preserve"><value>Initial setup</value></data>
+  <data name="InitialSetup_UsernameLabel" xml:space="preserve"><value>Username</value></data>
+  <data name="InitialSetup_PasswordLabel" xml:space="preserve"><value>Password</value></data>
+  <data name="InitialSetup_ConfirmPasswordLabel" xml:space="preserve"><value>Confirm password</value></data>
+  <data name="InitialSetup_Submit" xml:space="preserve"><value>Create Admin account</value></data>
+  <data name="InitialSetup_ExistingUsers" xml:space="preserve"><value>Initial setup is unavailable. Users already exist in the system.</value></data>
+  <data name="InitialSetup_StatusFailure" xml:space="preserve"><value>Initial setup status could not be verified. Please check the database connection.</value></data>
+  <data name="InitialSetup_ProvisioningFailure" xml:space="preserve"><value>Initial setup could not be completed. Please try again later.</value></data>
+  <data name="InitialSetup_Created" xml:space="preserve"><value>The Admin account was created. You can now sign in.</value></data>
+
+  <data name="Error_GeneralTitle" xml:space="preserve"><value>An error occurred</value></data>
+  <data name="Error_RequestIdLabel" xml:space="preserve"><value>Request ID</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Common_Submit" xml:space="preserve"><value>Submit</value></data>
+  <data name="Common_Return" xml:space="preserve"><value>Return</value></data>
+  <data name="Home_Title" xml:space="preserve"><value>Home</value></data>
+  <data name="Privacy_Title" xml:space="preserve"><value>Privacy</value></data>
+  <data name="Language_SwitchLabel" xml:space="preserve"><value>Language selection</value></data>
+  <data name="Login_RequiredIdentifier" xml:space="preserve"><value>Enter your username or email.</value></data>
+  <data name="Login_RequiredPassword" xml:space="preserve"><value>Enter your password.</value></data>
+  <data name="Login_AdminPortal" xml:space="preserve"><value>ADMIN PORTAL</value></data>
+  <data name="Login_WelcomeBack" xml:space="preserve"><value>Welcome Back</value></data>
+  <data name="Login_SupportingText" xml:space="preserve"><value>Sign in to manage your store operations.</value></data>
+  <data name="Login_SecurityNote" xml:space="preserve"><value>Authorized store personnel only</value></data>
+  <data name="Login_BrandKicker" xml:space="preserve"><value>THE ADMIN PORTAL</value></data>
+  <data name="Login_BrandHeading" xml:space="preserve"><value>Every detail. In good order.</value></data>
+  <data name="Login_BrandText" xml:space="preserve"><value>One considered place to keep your store moving - from the first rack to the final sale.</value></data>
+  <data name="Login_BrandFooter" xml:space="preserve"><value>A clearer view of your business.</value></data>
+  <data name="Login_AdminPortalAccessibleName" xml:space="preserve"><value>Clothing Store ERP Admin Portal</value></data>
+  <data name="Password_Show" xml:space="preserve"><value>Show</value></data>
+  <data name="Password_Hide" xml:space="preserve"><value>Hide</value></data>
+  <data name="Password_ShowAccessible" xml:space="preserve"><value>Show password</value></data>
+  <data name="Password_HideAccessible" xml:space="preserve"><value>Hide password</value></data>
+  <data name="InitialSetup_RequiredUsername" xml:space="preserve"><value>Username is required.</value></data>
+  <data name="InitialSetup_RequiredPassword" xml:space="preserve"><value>Password is required.</value></data>
+  <data name="InitialSetup_RequiredConfirmPassword" xml:space="preserve"><value>Confirm password is required.</value></data>
+  <data name="InitialSetup_StringLengthUsername" xml:space="preserve"><value>Username cannot exceed 256 characters.</value></data>
+  <data name="InitialSetup_AdminPortalAccessibleName" xml:space="preserve"><value>Clothing Store ERP initial setup</value></data>
+  <data name="InitialSetup_BrandKicker" xml:space="preserve"><value>ADMIN PORTAL</value></data>
+  <data name="InitialSetup_BrandText" xml:space="preserve"><value>Create the first Admin account to begin using the system.</value></data>
+  <data name="Privacy_Content" xml:space="preserve"><value>Use this page to review the application's privacy policy.</value></data>
+  <data name="Error_GeneralMessage" xml:space="preserve"><value>An error occurred while processing your request.</value></data>
+  <data name="Error_DevelopmentMode" xml:space="preserve"><value>Development Mode</value></data>
+  <data name="Error_DevelopmentInstructions" xml:space="preserve"><value>For local debugging, enable the Development environment and set the ASPNETCORE_ENVIRONMENT environment variable to Development.</value></data>
+  <data name="Error_DevelopmentWarning" xml:space="preserve"><value>The Development environment should not be enabled for deployed applications because it may expose sensitive exception details.</value></data>
+</root>

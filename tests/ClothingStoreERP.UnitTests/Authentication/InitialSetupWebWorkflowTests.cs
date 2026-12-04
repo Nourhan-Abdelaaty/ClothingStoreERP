@@ -48,7 +48,7 @@ public sealed class InitialSetupWebWorkflowTests
         Assert.Contains("name=\"Username\"", html);
         Assert.Contains("name=\"Password\"", html);
         Assert.Contains("name=\"ConfirmPassword\"", html);
-        Assert.Contains("Create Admin", html);
+        Assert.Contains("إنشاء حساب المسؤول", WebUtility.HtmlDecode(html));
         Assert.Equal(2, Regex.Matches(html, "type=\"password\"", RegexOptions.IgnoreCase).Count);
         Assert.Equal("no-store, no-cache", response.Headers.CacheControl?.ToString());
         Assert.Equal("DENY", response.Headers.GetValues("X-Frame-Options").Single());
@@ -68,8 +68,8 @@ public sealed class InitialSetupWebWorkflowTests
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Initial setup is unavailable. Users already exist in the system.", html);
-        Assert.DoesNotContain("<form", html, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("الإعداد الأولي غير متاح. يوجد مستخدمون بالفعل في النظام.", WebUtility.HtmlDecode(html));
+        Assert.DoesNotContain("name=\"Username\"", html, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(0, factory.Workflow.ProvisioningCalls);
     }
 
@@ -84,9 +84,9 @@ public sealed class InitialSetupWebWorkflowTests
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Initial setup status could not be verified. Please check the database connection.", html);
-        Assert.DoesNotContain("Initial setup is unavailable. Users already exist in the system.", html);
-        Assert.DoesNotContain("<form", html, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("تعذر التحقق من حالة الإعداد الأولي", WebUtility.HtmlDecode(html));
+        Assert.DoesNotContain("الإعداد الأولي غير متاح. يوجد مستخدمون بالفعل في النظام.", WebUtility.HtmlDecode(html));
+        Assert.DoesNotContain("name=\"Username\"", html, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(0, factory.Workflow.ProvisioningCalls);
     }
 
@@ -104,8 +104,8 @@ public sealed class InitialSetupWebWorkflowTests
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Initial setup is unavailable. Users already exist in the system.", html);
-        Assert.DoesNotContain("<form", html, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("الإعداد الأولي غير متاح. يوجد مستخدمون بالفعل في النظام.", WebUtility.HtmlDecode(html));
+        Assert.DoesNotContain("name=\"Username\"", html, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(1, factory.Workflow.ProvisioningCalls);
         Assert.DoesNotContain(SubmittedPassword, html);
     }
@@ -189,7 +189,7 @@ public sealed class InitialSetupWebWorkflowTests
         var html = await response.Content.ReadAsStringAsync();
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Password and confirmation do not match.", html);
+        Assert.Contains("كلمة المرور وتأكيدها غير متطابقين", WebUtility.HtmlDecode(html));
         Assert.DoesNotContain(SubmittedPassword, html);
         Assert.DoesNotContain(confirmation, html);
         Assert.Equal(0, factory.Workflow.ProvisioningCalls);
@@ -230,7 +230,7 @@ public sealed class InitialSetupWebWorkflowTests
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         Assert.Equal("/Account/Login", redirect);
-        Assert.Contains("The Admin account was created. You can now sign in.", loginHtml);
+        Assert.Contains("تم إنشاء حساب المسؤول", WebUtility.HtmlDecode(loginHtml));
         Assert.DoesNotContain(SubmittedPassword, loginHtml);
         Assert.DoesNotContain(SubmittedPassword, string.Join(Environment.NewLine, factory.LogProvider.Messages));
         Assert.Equal(SubmittedPassword, factory.Workflow.LastPassword);
@@ -251,7 +251,7 @@ public sealed class InitialSetupWebWorkflowTests
         var logs = string.Join(Environment.NewLine, factory.LogProvider.Messages);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("Initial setup could not be completed. Please try again later.", html);
+        Assert.Contains("تعذر إتمام الإعداد الأولي", WebUtility.HtmlDecode(html));
         Assert.DoesNotContain(SubmittedPassword, html);
         Assert.DoesNotContain(SubmittedPassword, logs);
         Assert.DoesNotContain("Exception", html, StringComparison.OrdinalIgnoreCase);

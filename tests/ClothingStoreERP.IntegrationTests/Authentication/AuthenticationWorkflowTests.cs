@@ -205,7 +205,7 @@ public sealed class AuthenticationWorkflowTests
             using var forbiddenResponse = await unauthorizedClient.GetAsync("/__auth003-tests/admin");
             var forbiddenHtml = await forbiddenResponse.Content.ReadAsStringAsync();
             Assert.Equal(HttpStatusCode.Forbidden, forbiddenResponse.StatusCode);
-            Assert.Contains("Access Denied", forbiddenHtml);
+            Assert.Contains("تم رفض الوصول", System.Net.WebUtility.HtmlDecode(forbiddenHtml));
             Assert.NotEqual(HttpStatusCode.OK, forbiddenResponse.StatusCode);
             Assert.NotEqual(HttpStatusCode.Redirect, forbiddenResponse.StatusCode);
             Assert.Null(forbiddenResponse.Headers.Location);

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+	<xsd:element name="root" msdata:IsDataSet="true">
+	  <xsd:complexType><xsd:choice maxOccurs="unbounded"><xsd:element name="data"><xsd:complexType><xsd:sequence><xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" /><xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" /></xsd:sequence><xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" /><xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" /><xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" /></xsd:complexType></xsd:element></xsd:choice></xsd:complexType>
+	</xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
+  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
+
+  <data name="Language_Arabic" xml:space="preserve"><value>العربية</value></data>
+  <data name="Language_English" xml:space="preserve"><value>الإنجليزية</value></data>
+  <data name="Navigation_Home" xml:space="preserve"><value>الرئيسية</value></data>
+  <data name="Navigation_Login" xml:space="preserve"><value>تسجيل الدخول</value></data>
+  <data name="Navigation_Logout" xml:space="preserve"><value>تسجيل الخروج</value></data>
+  <data name="Navigation_Privacy" xml:space="preserve"><value>الخصوصية</value></data>
+  <data name="Layout_MainNavigation" xml:space="preserve"><value>التنقل الرئيسي</value></data>
+  <data name="Layout_ToggleNavigation" xml:space="preserve"><value>فتح أو إغلاق التنقل</value></data>
+  <data name="Layout_Footer" xml:space="preserve"><value>نظام إدارة متجر الملابس</value></data>
+
+  <data name="Login_Title" xml:space="preserve"><value>تسجيل الدخول</value></data>
+  <data name="Login_IdentifierLabel" xml:space="preserve"><value>اسم المستخدم أو البريد الإلكتروني</value></data>
+  <data name="Login_PasswordLabel" xml:space="preserve"><value>كلمة المرور</value></data>
+  <data name="Login_Submit" xml:space="preserve"><value>تسجيل الدخول</value></data>
+  <data name="Login_GenericFailure" xml:space="preserve"><value>تعذر تسجيل الدخول بهذه البيانات.</value></data>
+
+  <data name="Validation_Required" xml:space="preserve"><value>هذا الحقل مطلوب.</value></data>
+  <data name="Validation_StringLength" xml:space="preserve"><value>يجب ألا يتجاوز الحقل {1} حرفًا.</value></data>
+  <data name="Validation_ComparePasswords" xml:space="preserve"><value>كلمة المرور وتأكيدها غير متطابقين.</value></data>
+
+  <data name="AccessDenied_Title" xml:space="preserve"><value>تم رفض الوصول</value></data>
+  <data name="AccessDenied_Message" xml:space="preserve"><value>ليست لديك الصلاحية للوصول إلى هذه الصفحة.</value></data>
+  <data name="AccessDenied_ReturnHome" xml:space="preserve"><value>العودة إلى الرئيسية</value></data>
+
+  <data name="InitialSetup_Title" xml:space="preserve"><value>الإعداد الأولي</value></data>
+  <data name="InitialSetup_UsernameLabel" xml:space="preserve"><value>اسم المستخدم</value></data>
+  <data name="InitialSetup_PasswordLabel" xml:space="preserve"><value>كلمة المرور</value></data>
+  <data name="InitialSetup_ConfirmPasswordLabel" xml:space="preserve"><value>تأكيد كلمة المرور</value></data>
+  <data name="InitialSetup_Submit" xml:space="preserve"><value>إنشاء حساب المسؤول</value></data>
+  <data name="InitialSetup_ExistingUsers" xml:space="preserve"><value>الإعداد الأولي غير متاح. يوجد مستخدمون بالفعل في النظام.</value></data>
+  <data name="InitialSetup_StatusFailure" xml:space="preserve"><value>تعذر التحقق من حالة الإعداد الأولي. يرجى التحقق من اتصال قاعدة البيانات.</value></data>
+  <data name="InitialSetup_ProvisioningFailure" xml:space="preserve"><value>تعذر إتمام الإعداد الأولي. يرجى المحاولة مرة أخرى لاحقًا.</value></data>
+  <data name="InitialSetup_Created" xml:space="preserve"><value>تم إنشاء حساب المسؤول. يمكنك الآن تسجيل الدخول.</value></data>
+
+  <data name="Error_GeneralTitle" xml:space="preserve"><value>حدث خطأ</value></data>
+  <data name="Error_RequestIdLabel" xml:space="preserve"><value>معرّف الطلب</value></data>
+  <data name="Common_Cancel" xml:space="preserve"><value>إلغاء</value></data>
+  <data name="Common_Submit" xml:space="preserve"><value>إرسال</value></data>
+  <data name="Common_Return" xml:space="preserve"><value>رجوع</value></data>
+  <data name="Home_Title" xml:space="preserve"><value>الرئيسية</value></data>
+  <data name="Privacy_Title" xml:space="preserve"><value>الخصوصية</value></data>
+  <data name="Language_SwitchLabel" xml:space="preserve"><value>اختيار اللغة</value></data>
+  <data name="Login_RequiredIdentifier" xml:space="preserve"><value>أدخل اسم المستخدم أو البريد الإلكتروني.</value></data>
+  <data name="Login_RequiredPassword" xml:space="preserve"><value>أدخل كلمة المرور.</value></data>
+  <data name="Login_AdminPortal" xml:space="preserve"><value>بوابة المسؤول</value></data>
+  <data name="Login_WelcomeBack" xml:space="preserve"><value>مرحبًا بعودتك</value></data>
+  <data name="Login_SupportingText" xml:space="preserve"><value>سجّل الدخول لإدارة عمليات متجرك.</value></data>
+  <data name="Login_SecurityNote" xml:space="preserve"><value>للموظفين المصرح لهم بالمتجر فقط</value></data>
+  <data name="Login_BrandKicker" xml:space="preserve"><value>بوابة المسؤول</value></data>
+  <data name="Login_BrandHeading" xml:space="preserve"><value>كل التفاصيل. في مكانها.</value></data>
+  <data name="Login_BrandText" xml:space="preserve"><value>مكان واحد مدروس للحفاظ على سير المتجر من أول رف إلى آخر عملية بيع.</value></data>
+  <data name="Login_BrandFooter" xml:space="preserve"><value>رؤية أوضح لعملك.</value></data>
+  <data name="Login_AdminPortalAccessibleName" xml:space="preserve"><value>بوابة مسؤول نظام إدارة متجر الملابس</value></data>
+  <data name="Password_Show" xml:space="preserve"><value>إظهار</value></data>
+  <data name="Password_Hide" xml:space="preserve"><value>إخفاء</value></data>
+  <data name="Password_ShowAccessible" xml:space="preserve"><value>إظهار كلمة المرور</value></data>
+  <data name="Password_HideAccessible" xml:space="preserve"><value>إخفاء كلمة المرور</value></data>
+  <data name="InitialSetup_RequiredUsername" xml:space="preserve"><value>اسم المستخدم مطلوب.</value></data>
+  <data name="InitialSetup_RequiredPassword" xml:space="preserve"><value>كلمة المرور مطلوبة.</value></data>
+  <data name="InitialSetup_RequiredConfirmPassword" xml:space="preserve"><value>تأكيد كلمة المرور مطلوب.</value></data>
+  <data name="InitialSetup_StringLengthUsername" xml:space="preserve"><value>يجب ألا يتجاوز اسم المستخدم 256 حرفًا.</value></data>
+  <data name="InitialSetup_AdminPortalAccessibleName" xml:space="preserve"><value>الإعداد الأولي لنظام إدارة متجر الملابس</value></data>
+  <data name="InitialSetup_BrandKicker" xml:space="preserve"><value>بوابة المسؤول</value></data>
+  <data name="InitialSetup_BrandText" xml:space="preserve"><value>أنشئ حساب المسؤول الأول لبدء استخدام النظام.</value></data>
+  <data name="Privacy_Content" xml:space="preserve"><value>استخدم هذه الصفحة لمراجعة سياسة الخصوصية للتطبيق.</value></data>
+  <data name="Error_GeneralMessage" xml:space="preserve"><value>حدث خطأ أثناء معالجة طلبك.</value></data>
+  <data name="Error_DevelopmentMode" xml:space="preserve"><value>وضع التطوير</value></data>
+  <data name="Error_DevelopmentInstructions" xml:space="preserve"><value>للتنقيح المحلي، فعّل بيئة التطوير واضبط متغير البيئة ASPNETCORE_ENVIRONMENT على Development.</value></data>
+  <data name="Error_DevelopmentWarning" xml:space="preserve"><value>لا ينبغي تفعيل بيئة التطوير للتطبيقات المنشورة؛ فقد تكشف تفاصيل استثنائية حساسة.</value></data>
+</root>

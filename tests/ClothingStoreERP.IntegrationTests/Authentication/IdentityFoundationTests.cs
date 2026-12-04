@@ -390,7 +390,7 @@ public sealed class IdentityFoundationTests : IClassFixture<IdentityWebApplicati
         nonAdminRequest.Headers.Add(HeaderAuthenticationHandler.UserHeader, "test-user");
         var nonAdminResponse = await client.SendAsync(nonAdminRequest);
         Assert.Equal(System.Net.HttpStatusCode.Forbidden, nonAdminResponse.StatusCode);
-        Assert.Contains("Access Denied", await nonAdminResponse.Content.ReadAsStringAsync());
+        Assert.Contains("تم رفض الوصول", System.Net.WebUtility.HtmlDecode(await nonAdminResponse.Content.ReadAsStringAsync()));
         Assert.Null(nonAdminResponse.Headers.Location);
 
         using var adminRequest = new HttpRequestMessage(HttpMethod.Get, "/__auth-tests/admin");
