@@ -2,6 +2,11 @@ namespace ClothingStoreERP.Domain.Catalog;
 
 public sealed class ProductVariant
 {
+    private ProductVariant()
+    {
+        Sku = null!;
+    }
+
     private ProductVariant(Guid id, string sku, decimal sellingPrice, string? barcode, string? size, string? color)
     {
         Id = id;
@@ -13,7 +18,7 @@ public sealed class ProductVariant
         IsActive = true;
     }
 
-    public Guid Id { get; }
+    public Guid Id { get; private set; }
 
     public Product? Product { get; private set; }
 

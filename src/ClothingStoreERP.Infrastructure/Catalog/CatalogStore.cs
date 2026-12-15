@@ -1,0 +1,623 @@
+using System.Data.Common;
+using ClothingStoreERP.Application.Catalog;
+using ClothingStoreERP.Domain.Catalog;
+using ClothingStoreERP.Infrastructure.Persistence;
+using ClothingStoreERP.Infrastructure.Persistence.Configurations.Catalog;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.Logging;
+
+namespace ClothingStoreERP.Infrastructure.Catalog;
+
+internal sealed class CatalogStore : ICatalogStore
+{
+    private readonly ApplicationDbContext _dbContext;
+    private readonly ILogger<CatalogStore> _logger;
+
+    public CatalogStore(ApplicationDbContext dbContext, ILogger<CatalogStore> logger)
+    {
+        ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentNullException.ThrowIfNull(logger);
+
+        _dbContext = dbContext;
+        _logger = logger;
+    }
+
+    public async Task<bool> SkuExistsAsync(string sku, Guid? excludingVariantId, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(sku);
+
+        var normalizedKey = sku.Trim().ToUpperInvariant();
+        var query = _dbContext.ProductVariants.AsNoTracking();
+        if (excludingVariantId.HasValue)
+        {
+            var excludedId = excludingVariantId.Value;
+            query = query.Where(variant => variant.Id != excludedId);
+        }
+
+        return await query.AnyAsync(
+            variant => EF.Property<string>(variant, CatalogModelConstants.NormalizedSkuColumn) == normalizedKey,
+            cancellationToken);
+    }
+
+    public async Task<bool> BarcodeExistsAsync(string barcode, Guid? excludingVariantId, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(barcode);
+
+        var query = _dbContext.ProductVariants.AsNoTracking();
+        if (excludingVariantId.HasValue)
+        {
+            var excludedId = excludingVariantId.Value;
+            query = query.Where(variant => variant.Id != excludedId);
+        }
+
+        return await query.AnyAsync(
+            variant => variant.Barcode != null && variant.Barcode == barcode,
+            cancellationToken);
+    }
+
+    public async Task<bool> CategoryNameExistsAsync(string name, Guid? excludingCategoryId, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+        var normalizedKey = name.Trim().ToUpperInvariant();
+        var query = _dbContext.Categories.AsNoTracking();
+        if (excludingCategoryId.HasValue)
+        {
+            var excludedId = excludingCategoryId.Value;
+            query = query.Where(category => category.Id != excludedId);
+        }
+
+        return await query.AnyAsync(
+            category => EF.Property<string>(category, CatalogModelConstants.NormalizedNameColumn) == normalizedKey,
+            cancellationToken);
+    }
+
+    public async Task<bool> BrandNameExistsAsync(string name, Guid? excludingBrandId, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+        var normalizedKey = name.Trim().ToUpperInvariant();
+        var query = _dbContext.Brands.AsNoTracking();
+        if (excludingBrandId.HasValue)
+        {
+            var excludedId = excludingBrandId.Value;
+            query = query.Where(brand => brand.Id != excludedId);
+        }
+
+        return await query.AnyAsync(
+            brand => EF.Property<string>(brand, CatalogModelConstants.NormalizedNameColumn) == normalizedKey,
+            cancellationToken);
+    }
+
+    public async Task<Category?> GetCategoryAsync(Guid categoryId, CancellationToken cancellationToken)
+    {
+        return await _dbContext.Categories
+            .Include(category => category.Parent)
+            .SingleOrDefaultAsync(category => category.Id == categoryId, cancellationToken);
+    }
+
+    public async Task<Brand?> GetBrandAsync(Guid brandId, CancellationToken cancellationToken)
+    {
+        return await _dbContext.Brands
+            .SingleOrDefaultAsync(brand => brand.Id == brandId, cancellationToken);
+    }
+
+    public async Task<Product?> GetProductAsync(Guid productId, CancellationToken cancellationToken)
+    {
+        return await _dbContext.Products
+            .Include(product => product.Category)
+            .Include(product => product.Brand)
+            .Include(product => product.Variants)
+            .SingleOrDefaultAsync(product => product.Id == productId, cancellationToken);
+    }
+
+    public async Task<ProductVariant?> GetVariantAsync(Guid variantId, CancellationToken cancellationToken)
+    {
+        return await _dbContext.ProductVariants
+            .Include(variant => variant.Product)
+            .SingleOrDefaultAsync(variant => variant.Id == variantId, cancellationToken);
+    }
+
+    public async Task<CatalogResult<CatalogProductResult>> GetProductDetailsAsync(Guid productId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var product = await _dbContext.Products
+                .AsNoTracking()
+                .Where(candidate => candidate.Id == productId)
+                .Select(candidate => new CatalogProductResult(
+                    candidate.Id,
+                    candidate.Name,
+                    candidate.Description,
+                    EF.Property<Guid>(candidate, CatalogModelConstants.CategoryIdProperty),
+                    candidate.Category.Name,
+                    EF.Property<Guid?>(candidate, CatalogModelConstants.BrandIdProperty),
+                    candidate.Brand != null ? candidate.Brand.Name : null,
+                    candidate.IsActive,
+                    candidate.Variants
+                        .OrderBy(variant => variant.Sku)
+                        .Select(variant => new CatalogVariantResult(
+                            variant.Id,
+                            variant.Sku,
+                            variant.SellingPrice,
+                            variant.Barcode,
+                            variant.Size,
+                            variant.Color,
+                            variant.IsActive))
+                        .ToList()))
+                .SingleOrDefaultAsync(cancellationToken);
+
+            return product is null
+                ? CatalogResult<CatalogProductResult>.NotFound("ProductNotFound")
+                : CatalogResult<CatalogProductResult>.Success(product);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult<CatalogProductResult>(CatalogOutcome.Cancelled);
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure("GetProductDetails", exception);
+            return CatalogResult<CatalogProductResult>.Failure("CatalogPersistenceFailure");
+        }
+    }
+
+    public async Task<CatalogResult<CatalogVariantDetailResult>> GetVariantDetailsAsync(Guid productId, Guid variantId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var variant = await _dbContext.ProductVariants
+                .AsNoTracking()
+                .Where(candidate => candidate.Id == variantId
+                    && EF.Property<Guid>(candidate, CatalogModelConstants.ProductIdColumn) == productId)
+                .Select(candidate => new CatalogVariantDetailResult(
+                    candidate.Id,
+                    candidate.Product!.Id,
+                    candidate.Product.Name,
+                    candidate.Product.IsActive,
+                    candidate.Sku,
+                    candidate.SellingPrice,
+                    candidate.Barcode,
+                    candidate.Size,
+                    candidate.Color,
+                    candidate.IsActive))
+                .SingleOrDefaultAsync(cancellationToken);
+
+            if (variant is not null)
+            {
+                return CatalogResult<CatalogVariantDetailResult>.Success(variant);
+            }
+
+            var productExists = await _dbContext.Products
+                .AsNoTracking()
+                .AnyAsync(candidate => candidate.Id == productId, cancellationToken);
+
+            return CatalogResult<CatalogVariantDetailResult>.NotFound(productExists ? "VariantNotFound" : "ProductNotFound");
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult<CatalogVariantDetailResult>(CatalogOutcome.Cancelled);
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure("GetVariantDetails", exception);
+            return CatalogResult<CatalogVariantDetailResult>.Failure("CatalogPersistenceFailure");
+        }
+    }
+
+    public async Task<CatalogResult<IReadOnlyList<CatalogCategoryResult>>> ListCategoriesAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var categories = await _dbContext.Categories
+                .AsNoTracking()
+                .OrderBy(category => category.Name)
+                .Select(category => new CatalogCategoryResult(
+                    category.Id,
+                    category.Name,
+                    EF.Property<Guid?>(category, CatalogModelConstants.ParentCategoryIdColumn),
+                    category.Parent != null ? category.Parent.Name : null))
+                .ToListAsync(cancellationToken);
+
+            return CatalogResult<IReadOnlyList<CatalogCategoryResult>>.Success(categories);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult<IReadOnlyList<CatalogCategoryResult>>(CatalogOutcome.Cancelled);
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure("ListCategories", exception);
+            return CatalogResult<IReadOnlyList<CatalogCategoryResult>>.Failure("CatalogPersistenceFailure");
+        }
+    }
+
+    public async Task<CatalogResult<IReadOnlyList<CatalogBrandResult>>> ListBrandsAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            var brands = await _dbContext.Brands
+                .AsNoTracking()
+                .OrderBy(brand => brand.Name)
+                .Select(brand => new CatalogBrandResult(brand.Id, brand.Name))
+                .ToListAsync(cancellationToken);
+
+            return CatalogResult<IReadOnlyList<CatalogBrandResult>>.Success(brands);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult<IReadOnlyList<CatalogBrandResult>>(CatalogOutcome.Cancelled);
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure("ListBrands", exception);
+            return CatalogResult<IReadOnlyList<CatalogBrandResult>>.Failure("CatalogPersistenceFailure");
+        }
+    }
+
+    public async Task<CatalogResult> CreateProductAsync(Product product, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(product);
+
+        if (product.Variants.Count == 0)
+        {
+            return CatalogResult.Validation(new CatalogError(
+                "Required",
+                nameof(product.Variants),
+                "A Product requires at least one initial Variant."));
+        }
+
+        IDbContextTransaction transaction;
+        try
+        {
+            transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult(CatalogOutcome.Cancelled);
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure("CreateProduct.BeginTransaction", exception);
+            return CatalogResult.Failure("CatalogPersistenceFailure");
+        }
+
+        await using (transaction)
+        {
+            try
+            {
+                _dbContext.Products.Add(product);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return CatalogResult.Success();
+            }
+            catch (OperationCanceledException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return new CatalogResult(CatalogOutcome.Cancelled);
+            }
+            catch (DbUpdateException exception)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return MapDbUpdateException("CreateProduct", exception);
+            }
+            catch (Exception exception) when (exception is DbException or InvalidOperationException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                LogPersistenceFailure("CreateProduct", exception);
+                return CatalogResult.Failure("CatalogPersistenceFailure");
+            }
+        }
+    }
+
+    public async Task<CatalogResult> SaveProductAsync(Product product, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(product);
+
+        try
+        {
+            if (_dbContext.Entry(product).State == EntityState.Detached)
+            {
+                _dbContext.Products.Add(product);
+            }
+            else
+            {
+                foreach (var variant in product.Variants)
+                {
+                    if (_dbContext.Entry(variant).State == EntityState.Detached)
+                    {
+                        _dbContext.ProductVariants.Add(variant);
+                    }
+                }
+            }
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return CatalogResult.Success();
+        }
+        catch (OperationCanceledException)
+        {
+            _dbContext.ChangeTracker.Clear();
+            return new CatalogResult(CatalogOutcome.Cancelled);
+        }
+        catch (DbUpdateException exception)
+        {
+            _dbContext.ChangeTracker.Clear();
+            return MapDbUpdateException("SaveProduct", exception);
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            _dbContext.ChangeTracker.Clear();
+            LogPersistenceFailure("SaveProduct", exception);
+            return CatalogResult.Failure("CatalogPersistenceFailure");
+        }
+    }
+
+    public async Task<CatalogResult> SaveCategoryAsync(Category category, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(category);
+
+        try
+        {
+            if (_dbContext.Entry(category).State == EntityState.Detached)
+            {
+                _dbContext.Categories.Add(category);
+            }
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return CatalogResult.Success();
+        }
+        catch (OperationCanceledException)
+        {
+            _dbContext.ChangeTracker.Clear();
+            return new CatalogResult(CatalogOutcome.Cancelled);
+        }
+        catch (DbUpdateException exception)
+        {
+            _dbContext.ChangeTracker.Clear();
+            return MapDbUpdateException("SaveCategory", exception);
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            _dbContext.ChangeTracker.Clear();
+            LogPersistenceFailure("SaveCategory", exception);
+            return CatalogResult.Failure("CatalogPersistenceFailure");
+        }
+    }
+
+    public async Task<CatalogResult> SaveBrandAsync(Brand brand, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(brand);
+
+        try
+        {
+            if (_dbContext.Entry(brand).State == EntityState.Detached)
+            {
+                _dbContext.Brands.Add(brand);
+            }
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return CatalogResult.Success();
+        }
+        catch (OperationCanceledException)
+        {
+            _dbContext.ChangeTracker.Clear();
+            return new CatalogResult(CatalogOutcome.Cancelled);
+        }
+        catch (DbUpdateException exception)
+        {
+            _dbContext.ChangeTracker.Clear();
+            return MapDbUpdateException("SaveBrand", exception);
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            _dbContext.ChangeTracker.Clear();
+            LogPersistenceFailure("SaveBrand", exception);
+            return CatalogResult.Failure("CatalogPersistenceFailure");
+        }
+    }
+
+    public async Task<CatalogResult<IReadOnlyList<CatalogProductResult>>> SearchAsync(CatalogSearchCriteria criteria, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(criteria);
+
+        try
+        {
+            var includeInactive = criteria.IncludeInactive;
+            var hasName = !string.IsNullOrWhiteSpace(criteria.Name);
+            var nameFilter = criteria.Name;
+            var hasDescription = !string.IsNullOrWhiteSpace(criteria.Description);
+            var descriptionFilter = criteria.Description;
+            var hasSize = !string.IsNullOrWhiteSpace(criteria.Size);
+            var sizeFilter = criteria.Size;
+            var hasColor = !string.IsNullOrWhiteSpace(criteria.Color);
+            var colorFilter = criteria.Color;
+            var hasSku = !string.IsNullOrWhiteSpace(criteria.Sku);
+            var skuNormalized = hasSku ? criteria.Sku!.Trim().ToUpperInvariant() : null;
+            var hasBarcode = !string.IsNullOrWhiteSpace(criteria.Barcode);
+            var barcodeFilter = criteria.Barcode;
+            var hasVariantFilter = hasSize || hasColor || hasSku || hasBarcode;
+
+            IQueryable<Product> query = _dbContext.Products.AsNoTracking();
+
+            if (!includeInactive)
+            {
+                query = query.Where(product => product.IsActive);
+            }
+
+            if (hasName)
+            {
+                query = query.Where(product => product.Name.Contains(nameFilter!));
+            }
+
+            if (hasDescription)
+            {
+                query = query.Where(product => product.Description != null && product.Description.Contains(descriptionFilter!));
+            }
+
+            if (criteria.CategoryId.HasValue)
+            {
+                var categoryId = criteria.CategoryId.Value;
+                query = query.Where(product => EF.Property<Guid>(product, CatalogModelConstants.CategoryIdProperty) == categoryId);
+            }
+
+            if (criteria.BrandId.HasValue)
+            {
+                var brandId = criteria.BrandId.Value;
+                query = query.Where(product => EF.Property<Guid?>(product, CatalogModelConstants.BrandIdProperty) == brandId);
+            }
+
+            if (hasVariantFilter)
+            {
+                query = query.Where(product => product.Variants.Any(variant =>
+                    (includeInactive || variant.IsActive)
+                    && (!hasSize || (variant.Size != null && variant.Size.Contains(sizeFilter!)))
+                    && (!hasColor || (variant.Color != null && variant.Color.Contains(colorFilter!)))
+                    && (!hasSku || EF.Property<string>(variant, CatalogModelConstants.NormalizedSkuColumn) == skuNormalized)
+                    && (!hasBarcode || (variant.Barcode != null && variant.Barcode == barcodeFilter))));
+            }
+
+            var results = await query
+                .OrderBy(product => product.Name)
+                .ThenBy(product => product.Id)
+                .Select(product => new CatalogProductResult(
+                    product.Id,
+                    product.Name,
+                    product.Description,
+                    EF.Property<Guid>(product, CatalogModelConstants.CategoryIdProperty),
+                    product.Category.Name,
+                    EF.Property<Guid?>(product, CatalogModelConstants.BrandIdProperty),
+                    product.Brand != null ? product.Brand.Name : null,
+                    product.IsActive,
+                    product.Variants
+                        .Where(variant =>
+                            (includeInactive || variant.IsActive)
+                            && (!hasSize || (variant.Size != null && variant.Size.Contains(sizeFilter!)))
+                            && (!hasColor || (variant.Color != null && variant.Color.Contains(colorFilter!)))
+                            && (!hasSku || EF.Property<string>(variant, CatalogModelConstants.NormalizedSkuColumn) == skuNormalized)
+                            && (!hasBarcode || (variant.Barcode != null && variant.Barcode == barcodeFilter)))
+                        .OrderBy(variant => variant.Sku)
+                        .Select(variant => new CatalogVariantResult(
+                            variant.Id,
+                            variant.Sku,
+                            variant.SellingPrice,
+                            variant.Barcode,
+                            variant.Size,
+                            variant.Color,
+                            variant.IsActive))
+                        .ToList()))
+                .ToListAsync(cancellationToken);
+
+            return CatalogResult<IReadOnlyList<CatalogProductResult>>.Success(results);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult<IReadOnlyList<CatalogProductResult>>(CatalogOutcome.Cancelled);
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure("Search", exception);
+            return CatalogResult<IReadOnlyList<CatalogProductResult>>.Failure("CatalogSearchFailure");
+        }
+    }
+
+    internal static CatalogResult MapSqlError(int errorNumber, string? message)
+    {
+        if (errorNumber is 2601 or 2627)
+        {
+            if (message is not null)
+            {
+                if (message.Contains(CatalogModelConstants.VariantSkuUniqueIndex, StringComparison.OrdinalIgnoreCase))
+                {
+                    return CatalogResult.Conflict("SkuConflict", "Sku", "The SKU is already used in the catalog.");
+                }
+
+                if (message.Contains(CatalogModelConstants.VariantBarcodeUniqueIndex, StringComparison.OrdinalIgnoreCase))
+                {
+                    return CatalogResult.Conflict("BarcodeConflict", "Barcode", "The Barcode is already assigned to another Variant.");
+                }
+
+                if (message.Contains(CatalogModelConstants.CategoryNameUniqueIndex, StringComparison.OrdinalIgnoreCase))
+                {
+                    return CatalogResult.Conflict("CategoryNameConflict", "name", "The Category Name is already used.");
+                }
+
+                if (message.Contains(CatalogModelConstants.BrandNameUniqueIndex, StringComparison.OrdinalIgnoreCase))
+                {
+                    return CatalogResult.Conflict("BrandNameConflict", "name", "The Brand Name is already used.");
+                }
+            }
+
+            return CatalogResult.Conflict("CatalogConflict", null, "A catalog uniqueness conflict occurred.");
+        }
+
+        if (errorNumber == 547
+            && message is not null
+            && message.Contains(CatalogModelConstants.SellingPriceNonNegativeCheckConstraint, StringComparison.OrdinalIgnoreCase))
+        {
+            return CatalogResult.Validation(new CatalogError(
+                "InvalidSellingPrice",
+                "SellingPrice",
+                "Selling Price cannot be negative."));
+        }
+
+        return CatalogResult.Failure("CatalogPersistenceFailure");
+    }
+
+    private CatalogResult MapDbUpdateException(string operation, DbUpdateException exception)
+    {
+        if (FindSqlException(exception) is { } sqlException)
+        {
+            var mapped = MapSqlError(sqlException.Number, sqlException.Message);
+            if (mapped.Outcome != CatalogOutcome.Failure)
+            {
+                return mapped;
+            }
+        }
+
+        LogPersistenceFailure(operation, exception);
+        return CatalogResult.Failure("CatalogPersistenceFailure");
+    }
+
+    private static SqlException? FindSqlException(Exception exception)
+    {
+        for (var current = exception; current is not null; current = current.InnerException!)
+        {
+            if (current is SqlException sqlException)
+            {
+                return sqlException;
+            }
+        }
+
+        return null;
+    }
+
+    private static async Task RollbackSafelyAsync(IDbContextTransaction transaction)
+    {
+        try
+        {
+            await transaction.RollbackAsync(CancellationToken.None);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (DbException)
+        {
+        }
+        catch (InvalidOperationException)
+        {
+        }
+    }
+
+    private void LogPersistenceFailure(string operation, Exception exception)
+    {
+        _logger.LogError(
+            "Catalog persistence operation {Operation} failed with {ExceptionType}.",
+            operation,
+            exception.GetType().FullName);
+    }
+}

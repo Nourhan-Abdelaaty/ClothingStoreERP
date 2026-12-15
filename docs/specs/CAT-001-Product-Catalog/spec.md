@@ -59,7 +59,7 @@ Only Admin users manage the Product Catalog in the initial release. No catalog-c
 - **Product Variant (Variant):** An independently sellable configuration belonging to one Product. A Variant has a required unique SKU, a required current selling price, an optional Barcode, and optional fixed Size and Color fields. Each Product must have at least one Variant.
 - **Size:** An optional fixed Variant field used to distinguish sellable configurations. It is not required for every Variant.
 - **Color:** An optional fixed Variant field used to distinguish sellable configurations. It is not required for every Variant.
-- **SKU:** The catalog's unique stock-keeping identifier assigned to a Variant. The system automatically generates a SKU for each new Variant, and users may manually enter or edit it. SKU uniqueness is catalog-wide and applies to active and inactive Variants.
+- **SKU:** The catalog's unique stock-keeping identifier assigned to a Variant. The system automatically generates a SKU in the format `SKU-{GUID}` for each new Variant when no SKU is manually supplied, and users may manually enter or edit it. SKU uniqueness is catalog-wide and applies to active and inactive Variants.
 - **Barcode:** An optional identifier associated with a Variant. A Variant may have zero or one Barcode, and each assigned Barcode is globally unique across all Variants in the customer's catalog. A Barcode may be replaced or removed.
 - **Current selling price:** The one required current selling price maintained for a Variant. It must be zero or greater and supports two decimal places. It is not a purchase price, inventory valuation, or historical transaction price.
 - **Category:** A product classification with a required Name and an optional parent/child relationship with other categories. Category Names are unique across the catalog regardless of Parent Category.
@@ -196,7 +196,8 @@ Hard deletion is not allowed for Products, Variants, Categories, or Brands. Use 
 
 ### 11.1 SKU
 
-- The system automatically generates a SKU for every new Variant. Users may manually enter or edit a SKU.
+- The system automatically generates a SKU in the format `SKU-{GUID}` for every new Variant when no SKU is manually supplied.
+- Users may manually enter or edit a SKU.
 - SKU uniqueness is enforced across all Variants within the customer's catalog installation.
 - SKU comparison is case-insensitive. For example, `ABC-123` and `abc-123` are considered the same SKU.
 - Leading and trailing whitespace is trimmed before SKU comparison. Internal whitespace handling remains unspecified.
@@ -204,7 +205,7 @@ Hard deletion is not allowed for Products, Variants, Categories, or Brands. Use 
 - Deactivating a Variant does not release or permit reuse of its SKU.
 - A SKU must not be reused after a Variant is deactivated. Hard deletion is not allowed.
 - A SKU collision must be reported as a validation error and must not silently overwrite, merge, or assign the existing Variant's SKU to another Variant.
-- SKU format and generation strategy, including prefixes or sequences, remain open for later technical planning provided they do not conflict with these approved business rules.
+- The approved automatic generation format is `SKU-{GUID}`. No SKU sequence or additional prefix configuration is defined.
 
 ### 11.2 Barcode
 
@@ -255,7 +256,7 @@ The catalog must validate, at minimum:
 - Catalog changes, including Selling Price changes, require no approval workflow in the initial release.
 - Input must be validated on the server. Invalid data must be reported to the user as a clear validation error and must not be accepted as a successful catalog change.
 
-The following validation policy must not be invented in the technical plan: SKU format and generation strategy; dynamic attribute types/ranges/units or dynamic attribute storage; Barcode format, normalization, case-sensitivity, and reuse; additional Selling Price rounding or precision rules beyond two decimal places; category hierarchy constraints; Brand rename/deactivation lifecycle policy; and lifecycle transition policy. Resolve the associated Open Business Decisions first. Product Name uniqueness is not unresolved: duplicate Names are allowed. Category and Brand Name uniqueness are resolved within their separate scopes as specified above. Internal whitespace normalization for Category or Brand Names is not approved. Size/Color combination uniqueness is not unresolved: identical combinations are allowed.
+The following validation policy must not be invented in the technical plan: dynamic attribute types/ranges/units or dynamic attribute storage; Barcode format, normalization, case-sensitivity, and reuse; additional Selling Price rounding or precision rules beyond two decimal places; category hierarchy constraints; Brand rename/deactivation lifecycle policy; and lifecycle transition policy. Resolve the associated Open Business Decisions first. Product Name uniqueness is not unresolved: duplicate Names are allowed. Category and Brand Name uniqueness are resolved within their separate scopes as specified above. Internal whitespace normalization for Category or Brand Names is not approved. Size/Color combination uniqueness is not unresolved: identical combinations are allowed.
 
 ## 14. Search and Filtering Requirements
 
@@ -362,7 +363,7 @@ SKU uniqueness is enforced across all Variants within the customer's catalog ins
 
 Deactivating a Variant does not release or permit reuse of its SKU. A SKU must not be reused. Hard deletion is not allowed.
 
-SKU format and generation strategy, such as prefixes or sequences, remain open for later technical planning provided they do not conflict with these business rules.
+The automatic SKU generation format is `SKU-{GUID}`. Users may still enter or edit SKUs manually. Generated and manually entered SKUs use the same comparison and uniqueness rules. No SKU sequence or additional prefix configuration is approved.
 
 **Implications:** The approved rules provide stable, catalog-wide Variant identification and prevent ambiguous reuse, while leaving implementation details for later planning.
 **Status:** Approved and resolved for SKU generation, comparison, uniqueness, deactivation, and reuse.
@@ -424,4 +425,4 @@ The CAT-001 specification is ready for review when:
 - It lists each important unresolved business decision with its scenario, options, implications, and explicit Open Business Decision status.
 - It does not create or imply approval of an implementation plan, tasks, technical architecture change, source code, tests, migration, or database action.
 
-The following acceptance details remain blocked on the relevant Open Business Decisions: remaining category hierarchy depth/moving/deactivation details; Brand rename/deactivation lifecycle details; SKU format and generation strategy; Barcode format, normalization, case-sensitivity, and reuse; and additional Selling Price rounding or precision rules.
+The following acceptance details remain blocked on the relevant Open Business Decisions: remaining category hierarchy depth/moving/deactivation details; Brand rename/deactivation lifecycle details; Barcode format, normalization, case-sensitivity, and reuse; and additional Selling Price rounding or precision rules.

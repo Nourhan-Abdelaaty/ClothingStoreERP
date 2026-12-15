@@ -5,6 +5,11 @@ public sealed class Category
     private readonly List<Category> _children = [];
     private readonly List<Product> _products = [];
 
+    private Category()
+    {
+        Name = null!;
+    }
+
     private Category(string name, Category? parent)
     {
         Id = Guid.NewGuid();
@@ -13,11 +18,11 @@ public sealed class Category
         parent?._children.Add(this);
     }
 
-    public Guid Id { get; }
+    public Guid Id { get; private set; }
 
-    public string Name { get; }
+    public string Name { get; private set; }
 
-    public Category? Parent { get; }
+    public Category? Parent { get; private set; }
 
     public IReadOnlyCollection<Category> Children => _children.AsReadOnly();
 
@@ -27,6 +32,12 @@ public sealed class Category
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         return new Category(name, parent);
+    }
+
+    public void UpdateName(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        Name = name.Trim();
     }
 
     public string GetNameComparisonKey()

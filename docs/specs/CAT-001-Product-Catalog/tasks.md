@@ -26,14 +26,14 @@
 ### Work
 
 - Confirm the finalized OBD-1 through OBD-12 scope against the approved CAT-001 specification.
-- Identify only the remaining deferred Category hierarchy lifecycle, Brand rename/deactivation lifecycle, and technical-format details listed in the specification.
+- Identify only the remaining deferred Category hierarchy lifecycle, Brand rename/deactivation lifecycle, and Barcode-format/Selling-Price technical details listed in the specification.
 - Exclude dynamic attributes, custom fields, Attribute Management, hard deletion, unresolved Barcode format/reuse, and additional Selling Price rounding/precision from implementation scope.
 - Confirm which approved fixed-field Product/Variant behavior can proceed independently of deferred details.
 - Record any task-impact exclusions for later review without changing approved requirements.
 
 ### Acceptance
 
-- A concise scope record confirms OBD-1 through OBD-12 and identifies only the genuinely deferred Category hierarchy lifecycle, Brand rename/deactivation lifecycle, SKU-format/Barcode-format/Selling-Price-rounding details.
+- A concise scope record confirms OBD-1 through OBD-12 and identifies only the genuinely deferred Category hierarchy lifecycle, Brand rename/deactivation lifecycle, Barcode-format/Selling-Price-rounding details.
 - No open detail is silently converted into a business rule or technical default.
 - Deferred behavior is excluded from subsequent implementation tasks.
 - The fixed-field scope, minimum-one-Variant, required Category, zero-or-one Brand, required nonblank Category/Brand Names, separate catalog-wide Category/Brand Name uniqueness, catalog-wide SKU/non-reuse, globally unique optional Barcode, two-decimal non-negative price, independent statuses, hard-deletion prohibition, and approved search/role rules remain unchanged.
@@ -69,29 +69,31 @@
 - Domain does not enforce catalog-wide SKU uniqueness across Products and Variants. Application performs that validation, and Infrastructure/database enforces the approved catalog-wide constraint using the OBD-6 comparison policy in the corresponding tasks.
 - Tests demonstrate that two Variants with identical Size/Color values are allowed when each has its own unique SKU.
 - Tests demonstrate fixed optional Size/Color fields; a distinct Category entity with the approved Parent/Child relationship and required nonblank, trimmed Name validation; exactly one Category association per Product; a distinct Brand entity with a required nonblank, trimmed Name, zero-or-one Brand per Product and one Brand associated with multiple Products; independent statuses; deactivation/retention; and optional Barcode cardinality.
-- Domain tests do not enforce catalog-wide Category or Brand Name uniqueness. Category/Brand relationship tests do not assert unresolved hierarchy depth, moving or lifecycle rules, or Brand rename/deactivation policy. No tests assert deferred Barcode format/reuse, additional price rounding, or SKU format policy, and Domain has no EF Core or Infrastructure dependency.
+- Domain tests do not enforce catalog-wide Category or Brand Name uniqueness. Category/Brand relationship tests do not assert unresolved hierarchy depth, moving or lifecycle rules, or Brand rename/deactivation policy. No tests assert deferred Barcode format/reuse or additional price rounding. Generated SKU tests use only the approved `SKU-{GUID}` format and do not invent another format or sequence. Domain has no EF Core or Infrastructure dependency.
 
 **Depends on:** Task 1
 
 ## Task 3 — Implement Application Use Cases and Validation
 
+**Status:** Complete
+
 **Task type:** Application implementation and unit tests
 
 ### Work
 
-- Add focused application operations and input/output contracts for Product creation with one or more initial Variants in one business operation, fixed Product/Variant maintenance, approved Category/Brand operations, independent activation/deactivation, and catalog queries.
+- Add focused application operations and input/output contracts for Product creation with one or more initial Variants in one business operation, fixed Product/Variant viewing and maintenance, approved Category (create, list, Name edit) and Brand (create, list) operations, independent activation/deactivation, and catalog queries.
 - Validate required fixed fields, exactly-one Category, zero-or-one Brand, required nonblank Category and Brand Names, catalog-wide Category Name and Brand Name uniqueness in separate scopes, exactly one non-negative two-decimal Selling Price, catalog-wide unique SKU and globally unique Barcode, and independent statuses.
-- Implement approved search: active records by default, `Include Inactive`, partial Name/Description/Size/Color matching, exact SKU/Barcode matching, and selected Category/Brand filtering.
+- Implement approved search: active records by default, `Include Inactive`, partial Name/Description/Size/Color matching, exact SKU (trimmed leading/trailing whitespace)/Barcode matching, selected Category/Brand filtering, and explicit store failure representation.
 - Do not add dynamic attributes or custom-field behavior.
-- Coordinate Product and initial Variant writes as one use case with Infrastructure so a failure cannot report success or leave a persisted standalone Product.
+- Coordinate Product and initial Variant writes as one use case with Infrastructure so a failure cannot report success or leave a persisted standalone Product, while preserving store conflict, validation, not-found, failure, and cancellation outcomes.
 - Keep Application dependent on Domain only. Use materialized/focused query contracts; do not expose general `IQueryable` to Web.
 - Propagate cancellation and failures using existing conventions. Do not introduce generic persistence abstractions or new permissions.
 - Add focused xUnit unit tests for application validation and operation outcomes.
 
 ### Acceptance
 
-- Unit tests cover successful Product creation with at least one initial Variant and required Variant price, and invalid input/failure outcomes without success-shaped responses.
-- Unit tests cover Category/Brand name validation and conflict handling, separate Category/Brand uniqueness scopes, SKU/Barcode conflict handling, permitted identical Size/Color combinations, non-negative two-decimal prices, independent statuses, optional Barcode replacement/removal, and approved search result shapes.
+- Unit tests cover successful Product creation with at least one initial Variant and required Variant price, Product/Variant retrieval by ID, Product/Variant updates, and invalid input/failure outcomes without success-shaped responses.
+- Unit tests cover Category/Brand name validation, Category parent assignment and Name editing, Category/Brand listing, separate Category/Brand uniqueness scopes, SKU/Barcode conflict handling, permitted identical Size/Color combinations, non-negative two-decimal prices, independent statuses, optional Barcode replacement/removal, persistence outcome preservation, and approved search result shapes and failure handling.
 - Application does not reference Infrastructure or EF Core and does not expose `IQueryable` as a general Web contract.
 - Unresolved business rules remain deferred and are not represented by silent defaults.
 
@@ -99,14 +101,20 @@
 
 ## Task 4 — Add Infrastructure Persistence and Approved Schema Mapping
 
+**Status:** Complete / Code Accepted
+
+- **Completed:** Infrastructure implementation, EF model configuration, cancellation handling, normalized-key consistency, and passing database-free tests.
+- **Pending separate approval:** Generating and reviewing the additive EF Core migration, applying it to an approved test database, and executing gated SQL Server integration tests.
+- **Deferred policy:** OBD-7 remains deferred (Barcode format, normalization, case-sensitivity, and reuse remain unimplemented; `IX_ProductVariants_Barcode` and Barcode equality queries currently inherit the SQL Server database collation as a temporary unresolved behavior).
+
 **Task type:** Infrastructure implementation; migration/database actions separately gated
 
 ### Work
 
 - Extend the existing `ApplicationDbContext` and Infrastructure-owned EF Core configurations for the approved catalog Domain model.
 - Map constraints supported by approved decisions: catalog-wide case-insensitive SKU uniqueness with leading/trailing whitespace trimming; catalog-wide case-insensitive Category Name uniqueness and separate all-Brand case-insensitive Brand Name uniqueness, both with leading/trailing whitespace trimming and no internal whitespace normalization; no Size/Color-combination uniqueness; zero-or-one globally unique Barcode per Variant; and non-negative two-decimal Selling Price support.
-- Keep SKU format/generation, internal SKU whitespace, Barcode format/normalization/case/reuse, and additional price rounding/precision deferred.
-- Persist Product and its initial Variant(s) atomically using the existing context and an explicit transaction when required by the multi-step operation. Preserve Identity behavior and migration history.
+- Implement the approved `SKU-{GUID}` automatic SKU format and keep internal SKU whitespace unspecified. Store application-computed invariant comparison keys (`NormalizedName`, `NormalizedSku`) on `Categories`, `Brands`, and `ProductVariants` with `Latin1_General_100_BIN2` collation so SQL Server uniqueness constraints and lookup queries match Domain/Application `Trim().ToUpperInvariant()` comparison instead of relying on T-SQL `UPPER(LTRIM(RTRIM(...)))` or the database default collation. Keep Barcode format/normalization/case/reuse and additional price rounding/precision deferred (OBD-7 remains deferred; `IX_ProductVariants_Barcode` and Barcode equality queries currently inherit the SQL Server database collation as a temporary unresolved behavior).
+- Persist Product and its initial Variant(s) atomically using the existing context and an explicit transaction when required by the multi-step operation, and clear `ChangeTracker` on cancellation or persistence failure. Preserve Identity behavior and migration history.
 - Register any justified feature-specific persistence services through the existing Infrastructure DI extension; do not add a Generic Repository or generic Unit of Work.
 - If schema changes are required, generate and review an additive migration only under the separately approved migration task/action. Do not apply a migration or access a database as part of this task unless the exact action and target have separate approval.
 - Add or update integration tests for EF model configuration, SQL Server constraints, query behavior, and transaction rollback only where provider behavior requires them. Preserve the existing isolated SQL Server test-target safeguards.

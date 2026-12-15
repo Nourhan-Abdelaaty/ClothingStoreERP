@@ -1,0 +1,893 @@
+using System.Text.RegularExpressions;
+using ClothingStoreERP.Application.Catalog;
+using ClothingStoreERP.Domain.Catalog;
+
+namespace ClothingStoreERP.UnitTests.Catalog;
+
+public sealed class CatalogUseCasesTests
+{
+    [Fact]
+    public async Task CreateProductGeneratesSkuInApprovedFormatAndPersistsAtomically()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+        var category = await CreateCategoryAsync(useCases, store, "Clothing");
+
+        var result = await useCases.CreateProductAsync(new CreateProductInput(
+            "T-Shirt",
+            category.Id,
+            null,
+            null,
+            [new CreateVariantInput(null, 100m, null, "M", "Blue")]));
+
+        Assert.Equal(CatalogOutcome.Succeeded, result.Outcome);
+        var product = Assert.Single(store.Products);
+        var variant = Assert.Single(product.Variants);
+        Assert.Matches("^SKU-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$", variant.Sku);
+    }
+
+    [Fact]
+    public async Task CreateProductTrimsManualSkuAndRejectsCatalogConflict()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+        var category = await CreateCategoryAsync(useCases, store, "Clothing");
+
+        store.ExistingSkus.Add("ABC-123");
+        var result = await useCases.CreateProductAsync(new CreateProductInput(
+            "T-Shirt", category.Id, null, null,
+            [new CreateVariantInput("  abc-123  ", 100m)]));
+
+        Assert.Equal(CatalogOutcome.Conflict, result.Outcome);
+        Assert.Empty(store.Products);
+    }
+
+    [Fact]
+    public async Task CreateProductAllowsDifferentVariantsWithDuplicateSizeAndColor()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+        var category = await CreateCategoryAsync(useCases, store, "Clothing");
+
+        var result = await useCases.CreateProductAsync(new CreateProductInput(
+            "T-Shirt", category.Id, null, null,
+            [
+                new CreateVariantInput("SKU-001", 100m, null, "M", "Blue"),
+                new CreateVariantInput("SKU-002", 110m, null, "M", "Blue")
+            ]));
+
+        Assert.Equal(CatalogOutcome.Succeeded, result.Outcome);
+        Assert.Equal(2, store.Products.Single().Variants.Count);
+    }
+
+    [Fact]
+    public async Task CreateProductRejectsNegativeAndMoreThanTwoDecimalPrices()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+        var category = await CreateCategoryAsync(useCases, store, "Clothing");
+
+        var negative = await useCases.CreateProductAsync(new CreateProductInput(
+            "Negative", category.Id, null, null,
+            [new CreateVariantInput("SKU-NEG", -0.01m)]));
+        var precision = await useCases.CreateProductAsync(new CreateProductInput(
+            "Precision", category.Id, null, null,
+            [new CreateVariantInput("SKU-PREC", 10.001m)]));
+
+        Assert.Equal(CatalogOutcome.ValidationFailed, negative.Outcome);
+        Assert.Equal(CatalogOutcome.ValidationFailed, precision.Outcome);
+        Assert.Empty(store.Products);
+    }
+
+    [Fact]
+    public async Task CreateProductRejectsBarcodeConflictAndDuplicateInitialBarcode()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+        var category = await CreateCategoryAsync(useCases, store, "Clothing");
+        store.ExistingBarcodes.Add("BAR-1");
+
+        var conflict = await useCases.CreateProductAsync(new CreateProductInput(
+            "One", category.Id, null, null,
+            [new CreateVariantInput("SKU-1", 100m, "BAR-1")]));
+
+        var duplicate = await useCases.CreateProductAsync(new CreateProductInput(
+            "Two", category.Id, null, null,
+            [
+                new CreateVariantInput("SKU-2", 100m, "BAR-2"),
+                new CreateVariantInput("SKU-3", 100m, "BAR-2")
+            ]));
+
+        Assert.Equal(CatalogOutcome.Conflict, conflict.Outcome);
+        Assert.Equal(CatalogOutcome.Conflict, duplicate.Outcome);
+        Assert.Empty(store.Products);
+    }
+
+    [Fact]
+    public async Task PersistenceFailureDoesNotReportSuccessOrPersistStandaloneProduct()
+    {
+        var store = new FakeCatalogStore { NextCreateFailure = true };
+        var useCases = new CatalogUseCases(store);
+        var category = await CreateCategoryAsync(useCases, store, "Clothing");
+
+        var result = await useCases.CreateProductAsync(new CreateProductInput(
+            "T-Shirt", category.Id, null, null,
+            [new CreateVariantInput("SKU-001", 100m)]));
+
+        Assert.Equal(CatalogOutcome.Failure, result.Outcome);
+        Assert.Empty(store.Products);
+    }
+
+    [Fact]
+    public async Task CategoryAndBrandNamesAreSeparatedAndValidated()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+
+        var categoryOne = await useCases.CreateCategoryAsync("  Clothing  ");
+        var categoryConflict = await useCases.CreateCategoryAsync("clothing");
+        var brand = await useCases.CreateBrandAsync("Clothing");
+        var brandConflict = await useCases.CreateBrandAsync(" clothing ");
+        var blankCategory = await useCases.CreateCategoryAsync("   ");
+
+        Assert.Equal(CatalogOutcome.Succeeded, categoryOne.Outcome);
+        Assert.Equal(CatalogOutcome.Conflict, categoryConflict.Outcome);
+        Assert.Equal(CatalogOutcome.Succeeded, brand.Outcome);
+        Assert.Equal(CatalogOutcome.Conflict, brandConflict.Outcome);
+        Assert.Equal(CatalogOutcome.ValidationFailed, blankCategory.Outcome);
+    }
+
+    [Fact]
+    public async Task ProductAndVariantStatusesRemainIndependent()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+        var category = await CreateCategoryAsync(useCases, store, "Clothing");
+        var created = await useCases.CreateProductAsync(new CreateProductInput(
+            "T-Shirt", category.Id, null, null,
+            [new CreateVariantInput("SKU-1", 100m)]));
+        var product = store.Products.Single();
+        var variant = product.Variants.Single();
+
+        await useCases.DeactivateProductAsync(created.Value!);
+        Assert.False(product.IsActive);
+        Assert.True(variant.IsActive);
+
+        await useCases.DeactivateVariantAsync(product.Id, variant.Id);
+        Assert.False(product.IsActive);
+        Assert.False(variant.IsActive);
+
+        await useCases.ActivateProductAsync(product.Id);
+        Assert.True(product.IsActive);
+        Assert.False(variant.IsActive);
+    }
+
+    [Fact]
+    public async Task VariantBarcodeCanBeReplacedAndRemoved()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+        var category = await CreateCategoryAsync(useCases, store, "Clothing");
+        await useCases.CreateProductAsync(new CreateProductInput(
+            "T-Shirt", category.Id, null, null,
+            [new CreateVariantInput("SKU-1", 100m)]));
+        var product = store.Products.Single();
+        var variant = product.Variants.Single();
+
+        var replace = await useCases.UpdateVariantAsync(new UpdateVariantInput(
+            product.Id, variant.Id, "SKU-1", 100m, "BAR-1", "M", "Blue"));
+        Assert.Equal(CatalogOutcome.Succeeded, replace.Outcome);
+        Assert.Equal("BAR-1", variant.Barcode);
+
+        var remove = await useCases.UpdateVariantAsync(new UpdateVariantInput(
+            product.Id, variant.Id, "SKU-1", 100m, null, "M", "Blue"));
+        Assert.Equal(CatalogOutcome.Succeeded, remove.Outcome);
+        Assert.Null(variant.Barcode);
+    }
+
+    [Fact]
+    public async Task SearchPassesIncludeInactiveAndSelectedFiltersToStore()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+        var category = await CreateCategoryAsync(useCases, store, "Clothing");
+        var brandId = (await useCases.CreateBrandAsync("Example Brand")).Value;
+
+        await useCases.CreateProductAsync(new CreateProductInput(
+            "T-Shirt",
+            category.Id,
+            "Cotton",
+            brandId,
+            [
+                new CreateVariantInput("SKU-1", 100m, "BAR-1", "M", "Blue"),
+                new CreateVariantInput("SKU-2", 120m, null, "L", "Red")
+            ]));
+
+        var criteria = new CatalogSearchCriteria(
+            "T-", "Cotton", "M", "Blue", "  SKU-1  ", "BAR-1", category.Id, brandId, true);
+
+        var result = await useCases.SearchAsync(criteria);
+
+        Assert.Equal(CatalogOutcome.Succeeded, result.Outcome);
+        Assert.NotNull(store.LastSearchCriteria);
+        Assert.Equal("SKU-1", store.LastSearchCriteria!.Sku);
+        Assert.True(store.LastSearchCriteria.IncludeInactive);
+        Assert.Equal(category.Id, store.LastSearchCriteria.CategoryId);
+        Assert.Equal(brandId, store.LastSearchCriteria.BrandId);
+
+        var productResult = Assert.Single(result.Value!);
+        Assert.Equal("T-Shirt", productResult.Name);
+        Assert.Equal("Cotton", productResult.Description);
+        Assert.Equal(category.Id, productResult.CategoryId);
+        Assert.Equal("Clothing", productResult.CategoryName);
+        Assert.Equal(brandId, productResult.BrandId);
+        Assert.Equal("Example Brand", productResult.BrandName);
+        Assert.True(productResult.IsActive);
+
+        var variantResult = Assert.Single(productResult.Variants);
+        Assert.Equal("SKU-1", variantResult.Sku);
+        Assert.Equal(100m, variantResult.SellingPrice);
+        Assert.Equal("BAR-1", variantResult.Barcode);
+        Assert.Equal("M", variantResult.Size);
+        Assert.Equal("Blue", variantResult.Color);
+        Assert.True(variantResult.IsActive);
+    }
+
+    [Fact]
+    public async Task SearchDefaultsToActiveOnlyAndSurfacesStoreFailure()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+        var category = await CreateCategoryAsync(useCases, store, "Clothing");
+
+        var activeProduct = (await useCases.CreateProductAsync(new CreateProductInput(
+            "Active Shirt", category.Id, null, null,
+            [new CreateVariantInput("SKU-ACT", 100m)]))).Value;
+        var inactiveProduct = (await useCases.CreateProductAsync(new CreateProductInput(
+            "Inactive Shirt", category.Id, null, null,
+            [new CreateVariantInput("SKU-INACT", 100m)]))).Value;
+        await useCases.DeactivateProductAsync(inactiveProduct);
+
+        var defaultResult = await useCases.SearchAsync(new CatalogSearchCriteria(
+            "Shirt", null, null, null, null, null, null, null));
+
+        Assert.Equal(CatalogOutcome.Succeeded, defaultResult.Outcome);
+        Assert.False(store.LastSearchCriteria!.IncludeInactive);
+        var onlyActive = Assert.Single(defaultResult.Value!);
+        Assert.Equal(activeProduct, onlyActive.Id);
+
+        store.NextSearchFailure = true;
+        var failedResult = await useCases.SearchAsync(new CatalogSearchCriteria(
+            null, null, null, null, null, null, null, null));
+
+        Assert.Equal(CatalogOutcome.Failure, failedResult.Outcome);
+        Assert.Null(failedResult.Value);
+    }
+
+    [Fact]
+    public async Task CreateProductValidatesRequiredFieldsOptionalBrandAndZeroPrice()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+        var category = await CreateCategoryAsync(useCases, store, "Clothing");
+        var brandId = (await useCases.CreateBrandAsync("Example Brand")).Value;
+
+        var blankName = await useCases.CreateProductAsync(new CreateProductInput(
+            "   ", category.Id, null, null, [new CreateVariantInput("SKU-1", 100m)]));
+        var emptyVariants = await useCases.CreateProductAsync(new CreateProductInput(
+            "Shirt", category.Id, null, null, []));
+        var duplicateInitialSkus = await useCases.CreateProductAsync(new CreateProductInput(
+            "Shirt", category.Id, null, null,
+            [
+                new CreateVariantInput("SKU-DUP", 100m),
+                new CreateVariantInput("  sku-dup  ", 120m)
+            ]));
+        var missingCategory = await useCases.CreateProductAsync(new CreateProductInput(
+            "Shirt", Guid.NewGuid(), null, null, [new CreateVariantInput("SKU-2", 100m)]));
+        var missingBrand = await useCases.CreateProductAsync(new CreateProductInput(
+            "Shirt", category.Id, null, Guid.NewGuid(), [new CreateVariantInput("SKU-3", 100m)]));
+
+        Assert.Equal(CatalogOutcome.ValidationFailed, blankName.Outcome);
+        Assert.Equal(CatalogOutcome.ValidationFailed, emptyVariants.Outcome);
+        Assert.Equal(CatalogOutcome.Conflict, duplicateInitialSkus.Outcome);
+        Assert.Equal(CatalogOutcome.ValidationFailed, missingCategory.Outcome);
+        Assert.Equal(CatalogOutcome.ValidationFailed, missingBrand.Outcome);
+        Assert.Empty(store.Products);
+
+        var createdWithZeroPriceAndBrand = await useCases.CreateProductAsync(new CreateProductInput(
+            "Promo Item", category.Id, "Free sample", brandId,
+            [new CreateVariantInput("SKU-FREE", 0m)]));
+
+        Assert.Equal(CatalogOutcome.Succeeded, createdWithZeroPriceAndBrand.Outcome);
+        var saved = Assert.Single(store.Products);
+        Assert.Equal(brandId, saved.BrandId);
+        Assert.Equal(0m, Assert.Single(saved.Variants).SellingPrice);
+    }
+
+    [Fact]
+    public async Task UpdateProductUpdatesFieldsClearsBrandAndValidatesInputs()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+        var initialCategory = await CreateCategoryAsync(useCases, store, "Clothing");
+        var targetCategory = await CreateCategoryAsync(useCases, store, "Outerwear");
+        var brandId = (await useCases.CreateBrandAsync("Example Brand")).Value;
+
+        var productId = (await useCases.CreateProductAsync(new CreateProductInput(
+            "Jacket", initialCategory.Id, "Light", brandId,
+            [new CreateVariantInput("SKU-JKT", 250m)]))).Value;
+
+        var updated = await useCases.UpdateProductAsync(new UpdateProductInput(
+            productId, "Winter Jacket", targetCategory.Id, "Heavy", null));
+
+        Assert.Equal(CatalogOutcome.Succeeded, updated.Outcome);
+        var product = store.Products.Single();
+        Assert.Equal("Winter Jacket", product.Name);
+        Assert.Equal("Heavy", product.Description);
+        Assert.Equal(targetCategory.Id, product.CategoryId);
+        Assert.Null(product.BrandId);
+
+        var notFound = await useCases.UpdateProductAsync(new UpdateProductInput(
+            Guid.NewGuid(), "Name", targetCategory.Id, null, null));
+        var blankName = await useCases.UpdateProductAsync(new UpdateProductInput(
+            productId, " ", targetCategory.Id, null, null));
+        var missingCategory = await useCases.UpdateProductAsync(new UpdateProductInput(
+            productId, "Winter Jacket", Guid.NewGuid(), null, null));
+        var missingBrand = await useCases.UpdateProductAsync(new UpdateProductInput(
+            productId, "Winter Jacket", targetCategory.Id, null, Guid.NewGuid()));
+
+        Assert.Equal(CatalogOutcome.NotFound, notFound.Outcome);
+        Assert.Equal(CatalogOutcome.ValidationFailed, blankName.Outcome);
+        Assert.Equal(CatalogOutcome.ValidationFailed, missingCategory.Outcome);
+        Assert.Equal(CatalogOutcome.ValidationFailed, missingBrand.Outcome);
+    }
+
+    [Fact]
+    public async Task AddVariantSupportsGeneratedAndManualSkusAndValidatesRules()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+        var category = await CreateCategoryAsync(useCases, store, "Clothing");
+
+        var missingProduct = await useCases.AddVariantAsync(
+            Guid.NewGuid(), new CreateVariantInput(null, 100m));
+        Assert.Equal(CatalogOutcome.NotFound, missingProduct.Outcome);
+
+        var productId = (await useCases.CreateProductAsync(new CreateProductInput(
+            "T-Shirt", category.Id, null, null,
+            [new CreateVariantInput("SKU-BASE", 100m, "BAR-BASE")]))).Value;
+
+        var autoGenerated = await useCases.AddVariantAsync(
+            productId, new CreateVariantInput(null, 110m, null, "L", "Black"));
+        var manualTrimmed = await useCases.AddVariantAsync(
+            productId, new CreateVariantInput("  SKU-MAN  ", 120m, "BAR-MAN", "XL", "White"));
+
+        Assert.Equal(CatalogOutcome.Succeeded, autoGenerated.Outcome);
+        Assert.Equal(CatalogOutcome.Succeeded, manualTrimmed.Outcome);
+
+        var product = store.Products.Single();
+        var generatedVariant = product.Variants.Single(v => v.Id == autoGenerated.Value);
+        var manualVariant = product.Variants.Single(v => v.Id == manualTrimmed.Value);
+        Assert.Matches("^SKU-[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}$", generatedVariant.Sku);
+        Assert.Equal("SKU-MAN", manualVariant.Sku);
+
+        var skuConflict = await useCases.AddVariantAsync(
+            productId, new CreateVariantInput(" sku-base ", 130m));
+        var barcodeConflict = await useCases.AddVariantAsync(
+            productId, new CreateVariantInput("SKU-NEW", 130m, "BAR-BASE"));
+        var invalidPrice = await useCases.AddVariantAsync(
+            productId, new CreateVariantInput("SKU-BADP", -5m));
+
+        Assert.Equal(CatalogOutcome.Conflict, skuConflict.Outcome);
+        Assert.Equal(CatalogOutcome.Conflict, barcodeConflict.Outcome);
+        Assert.Equal(CatalogOutcome.ValidationFailed, invalidPrice.Outcome);
+        Assert.Equal(3, product.Variants.Count);
+    }
+
+    [Fact]
+    public async Task UpdateVariantValidatesSkuConflictsPriceBarcodeAndUpdatesFixedFields()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+        var category = await CreateCategoryAsync(useCases, store, "Clothing");
+
+        var productId = (await useCases.CreateProductAsync(new CreateProductInput(
+            "T-Shirt", category.Id, null, null,
+            [
+                new CreateVariantInput("SKU-1", 100m, "BAR-1", "S", "Red"),
+                new CreateVariantInput("SKU-2", 120m, "BAR-2", "M", "Blue")
+            ]))).Value;
+        var product = store.Products.Single();
+        var variant1 = product.Variants.Single(v => v.Sku == "SKU-1");
+
+        var blankSku = await useCases.UpdateVariantAsync(new UpdateVariantInput(
+            productId, variant1.Id, "   ", 100m, "BAR-1", "S", "Red"));
+        var skuConflict = await useCases.UpdateVariantAsync(new UpdateVariantInput(
+            productId, variant1.Id, "  sku-2  ", 100m, "BAR-1", "S", "Red"));
+        var barcodeConflict = await useCases.UpdateVariantAsync(new UpdateVariantInput(
+            productId, variant1.Id, "SKU-1", 100m, "BAR-2", "S", "Red"));
+        var invalidPrice = await useCases.UpdateVariantAsync(new UpdateVariantInput(
+            productId, variant1.Id, "SKU-1", 10.123m, "BAR-1", "S", "Red"));
+
+        Assert.Equal(CatalogOutcome.ValidationFailed, blankSku.Outcome);
+        Assert.Equal(CatalogOutcome.Conflict, skuConflict.Outcome);
+        Assert.Equal(CatalogOutcome.Conflict, barcodeConflict.Outcome);
+        Assert.Equal(CatalogOutcome.ValidationFailed, invalidPrice.Outcome);
+
+        var updated = await useCases.UpdateVariantAsync(new UpdateVariantInput(
+            productId, variant1.Id, "  SKU-1-REV  ", 149.95m, "BAR-1-REV", "L", "Green"));
+
+        Assert.Equal(CatalogOutcome.Succeeded, updated.Outcome);
+        Assert.Equal("SKU-1-REV", variant1.Sku);
+        Assert.Equal(149.95m, variant1.SellingPrice);
+        Assert.Equal("BAR-1-REV", variant1.Barcode);
+        Assert.Equal("L", variant1.Size);
+        Assert.Equal("Green", variant1.Color);
+    }
+
+    [Fact]
+    public async Task CategorySupportsParentAssignmentNameEditListingAndBrandValidation()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+
+        var parentId = (await useCases.CreateCategoryAsync("Clothing")).Value;
+        var childResult = await useCases.CreateCategoryAsync("  Shirts  ", parentId);
+        var missingParent = await useCases.CreateCategoryAsync("Orphan", Guid.NewGuid());
+        var blankBrand = await useCases.CreateBrandAsync("   ");
+
+        Assert.Equal(CatalogOutcome.Succeeded, childResult.Outcome);
+        Assert.Equal(CatalogOutcome.NotFound, missingParent.Outcome);
+        Assert.Equal(CatalogOutcome.ValidationFailed, blankBrand.Outcome);
+
+        var child = store.Categories.Single(c => c.Id == childResult.Value);
+        Assert.Equal(parentId, child.Parent?.Id);
+
+        var renameConflict = await useCases.UpdateCategoryNameAsync(child.Id, "clothing");
+        var renameBlank = await useCases.UpdateCategoryNameAsync(child.Id, "  ");
+        var renameMissing = await useCases.UpdateCategoryNameAsync(Guid.NewGuid(), "New Name");
+        var renameSameCase = await useCases.UpdateCategoryNameAsync(child.Id, "  SHIRTS  ");
+        var renameSuccess = await useCases.UpdateCategoryNameAsync(child.Id, "  Dress   Shirts  ");
+
+        Assert.Equal(CatalogOutcome.Conflict, renameConflict.Outcome);
+        Assert.Equal(CatalogOutcome.ValidationFailed, renameBlank.Outcome);
+        Assert.Equal(CatalogOutcome.NotFound, renameMissing.Outcome);
+        Assert.Equal(CatalogOutcome.Succeeded, renameSameCase.Outcome);
+        Assert.Equal(CatalogOutcome.Succeeded, renameSuccess.Outcome);
+        Assert.Equal("Dress   Shirts", child.Name);
+
+        await useCases.CreateBrandAsync("  Example  Brand  ");
+
+        var categories = await useCases.ListCategoriesAsync();
+        var brands = await useCases.ListBrandsAsync();
+
+        Assert.Equal(CatalogOutcome.Succeeded, categories.Outcome);
+        Assert.Equal(2, categories.Value!.Count);
+        var listedChild = categories.Value.Single(c => c.Id == child.Id);
+        Assert.Equal("Dress   Shirts", listedChild.Name);
+        Assert.Equal(parentId, listedChild.ParentCategoryId);
+        Assert.Equal("Clothing", listedChild.ParentCategoryName);
+
+        Assert.Equal(CatalogOutcome.Succeeded, brands.Outcome);
+        var listedBrand = Assert.Single(brands.Value!);
+        Assert.Equal("Example  Brand", listedBrand.Name);
+    }
+
+    [Fact]
+    public async Task GetProductAndGetVariantReturnMaterializedDetailsAndNotFound()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+        var category = await CreateCategoryAsync(useCases, store, "Clothing");
+        var brandId = (await useCases.CreateBrandAsync("Example Brand")).Value;
+
+        var productId = (await useCases.CreateProductAsync(new CreateProductInput(
+            "Polo", category.Id, "Pique", brandId,
+            [new CreateVariantInput("SKU-POLO", 180m, "BAR-POLO", "M", "Navy")]))).Value;
+        var variantId = store.Products.Single().Variants.Single().Id;
+
+        var productDetails = await useCases.GetProductAsync(productId);
+        var variantDetails = await useCases.GetVariantAsync(productId, variantId);
+        var missingProduct = await useCases.GetProductAsync(Guid.NewGuid());
+        var missingVariant = await useCases.GetVariantAsync(productId, Guid.NewGuid());
+
+        Assert.Equal(CatalogOutcome.Succeeded, productDetails.Outcome);
+        Assert.Equal("Polo", productDetails.Value!.Name);
+        Assert.Equal("Example Brand", productDetails.Value.BrandName);
+        Assert.Single(productDetails.Value.Variants);
+
+        Assert.Equal(CatalogOutcome.Succeeded, variantDetails.Outcome);
+        Assert.Equal(productId, variantDetails.Value!.ProductId);
+        Assert.Equal("Polo", variantDetails.Value.ProductName);
+        Assert.True(variantDetails.Value.ProductIsActive);
+        Assert.Equal("SKU-POLO", variantDetails.Value.Sku);
+
+        Assert.Equal(CatalogOutcome.NotFound, missingProduct.Outcome);
+        Assert.Equal(CatalogOutcome.NotFound, missingVariant.Outcome);
+    }
+
+    [Fact]
+    public async Task PersistenceOutcomesConflictValidationAndCancelledArePreserved()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+        var category = await CreateCategoryAsync(useCases, store, "Clothing");
+
+        store.NextCreateResult = CatalogResult.Conflict("SkuConflict", "Sku", "Concurrent conflict");
+        var createConflict = await useCases.CreateProductAsync(new CreateProductInput(
+            "T-Shirt", category.Id, null, null, [new CreateVariantInput("SKU-1", 100m)]));
+        Assert.Equal(CatalogOutcome.Conflict, createConflict.Outcome);
+        Assert.Equal("SkuConflict", Assert.Single(createConflict.Errors!).Code);
+
+        var productId = (await useCases.CreateProductAsync(new CreateProductInput(
+            "T-Shirt", category.Id, null, null, [new CreateVariantInput("SKU-1", 100m)]))).Value;
+
+        store.NextSaveProductResult = CatalogResult.Validation(new CatalogError("Invalid", "Sku", "Store validation"));
+        var addVariantValidation = await useCases.AddVariantAsync(productId, new CreateVariantInput("SKU-2", 100m));
+        Assert.Equal(CatalogOutcome.ValidationFailed, addVariantValidation.Outcome);
+
+        store.NextSaveCategoryResult = new CatalogResult(CatalogOutcome.Cancelled);
+        var categoryCancelled = await useCases.CreateCategoryAsync("Shoes");
+        Assert.Equal(CatalogOutcome.Cancelled, categoryCancelled.Outcome);
+
+        store.NextSaveBrandResult = CatalogResult.Conflict("BrandNameConflict", "name", "Concurrent conflict");
+        var brandConflict = await useCases.CreateBrandAsync("Nike");
+        Assert.Equal(CatalogOutcome.Conflict, brandConflict.Outcome);
+    }
+
+    [Fact]
+    public async Task MissingProductAndVariantReturnNotFound()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+
+        var productResult = await useCases.ActivateProductAsync(Guid.NewGuid());
+        var category = await CreateCategoryAsync(useCases, store, "Clothing");
+        await useCases.CreateProductAsync(new CreateProductInput(
+            "T-Shirt", category.Id, null, null,
+            [new CreateVariantInput("SKU-1", 100m)]));
+
+        var variantResult = await useCases.ActivateVariantAsync(store.Products.Single().Id, Guid.NewGuid());
+
+        Assert.Equal(CatalogOutcome.NotFound, productResult.Outcome);
+        Assert.Equal(CatalogOutcome.NotFound, variantResult.Outcome);
+    }
+
+    [Fact]
+    public async Task CancellationIsReturnedAsCancelled()
+    {
+        var store = new FakeCatalogStore { CancelNextSearch = true };
+        var useCases = new CatalogUseCases(store);
+
+        var criteria = new CatalogSearchCriteria(null, null, null, null, null, null, null, null, false);
+        var result = await useCases.SearchAsync(criteria, new CancellationToken(true));
+
+        Assert.Equal(CatalogOutcome.Cancelled, result.Outcome);
+    }
+
+    private static async Task<Category> CreateCategoryAsync(CatalogUseCases useCases, FakeCatalogStore store, string name)
+    {
+        var result = await useCases.CreateCategoryAsync(name);
+        Assert.Equal(CatalogOutcome.Succeeded, result.Outcome);
+        return store.Categories.Single(category => category.Id == result.Value);
+    }
+
+    private sealed class FakeCatalogStore : ICatalogStore
+    {
+        public List<Category> Categories { get; } = [];
+        public List<Brand> Brands { get; } = [];
+        public List<Product> Products { get; } = [];
+        public HashSet<string> ExistingSkus { get; } = new(StringComparer.OrdinalIgnoreCase);
+        public HashSet<string> ExistingBarcodes { get; } = new(StringComparer.Ordinal);
+        public bool NextCreateFailure { get; set; }
+        public CatalogResult? NextCreateResult { get; set; }
+        public CatalogResult? NextSaveProductResult { get; set; }
+        public CatalogResult? NextSaveCategoryResult { get; set; }
+        public CatalogResult? NextSaveBrandResult { get; set; }
+        public bool NextSearchFailure { get; set; }
+        public bool CancelNextSearch { get; set; }
+        public CatalogSearchCriteria? LastSearchCriteria { get; private set; }
+
+        public Task<bool> SkuExistsAsync(string sku, Guid? excludingVariantId, CancellationToken cancellationToken)
+        {
+            var trimmed = sku.Trim();
+            if (ExistingSkus.Contains(trimmed))
+            {
+                return Task.FromResult(true);
+            }
+
+            return Task.FromResult(Products
+                .SelectMany(product => product.Variants)
+                .Any(variant => variant.Id != excludingVariantId
+                    && variant.Sku.Trim().Equals(trimmed, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        public Task<bool> BarcodeExistsAsync(string barcode, Guid? excludingVariantId, CancellationToken cancellationToken)
+        {
+            if (ExistingBarcodes.Contains(barcode))
+            {
+                return Task.FromResult(true);
+            }
+
+            return Task.FromResult(Products
+                .SelectMany(product => product.Variants)
+                .Any(variant => variant.Id != excludingVariantId
+                    && variant.Barcode is not null
+                    && string.Equals(variant.Barcode, barcode, StringComparison.Ordinal)));
+        }
+
+        public Task<bool> CategoryNameExistsAsync(string name, Guid? excludingCategoryId, CancellationToken cancellationToken)
+        {
+            var key = name.Trim();
+            return Task.FromResult(Categories.Any(category => category.Id != excludingCategoryId
+                && category.Name.Trim().Equals(key, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        public Task<bool> BrandNameExistsAsync(string name, Guid? excludingBrandId, CancellationToken cancellationToken)
+        {
+            var key = name.Trim();
+            return Task.FromResult(Brands.Any(brand => brand.Id != excludingBrandId
+                && brand.Name.Trim().Equals(key, StringComparison.OrdinalIgnoreCase)));
+        }
+
+        public Task<Category?> GetCategoryAsync(Guid categoryId, CancellationToken cancellationToken) =>
+            Task.FromResult(Categories.SingleOrDefault(category => category.Id == categoryId));
+
+        public Task<Brand?> GetBrandAsync(Guid brandId, CancellationToken cancellationToken) =>
+            Task.FromResult(Brands.SingleOrDefault(brand => brand.Id == brandId));
+
+        public Task<Product?> GetProductAsync(Guid productId, CancellationToken cancellationToken) =>
+            Task.FromResult(Products.SingleOrDefault(product => product.Id == productId));
+
+        public Task<ProductVariant?> GetVariantAsync(Guid variantId, CancellationToken cancellationToken) =>
+            Task.FromResult(Products.SelectMany(product => product.Variants)
+                .SingleOrDefault(variant => variant.Id == variantId));
+
+        public Task<CatalogResult<CatalogProductResult>> GetProductDetailsAsync(Guid productId, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var product = Products.SingleOrDefault(candidate => candidate.Id == productId);
+            if (product is null)
+            {
+                return Task.FromResult(CatalogResult<CatalogProductResult>.NotFound("ProductNotFound"));
+            }
+
+            return Task.FromResult(CatalogResult<CatalogProductResult>.Success(MapProduct(product)));
+        }
+
+        public Task<CatalogResult<CatalogVariantDetailResult>> GetVariantDetailsAsync(Guid productId, Guid variantId, CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var product = Products.SingleOrDefault(candidate => candidate.Id == productId);
+            if (product is null)
+            {
+                return Task.FromResult(CatalogResult<CatalogVariantDetailResult>.NotFound("ProductNotFound"));
+            }
+
+            var variant = product.Variants.SingleOrDefault(candidate => candidate.Id == variantId);
+            if (variant is null)
+            {
+                return Task.FromResult(CatalogResult<CatalogVariantDetailResult>.NotFound("VariantNotFound"));
+            }
+
+            return Task.FromResult(CatalogResult<CatalogVariantDetailResult>.Success(new CatalogVariantDetailResult(
+                variant.Id,
+                product.Id,
+                product.Name,
+                product.IsActive,
+                variant.Sku,
+                variant.SellingPrice,
+                variant.Barcode,
+                variant.Size,
+                variant.Color,
+                variant.IsActive)));
+        }
+
+        public Task<CatalogResult<IReadOnlyList<CatalogCategoryResult>>> ListCategoriesAsync(CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            IReadOnlyList<CatalogCategoryResult> results = Categories
+                .Select(category => new CatalogCategoryResult(
+                    category.Id,
+                    category.Name,
+                    category.Parent?.Id,
+                    category.Parent?.Name))
+                .ToList();
+            return Task.FromResult(CatalogResult<IReadOnlyList<CatalogCategoryResult>>.Success(results));
+        }
+
+        public Task<CatalogResult<IReadOnlyList<CatalogBrandResult>>> ListBrandsAsync(CancellationToken cancellationToken)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            IReadOnlyList<CatalogBrandResult> results = Brands
+                .Select(brand => new CatalogBrandResult(brand.Id, brand.Name))
+                .ToList();
+            return Task.FromResult(CatalogResult<IReadOnlyList<CatalogBrandResult>>.Success(results));
+        }
+
+        public Task<CatalogResult> CreateProductAsync(Product product, CancellationToken cancellationToken)
+        {
+            if (NextCreateResult is not null)
+            {
+                var result = NextCreateResult;
+                NextCreateResult = null;
+                return Task.FromResult(result);
+            }
+
+            if (NextCreateFailure)
+            {
+                NextCreateFailure = false;
+                return Task.FromResult(CatalogResult.Failure("CatalogPersistenceFailure"));
+            }
+
+            Products.Add(product);
+            return Task.FromResult(CatalogResult.Success());
+        }
+
+        public Task<CatalogResult> SaveProductAsync(Product product, CancellationToken cancellationToken)
+        {
+            if (NextSaveProductResult is not null)
+            {
+                var result = NextSaveProductResult;
+                NextSaveProductResult = null;
+                return Task.FromResult(result);
+            }
+
+            if (!Products.Contains(product))
+            {
+                Products.Add(product);
+            }
+
+            return Task.FromResult(CatalogResult.Success());
+        }
+
+        public Task<CatalogResult> SaveCategoryAsync(Category category, CancellationToken cancellationToken)
+        {
+            if (NextSaveCategoryResult is not null)
+            {
+                var result = NextSaveCategoryResult;
+                NextSaveCategoryResult = null;
+                return Task.FromResult(result);
+            }
+
+            if (!Categories.Contains(category))
+            {
+                Categories.Add(category);
+            }
+
+            return Task.FromResult(CatalogResult.Success());
+        }
+
+        public Task<CatalogResult> SaveBrandAsync(Brand brand, CancellationToken cancellationToken)
+        {
+            if (NextSaveBrandResult is not null)
+            {
+                var result = NextSaveBrandResult;
+                NextSaveBrandResult = null;
+                return Task.FromResult(result);
+            }
+
+            if (!Brands.Contains(brand))
+            {
+                Brands.Add(brand);
+            }
+
+            return Task.FromResult(CatalogResult.Success());
+        }
+
+        public Task<CatalogResult<IReadOnlyList<CatalogProductResult>>> SearchAsync(CatalogSearchCriteria criteria, CancellationToken cancellationToken)
+        {
+            if (CancelNextSearch)
+            {
+                throw new OperationCanceledException(cancellationToken);
+            }
+
+            if (NextSearchFailure)
+            {
+                NextSearchFailure = false;
+                return Task.FromResult(CatalogResult<IReadOnlyList<CatalogProductResult>>.Failure("CatalogSearchFailure"));
+            }
+
+            LastSearchCriteria = criteria;
+
+            IEnumerable<Product> query = Products;
+            if (!criteria.IncludeInactive)
+            {
+                query = query.Where(product => product.IsActive);
+            }
+
+            if (!string.IsNullOrWhiteSpace(criteria.Name))
+            {
+                query = query.Where(product => product.Name.Contains(criteria.Name, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (!string.IsNullOrWhiteSpace(criteria.Description))
+            {
+                query = query.Where(product => product.Description is not null
+                    && product.Description.Contains(criteria.Description, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (criteria.CategoryId.HasValue)
+            {
+                query = query.Where(product => product.CategoryId == criteria.CategoryId.Value);
+            }
+
+            if (criteria.BrandId.HasValue)
+            {
+                query = query.Where(product => product.BrandId == criteria.BrandId.Value);
+            }
+
+            var results = new List<CatalogProductResult>();
+            foreach (var product in query)
+            {
+                var variants = product.Variants.AsEnumerable();
+                if (!criteria.IncludeInactive)
+                {
+                    variants = variants.Where(variant => variant.IsActive);
+                }
+
+                if (!string.IsNullOrWhiteSpace(criteria.Size))
+                {
+                    variants = variants.Where(variant => variant.Size is not null
+                        && variant.Size.Contains(criteria.Size, StringComparison.OrdinalIgnoreCase));
+                }
+
+                if (!string.IsNullOrWhiteSpace(criteria.Color))
+                {
+                    variants = variants.Where(variant => variant.Color is not null
+                        && variant.Color.Contains(criteria.Color, StringComparison.OrdinalIgnoreCase));
+                }
+
+                if (!string.IsNullOrWhiteSpace(criteria.Sku))
+                {
+                    variants = variants.Where(variant => variant.Sku.Equals(criteria.Sku, StringComparison.OrdinalIgnoreCase));
+                }
+
+                if (!string.IsNullOrWhiteSpace(criteria.Barcode))
+                {
+                    variants = variants.Where(variant => variant.Barcode is not null
+                        && string.Equals(variant.Barcode, criteria.Barcode, StringComparison.Ordinal));
+                }
+
+                var matchedVariants = variants.Select(MapVariant).ToList();
+                if (matchedVariants.Count > 0 || (criteria.IncludeInactive && product.Variants.All(v => !v.IsActive)))
+                {
+                    results.Add(new CatalogProductResult(
+                        product.Id,
+                        product.Name,
+                        product.Description,
+                        product.CategoryId,
+                        product.Category.Name,
+                        product.BrandId,
+                        product.Brand?.Name,
+                        product.IsActive,
+                        matchedVariants));
+                }
+            }
+
+            return Task.FromResult(CatalogResult<IReadOnlyList<CatalogProductResult>>.Success(results));
+        }
+
+        private static CatalogProductResult MapProduct(Product product) =>
+            new(
+                product.Id,
+                product.Name,
+                product.Description,
+                product.CategoryId,
+                product.Category.Name,
+                product.BrandId,
+                product.Brand?.Name,
+                product.IsActive,
+                product.Variants.Select(MapVariant).ToList());
+
+        private static CatalogVariantResult MapVariant(ProductVariant variant) =>
+            new(
+                variant.Id,
+                variant.Sku,
+                variant.SellingPrice,
+                variant.Barcode,
+                variant.Size,
+                variant.Color,
+                variant.IsActive);
+    }
+}

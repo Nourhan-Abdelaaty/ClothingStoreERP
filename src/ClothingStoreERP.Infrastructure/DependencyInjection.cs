@@ -1,4 +1,6 @@
 using ClothingStoreERP.Application.Authentication;
+using ClothingStoreERP.Application.Catalog;
+using ClothingStoreERP.Infrastructure.Catalog;
 using ClothingStoreERP.Infrastructure.Identity;
 using ClothingStoreERP.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Identity;
@@ -35,6 +37,8 @@ public static class DependencyInjection
         services.AddScoped<IInitialAdminSetupWorkflow>(provider =>
             provider.GetRequiredService<InitialAdminProvisioner>());
         services.AddScoped<IAuthenticationWorkflow, IdentityAuthenticationWorkflow>();
+        services.AddScoped<ICatalogStore, CatalogStore>();
+        services.AddScoped<ICatalogUseCases, CatalogUseCases>();
 
         return services;
     }

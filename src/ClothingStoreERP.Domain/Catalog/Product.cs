@@ -5,6 +5,12 @@ public sealed class Product
     private readonly List<ProductVariant> _variants = [];
     private readonly HashSet<string> _retainedSkuKeys = new(StringComparer.OrdinalIgnoreCase);
 
+    private Product()
+    {
+        Name = null!;
+        Category = null!;
+    }
+
     private Product(Guid id, string name, string? description, Category category, Brand? brand, IEnumerable<ProductVariant> initialVariants)
     {
         Id = id;
@@ -23,7 +29,7 @@ public sealed class Product
         Brand?.AddProduct(this);
     }
 
-    public Guid Id { get; }
+    public Guid Id { get; private set; }
 
     public string Name { get; private set; }
 
@@ -105,7 +111,8 @@ public sealed class Product
         ArgumentNullException.ThrowIfNull(variant);
 
         var skuKey = variant.GetSkuComparisonKey();
-        if (_retainedSkuKeys.Contains(skuKey))
+        if (_retainedSkuKeys.Contains(skuKey)
+            || _variants.Any(existing => existing.GetSkuComparisonKey() == skuKey))
         {
             throw new InvalidOperationException("A retained or previously used SKU cannot be reused within this Product.");
         }

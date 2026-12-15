@@ -4,15 +4,20 @@ public sealed class Brand
 {
     private readonly List<Product> _products = [];
 
+    private Brand()
+    {
+        Name = null!;
+    }
+
     private Brand(string name)
     {
         Id = Guid.NewGuid();
         Name = name.Trim();
     }
 
-    public Guid Id { get; }
+    public Guid Id { get; private set; }
 
-    public string Name { get; }
+    public string Name { get; private set; }
 
     public IReadOnlyCollection<Product> Products => _products.AsReadOnly();
 
