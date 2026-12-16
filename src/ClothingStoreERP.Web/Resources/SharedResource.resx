@@ -1,191 +1,636 @@
 <?xml version="1.0" encoding="utf-8"?>
 <root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
   <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
-	<xsd:element name="root" msdata:IsDataSet="true">
-	  <xsd:complexType><xsd:choice maxOccurs="unbounded"><xsd:element name="data"><xsd:complexType><xsd:sequence><xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" /><xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" /></xsd:sequence><xsd:attribute name="name" type="xsd:string" msdata:Ordinal="1" /><xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" /><xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" /></xsd:complexType></xsd:element></xsd:choice></xsd:complexType>
-	</xsd:element>
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
   </xsd:schema>
-  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
-  <resheader name="version"><value>2.0</value></resheader>
-  <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms</value></resheader>
-  <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms</value></resheader>
-
-  <data name="Language_Arabic" xml:space="preserve"><value>Arabic</value></data>
-  <data name="Language_English" xml:space="preserve"><value>English</value></data>
-  <data name="Navigation_Home" xml:space="preserve"><value>Home</value></data>
-  <data name="Navigation_Login" xml:space="preserve"><value>Login</value></data>
-  <data name="Navigation_Logout" xml:space="preserve"><value>Log out</value></data>
-  <data name="Navigation_Privacy" xml:space="preserve"><value>Privacy</value></data>
-  <data name="Layout_MainNavigation" xml:space="preserve"><value>Main navigation</value></data>
-  <data name="Layout_ToggleNavigation" xml:space="preserve"><value>Toggle navigation</value></data>
-  <data name="Layout_Footer" xml:space="preserve"><value>Clothing Store ERP</value></data>
-  <data name="Layout_SkipToContent" xml:space="preserve"><value>Skip to main content</value></data>
-  <data name="Layout_CloseNavigation" xml:space="preserve"><value>Close navigation</value></data>
-  <data name="Navigation_MainGroup" xml:space="preserve"><value>Main</value></data>
-
-  <data name="Login_Title" xml:space="preserve"><value>Sign in</value></data>
-  <data name="Login_IdentifierLabel" xml:space="preserve"><value>Username or Email</value></data>
-  <data name="Login_PasswordLabel" xml:space="preserve"><value>Password</value></data>
-  <data name="Login_Submit" xml:space="preserve"><value>Sign in</value></data>
-  <data name="Login_GenericFailure" xml:space="preserve"><value>Unable to sign in with those details.</value></data>
-
-  <data name="Validation_Required" xml:space="preserve"><value>This field is required.</value></data>
-  <data name="Validation_StringLength" xml:space="preserve"><value>The field must not exceed {1} characters.</value></data>
-  <data name="Validation_ComparePasswords" xml:space="preserve"><value>Password and confirmation do not match.</value></data>
-
-  <data name="AccessDenied_Title" xml:space="preserve"><value>Access denied</value></data>
-  <data name="AccessDenied_Message" xml:space="preserve"><value>You do not have permission to access this resource.</value></data>
-  <data name="AccessDenied_ReturnHome" xml:space="preserve"><value>Return home</value></data>
-
-  <data name="InitialSetup_Title" xml:space="preserve"><value>Initial setup</value></data>
-  <data name="InitialSetup_UsernameLabel" xml:space="preserve"><value>Username</value></data>
-  <data name="InitialSetup_PasswordLabel" xml:space="preserve"><value>Password</value></data>
-  <data name="InitialSetup_ConfirmPasswordLabel" xml:space="preserve"><value>Confirm password</value></data>
-  <data name="InitialSetup_Submit" xml:space="preserve"><value>Create Admin account</value></data>
-  <data name="InitialSetup_ExistingUsers" xml:space="preserve"><value>Initial setup is unavailable. Users already exist in the system.</value></data>
-  <data name="InitialSetup_StatusFailure" xml:space="preserve"><value>Initial setup status could not be verified. Please check the database connection.</value></data>
-  <data name="InitialSetup_ProvisioningFailure" xml:space="preserve"><value>Initial setup could not be completed. Please try again later.</value></data>
-  <data name="InitialSetup_Created" xml:space="preserve"><value>The Admin account was created. You can now sign in.</value></data>
-
-  <data name="Error_GeneralTitle" xml:space="preserve"><value>An error occurred</value></data>
-  <data name="Error_RequestIdLabel" xml:space="preserve"><value>Request ID</value></data>
-  <data name="Common_Cancel" xml:space="preserve"><value>Cancel</value></data>
-  <data name="Common_Submit" xml:space="preserve"><value>Submit</value></data>
-  <data name="Common_Return" xml:space="preserve"><value>Return</value></data>
-  <data name="Home_Title" xml:space="preserve"><value>Home</value></data>
-  <data name="Privacy_Title" xml:space="preserve"><value>Privacy</value></data>
-  <data name="Language_SwitchLabel" xml:space="preserve"><value>Language selection</value></data>
-  <data name="Login_RequiredIdentifier" xml:space="preserve"><value>Enter your username or email.</value></data>
-  <data name="Login_RequiredPassword" xml:space="preserve"><value>Enter your password.</value></data>
-  <data name="Login_AdminPortal" xml:space="preserve"><value>ADMIN PORTAL</value></data>
-  <data name="Login_WelcomeBack" xml:space="preserve"><value>Welcome Back</value></data>
-  <data name="Login_SupportingText" xml:space="preserve"><value>Sign in to manage your store operations.</value></data>
-  <data name="Login_SecurityNote" xml:space="preserve"><value>Authorized store personnel only</value></data>
-  <data name="Login_BrandKicker" xml:space="preserve"><value>THE ADMIN PORTAL</value></data>
-  <data name="Login_BrandHeading" xml:space="preserve"><value>Every detail. In good order.</value></data>
-  <data name="Login_BrandText" xml:space="preserve"><value>One considered place to keep your store moving - from the first rack to the final sale.</value></data>
-  <data name="Login_BrandFooter" xml:space="preserve"><value>A clearer view of your business.</value></data>
-  <data name="Login_AdminPortalAccessibleName" xml:space="preserve"><value>Clothing Store ERP Admin Portal</value></data>
-  <data name="Password_Show" xml:space="preserve"><value>Show</value></data>
-  <data name="Password_Hide" xml:space="preserve"><value>Hide</value></data>
-  <data name="Password_ShowAccessible" xml:space="preserve"><value>Show password</value></data>
-  <data name="Password_HideAccessible" xml:space="preserve"><value>Hide password</value></data>
-  <data name="InitialSetup_RequiredUsername" xml:space="preserve"><value>Username is required.</value></data>
-  <data name="InitialSetup_RequiredPassword" xml:space="preserve"><value>Password is required.</value></data>
-  <data name="InitialSetup_RequiredConfirmPassword" xml:space="preserve"><value>Confirm password is required.</value></data>
-  <data name="InitialSetup_StringLengthUsername" xml:space="preserve"><value>Username cannot exceed 256 characters.</value></data>
-  <data name="InitialSetup_AdminPortalAccessibleName" xml:space="preserve"><value>Clothing Store ERP initial setup</value></data>
-  <data name="InitialSetup_BrandKicker" xml:space="preserve"><value>ADMIN PORTAL</value></data>
-  <data name="InitialSetup_BrandText" xml:space="preserve"><value>Create the first Admin account to begin using the system.</value></data>
-  <data name="Privacy_Content" xml:space="preserve"><value>Use this page to review the application's privacy policy.</value></data>
-  <data name="Error_GeneralMessage" xml:space="preserve"><value>An error occurred while processing your request.</value></data>
-  <data name="Error_DevelopmentMode" xml:space="preserve"><value>Development Mode</value></data>
-  <data name="Error_DevelopmentInstructions" xml:space="preserve"><value>For local debugging, enable the Development environment and set the ASPNETCORE_ENVIRONMENT environment variable to Development.</value></data>
-  <data name="Error_DevelopmentWarning" xml:space="preserve"><value>The Development environment should not be enabled for deployed applications because it may expose sensitive exception details.</value></data>
-
-  <data name="Navigation_Catalog" xml:space="preserve"><value>Catalog</value></data>
-  <data name="Common_Save" xml:space="preserve"><value>Save</value></data>
-  <data name="Common_Create" xml:space="preserve"><value>Create</value></data>
-  <data name="Common_Edit" xml:space="preserve"><value>Edit</value></data>
-  <data name="Common_Back" xml:space="preserve"><value>Back</value></data>
-  <data name="Common_Search" xml:space="preserve"><value>Search</value></data>
-  <data name="Common_Clear" xml:space="preserve"><value>Clear</value></data>
-  <data name="Common_Active" xml:space="preserve"><value>Active</value></data>
-  <data name="Common_Inactive" xml:space="preserve"><value>Inactive</value></data>
-  <data name="Common_Activate" xml:space="preserve"><value>Activate</value></data>
-  <data name="Common_Deactivate" xml:space="preserve"><value>Deactivate</value></data>
-  <data name="Common_CurrencyEGP" xml:space="preserve"><value>EGP</value></data>
-
-  <data name="Catalog_Title" xml:space="preserve"><value>Product Catalog</value></data>
-  <data name="Catalog_ProductsTitle" xml:space="preserve"><value>Products</value></data>
-  <data name="Catalog_CategoriesTitle" xml:space="preserve"><value>Categories</value></data>
-  <data name="Catalog_BrandsTitle" xml:space="preserve"><value>Brands</value></data>
-  <data name="Catalog_SearchHeading" xml:space="preserve"><value>Search products</value></data>
-  <data name="Catalog_NameFilter" xml:space="preserve"><value>Product name</value></data>
-  <data name="Catalog_DescriptionFilter" xml:space="preserve"><value>Description</value></data>
-  <data name="Catalog_SizeFilter" xml:space="preserve"><value>Size</value></data>
-  <data name="Catalog_ColorFilter" xml:space="preserve"><value>Color</value></data>
-  <data name="Catalog_SkuFilter" xml:space="preserve"><value>SKU</value></data>
-  <data name="Catalog_BarcodeFilter" xml:space="preserve"><value>Barcode</value></data>
-  <data name="Catalog_CategoryFilter" xml:space="preserve"><value>Category</value></data>
-  <data name="Catalog_BrandFilter" xml:space="preserve"><value>Brand</value></data>
-  <data name="Catalog_AllCategories" xml:space="preserve"><value>All categories</value></data>
-  <data name="Catalog_AllBrands" xml:space="preserve"><value>All brands</value></data>
-  <data name="Catalog_IncludeInactive" xml:space="preserve"><value>Include inactive</value></data>
-  <data name="Catalog_NoProducts" xml:space="preserve"><value>No products found.</value></data>
-  <data name="Catalog_CreateProduct" xml:space="preserve"><value>Create product</value></data>
-  <data name="Catalog_EditProduct" xml:space="preserve"><value>Edit product</value></data>
-  <data name="Catalog_ProductDetails" xml:space="preserve"><value>Product details</value></data>
-  <data name="Catalog_ProductName" xml:space="preserve"><value>Product name</value></data>
-  <data name="Catalog_ProductDescription" xml:space="preserve"><value>Description</value></data>
-  <data name="Catalog_Category" xml:space="preserve"><value>Category</value></data>
-  <data name="Catalog_Brand" xml:space="preserve"><value>Brand</value></data>
-  <data name="Catalog_SelectCategory" xml:space="preserve"><value>Select a category</value></data>
-  <data name="Catalog_NoBrand" xml:space="preserve"><value>No brand</value></data>
-  <data name="Catalog_Status" xml:space="preserve"><value>Status</value></data>
-  <data name="Catalog_Variants" xml:space="preserve"><value>Variants</value></data>
-  <data name="Catalog_InitialVariant" xml:space="preserve"><value>Initial variant</value></data>
-  <data name="Catalog_AddVariant" xml:space="preserve"><value>Add variant</value></data>
-  <data name="Catalog_EditVariant" xml:space="preserve"><value>Edit variant</value></data>
-  <data name="Catalog_Sku" xml:space="preserve"><value>SKU</value></data>
-  <data name="Catalog_SkuHint" xml:space="preserve"><value>Leave blank to generate a SKU automatically.</value></data>
-  <data name="Catalog_SellingPrice" xml:space="preserve"><value>Selling price</value></data>
-  <data name="Catalog_Barcode" xml:space="preserve"><value>Barcode</value></data>
-  <data name="Catalog_Size" xml:space="preserve"><value>Size</value></data>
-  <data name="Catalog_Color" xml:space="preserve"><value>Color</value></data>
-  <data name="Catalog_Product" xml:space="preserve"><value>Product</value></data>
-  <data name="Catalog_ParentCategory" xml:space="preserve"><value>Parent category</value></data>
-  <data name="Catalog_NoParentCategory" xml:space="preserve"><value>No parent category</value></data>
-  <data name="Catalog_CategoryName" xml:space="preserve"><value>Category name</value></data>
-  <data name="Catalog_BrandName" xml:space="preserve"><value>Brand name</value></data>
-  <data name="Catalog_CreateCategory" xml:space="preserve"><value>Create category</value></data>
-  <data name="Catalog_CreateBrand" xml:space="preserve"><value>Create brand</value></data>
-  <data name="Catalog_NoCategories" xml:space="preserve"><value>No categories yet.</value></data>
-  <data name="Catalog_NoBrands" xml:space="preserve"><value>No brands yet.</value></data>
-  <data name="Catalog_Rename" xml:space="preserve"><value>Rename</value></data>
-  <data name="Catalog_NewName" xml:space="preserve"><value>New name</value></data>
-  <data name="Catalog_RequiredCategoryMissing" xml:space="preserve"><value>Create a category before creating a product.</value></data>
-  <data name="Catalog_BackToProducts" xml:space="preserve"><value>Back to products</value></data>
-  <data name="Catalog_NameRequired" xml:space="preserve"><value>Product name is required.</value></data>
-  <data name="Catalog_CategoryRequired" xml:space="preserve"><value>Select a category.</value></data>
-  <data name="Catalog_SkuRequired" xml:space="preserve"><value>SKU is required.</value></data>
-  <data name="Catalog_PriceRequired" xml:space="preserve"><value>Selling price is required.</value></data>
-  <data name="Catalog_CategoryNameRequired" xml:space="preserve"><value>Category name is required.</value></data>
-  <data name="Catalog_BrandNameRequired" xml:space="preserve"><value>Brand name is required.</value></data>
-  <data name="Catalog_MaxLength200" xml:space="preserve"><value>This field must not exceed 200 characters.</value></data>
-  <data name="Catalog_MaxLength100" xml:space="preserve"><value>This field must not exceed 100 characters.</value></data>
-  <data name="Catalog_PriceNonNegative" xml:space="preserve"><value>Selling price must be zero or greater.</value></data>
-  <data name="Catalog_PriceTwoDecimals" xml:space="preserve"><value>Selling price supports at most two decimal places.</value></data>
-  <data name="Catalog_ProductCreated" xml:space="preserve"><value>Product created.</value></data>
-  <data name="Catalog_ProductUpdated" xml:space="preserve"><value>Product updated.</value></data>
-  <data name="Catalog_ProductActivated" xml:space="preserve"><value>Product activated.</value></data>
-  <data name="Catalog_ProductDeactivated" xml:space="preserve"><value>Product deactivated.</value></data>
-  <data name="Catalog_VariantAdded" xml:space="preserve"><value>Variant added.</value></data>
-  <data name="Catalog_VariantUpdated" xml:space="preserve"><value>Variant updated.</value></data>
-  <data name="Catalog_VariantActivated" xml:space="preserve"><value>Variant activated.</value></data>
-  <data name="Catalog_VariantDeactivated" xml:space="preserve"><value>Variant deactivated.</value></data>
-  <data name="Catalog_CategoryCreated" xml:space="preserve"><value>Category created.</value></data>
-  <data name="Catalog_CategoryRenamed" xml:space="preserve"><value>Category renamed.</value></data>
-  <data name="Catalog_BrandCreated" xml:space="preserve"><value>Brand created.</value></data>
-  <data name="Catalog_OperationFailed" xml:space="preserve"><value>The operation could not be completed. Please try again.</value></data>
-  <data name="Catalog_NotFound" xml:space="preserve"><value>The requested catalog record was not found.</value></data>
-  <data name="Catalog_Error_Required" xml:space="preserve"><value>A required field is missing.</value></data>
-  <data name="Catalog_Error_InvalidVariant" xml:space="preserve"><value>The variant data is invalid. Check the SKU, price, barcode, size, and color.</value></data>
-  <data name="Catalog_Error_InvalidProduct" xml:space="preserve"><value>The product data is invalid.</value></data>
-  <data name="Catalog_Error_InvalidCategory" xml:space="preserve"><value>The category data is invalid.</value></data>
-  <data name="Catalog_Error_InvalidBrand" xml:space="preserve"><value>The brand data is invalid.</value></data>
-  <data name="Catalog_Error_InvalidBarcode" xml:space="preserve"><value>A barcode cannot be blank.</value></data>
-  <data name="Catalog_Error_SkuConflict" xml:space="preserve"><value>The SKU is already used in the catalog.</value></data>
-  <data name="Catalog_Error_DuplicateSku" xml:space="preserve"><value>Duplicate SKUs are not allowed.</value></data>
-  <data name="Catalog_Error_BarcodeConflict" xml:space="preserve"><value>The barcode is already assigned to another variant.</value></data>
-  <data name="Catalog_Error_DuplicateBarcode" xml:space="preserve"><value>Duplicate barcodes are not allowed.</value></data>
-  <data name="Catalog_Error_CategoryNameConflict" xml:space="preserve"><value>The category name is already used.</value></data>
-  <data name="Catalog_Error_BrandNameConflict" xml:space="preserve"><value>The brand name is already used.</value></data>
-  <data name="Catalog_Error_ProductNotFound" xml:space="preserve"><value>The product was not found.</value></data>
-  <data name="Catalog_Error_VariantNotFound" xml:space="preserve"><value>The variant was not found.</value></data>
-  <data name="Catalog_Error_CategoryNotFound" xml:space="preserve"><value>The selected category was not found.</value></data>
-  <data name="Catalog_Error_BrandNotFound" xml:space="preserve"><value>The selected brand was not found.</value></data>
-  <data name="Catalog_Error_Conflict" xml:space="preserve"><value>A catalog conflict occurred. Check the SKU, barcode, and names.</value></data>
-  <data name="Catalog_Error_Validation" xml:space="preserve"><value>The submitted data is invalid.</value></data>
-  <data name="Catalog_Error_Persistence" xml:space="preserve"><value>The catalog operation failed. Please try again.</value></data>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Language_Arabic" xml:space="preserve">
+    <value>Arabic</value>
+  </data>
+  <data name="Language_English" xml:space="preserve">
+    <value>English</value>
+  </data>
+  <data name="Navigation_Home" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="Navigation_Login" xml:space="preserve">
+    <value>Login</value>
+  </data>
+  <data name="Navigation_Logout" xml:space="preserve">
+    <value>Log out</value>
+  </data>
+  <data name="Navigation_Privacy" xml:space="preserve">
+    <value>Privacy</value>
+  </data>
+  <data name="Layout_MainNavigation" xml:space="preserve">
+    <value>Main navigation</value>
+  </data>
+  <data name="Layout_ToggleNavigation" xml:space="preserve">
+    <value>Toggle navigation</value>
+  </data>
+  <data name="Layout_Footer" xml:space="preserve">
+    <value>Clothing Store ERP</value>
+  </data>
+  <data name="Layout_SkipToContent" xml:space="preserve">
+    <value>Skip to main content</value>
+  </data>
+  <data name="Layout_CloseNavigation" xml:space="preserve">
+    <value>Close navigation</value>
+  </data>
+  <data name="Navigation_MainGroup" xml:space="preserve">
+    <value>Main</value>
+  </data>
+  <data name="Login_Title" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Login_IdentifierLabel" xml:space="preserve">
+    <value>Username or Email</value>
+  </data>
+  <data name="Login_PasswordLabel" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="Login_Submit" xml:space="preserve">
+    <value>Sign in</value>
+  </data>
+  <data name="Login_GenericFailure" xml:space="preserve">
+    <value>Unable to sign in with those details.</value>
+  </data>
+  <data name="Validation_Required" xml:space="preserve">
+    <value>This field is required.</value>
+  </data>
+  <data name="Validation_StringLength" xml:space="preserve">
+    <value>The field must not exceed {1} characters.</value>
+  </data>
+  <data name="Validation_ComparePasswords" xml:space="preserve">
+    <value>Password and confirmation do not match.</value>
+  </data>
+  <data name="AccessDenied_Title" xml:space="preserve">
+    <value>Access denied</value>
+  </data>
+  <data name="AccessDenied_Message" xml:space="preserve">
+    <value>You do not have permission to access this resource.</value>
+  </data>
+  <data name="AccessDenied_ReturnHome" xml:space="preserve">
+    <value>Return home</value>
+  </data>
+  <data name="InitialSetup_Title" xml:space="preserve">
+    <value>Initial setup</value>
+  </data>
+  <data name="InitialSetup_UsernameLabel" xml:space="preserve">
+    <value>Username</value>
+  </data>
+  <data name="InitialSetup_PasswordLabel" xml:space="preserve">
+    <value>Password</value>
+  </data>
+  <data name="InitialSetup_ConfirmPasswordLabel" xml:space="preserve">
+    <value>Confirm password</value>
+  </data>
+  <data name="InitialSetup_Submit" xml:space="preserve">
+    <value>Create Admin account</value>
+  </data>
+  <data name="InitialSetup_ExistingUsers" xml:space="preserve">
+    <value>Initial setup is unavailable. Users already exist in the system.</value>
+  </data>
+  <data name="InitialSetup_StatusFailure" xml:space="preserve">
+    <value>Initial setup status could not be verified. Please check the database connection.</value>
+  </data>
+  <data name="InitialSetup_ProvisioningFailure" xml:space="preserve">
+    <value>Initial setup could not be completed. Please try again later.</value>
+  </data>
+  <data name="InitialSetup_Created" xml:space="preserve">
+    <value>The Admin account was created. You can now sign in.</value>
+  </data>
+  <data name="Error_GeneralTitle" xml:space="preserve">
+    <value>An error occurred</value>
+  </data>
+  <data name="Error_RequestIdLabel" xml:space="preserve">
+    <value>Request ID</value>
+  </data>
+  <data name="Common_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Common_Submit" xml:space="preserve">
+    <value>Submit</value>
+  </data>
+  <data name="Common_Return" xml:space="preserve">
+    <value>Return</value>
+  </data>
+  <data name="Home_Title" xml:space="preserve">
+    <value>Home</value>
+  </data>
+  <data name="Privacy_Title" xml:space="preserve">
+    <value>Privacy</value>
+  </data>
+  <data name="Language_SwitchLabel" xml:space="preserve">
+    <value>Language selection</value>
+  </data>
+  <data name="Login_RequiredIdentifier" xml:space="preserve">
+    <value>Enter your username or email.</value>
+  </data>
+  <data name="Login_RequiredPassword" xml:space="preserve">
+    <value>Enter your password.</value>
+  </data>
+  <data name="Login_AdminPortal" xml:space="preserve">
+    <value>ADMIN PORTAL</value>
+  </data>
+  <data name="Login_WelcomeBack" xml:space="preserve">
+    <value>Welcome Back</value>
+  </data>
+  <data name="Login_SupportingText" xml:space="preserve">
+    <value>Sign in to manage your store operations.</value>
+  </data>
+  <data name="Login_SecurityNote" xml:space="preserve">
+    <value>Authorized store personnel only</value>
+  </data>
+  <data name="Login_BrandKicker" xml:space="preserve">
+    <value>THE ADMIN PORTAL</value>
+  </data>
+  <data name="Login_BrandHeading" xml:space="preserve">
+    <value>Every detail. In good order.</value>
+  </data>
+  <data name="Login_BrandText" xml:space="preserve">
+    <value>One considered place to keep your store moving - from the first rack to the final sale.</value>
+  </data>
+  <data name="Login_BrandFooter" xml:space="preserve">
+    <value>A clearer view of your business.</value>
+  </data>
+  <data name="Login_AdminPortalAccessibleName" xml:space="preserve">
+    <value>Clothing Store ERP Admin Portal</value>
+  </data>
+  <data name="Password_Show" xml:space="preserve">
+    <value>Show</value>
+  </data>
+  <data name="Password_Hide" xml:space="preserve">
+    <value>Hide</value>
+  </data>
+  <data name="Password_ShowAccessible" xml:space="preserve">
+    <value>Show password</value>
+  </data>
+  <data name="Password_HideAccessible" xml:space="preserve">
+    <value>Hide password</value>
+  </data>
+  <data name="InitialSetup_RequiredUsername" xml:space="preserve">
+    <value>Username is required.</value>
+  </data>
+  <data name="InitialSetup_RequiredPassword" xml:space="preserve">
+    <value>Password is required.</value>
+  </data>
+  <data name="InitialSetup_RequiredConfirmPassword" xml:space="preserve">
+    <value>Confirm password is required.</value>
+  </data>
+  <data name="InitialSetup_StringLengthUsername" xml:space="preserve">
+    <value>Username cannot exceed 256 characters.</value>
+  </data>
+  <data name="InitialSetup_AdminPortalAccessibleName" xml:space="preserve">
+    <value>Clothing Store ERP initial setup</value>
+  </data>
+  <data name="InitialSetup_BrandKicker" xml:space="preserve">
+    <value>ADMIN PORTAL</value>
+  </data>
+  <data name="InitialSetup_BrandText" xml:space="preserve">
+    <value>Create the first Admin account to begin using the system.</value>
+  </data>
+  <data name="Privacy_Content" xml:space="preserve">
+    <value>Use this page to review the application's privacy policy.</value>
+  </data>
+  <data name="Error_GeneralMessage" xml:space="preserve">
+    <value>An error occurred while processing your request.</value>
+  </data>
+  <data name="Error_DevelopmentMode" xml:space="preserve">
+    <value>Development Mode</value>
+  </data>
+  <data name="Error_DevelopmentInstructions" xml:space="preserve">
+    <value>For local debugging, enable the Development environment and set the ASPNETCORE_ENVIRONMENT environment variable to Development.</value>
+  </data>
+  <data name="Error_DevelopmentWarning" xml:space="preserve">
+    <value>The Development environment should not be enabled for deployed applications because it may expose sensitive exception details.</value>
+  </data>
+  <data name="Navigation_Catalog" xml:space="preserve">
+    <value>Catalog</value>
+  </data>
+  <data name="Common_Save" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Common_Create" xml:space="preserve">
+    <value>Create</value>
+  </data>
+  <data name="Common_Edit" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Common_Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Common_Search" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Common_Clear" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Common_Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Common_Inactive" xml:space="preserve">
+    <value>Inactive</value>
+  </data>
+  <data name="Common_Activate" xml:space="preserve">
+    <value>Activate</value>
+  </data>
+  <data name="Common_Deactivate" xml:space="preserve">
+    <value>Deactivate</value>
+  </data>
+  <data name="Common_CurrencyEGP" xml:space="preserve">
+    <value>EGP</value>
+  </data>
+  <data name="Catalog_Title" xml:space="preserve">
+    <value>Product Catalog</value>
+  </data>
+  <data name="Catalog_ProductsTitle" xml:space="preserve">
+    <value>Products</value>
+  </data>
+  <data name="Catalog_CategoriesTitle" xml:space="preserve">
+    <value>Categories</value>
+  </data>
+  <data name="Catalog_BrandsTitle" xml:space="preserve">
+    <value>Brands</value>
+  </data>
+  <data name="Catalog_SearchHeading" xml:space="preserve">
+    <value>Search products</value>
+  </data>
+  <data name="Catalog_NameFilter" xml:space="preserve">
+    <value>Product name</value>
+  </data>
+  <data name="Catalog_DescriptionFilter" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Catalog_SizeFilter" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="Catalog_ColorFilter" xml:space="preserve">
+    <value>Color</value>
+  </data>
+  <data name="Catalog_SkuFilter" xml:space="preserve">
+    <value>SKU</value>
+  </data>
+  <data name="Catalog_BarcodeFilter" xml:space="preserve">
+    <value>Barcode</value>
+  </data>
+  <data name="Catalog_CategoryFilter" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="Catalog_BrandFilter" xml:space="preserve">
+    <value>Brand</value>
+  </data>
+  <data name="Catalog_AllCategories" xml:space="preserve">
+    <value>All categories</value>
+  </data>
+  <data name="Catalog_AllBrands" xml:space="preserve">
+    <value>All brands</value>
+  </data>
+  <data name="Catalog_IncludeInactive" xml:space="preserve">
+    <value>Include inactive</value>
+  </data>
+  <data name="Catalog_NoProducts" xml:space="preserve">
+    <value>No products found.</value>
+  </data>
+  <data name="Catalog_CreateProduct" xml:space="preserve">
+    <value>Create product</value>
+  </data>
+  <data name="Catalog_EditProduct" xml:space="preserve">
+    <value>Edit product</value>
+  </data>
+  <data name="Catalog_ProductDetails" xml:space="preserve">
+    <value>Product details</value>
+  </data>
+  <data name="Catalog_ProductName" xml:space="preserve">
+    <value>Product name</value>
+  </data>
+  <data name="Catalog_ProductDescription" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Catalog_Category" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="Catalog_Brand" xml:space="preserve">
+    <value>Brand</value>
+  </data>
+  <data name="Catalog_SelectCategory" xml:space="preserve">
+    <value>Select a category</value>
+  </data>
+  <data name="Catalog_NoBrand" xml:space="preserve">
+    <value>No brand</value>
+  </data>
+  <data name="Catalog_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Catalog_Variants" xml:space="preserve">
+    <value>Variants</value>
+  </data>
+  <data name="Catalog_InitialVariant" xml:space="preserve">
+    <value>Initial variant</value>
+  </data>
+  <data name="Catalog_AddVariant" xml:space="preserve">
+    <value>Add variant</value>
+  </data>
+  <data name="Catalog_EditVariant" xml:space="preserve">
+    <value>Edit variant</value>
+  </data>
+  <data name="Catalog_Sku" xml:space="preserve">
+    <value>SKU</value>
+  </data>
+  <data name="Catalog_SkuHint" xml:space="preserve">
+    <value>Leave blank to generate a SKU automatically.</value>
+  </data>
+  <data name="Catalog_SellingPrice" xml:space="preserve">
+    <value>Selling price</value>
+  </data>
+  <data name="Catalog_Barcode" xml:space="preserve">
+    <value>Barcode</value>
+  </data>
+  <data name="Catalog_Size" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="Catalog_Color" xml:space="preserve">
+    <value>Color</value>
+  </data>
+  <data name="Catalog_Product" xml:space="preserve">
+    <value>Product</value>
+  </data>
+  <data name="Catalog_ParentCategory" xml:space="preserve">
+    <value>Parent category</value>
+  </data>
+  <data name="Catalog_NoParentCategory" xml:space="preserve">
+    <value>No parent category</value>
+  </data>
+  <data name="Catalog_CategoryName" xml:space="preserve">
+    <value>Category name</value>
+  </data>
+  <data name="Catalog_BrandName" xml:space="preserve">
+    <value>Brand name</value>
+  </data>
+  <data name="Catalog_CreateCategory" xml:space="preserve">
+    <value>Create category</value>
+  </data>
+  <data name="Catalog_CreateBrand" xml:space="preserve">
+    <value>Create brand</value>
+  </data>
+  <data name="Catalog_NoCategories" xml:space="preserve">
+    <value>No categories yet.</value>
+  </data>
+  <data name="Catalog_NoBrands" xml:space="preserve">
+    <value>No brands yet.</value>
+  </data>
+  <data name="Catalog_Rename" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="Catalog_NewName" xml:space="preserve">
+    <value>New name</value>
+  </data>
+  <data name="Catalog_RequiredCategoryMissing" xml:space="preserve">
+    <value>Create a category before creating a product.</value>
+  </data>
+  <data name="Catalog_BackToProducts" xml:space="preserve">
+    <value>Back to products</value>
+  </data>
+  <data name="Catalog_NameRequired" xml:space="preserve">
+    <value>Product name is required.</value>
+  </data>
+  <data name="Catalog_CategoryRequired" xml:space="preserve">
+    <value>Select a category.</value>
+  </data>
+  <data name="Catalog_SkuRequired" xml:space="preserve">
+    <value>SKU is required.</value>
+  </data>
+  <data name="Catalog_PriceRequired" xml:space="preserve">
+    <value>Selling price is required.</value>
+  </data>
+  <data name="Catalog_CategoryNameRequired" xml:space="preserve">
+    <value>Category name is required.</value>
+  </data>
+  <data name="Catalog_BrandNameRequired" xml:space="preserve">
+    <value>Brand name is required.</value>
+  </data>
+  <data name="Catalog_MaxLength200" xml:space="preserve">
+    <value>This field must not exceed 200 characters.</value>
+  </data>
+  <data name="Catalog_MaxLength100" xml:space="preserve">
+    <value>This field must not exceed 100 characters.</value>
+  </data>
+  <data name="Catalog_PriceNonNegative" xml:space="preserve">
+    <value>Selling price must be zero or greater.</value>
+  </data>
+  <data name="Catalog_PriceTwoDecimals" xml:space="preserve">
+    <value>Selling price supports at most two decimal places.</value>
+  </data>
+  <data name="Catalog_ProductCreated" xml:space="preserve">
+    <value>Product created.</value>
+  </data>
+  <data name="Catalog_ProductUpdated" xml:space="preserve">
+    <value>Product updated.</value>
+  </data>
+  <data name="Catalog_ProductActivated" xml:space="preserve">
+    <value>Product activated.</value>
+  </data>
+  <data name="Catalog_ProductDeactivated" xml:space="preserve">
+    <value>Product deactivated.</value>
+  </data>
+  <data name="Catalog_VariantAdded" xml:space="preserve">
+    <value>Variant added.</value>
+  </data>
+  <data name="Catalog_VariantUpdated" xml:space="preserve">
+    <value>Variant updated.</value>
+  </data>
+  <data name="Catalog_VariantActivated" xml:space="preserve">
+    <value>Variant activated.</value>
+  </data>
+  <data name="Catalog_VariantDeactivated" xml:space="preserve">
+    <value>Variant deactivated.</value>
+  </data>
+  <data name="Catalog_CategoryCreated" xml:space="preserve">
+    <value>Category created.</value>
+  </data>
+  <data name="Catalog_CategoryRenamed" xml:space="preserve">
+    <value>Category renamed.</value>
+  </data>
+  <data name="Catalog_BrandCreated" xml:space="preserve">
+    <value>Brand created.</value>
+  </data>
+  <data name="Catalog_OperationFailed" xml:space="preserve">
+    <value>The operation could not be completed. Please try again.</value>
+  </data>
+  <data name="Catalog_NotFound" xml:space="preserve">
+    <value>The requested catalog record was not found.</value>
+  </data>
+  <data name="Catalog_Error_Required" xml:space="preserve">
+    <value>A required field is missing.</value>
+  </data>
+  <data name="Catalog_Error_InvalidVariant" xml:space="preserve">
+    <value>The variant data is invalid. Check the SKU, price, barcode, size, and color.</value>
+  </data>
+  <data name="Catalog_Error_InvalidProduct" xml:space="preserve">
+    <value>The product data is invalid.</value>
+  </data>
+  <data name="Catalog_Error_InvalidCategory" xml:space="preserve">
+    <value>The category data is invalid.</value>
+  </data>
+  <data name="Catalog_Error_InvalidBrand" xml:space="preserve">
+    <value>The brand data is invalid.</value>
+  </data>
+  <data name="Catalog_Error_InvalidBarcode" xml:space="preserve">
+    <value>A barcode cannot be blank.</value>
+  </data>
+  <data name="Catalog_Error_SkuConflict" xml:space="preserve">
+    <value>The SKU is already used in the catalog.</value>
+  </data>
+  <data name="Catalog_Error_DuplicateSku" xml:space="preserve">
+    <value>Duplicate SKUs are not allowed.</value>
+  </data>
+  <data name="Catalog_Error_BarcodeConflict" xml:space="preserve">
+    <value>The barcode is already assigned to another variant.</value>
+  </data>
+  <data name="Catalog_Error_DuplicateBarcode" xml:space="preserve">
+    <value>Duplicate barcodes are not allowed.</value>
+  </data>
+  <data name="Catalog_Error_CategoryNameConflict" xml:space="preserve">
+    <value>The category name is already used.</value>
+  </data>
+  <data name="Catalog_Error_BrandNameConflict" xml:space="preserve">
+    <value>The brand name is already used.</value>
+  </data>
+  <data name="Catalog_Error_ProductNotFound" xml:space="preserve">
+    <value>The product was not found.</value>
+  </data>
+  <data name="Catalog_Error_VariantNotFound" xml:space="preserve">
+    <value>The variant was not found.</value>
+  </data>
+  <data name="Catalog_Error_CategoryNotFound" xml:space="preserve">
+    <value>The selected category was not found.</value>
+  </data>
+  <data name="Catalog_Error_BrandNotFound" xml:space="preserve">
+    <value>The selected brand was not found.</value>
+  </data>
+  <data name="Catalog_Error_Conflict" xml:space="preserve">
+    <value>A catalog conflict occurred. Check the SKU, barcode, and names.</value>
+  </data>
+  <data name="Catalog_Error_Validation" xml:space="preserve">
+    <value>The submitted data is invalid.</value>
+  </data>
+  <data name="Catalog_Error_Persistence" xml:space="preserve">
+    <value>The catalog operation failed. Please try again.</value>
+  </data>
+  <data name="Clothing Store ERP" xml:space="preserve">
+    <value>Clothing Store ERP</value>
+  </data>
 </root>
