@@ -1,0 +1,65 @@
+@model BrandListViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Catalog_BrandsTitle"];
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="h2 mb-0">@Localizer["Catalog_BrandsTitle"]</h1>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" asp-controller="Catalog" asp-action="Categories">@Localizer["Catalog_CategoriesTitle"]</a>
+        <a class="btn btn-outline-secondary" asp-controller="Catalog" asp-action="Index">@Localizer["Catalog_ProductsTitle"]</a>
+    </div>
+</div>
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success" role="status" aria-live="polite">@successMessage</div>
+}
+
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert" aria-live="assertive">@errorMessage</div>
+}
+
+<form asp-controller="Catalog" asp-action="CreateBrand" method="post" class="card card-body mb-4" aria-labelledby="create-brand-heading">
+    <h2 id="create-brand-heading" class="h5 mb-3">@Localizer["Catalog_CreateBrand"]</h2>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger auth-validation-summary" role="alert" aria-live="assertive"></div>
+    <div class="mb-3">
+        <label asp-for="NewBrandName" class="form-label">@Localizer["Catalog_BrandName"]</label>
+        <input asp-for="NewBrandName" class="form-control" aria-describedby="NewBrandName-error" />
+        <span asp-validation-for="NewBrandName" id="NewBrandName-error" class="field-validation-error small" aria-live="polite"></span>
+    </div>
+    <div>
+        <button type="submit" class="btn btn-primary">@Localizer["Common_Create"]</button>
+    </div>
+</form>
+
+@if (Model.Brands.Count == 0)
+{
+    <p class="text-muted">@Localizer["Catalog_NoBrands"]</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">@Localizer["Catalog_BrandName"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var brand in Model.Brands)
+                {
+                    <tr>
+                        <td>@brand.Name</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

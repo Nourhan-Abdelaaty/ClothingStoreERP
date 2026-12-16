@@ -1,0 +1,60 @@
+@model EditVariantViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Catalog_EditVariant"];
+}
+
+<h1 class="h2 mb-1">@Localizer["Catalog_EditVariant"]</h1>
+<p class="text-muted mb-3">@Localizer["Catalog_Product"]: @Model.ProductName</p>
+
+<form asp-controller="Catalog" asp-action="EditVariant" method="post" class="card card-body">
+    <input asp-for="ProductId" type="hidden" />
+    <input asp-for="VariantId" type="hidden" />
+    <input asp-for="ProductName" type="hidden" />
+    <input asp-for="IsActive" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger auth-validation-summary" role="alert" aria-live="assertive"></div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <label asp-for="Sku" class="form-label">@Localizer["Catalog_Sku"]</label>
+            <input asp-for="Sku" class="form-control" aria-describedby="Sku-error" />
+            <span asp-validation-for="Sku" id="Sku-error" class="field-validation-error small" aria-live="polite"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="SellingPrice" class="form-label">@Localizer["Catalog_SellingPrice"]</label>
+            <input asp-for="SellingPrice" type="number" step="0.01" min="0" class="form-control" aria-describedby="SellingPrice-error" />
+            <span asp-validation-for="SellingPrice" id="SellingPrice-error" class="field-validation-error small" aria-live="polite"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Barcode" class="form-label">@Localizer["Catalog_Barcode"]</label>
+            <input asp-for="Barcode" class="form-control" aria-describedby="Barcode-error" />
+            <span asp-validation-for="Barcode" id="Barcode-error" class="field-validation-error small" aria-live="polite"></span>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="Size" class="form-label">@Localizer["Catalog_Size"]</label>
+            <input asp-for="Size" class="form-control" aria-describedby="Size-error" />
+            <span asp-validation-for="Size" id="Size-error" class="field-validation-error small" aria-live="polite"></span>
+        </div>
+        <div class="col-md-3">
+            <label asp-for="Color" class="form-label">@Localizer["Catalog_Color"]</label>
+            <input asp-for="Color" class="form-control" aria-describedby="Color-error" />
+            <span asp-validation-for="Color" id="Color-error" class="field-validation-error small" aria-live="polite"></span>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <span class="form-label d-block">@Localizer["Catalog_Status"]</span>
+        <span class="badge @(Model.IsActive ? "text-bg-success" : "text-bg-secondary")">
+            @(Model.IsActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])
+        </span>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">@Localizer["Common_Save"]</button>
+        <a class="btn btn-outline-secondary" asp-controller="Catalog" asp-action="Details" asp-route-id="@Model.ProductId">@Localizer["Common_Cancel"]</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

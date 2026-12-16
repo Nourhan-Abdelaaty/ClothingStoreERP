@@ -79,4 +79,110 @@
   <data name="Error_DevelopmentMode" xml:space="preserve"><value>وضع التطوير</value></data>
   <data name="Error_DevelopmentInstructions" xml:space="preserve"><value>للتنقيح المحلي، فعّل بيئة التطوير واضبط متغير البيئة ASPNETCORE_ENVIRONMENT على Development.</value></data>
   <data name="Error_DevelopmentWarning" xml:space="preserve"><value>لا ينبغي تفعيل بيئة التطوير للتطبيقات المنشورة؛ فقد تكشف تفاصيل استثنائية حساسة.</value></data>
+
+  <data name="Navigation_Catalog" xml:space="preserve"><value>الكتالوج</value></data>
+  <data name="Common_Save" xml:space="preserve"><value>حفظ</value></data>
+  <data name="Common_Create" xml:space="preserve"><value>إنشاء</value></data>
+  <data name="Common_Edit" xml:space="preserve"><value>تعديل</value></data>
+  <data name="Common_Back" xml:space="preserve"><value>رجوع</value></data>
+  <data name="Common_Search" xml:space="preserve"><value>بحث</value></data>
+  <data name="Common_Clear" xml:space="preserve"><value>مسح</value></data>
+  <data name="Common_Active" xml:space="preserve"><value>نشط</value></data>
+  <data name="Common_Inactive" xml:space="preserve"><value>غير نشط</value></data>
+  <data name="Common_Activate" xml:space="preserve"><value>تنشيط</value></data>
+  <data name="Common_Deactivate" xml:space="preserve"><value>إلغاء التنشيط</value></data>
+  <data name="Common_CurrencyEGP" xml:space="preserve"><value>ج.م</value></data>
+
+  <data name="Catalog_Title" xml:space="preserve"><value>كتالوج المنتجات</value></data>
+  <data name="Catalog_ProductsTitle" xml:space="preserve"><value>المنتجات</value></data>
+  <data name="Catalog_CategoriesTitle" xml:space="preserve"><value>الفئات</value></data>
+  <data name="Catalog_BrandsTitle" xml:space="preserve"><value>العلامات التجارية</value></data>
+  <data name="Catalog_SearchHeading" xml:space="preserve"><value>البحث في المنتجات</value></data>
+  <data name="Catalog_NameFilter" xml:space="preserve"><value>اسم المنتج</value></data>
+  <data name="Catalog_DescriptionFilter" xml:space="preserve"><value>الوصف</value></data>
+  <data name="Catalog_SizeFilter" xml:space="preserve"><value>المقاس</value></data>
+  <data name="Catalog_ColorFilter" xml:space="preserve"><value>اللون</value></data>
+  <data name="Catalog_SkuFilter" xml:space="preserve"><value>رمز المنتج (SKU)</value></data>
+  <data name="Catalog_BarcodeFilter" xml:space="preserve"><value>الباركود</value></data>
+  <data name="Catalog_CategoryFilter" xml:space="preserve"><value>الفئة</value></data>
+  <data name="Catalog_BrandFilter" xml:space="preserve"><value>العلامة التجارية</value></data>
+  <data name="Catalog_AllCategories" xml:space="preserve"><value>كل الفئات</value></data>
+  <data name="Catalog_AllBrands" xml:space="preserve"><value>كل العلامات التجارية</value></data>
+  <data name="Catalog_IncludeInactive" xml:space="preserve"><value>تضمين غير النشط</value></data>
+  <data name="Catalog_NoProducts" xml:space="preserve"><value>لم يتم العثور على منتجات.</value></data>
+  <data name="Catalog_CreateProduct" xml:space="preserve"><value>إنشاء منتج</value></data>
+  <data name="Catalog_EditProduct" xml:space="preserve"><value>تعديل المنتج</value></data>
+  <data name="Catalog_ProductDetails" xml:space="preserve"><value>تفاصيل المنتج</value></data>
+  <data name="Catalog_ProductName" xml:space="preserve"><value>اسم المنتج</value></data>
+  <data name="Catalog_ProductDescription" xml:space="preserve"><value>الوصف</value></data>
+  <data name="Catalog_Category" xml:space="preserve"><value>الفئة</value></data>
+  <data name="Catalog_Brand" xml:space="preserve"><value>العلامة التجارية</value></data>
+  <data name="Catalog_SelectCategory" xml:space="preserve"><value>اختر فئة</value></data>
+  <data name="Catalog_NoBrand" xml:space="preserve"><value>بدون علامة تجارية</value></data>
+  <data name="Catalog_Status" xml:space="preserve"><value>الحالة</value></data>
+  <data name="Catalog_Variants" xml:space="preserve"><value>المتغيرات</value></data>
+  <data name="Catalog_InitialVariant" xml:space="preserve"><value>المتغير الأولي</value></data>
+  <data name="Catalog_AddVariant" xml:space="preserve"><value>إضافة متغير</value></data>
+  <data name="Catalog_EditVariant" xml:space="preserve"><value>تعديل المتغير</value></data>
+  <data name="Catalog_Sku" xml:space="preserve"><value>رمز المنتج (SKU)</value></data>
+  <data name="Catalog_SkuHint" xml:space="preserve"><value>اتركه فارغًا لتوليد رمز المنتج تلقائيًا.</value></data>
+  <data name="Catalog_SellingPrice" xml:space="preserve"><value>سعر البيع</value></data>
+  <data name="Catalog_Barcode" xml:space="preserve"><value>الباركود</value></data>
+  <data name="Catalog_Size" xml:space="preserve"><value>المقاس</value></data>
+  <data name="Catalog_Color" xml:space="preserve"><value>اللون</value></data>
+  <data name="Catalog_Product" xml:space="preserve"><value>المنتج</value></data>
+  <data name="Catalog_ParentCategory" xml:space="preserve"><value>الفئة الأصلية</value></data>
+  <data name="Catalog_NoParentCategory" xml:space="preserve"><value>بدون فئة أصلية</value></data>
+  <data name="Catalog_CategoryName" xml:space="preserve"><value>اسم الفئة</value></data>
+  <data name="Catalog_BrandName" xml:space="preserve"><value>اسم العلامة التجارية</value></data>
+  <data name="Catalog_CreateCategory" xml:space="preserve"><value>إنشاء فئة</value></data>
+  <data name="Catalog_CreateBrand" xml:space="preserve"><value>إنشاء علامة تجارية</value></data>
+  <data name="Catalog_NoCategories" xml:space="preserve"><value>لا توجد فئات بعد.</value></data>
+  <data name="Catalog_NoBrands" xml:space="preserve"><value>لا توجد علامات تجارية بعد.</value></data>
+  <data name="Catalog_Rename" xml:space="preserve"><value>إعادة تسمية</value></data>
+  <data name="Catalog_NewName" xml:space="preserve"><value>الاسم الجديد</value></data>
+  <data name="Catalog_RequiredCategoryMissing" xml:space="preserve"><value>أنشئ فئة قبل إنشاء منتج.</value></data>
+  <data name="Catalog_BackToProducts" xml:space="preserve"><value>العودة إلى المنتجات</value></data>
+  <data name="Catalog_NameRequired" xml:space="preserve"><value>اسم المنتج مطلوب.</value></data>
+  <data name="Catalog_CategoryRequired" xml:space="preserve"><value>اختر فئة.</value></data>
+  <data name="Catalog_SkuRequired" xml:space="preserve"><value>رمز المنتج مطلوب.</value></data>
+  <data name="Catalog_PriceRequired" xml:space="preserve"><value>سعر البيع مطلوب.</value></data>
+  <data name="Catalog_CategoryNameRequired" xml:space="preserve"><value>اسم الفئة مطلوب.</value></data>
+  <data name="Catalog_BrandNameRequired" xml:space="preserve"><value>اسم العلامة التجارية مطلوب.</value></data>
+  <data name="Catalog_MaxLength200" xml:space="preserve"><value>يجب ألا يتجاوز هذا الحقل 200 حرف.</value></data>
+  <data name="Catalog_MaxLength100" xml:space="preserve"><value>يجب ألا يتجاوز هذا الحقل 100 حرف.</value></data>
+  <data name="Catalog_PriceNonNegative" xml:space="preserve"><value>يجب أن يكون سعر البيع صفرًا أو أكثر.</value></data>
+  <data name="Catalog_PriceTwoDecimals" xml:space="preserve"><value>يدعم سعر البيع منزلتين عشريتين كحد أقصى.</value></data>
+  <data name="Catalog_ProductCreated" xml:space="preserve"><value>تم إنشاء المنتج.</value></data>
+  <data name="Catalog_ProductUpdated" xml:space="preserve"><value>تم تحديث المنتج.</value></data>
+  <data name="Catalog_ProductActivated" xml:space="preserve"><value>تم تنشيط المنتج.</value></data>
+  <data name="Catalog_ProductDeactivated" xml:space="preserve"><value>تم إلغاء تنشيط المنتج.</value></data>
+  <data name="Catalog_VariantAdded" xml:space="preserve"><value>تمت إضافة المتغير.</value></data>
+  <data name="Catalog_VariantUpdated" xml:space="preserve"><value>تم تحديث المتغير.</value></data>
+  <data name="Catalog_VariantActivated" xml:space="preserve"><value>تم تنشيط المتغير.</value></data>
+  <data name="Catalog_VariantDeactivated" xml:space="preserve"><value>تم إلغاء تنشيط المتغير.</value></data>
+  <data name="Catalog_CategoryCreated" xml:space="preserve"><value>تم إنشاء الفئة.</value></data>
+  <data name="Catalog_CategoryRenamed" xml:space="preserve"><value>تمت إعادة تسمية الفئة.</value></data>
+  <data name="Catalog_BrandCreated" xml:space="preserve"><value>تم إنشاء العلامة التجارية.</value></data>
+  <data name="Catalog_OperationFailed" xml:space="preserve"><value>تعذر إكمال العملية. يرجى المحاولة مرة أخرى.</value></data>
+  <data name="Catalog_NotFound" xml:space="preserve"><value>لم يتم العثور على السجل المطلوب.</value></data>
+  <data name="Catalog_Error_Required" xml:space="preserve"><value>حقل مطلوب ناقص.</value></data>
+  <data name="Catalog_Error_InvalidVariant" xml:space="preserve"><value>بيانات المتغير غير صالحة. تحقق من رمز المنتج والسعر والباركود والمقاس واللون.</value></data>
+  <data name="Catalog_Error_InvalidProduct" xml:space="preserve"><value>بيانات المنتج غير صالحة.</value></data>
+  <data name="Catalog_Error_InvalidCategory" xml:space="preserve"><value>بيانات الفئة غير صالحة.</value></data>
+  <data name="Catalog_Error_InvalidBrand" xml:space="preserve"><value>بيانات العلامة التجارية غير صالحة.</value></data>
+  <data name="Catalog_Error_InvalidBarcode" xml:space="preserve"><value>لا يمكن أن يكون الباركود فارغًا.</value></data>
+  <data name="Catalog_Error_SkuConflict" xml:space="preserve"><value>رمز المنتج مستخدم بالفعل في الكتالوج.</value></data>
+  <data name="Catalog_Error_DuplicateSku" xml:space="preserve"><value>لا يُسمح برموز منتج مكررة.</value></data>
+  <data name="Catalog_Error_BarcodeConflict" xml:space="preserve"><value>الباركود معين بالفعل لمتغير آخر.</value></data>
+  <data name="Catalog_Error_DuplicateBarcode" xml:space="preserve"><value>لا يُسمح بباركودات مكررة.</value></data>
+  <data name="Catalog_Error_CategoryNameConflict" xml:space="preserve"><value>اسم الفئة مستخدم بالفعل.</value></data>
+  <data name="Catalog_Error_BrandNameConflict" xml:space="preserve"><value>اسم العلامة التجارية مستخدم بالفعل.</value></data>
+  <data name="Catalog_Error_ProductNotFound" xml:space="preserve"><value>لم يتم العثور على المنتج.</value></data>
+  <data name="Catalog_Error_VariantNotFound" xml:space="preserve"><value>لم يتم العثور على المتغير.</value></data>
+  <data name="Catalog_Error_CategoryNotFound" xml:space="preserve"><value>لم يتم العثور على الفئة المختارة.</value></data>
+  <data name="Catalog_Error_BrandNotFound" xml:space="preserve"><value>لم يتم العثور على العلامة التجارية المختارة.</value></data>
+  <data name="Catalog_Error_Conflict" xml:space="preserve"><value>حدث تعارض في الكتالوج. تحقق من رمز المنتج والباركود والأسماء.</value></data>
+  <data name="Catalog_Error_Validation" xml:space="preserve"><value>البيانات المرسلة غير صالحة.</value></data>
+  <data name="Catalog_Error_Persistence" xml:space="preserve"><value>فشلت عملية الكتالوج. يرجى المحاولة مرة أخرى.</value></data>
 </root>

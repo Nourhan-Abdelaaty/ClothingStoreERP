@@ -1,0 +1,95 @@
+using System.ComponentModel.DataAnnotations;
+using ClothingStoreERP.Web.Models;
+
+namespace ClothingStoreERP.UnitTests.Catalog;
+
+public sealed class CatalogViewModelTests
+{
+    [Fact]
+    public void CreateProductRequiresNameCategoryAndInitialPrice()
+    {
+        var model = new CreateProductViewModel();
+        var results = Validate(model);
+
+        Assert.Contains(results, result => result.MemberNames.Contains(nameof(CreateProductViewModel.Name)));
+        Assert.Contains(results, result => result.MemberNames.Contains(nameof(CreateProductViewModel.CategoryId)));
+        Assert.Contains(results, result => result.MemberNames.Contains(nameof(CreateProductViewModel.InitialSellingPrice)));
+    }
+
+    [Fact]
+    public void CreateProductRejectsOverlongFields()
+    {
+        var model = new CreateProductViewModel
+        {
+            Name = new string('N', 201),
+            CategoryId = Guid.NewGuid(),
+            InitialSku = new string('S', 201),
+            InitialSellingPrice = 10m,
+            InitialBarcode = new string('B', 201),
+            InitialSize = new string('Z', 101),
+            InitialColor = new string('C', 101)
+        };
+        var results = Validate(model);
+
+        Assert.Contains(results, result => result.MemberNames.Contains(nameof(CreateProductViewModel.Name)));
+        Assert.Contains(results, result => result.MemberNames.Contains(nameof(CreateProductViewModel.InitialSku)));
+        Assert.Contains(results, result => result.MemberNames.Contains(nameof(CreateProductViewModel.InitialBarcode)));
+        Assert.Contains(results, result => result.MemberNames.Contains(nameof(CreateProductViewModel.InitialSize)));
+        Assert.Contains(results, result => result.MemberNames.Contains(nameof(CreateProductViewModel.InitialColor)));
+    }
+
+    [Fact]
+    public void CreateProductAcceptsZeroPriceAndBlankOptionalSku()
+    {
+        var model = new CreateProductViewModel
+        {
+            Name = "Simple Product",
+            CategoryId = Guid.NewGuid(),
+            InitialSellingPrice = 0m,
+            InitialSku = null,
+            InitialBarcode = null,
+            InitialSize = null,
+            InitialColor = null
+        };
+
+        Assert.Empty(Validate(model));
+    }
+
+    [Fact]
+    public void EditVariantRequiresSkuAndPriceAndAcceptableLengths()
+    {
+        var missing = new EditVariantViewModel();
+        var missingResults = Validate(missing);
+        Assert.Contains(missingResults, result => result.MemberNames.Contains(nameof(EditVariantViewModel.Sku)));
+        Assert.Contains(missingResults, result => result.MemberNames.Contains(nameof(EditVariantViewModel.SellingPrice)));
+
+        var valid = new EditVariantViewModel
+        {
+            ProductId = Guid.NewGuid(),
+            VariantId = Guid.NewGuid(),
+            Sku = "SKU-1",
+            SellingPrice = 149.95m,
+            Size = "M",
+            Color = "Blue"
+        };
+        Assert.Empty(Validate(valid));
+    }
+
+    [Fact]
+    public void CategoryAndBrandCreationFormsRequireNames()
+    {
+        var categoryResults = Validate(new CategoryListViewModel());
+        var brandResults = Validate(new BrandListViewModel());
+
+        Assert.Contains(categoryResults, result => result.MemberNames.Contains(nameof(CategoryListViewModel.NewCategoryName)));
+        Assert.Contains(brandResults, result => result.MemberNames.Contains(nameof(BrandListViewModel.NewBrandName)));
+    }
+
+    private static List<ValidationResult> Validate(object model)
+    {
+        var results = new List<ValidationResult>();
+        var context = new ValidationContext(model);
+        Validator.TryValidateObject(model, context, results, validateAllProperties: true);
+        return results;
+    }
+}

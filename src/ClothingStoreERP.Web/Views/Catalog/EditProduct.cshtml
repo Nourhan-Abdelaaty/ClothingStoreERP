@@ -1,0 +1,63 @@
+@model EditProductViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Catalog_EditProduct"];
+}
+
+<h1 class="h2 mb-3">@Localizer["Catalog_EditProduct"]</h1>
+
+<form asp-controller="Catalog" asp-action="EditProduct" method="post" class="card card-body">
+    <input asp-for="ProductId" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger auth-validation-summary" role="alert" aria-live="assertive"></div>
+
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label">@Localizer["Catalog_ProductName"]</label>
+        <input asp-for="Name" class="form-control" aria-describedby="Name-error" />
+        <span asp-validation-for="Name" id="Name-error" class="field-validation-error small" aria-live="polite"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="Description" class="form-label">@Localizer["Catalog_ProductDescription"]</label>
+        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-6">
+            <label asp-for="CategoryId" class="form-label">@Localizer["Catalog_Category"]</label>
+            <select asp-for="CategoryId" class="form-select" aria-describedby="CategoryId-error">
+                <option value="">@Localizer["Catalog_SelectCategory"]</option>
+                @foreach (var category in Model.Categories)
+                {
+                    <option value="@category.Id">@category.Name</option>
+                }
+            </select>
+            <span asp-validation-for="CategoryId" id="CategoryId-error" class="field-validation-error small" aria-live="polite"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="BrandId" class="form-label">@Localizer["Catalog_Brand"]</label>
+            <select asp-for="BrandId" class="form-select">
+                <option value="">@Localizer["Catalog_NoBrand"]</option>
+                @foreach (var brand in Model.Brands)
+                {
+                    <option value="@brand.Id">@brand.Name</option>
+                }
+            </select>
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <span class="form-label d-block">@Localizer["Catalog_Status"]</span>
+        <span class="badge @(Model.IsActive ? "text-bg-success" : "text-bg-secondary")">
+            @(Model.IsActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])
+        </span>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" class="btn btn-primary">@Localizer["Common_Save"]</button>
+        <a class="btn btn-outline-secondary" asp-controller="Catalog" asp-action="Details" asp-route-id="@Model.ProductId">@Localizer["Common_Cancel"]</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

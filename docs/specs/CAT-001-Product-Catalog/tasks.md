@@ -1,7 +1,7 @@
 # Product Catalog Tasks
 
 **Feature ID:** CAT-001  
-**Status:** Approved
+**Status:** Approved — Tasks 1–5 implemented; migration reviewed but not applied; Task 6 pending
 **Specification:** `docs/specs/CAT-001-Product-Catalog/spec.md`
 **Plan:** `docs/specs/CAT-001-Product-Catalog/plan.md`
 
@@ -101,10 +101,11 @@
 
 ## Task 4 — Add Infrastructure Persistence and Approved Schema Mapping
 
-**Status:** Complete / Code Accepted
+**Status:** Complete — migration generated and reviewed (not applied)
 
 - **Completed:** Infrastructure implementation, EF model configuration, cancellation handling, normalized-key consistency, and passing database-free tests.
-- **Pending separate approval:** Generating and reviewing the additive EF Core migration, applying it to an approved test database, and executing gated SQL Server integration tests.
+- **Migration reviewed (not applied):** `20261216150732_CatalogFoundation` adds `Brands`, `Categories`, `Products`, and `ProductVariants` with the approved constraints, indexes, and collations. It preserves the Identity schema. No database was updated.
+- **Pending separate approval:** Applying the migration to an approved test database and executing gated SQL Server integration tests.
 - **Deferred policy:** OBD-7 remains deferred (Barcode format, normalization, case-sensitivity, and reuse remain unimplemented; `IX_ProductVariants_Barcode` and Barcode equality queries currently inherit the SQL Server database collation as a temporary unresolved behavior).
 
 **Task type:** Infrastructure implementation; migration/database actions separately gated
@@ -131,6 +132,11 @@
 
 ## Task 5 — Implement MVC Catalog Workflows and Search
 
+**Status:** Complete
+
+- **Completed:** MVC `CatalogController` actions, dedicated view models, Razor views, Arabic/English resources, Admin-only authorization, and database-free unit and integration UI tests. Product creation includes its initial Variant; Category and Brand pages use the existing Application use cases.
+- **Verification:** Solution build succeeded; 150 unit tests and 59 database-free integration tests passed; 3 SQL-gated Identity tests skipped. No database was accessed.
+
 **Task type:** Web implementation and MVC verification
 
 ### Work
@@ -155,6 +161,11 @@
 **Depends on:** Task 3; Task 4 persistence contracts; Task 1 decisions for the delivered UI/search/authorization behavior
 
 ## Task 6 — Verify End-to-End Acceptance and Report Readiness
+
+**Status:** Pending — database-backed acceptance not run
+
+- **Done so far:** Solution build and database-free unit and integration verification passed.
+- **Pending:** Applying the reviewed migration to an approved isolated test database and running gated SQL Server integration and acceptance scenarios.
 
 **Task type:** Integrated verification and acceptance
 

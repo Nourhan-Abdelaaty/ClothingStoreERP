@@ -1,0 +1,95 @@
+@using ClothingStoreERP.Application.Catalog
+@model CatalogProductResult
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Catalog_ProductDetails"];
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="h2 mb-0">@Model.Name</h1>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" asp-controller="Catalog" asp-action="Index">@Localizer["Catalog_BackToProducts"]</a>
+        <a class="btn btn-primary" asp-controller="Catalog" asp-action="EditProduct" asp-route-id="@Model.Id">@Localizer["Common_Edit"]</a>
+        <a class="btn btn-outline-secondary" asp-controller="Catalog" asp-action="AddVariant" asp-route-productId="@Model.Id">@Localizer["Catalog_AddVariant"]</a>
+    </div>
+</div>
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success" role="status" aria-live="polite">@successMessage</div>
+}
+
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert" aria-live="assertive">@errorMessage</div>
+}
+
+<section class="card card-body mb-4" aria-labelledby="product-details-heading">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+        <h2 id="product-details-heading" class="h5 mb-0">@Localizer["Catalog_ProductDetails"]</h2>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="badge @(Model.IsActive ? "text-bg-success" : "text-bg-secondary")">
+                @(Model.IsActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])
+            </span>
+            <form asp-controller="Catalog" asp-action="@(Model.IsActive ? "DeactivateProduct" : "ActivateProduct")" asp-route-id="@Model.Id" method="post" class="d-inline">
+                <button type="submit" class="btn btn-sm btn-outline-secondary">
+                    @(Model.IsActive ? Localizer["Common_Deactivate"] : Localizer["Common_Activate"])
+                </button>
+            </form>
+        </div>
+    </div>
+    <dl class="row mb-0">
+        <dt class="col-sm-3">@Localizer["Catalog_ProductDescription"]</dt>
+        <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.Description) ? "-" : Model.Description)</dd>
+        <dt class="col-sm-3">@Localizer["Catalog_Category"]</dt>
+        <dd class="col-sm-9">@Model.CategoryName</dd>
+        <dt class="col-sm-3">@Localizer["Catalog_Brand"]</dt>
+        <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.BrandName) ? Localizer["Catalog_NoBrand"] : Model.BrandName)</dd>
+    </dl>
+</section>
+
+<section aria-labelledby="variants-heading">
+    <h2 id="variants-heading" class="h5">@Localizer["Catalog_Variants"]</h2>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">@Localizer["Catalog_Sku"]</th>
+                    <th scope="col">@Localizer["Catalog_Size"]</th>
+                    <th scope="col">@Localizer["Catalog_Color"]</th>
+                    <th scope="col">@Localizer["Catalog_SellingPrice"]</th>
+                    <th scope="col">@Localizer["Catalog_Barcode"]</th>
+                    <th scope="col">@Localizer["Catalog_Status"]</th>
+                    <th scope="col"><span class="visually-hidden">@Localizer["Common_Edit"]</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var variant in Model.Variants)
+                {
+                    <tr>
+                        <td>@variant.Sku</td>
+                        <td>@variant.Size</td>
+                        <td>@variant.Color</td>
+                        <td>@variant.SellingPrice.ToString("N2") @Localizer["Common_CurrencyEGP"]</td>
+                        <td>@variant.Barcode</td>
+                        <td>
+                            <span class="badge @(variant.IsActive ? "text-bg-success" : "text-bg-secondary")">
+                                @(variant.IsActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <div class="d-flex justify-content-end flex-wrap gap-2">
+                                <a class="btn btn-sm btn-outline-secondary" asp-controller="Catalog" asp-action="EditVariant" asp-route-productId="@Model.Id" asp-route-variantId="@variant.Id">@Localizer["Common_Edit"]</a>
+                                <form asp-controller="Catalog" asp-action="@(variant.IsActive ? "DeactivateVariant" : "ActivateVariant")" asp-route-productId="@Model.Id" asp-route-variantId="@variant.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                        @(variant.IsActive ? Localizer["Common_Deactivate"] : Localizer["Common_Activate"])
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

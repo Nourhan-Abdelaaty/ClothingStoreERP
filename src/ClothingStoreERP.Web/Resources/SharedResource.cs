@@ -79,6 +79,16 @@ public sealed class SharedResource
     public static string Error_DevelopmentInstructions => GetString(nameof(Error_DevelopmentInstructions));
     public static string Error_DevelopmentWarning => GetString(nameof(Error_DevelopmentWarning));
 
+    public static string Catalog_NameRequired => GetString(nameof(Catalog_NameRequired));
+    public static string Catalog_CategoryRequired => GetString(nameof(Catalog_CategoryRequired));
+    public static string Catalog_SkuRequired => GetString(nameof(Catalog_SkuRequired));
+    public static string Catalog_PriceRequired => GetString(nameof(Catalog_PriceRequired));
+    public static string Catalog_CategoryNameRequired => GetString(nameof(Catalog_CategoryNameRequired));
+    public static string Catalog_BrandNameRequired => GetString(nameof(Catalog_BrandNameRequired));
+    public static string Catalog_MaxLength200 => GetString(nameof(Catalog_MaxLength200));
+    public static string Catalog_MaxLength100 => GetString(nameof(Catalog_MaxLength100));
+    public static string Catalog_PriceNonNegative => GetString(nameof(Catalog_PriceNonNegative));
+
     private static string GetString(string name)
     {
         return ResourceManager.GetString(name, CultureInfo.CurrentUICulture)

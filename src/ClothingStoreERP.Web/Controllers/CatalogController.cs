@@ -1,0 +1,682 @@
+using ClothingStoreERP.Application.Catalog;
+using ClothingStoreERP.Web.Models;
+using ClothingStoreERP.Web.Resources;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Localization;
+
+namespace ClothingStoreERP.Web.Controllers;
+
+[Authorize(Policy = "AdminOnly")]
+public sealed class CatalogController : Controller
+{
+    private static readonly IReadOnlyDictionary<string, string> ProductFieldMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Name"] = nameof(CreateProductViewModel.Name),
+        ["CategoryId"] = nameof(CreateProductViewModel.CategoryId),
+        ["BrandId"] = nameof(CreateProductViewModel.BrandId),
+        ["InitialVariants"] = nameof(CreateProductViewModel.InitialSku)
+    };
+
+    private static readonly IReadOnlyDictionary<string, string> InitialVariantFieldMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Sku"] = nameof(CreateProductViewModel.InitialSku),
+        ["Barcode"] = nameof(CreateProductViewModel.InitialBarcode),
+        ["SellingPrice"] = nameof(CreateProductViewModel.InitialSellingPrice)
+    };
+
+    private static readonly IReadOnlyDictionary<string, string> VariantFieldMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Sku"] = nameof(EditVariantViewModel.Sku),
+        ["Barcode"] = nameof(EditVariantViewModel.Barcode),
+        ["SellingPrice"] = nameof(EditVariantViewModel.SellingPrice)
+    };
+
+    private static readonly IReadOnlyDictionary<string, string> CategoryFieldMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Name"] = nameof(CategoryListViewModel.NewCategoryName),
+        ["name"] = nameof(CategoryListViewModel.NewCategoryName),
+        ["ParentCategoryId"] = nameof(CategoryListViewModel.NewParentCategoryId),
+        ["parentCategoryId"] = nameof(CategoryListViewModel.NewParentCategoryId)
+    };
+
+    private static readonly IReadOnlyDictionary<string, string> BrandFieldMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Name"] = nameof(BrandListViewModel.NewBrandName),
+        ["name"] = nameof(BrandListViewModel.NewBrandName)
+    };
+
+    private static readonly IReadOnlyDictionary<string, string> EmptyFieldMap = new Dictionary<string, string>();
+
+    private readonly ICatalogUseCases _catalog;
+    private readonly IStringLocalizer<SharedResource> _localizer;
+
+    public CatalogController(ICatalogUseCases catalog, IStringLocalizer<SharedResource> localizer)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(localizer);
+        _catalog = catalog;
+        _localizer = localizer;
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Index(CatalogSearchViewModel model, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var lookups = await LoadLookupsAsync(cancellationToken);
+        model.Categories = lookups.Categories;
+        model.Brands = lookups.Brands;
+
+        var result = await _catalog.SearchAsync(new CatalogSearchCriteria(
+            model.Name,
+            model.Description,
+            model.Size,
+            model.Color,
+            model.Sku,
+            model.Barcode,
+            model.CategoryId,
+            model.BrandId,
+            model.IncludeInactive), cancellationToken);
+
+        if (result.Outcome == CatalogOutcome.Succeeded)
+        {
+            model.Results = result.Value ?? [];
+        }
+        else
+        {
+            AddMappedErrors(result.Errors, string.Empty, EmptyFieldMap);
+        }
+
+        return View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Details(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _catalog.GetProductAsync(id, cancellationToken);
+        if (result.Outcome == CatalogOutcome.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Outcome != CatalogOutcome.Succeeded || result.Value is null)
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+            return RedirectToAction(nameof(Index));
+        }
+
+        return View(result.Value);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> CreateProduct(CancellationToken cancellationToken)
+    {
+        var model = new CreateProductViewModel();
+        await PopulateProductLookupsAsync(model, cancellationToken);
+        return View(model);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CreateProduct(CreateProductViewModel model, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        if (!ModelState.IsValid)
+        {
+            await PopulateProductLookupsAsync(model, cancellationToken);
+            return View(model);
+        }
+
+        var result = await _catalog.CreateProductAsync(new CreateProductInput(
+            model.Name,
+            model.CategoryId!.Value,
+            NormalizeOptional(model.Description),
+            model.BrandId,
+            [new CreateVariantInput(
+                string.IsNullOrWhiteSpace(model.InitialSku) ? null : model.InitialSku,
+                model.InitialSellingPrice!.Value,
+                NormalizeOptional(model.InitialBarcode),
+                NormalizeOptional(model.InitialSize),
+                NormalizeOptional(model.InitialColor))]), cancellationToken);
+
+        if (result.Outcome == CatalogOutcome.Succeeded)
+        {
+            TempData["Success"] = _localizer["Catalog_ProductCreated"].Value;
+            return RedirectToAction(nameof(Details), new { id = result.Value });
+        }
+
+        await PopulateProductLookupsAsync(model, cancellationToken);
+        AddMappedErrors(result.Errors, string.Empty, ProductFieldMap, InitialVariantFieldMap);
+        return View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> EditProduct(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _catalog.GetProductAsync(id, cancellationToken);
+        if (result.Outcome == CatalogOutcome.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Outcome != CatalogOutcome.Succeeded || result.Value is null)
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+            return RedirectToAction(nameof(Index));
+        }
+
+        var model = new EditProductViewModel
+        {
+            ProductId = result.Value.Id,
+            Name = result.Value.Name,
+            Description = result.Value.Description,
+            CategoryId = result.Value.CategoryId,
+            BrandId = result.Value.BrandId,
+            IsActive = result.Value.IsActive
+        };
+        await PopulateProductLookupsAsync(model, cancellationToken);
+        return View(model);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> EditProduct(EditProductViewModel model, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        if (!ModelState.IsValid)
+        {
+            await PopulateProductLookupsAsync(model, cancellationToken);
+            return View(model);
+        }
+
+        var result = await _catalog.UpdateProductAsync(new UpdateProductInput(
+            model.ProductId,
+            model.Name,
+            model.CategoryId!.Value,
+            NormalizeOptional(model.Description),
+            model.BrandId), cancellationToken);
+
+        if (result.Outcome == CatalogOutcome.Succeeded)
+        {
+            TempData["Success"] = _localizer["Catalog_ProductUpdated"].Value;
+            return RedirectToAction(nameof(Details), new { id = model.ProductId });
+        }
+
+        if (result.Outcome == CatalogOutcome.NotFound)
+        {
+            return NotFound();
+        }
+
+        await PopulateProductLookupsAsync(model, cancellationToken);
+        AddMappedErrors(result.Errors, string.Empty, ProductFieldMap);
+        return View(model);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> ActivateProduct(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _catalog.ActivateProductAsync(id, cancellationToken);
+        return RedirectAfterProductStatusChange(id, result, "Catalog_ProductActivated");
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> DeactivateProduct(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _catalog.DeactivateProductAsync(id, cancellationToken);
+        return RedirectAfterProductStatusChange(id, result, "Catalog_ProductDeactivated");
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> AddVariant(Guid productId, CancellationToken cancellationToken)
+    {
+        var product = await _catalog.GetProductAsync(productId, cancellationToken);
+        if (product.Outcome == CatalogOutcome.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (product.Outcome != CatalogOutcome.Succeeded || product.Value is null)
+        {
+            TempData["Error"] = LocalizeFirstError(product.Errors);
+            return RedirectToAction(nameof(Index));
+        }
+
+        return View(new AddVariantViewModel
+        {
+            ProductId = product.Value.Id,
+            ProductName = product.Value.Name
+        });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> AddVariant(AddVariantViewModel model, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        if (!ModelState.IsValid)
+        {
+            await ReloadProductNameAsync(model, cancellationToken);
+            return View(model);
+        }
+
+        var result = await _catalog.AddVariantAsync(
+            model.ProductId,
+            new CreateVariantInput(
+                string.IsNullOrWhiteSpace(model.Sku) ? null : model.Sku,
+                model.SellingPrice!.Value,
+                NormalizeOptional(model.Barcode),
+                NormalizeOptional(model.Size),
+                NormalizeOptional(model.Color)),
+            cancellationToken);
+
+        if (result.Outcome == CatalogOutcome.Succeeded)
+        {
+            TempData["Success"] = _localizer["Catalog_VariantAdded"].Value;
+            return RedirectToAction(nameof(Details), new { id = model.ProductId });
+        }
+
+        if (result.Outcome == CatalogOutcome.NotFound)
+        {
+            return NotFound();
+        }
+
+        await ReloadProductNameAsync(model, cancellationToken);
+        AddMappedErrors(result.Errors, string.Empty, VariantFieldMap);
+        return View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> EditVariant(Guid productId, Guid variantId, CancellationToken cancellationToken)
+    {
+        var result = await _catalog.GetVariantAsync(productId, variantId, cancellationToken);
+        if (result.Outcome == CatalogOutcome.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Outcome != CatalogOutcome.Succeeded || result.Value is null)
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+            return RedirectToAction(nameof(Details), new { id = productId });
+        }
+
+        var variant = result.Value;
+        return View(new EditVariantViewModel
+        {
+            ProductId = variant.ProductId,
+            VariantId = variant.Id,
+            ProductName = variant.ProductName,
+            Sku = variant.Sku,
+            SellingPrice = variant.SellingPrice,
+            Barcode = variant.Barcode,
+            Size = variant.Size,
+            Color = variant.Color,
+            IsActive = variant.IsActive
+        });
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> EditVariant(EditVariantViewModel model, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        if (!ModelState.IsValid)
+        {
+            await ReloadVariantContextAsync(model, cancellationToken);
+            return View(model);
+        }
+
+        var result = await _catalog.UpdateVariantAsync(new UpdateVariantInput(
+            model.ProductId,
+            model.VariantId,
+            model.Sku,
+            model.SellingPrice!.Value,
+            NormalizeOptional(model.Barcode),
+            NormalizeOptional(model.Size),
+            NormalizeOptional(model.Color)), cancellationToken);
+
+        if (result.Outcome == CatalogOutcome.Succeeded)
+        {
+            TempData["Success"] = _localizer["Catalog_VariantUpdated"].Value;
+            return RedirectToAction(nameof(Details), new { id = model.ProductId });
+        }
+
+        if (result.Outcome == CatalogOutcome.NotFound)
+        {
+            return NotFound();
+        }
+
+        await ReloadVariantContextAsync(model, cancellationToken);
+        AddMappedErrors(result.Errors, string.Empty, VariantFieldMap);
+        return View(model);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> ActivateVariant(Guid productId, Guid variantId, CancellationToken cancellationToken)
+    {
+        var result = await _catalog.ActivateVariantAsync(productId, variantId, cancellationToken);
+        return RedirectAfterVariantStatusChange(productId, result, "Catalog_VariantActivated");
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> DeactivateVariant(Guid productId, Guid variantId, CancellationToken cancellationToken)
+    {
+        var result = await _catalog.DeactivateVariantAsync(productId, variantId, cancellationToken);
+        return RedirectAfterVariantStatusChange(productId, result, "Catalog_VariantDeactivated");
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Categories(CancellationToken cancellationToken)
+    {
+        var model = new CategoryListViewModel();
+        await PopulateCategoriesAsync(model, cancellationToken);
+        return View(model);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CreateCategory(CategoryListViewModel model, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        if (!ModelState.IsValid)
+        {
+            await PopulateCategoriesAsync(model, cancellationToken);
+            return View(nameof(Categories), model);
+        }
+
+        var result = await _catalog.CreateCategoryAsync(
+            model.NewCategoryName,
+            model.NewParentCategoryId,
+            cancellationToken);
+
+        if (result.Outcome == CatalogOutcome.Succeeded)
+        {
+            TempData["Success"] = _localizer["Catalog_CategoryCreated"].Value;
+            return RedirectToAction(nameof(Categories));
+        }
+
+        await PopulateCategoriesAsync(model, cancellationToken);
+        AddMappedErrors(result.Errors, string.Empty, CategoryFieldMap);
+        return View(nameof(Categories), model);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> RenameCategory(Guid id, string? name, CancellationToken cancellationToken)
+    {
+        var result = await _catalog.UpdateCategoryNameAsync(id, name ?? string.Empty, cancellationToken);
+        if (result.Outcome == CatalogOutcome.Succeeded)
+        {
+            TempData["Success"] = _localizer["Catalog_CategoryRenamed"].Value;
+        }
+        else if (result.Outcome == CatalogOutcome.NotFound)
+        {
+            TempData["Error"] = _localizer["Catalog_NotFound"].Value;
+        }
+        else
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+        }
+
+        return RedirectToAction(nameof(Categories));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Brands(CancellationToken cancellationToken)
+    {
+        var model = new BrandListViewModel();
+        await PopulateBrandsAsync(model, cancellationToken);
+        return View(model);
+    }
+
+    [HttpPost]
+    public async Task<IActionResult> CreateBrand(BrandListViewModel model, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        if (!ModelState.IsValid)
+        {
+            await PopulateBrandsAsync(model, cancellationToken);
+            return View(nameof(Brands), model);
+        }
+
+        var result = await _catalog.CreateBrandAsync(model.NewBrandName, cancellationToken);
+        if (result.Outcome == CatalogOutcome.Succeeded)
+        {
+            TempData["Success"] = _localizer["Catalog_BrandCreated"].Value;
+            return RedirectToAction(nameof(Brands));
+        }
+
+        await PopulateBrandsAsync(model, cancellationToken);
+        AddMappedErrors(result.Errors, string.Empty, BrandFieldMap);
+        return View(nameof(Brands), model);
+    }
+
+    private async Task PopulateProductLookupsAsync(CreateProductViewModel model, CancellationToken cancellationToken)
+    {
+        var lookups = await LoadLookupsAsync(cancellationToken);
+        model.Categories = lookups.Categories;
+        model.Brands = lookups.Brands;
+    }
+
+    private async Task PopulateProductLookupsAsync(EditProductViewModel model, CancellationToken cancellationToken)
+    {
+        var lookups = await LoadLookupsAsync(cancellationToken);
+        model.Categories = lookups.Categories;
+        model.Brands = lookups.Brands;
+    }
+
+    private async Task PopulateCategoriesAsync(CategoryListViewModel model, CancellationToken cancellationToken)
+    {
+        var result = await _catalog.ListCategoriesAsync(cancellationToken);
+        if (result.Outcome == CatalogOutcome.Succeeded)
+        {
+            model.Categories = result.Value ?? [];
+        }
+        else
+        {
+            AddMappedErrors(result.Errors, string.Empty, EmptyFieldMap);
+        }
+    }
+
+    private async Task PopulateBrandsAsync(BrandListViewModel model, CancellationToken cancellationToken)
+    {
+        var result = await _catalog.ListBrandsAsync(cancellationToken);
+        if (result.Outcome == CatalogOutcome.Succeeded)
+        {
+            model.Brands = result.Value ?? [];
+        }
+        else
+        {
+            AddMappedErrors(result.Errors, string.Empty, EmptyFieldMap);
+        }
+    }
+
+    private async Task<(IReadOnlyList<CatalogCategoryResult> Categories, IReadOnlyList<CatalogBrandResult> Brands)> LoadLookupsAsync(CancellationToken cancellationToken)
+    {
+        IReadOnlyList<CatalogCategoryResult> categories = [];
+        IReadOnlyList<CatalogBrandResult> brands = [];
+
+        var categoryResult = await _catalog.ListCategoriesAsync(cancellationToken);
+        if (categoryResult.Outcome == CatalogOutcome.Succeeded)
+        {
+            categories = categoryResult.Value ?? [];
+        }
+        else
+        {
+            AddMappedErrors(categoryResult.Errors, string.Empty, EmptyFieldMap);
+        }
+
+        var brandResult = await _catalog.ListBrandsAsync(cancellationToken);
+        if (brandResult.Outcome == CatalogOutcome.Succeeded)
+        {
+            brands = brandResult.Value ?? [];
+        }
+        else
+        {
+            AddMappedErrors(brandResult.Errors, string.Empty, EmptyFieldMap);
+        }
+
+        return (categories, brands);
+    }
+
+    private async Task ReloadProductNameAsync(AddVariantViewModel model, CancellationToken cancellationToken)
+    {
+        var product = await _catalog.GetProductAsync(model.ProductId, cancellationToken);
+        if (product.Outcome == CatalogOutcome.Succeeded && product.Value is not null)
+        {
+            model.ProductName = product.Value.Name;
+        }
+    }
+
+    private async Task ReloadVariantContextAsync(EditVariantViewModel model, CancellationToken cancellationToken)
+    {
+        var variant = await _catalog.GetVariantAsync(model.ProductId, model.VariantId, cancellationToken);
+        if (variant.Outcome == CatalogOutcome.Succeeded && variant.Value is not null)
+        {
+            model.ProductName = variant.Value.ProductName;
+            model.IsActive = variant.Value.IsActive;
+        }
+    }
+
+    private IActionResult RedirectAfterProductStatusChange(Guid productId, CatalogResult result, string successKey)
+    {
+        if (result.Outcome == CatalogOutcome.Succeeded)
+        {
+            TempData["Success"] = _localizer[successKey].Value;
+            return RedirectToAction(nameof(Details), new { id = productId });
+        }
+
+        if (result.Outcome == CatalogOutcome.NotFound)
+        {
+            return NotFound();
+        }
+
+        TempData["Error"] = LocalizeFirstError(result.Errors);
+        return RedirectToAction(nameof(Details), new { id = productId });
+    }
+
+    private IActionResult RedirectAfterVariantStatusChange(Guid productId, CatalogResult result, string successKey)
+    {
+        if (result.Outcome == CatalogOutcome.Succeeded)
+        {
+            TempData["Success"] = _localizer[successKey].Value;
+            return RedirectToAction(nameof(Details), new { id = productId });
+        }
+
+        if (result.Outcome == CatalogOutcome.NotFound)
+        {
+            return NotFound();
+        }
+
+        TempData["Error"] = LocalizeFirstError(result.Errors);
+        return RedirectToAction(nameof(Details), new { id = productId });
+    }
+
+    private void AddMappedErrors(
+        IReadOnlyList<CatalogError>? errors,
+        string defaultKey,
+        params IReadOnlyDictionary<string, string>[] fieldMaps)
+    {
+        if (errors is null || errors.Count == 0)
+        {
+            ModelState.AddModelError(defaultKey, _localizer["Catalog_OperationFailed"].Value);
+            return;
+        }
+
+        foreach (var error in errors)
+        {
+            var key = ResolveFieldKey(error.Field, defaultKey, fieldMaps);
+            ModelState.AddModelError(key, LocalizeError(error));
+        }
+    }
+
+    private static string ResolveFieldKey(
+        string? field,
+        string defaultKey,
+        IReadOnlyDictionary<string, string>[] fieldMaps)
+    {
+        if (string.IsNullOrWhiteSpace(field))
+        {
+            return defaultKey;
+        }
+
+        foreach (var map in fieldMaps)
+        {
+            if (map.TryGetValue(field, out var mapped))
+            {
+                return mapped;
+            }
+        }
+
+        return defaultKey;
+    }
+
+    private string LocalizeFirstError(IReadOnlyList<CatalogError>? errors)
+    {
+        return errors is { Count: > 0 }
+            ? LocalizeError(errors[0])
+            : _localizer["Catalog_OperationFailed"].Value;
+    }
+
+    private string LocalizeError(CatalogError error)
+    {
+        return error.Code switch
+        {
+            "Required" => LocalizeRequired(error.Field),
+            "SkuConflict" => _localizer["Catalog_Error_SkuConflict"].Value,
+            "DuplicateSku" => _localizer["Catalog_Error_DuplicateSku"].Value,
+            "BarcodeConflict" => _localizer["Catalog_Error_BarcodeConflict"].Value,
+            "DuplicateBarcode" => _localizer["Catalog_Error_DuplicateBarcode"].Value,
+            "CategoryNameConflict" => _localizer["Catalog_Error_CategoryNameConflict"].Value,
+            "BrandNameConflict" => _localizer["Catalog_Error_BrandNameConflict"].Value,
+            "InvalidBarcode" => _localizer["Catalog_Error_InvalidBarcode"].Value,
+            "InvalidSellingPrice" => _localizer["Catalog_PriceNonNegative"].Value,
+            "InvalidVariant" => LocalizeVariantError(error.Message),
+            "InvalidProduct" => _localizer["Catalog_Error_InvalidProduct"].Value,
+            "InvalidCategory" => _localizer["Catalog_Error_InvalidCategory"].Value,
+            "InvalidBrand" => _localizer["Catalog_Error_InvalidBrand"].Value,
+            "ProductNotFound" => _localizer["Catalog_Error_ProductNotFound"].Value,
+            "VariantNotFound" => _localizer["Catalog_Error_VariantNotFound"].Value,
+            "CategoryNotFound" => _localizer["Catalog_Error_CategoryNotFound"].Value,
+            "BrandNotFound" => _localizer["Catalog_Error_BrandNotFound"].Value,
+            "CatalogConflict" => _localizer["Catalog_Error_Conflict"].Value,
+            "CatalogPersistenceFailure" or "CatalogSearchFailure" => _localizer["Catalog_Error_Persistence"].Value,
+            _ => _localizer["Catalog_Error_Validation"].Value
+        };
+    }
+
+    private string LocalizeRequired(string? field)
+    {
+        return field switch
+        {
+            "Name" => _localizer["Catalog_NameRequired"].Value,
+            "CategoryId" => _localizer["Catalog_CategoryRequired"].Value,
+            "Sku" => _localizer["Catalog_SkuRequired"].Value,
+            "SellingPrice" => _localizer["Catalog_PriceRequired"].Value,
+            _ => _localizer["Catalog_Error_Required"].Value
+        };
+    }
+
+    private string LocalizeVariantError(string? message)
+    {
+        if (!string.IsNullOrWhiteSpace(message))
+        {
+            if (message.Contains("two decimal", StringComparison.OrdinalIgnoreCase))
+            {
+                return _localizer["Catalog_PriceTwoDecimals"].Value;
+            }
+
+            if (message.Contains("negative", StringComparison.OrdinalIgnoreCase))
+            {
+                return _localizer["Catalog_PriceNonNegative"].Value;
+            }
+
+            if (message.Contains("SKU", StringComparison.OrdinalIgnoreCase)
+                && message.Contains("required", StringComparison.OrdinalIgnoreCase))
+            {
+                return _localizer["Catalog_SkuRequired"].Value;
+            }
+        }
+
+        return _localizer["Catalog_Error_InvalidVariant"].Value;
+    }
+
+    private static string? NormalizeOptional(string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value;
+    }
+}

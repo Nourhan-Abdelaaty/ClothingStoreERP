@@ -1,0 +1,87 @@
+@model CategoryListViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Catalog_CategoriesTitle"];
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="h2 mb-0">@Localizer["Catalog_CategoriesTitle"]</h1>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" asp-controller="Catalog" asp-action="Brands">@Localizer["Catalog_BrandsTitle"]</a>
+        <a class="btn btn-outline-secondary" asp-controller="Catalog" asp-action="Index">@Localizer["Catalog_ProductsTitle"]</a>
+    </div>
+</div>
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success" role="status" aria-live="polite">@successMessage</div>
+}
+
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger" role="alert" aria-live="assertive">@errorMessage</div>
+}
+
+<form asp-controller="Catalog" asp-action="CreateCategory" method="post" class="card card-body mb-4" aria-labelledby="create-category-heading">
+    <h2 id="create-category-heading" class="h5 mb-3">@Localizer["Catalog_CreateCategory"]</h2>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger auth-validation-summary" role="alert" aria-live="assertive"></div>
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label asp-for="NewCategoryName" class="form-label">@Localizer["Catalog_CategoryName"]</label>
+            <input asp-for="NewCategoryName" class="form-control" aria-describedby="NewCategoryName-error" />
+            <span asp-validation-for="NewCategoryName" id="NewCategoryName-error" class="field-validation-error small" aria-live="polite"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="NewParentCategoryId" class="form-label">@Localizer["Catalog_ParentCategory"]</label>
+            <select asp-for="NewParentCategoryId" class="form-select">
+                <option value="">@Localizer["Catalog_NoParentCategory"]</option>
+                @foreach (var category in Model.Categories)
+                {
+                    <option value="@category.Id">@category.Name</option>
+                }
+            </select>
+        </div>
+    </div>
+    <div class="mt-3">
+        <button type="submit" class="btn btn-primary">@Localizer["Common_Create"]</button>
+    </div>
+</form>
+
+@if (Model.Categories.Count == 0)
+{
+    <p class="text-muted">@Localizer["Catalog_NoCategories"]</p>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th scope="col">@Localizer["Catalog_CategoryName"]</th>
+                    <th scope="col">@Localizer["Catalog_ParentCategory"]</th>
+                    <th scope="col">@Localizer["Catalog_NewName"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var category in Model.Categories)
+                {
+                    <tr>
+                        <td>@category.Name</td>
+                        <td>@(category.ParentCategoryName ?? "-")</td>
+                        <td>
+                            <form asp-controller="Catalog" asp-action="RenameCategory" asp-route-id="@category.Id" method="post" class="d-flex flex-wrap gap-2">
+                                <label class="visually-hidden" for="rename-@category.Id">@Localizer["Catalog_NewName"]</label>
+                                <input id="rename-@category.Id" name="name" value="@category.Name" class="form-control" />
+                                <button type="submit" class="btn btn-outline-secondary">@Localizer["Catalog_Rename"]</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
