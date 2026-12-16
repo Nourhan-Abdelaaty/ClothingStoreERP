@@ -633,4 +633,7 @@
   <data name="Clothing Store ERP" xml:space="preserve">
     <value>نظام إدارة محلات الملابس</value>
   </data>
+  <data name="NourERP" xml:space="preserve">
+    <value>نور لإدارة الأعمال</value>
+  </data>
 </root>

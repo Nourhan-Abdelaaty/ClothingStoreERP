@@ -1,77 +1,114 @@
 @model LoginViewModel
 @inject IStringLocalizer<SharedResource> Localizer
+
 @{
     ViewData["Title"] = Localizer["Login_Title"];
     ViewData["MinimalShell"] = true;
 }
 
-<div class="auth-layout row g-0 min-vh-100">
-    <aside class="auth-brand-panel col-lg-6 d-none d-lg-flex" aria-label="@Localizer["Login_AdminPortalAccessibleName"]">
-        <div class="brand-panel-content">
-            <span class="brand-lockup">
-                <span class="brand-monogram" aria-hidden="true">CS</span>
-                <span>@Localizer["Clothing Store ERP"] </span>
-            </span>
+<div class="auth-page container-fluid min-vh-100 d-flex align-items-center justify-content-center">
 
-            <div class="brand-message">
-                <p class="brand-kicker">@Localizer["Login_BrandKicker"]</p>
-                <h3>@Localizer["Login_BrandHeading"]</h3>
-                <p>@Localizer["Login_BrandText"]</p>
+    <div class="login-card card border-0 shadow-sm">
+
+        <div class="card-body">
+
+            <div class="text-center mb-4">
+
+
+                <h1 class="login-brand-name mb-1"> @Localizer["NourERP"]</h1>
+
+
             </div>
 
-            <div class="brand-stitch" aria-hidden="true">
-                <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-            </div>
-            <p class="brand-footer mb-0">@Localizer["Login_BrandFooter"]</p>
-        </div>
-    </aside>
+            <div class="login-intro mb-4">
+                <h2 class="login-heading">
+                    @Localizer["Login_WelcomeBack"]
+                </h2>
 
-    <section class="auth-form-panel col-12 col-lg-6 d-flex align-items-start align-items-lg-center justify-content-center" aria-labelledby="login-heading">
-        <div class="login-card card border-0 shadow-lg">
-            <div class="card-body">
-                <div class="mobile-brand d-lg-none mb-4">
-                    <span class="brand-monogram" aria-hidden="true">CS</span>
-                    <span class="fw-semibold">@Localizer["Clothing Store ERP"]</span>
-                </div>
-
-                <p class="form-eyebrow mb-2">@Localizer["Login_AdminPortal"]</p>
-                <h1 id="login-heading" class="login-heading">@Localizer["Login_WelcomeBack"]</h1>
-                <p class="login-supporting-text">@Localizer["Login_SupportingText"]</p>
-
-                @if (TempData["InitialSetupSuccess"] is string successMessage)
-                {
-                    <div class="alert alert-success" role="status" aria-live="polite">@successMessage</div>
-                }
-
-                <form asp-controller="Account" asp-action="Login" method="post" class="login-form">
-                    <input asp-for="ReturnUrl" type="hidden" />
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger auth-validation-summary" role="alert" aria-live="assertive"></div>
-
-                    <div class="mb-4">
-                        <label asp-for="Identifier" class="form-label"></label>
-                        <input asp-for="Identifier" class="form-control form-control-lg" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="Identifier-error" />
-                        <span asp-validation-for="Identifier" id="Identifier-error" class="field-validation-error small" aria-live="polite"></span>
-                    </div>
-
-                    <div class="mb-4">
-                        <label asp-for="Password" class="form-label"></label>
-                        <div class="input-group input-group-lg password-input-group">
-                            <input asp-for="Password" id="Password" class="form-control" autocomplete="current-password" aria-describedby="Password-error" />
-                            <button type="button" class="btn password-toggle" data-password-toggle aria-controls="Password" aria-pressed="false" aria-label="@Localizer["Password_ShowAccessible"]">@Localizer["Password_Show"]</button>
-                        </div>
-                        <span asp-validation-for="Password" id="Password-error" class="field-validation-error small" aria-live="polite"></span>
-                    </div>
-
-                    <button type="submit" class="btn btn-primary btn-lg w-100 login-submit">@Localizer["Login_Submit"]</button>
-                </form>
-
-                <p class="login-security-note mb-0">
-                    <span class="security-indicator" aria-hidden="true"></span>
-                    @Localizer["Login_SecurityNote"]
+                <p class="login-supporting-text mb-0">
+                    @Localizer["Login_SupportingText"]
                 </p>
             </div>
+
+            @if (TempData["InitialSetupSuccess"] is string successMessage)
+            {
+                <div class="alert alert-success" role="status" aria-live="polite">
+                    @successMessage
+                </div>
+            }
+
+            <form asp-controller="Account"
+                  asp-action="Login"
+                  method="post"
+                  class="login-form">
+
+                <input asp-for="ReturnUrl" type="hidden" />
+
+                <div asp-validation-summary="ModelOnly"
+                     class="alert alert-danger auth-validation-summary"
+                     role="alert"
+                     aria-live="assertive">
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Identifier" class="form-label"></label>
+
+                    <input asp-for="Identifier"
+                           class="form-control"
+                           autocomplete="username"
+                           autocapitalize="none"
+                           spellcheck="false"
+                           aria-describedby="Identifier-error" />
+
+                    <span asp-validation-for="Identifier"
+                          id="Identifier-error"
+                          class="field-validation-error small"
+                          aria-live="polite">
+                    </span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Password" class="form-label"></label>
+
+                    <div class="input-group password-input-group">
+                        <input asp-for="Password"
+                               id="Password"
+                               class="form-control"
+                               autocomplete="current-password"
+                               aria-describedby="Password-error" />
+
+                        <button type="button"
+                                class="btn password-toggle"
+                                data-password-toggle
+                                aria-controls="Password"
+                                aria-pressed="false"
+                                aria-label="@Localizer["Password_ShowAccessible"]">
+                            @Localizer["Password_Show"]
+                        </button>
+                    </div>
+
+                    <span asp-validation-for="Password"
+                          id="Password-error"
+                          class="field-validation-error small"
+                          aria-live="polite">
+                    </span>
+                </div>
+
+                <button type="submit"
+                        class="btn btn-primary w-100 login-submit">
+                    @Localizer["Login_Submit"]
+                </button>
+
+            </form>
+
+            <div class="login-security-note mt-4">
+                <span class="security-indicator" aria-hidden="true"></span>
+                <span>@Localizer["Login_SecurityNote"]</span>
+            </div>
+
         </div>
-    </section>
+    </div>
+
 </div>
 
 @section Scripts {
