@@ -1,0 +1,95 @@
+using System.Security.Claims;
+
+namespace ClothingStoreERP.Web.Navigation;
+
+public sealed record SidebarNavigationItem(
+    string LabelResourceKey,
+    string Controller,
+    string Action,
+    bool IsActive);
+
+public sealed record SidebarNavigationGroup(
+    string LabelResourceKey,
+    IReadOnlyList<SidebarNavigationItem> Items,
+    bool IsCurrent);
+
+public static class SidebarNavigation
+{
+    private const string AdminRole = "Admin";
+
+    private static readonly string[] ProductActions =
+    [
+        "Index",
+        "Details",
+        "CreateProduct",
+        "EditProduct",
+        "AddVariant",
+        "EditVariant"
+    ];
+
+    public static IReadOnlyList<SidebarNavigationGroup> Build(
+        ClaimsPrincipal? user,
+        string? controller,
+        string? action)
+    {
+        if (user?.Identity?.IsAuthenticated != true)
+        {
+            return [];
+        }
+
+        var controllerName = controller ?? string.Empty;
+        var actionName = action ?? string.Empty;
+
+        var homeItem = new SidebarNavigationItem(
+            "Navigation_Home",
+            "Home",
+            "Index",
+            IsAction(controllerName, actionName, "Home", "Index"));
+
+        var groups = new List<SidebarNavigationGroup>
+        {
+            new("Navigation_MainGroup", [homeItem], homeItem.IsActive)
+        };
+
+        if (user.IsInRole(AdminRole))
+        {
+            var catalogItems = new List<SidebarNavigationItem>
+            {
+                new(
+                    "Navigation_Catalog",
+                    "Catalog",
+                    "Index",
+                    IsCatalogProductAction(controllerName, actionName)),
+                new(
+                    "Catalog_CategoriesTitle",
+                    "Catalog",
+                    "Categories",
+                    IsAction(controllerName, actionName, "Catalog", "Categories")),
+                new(
+                    "Catalog_BrandsTitle",
+                    "Catalog",
+                    "Brands",
+                    IsAction(controllerName, actionName, "Catalog", "Brands"))
+            };
+
+            groups.Add(new SidebarNavigationGroup(
+                "Catalog_Title",
+                catalogItems,
+                catalogItems.Any(item => item.IsActive)));
+        }
+
+        return groups;
+    }
+
+    private static bool IsCatalogProductAction(string controller, string action)
+    {
+        return string.Equals(controller, "Catalog", StringComparison.OrdinalIgnoreCase)
+            && ProductActions.Contains(action, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static bool IsAction(string controller, string action, string expectedController, string expectedAction)
+    {
+        return string.Equals(controller, expectedController, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(action, expectedAction, StringComparison.OrdinalIgnoreCase);
+    }
+}

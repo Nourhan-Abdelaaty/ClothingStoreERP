@@ -1,0 +1,42 @@
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    var isAuthenticated = User.Identity?.IsAuthenticated == true;
+}
+<header class="app-header">
+    <div class="app-header-inner">
+        @if (isAuthenticated)
+        {
+            <button type="button"
+                    class="btn app-nav-toggle d-lg-none"
+                    data-bs-toggle="offcanvas"
+                    data-bs-target="#app-sidebar"
+                    aria-controls="app-sidebar"
+                    aria-expanded="false"
+                    aria-label="@Localizer["Layout_ToggleNavigation"]">
+                <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d="M3 6h18M3 12h18M3 18h18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+                </svg>
+            </button>
+        }
+        <a class="app-brand" asp-area="" asp-controller="Home" asp-action="Index">
+            <span class="brand-monogram app-brand-monogram" aria-hidden="true">CS</span>
+            <span class="app-brand-name">@Localizer["Layout_Footer"]</span>
+        </a>
+        @if (isAuthenticated)
+        {
+            <div class="app-header-actions">
+                <partial name="_LanguageSwitch" />
+                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="d-inline-flex">
+                    <button type="submit" class="nav-link btn btn-link text-decoration-none app-header-link">@Localizer["Navigation_Logout"]</button>
+                </form>
+            </div>
+        }
+        else
+        {
+            <nav class="app-header-actions" aria-label="@Localizer["Layout_MainNavigation"]">
+                <partial name="_LanguageSwitch" />
+                <a class="nav-link app-header-link" asp-area="" asp-controller="Account" asp-action="Login">@Localizer["Navigation_Login"]</a>
+            </nav>
+        }
+    </div>
+</header>

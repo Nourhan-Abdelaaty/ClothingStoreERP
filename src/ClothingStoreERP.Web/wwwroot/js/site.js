@@ -18,3 +18,40 @@ document.querySelectorAll("[data-password-toggle]").forEach((toggle) => {
             : passwordToggleScript?.dataset.passwordShow ?? "Show";
     });
 });
+
+const appSidebar = document.getElementById("app-sidebar");
+if (appSidebar instanceof HTMLElement) {
+    const toggle = document.querySelector('[data-bs-toggle="offcanvas"][data-bs-target="#app-sidebar"]');
+    if (toggle instanceof HTMLElement) {
+        const drawerQuery = window.matchMedia("(max-width: 991.98px)");
+        const setExpanded = (value) => toggle.setAttribute("aria-expanded", String(value));
+
+        setExpanded(false);
+        appSidebar.addEventListener("show.bs.offcanvas", () => setExpanded(true));
+        appSidebar.addEventListener("hide.bs.offcanvas", () => setExpanded(false));
+        appSidebar.addEventListener("hidden.bs.offcanvas", () => {
+            setExpanded(false);
+            if (drawerQuery.matches) {
+                toggle.focus();
+            }
+        });
+    }
+}
+
+document.querySelectorAll("[data-skip-link]").forEach((link) => {
+    link.addEventListener("click", (event) => {
+        const href = link.getAttribute("href");
+        if (!href || !href.startsWith("#")) {
+            return;
+        }
+
+        const target = document.querySelector(href);
+        if (!(target instanceof HTMLElement)) {
+            return;
+        }
+
+        event.preventDefault();
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: "start" });
+    });
+});

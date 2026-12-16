@@ -12,12 +12,15 @@ public sealed class SharedResource
     public static string Language_Arabic => GetString(nameof(Language_Arabic));
     public static string Language_English => GetString(nameof(Language_English));
     public static string Navigation_Home => GetString(nameof(Navigation_Home));
+    public static string Navigation_MainGroup => GetString(nameof(Navigation_MainGroup));
     public static string Navigation_Login => GetString(nameof(Navigation_Login));
     public static string Navigation_Logout => GetString(nameof(Navigation_Logout));
     public static string Navigation_Privacy => GetString(nameof(Navigation_Privacy));
     public static string Layout_MainNavigation => GetString(nameof(Layout_MainNavigation));
     public static string Layout_ToggleNavigation => GetString(nameof(Layout_ToggleNavigation));
     public static string Layout_Footer => GetString(nameof(Layout_Footer));
+    public static string Layout_SkipToContent => GetString(nameof(Layout_SkipToContent));
+    public static string Layout_CloseNavigation => GetString(nameof(Layout_CloseNavigation));
     public static string Language_SwitchLabel => GetString(nameof(Language_SwitchLabel));
 
     public static string Login_Title => GetString(nameof(Login_Title));

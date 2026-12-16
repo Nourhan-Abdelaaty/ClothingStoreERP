@@ -19,6 +19,9 @@
   <data name="Layout_MainNavigation" xml:space="preserve"><value>التنقل الرئيسي</value></data>
   <data name="Layout_ToggleNavigation" xml:space="preserve"><value>فتح أو إغلاق التنقل</value></data>
   <data name="Layout_Footer" xml:space="preserve"><value>نظام إدارة متجر الملابس</value></data>
+  <data name="Layout_SkipToContent" xml:space="preserve"><value>انتقل إلى المحتوى الرئيسي</value></data>
+  <data name="Layout_CloseNavigation" xml:space="preserve"><value>إغلاق التنقل</value></data>
+  <data name="Navigation_MainGroup" xml:space="preserve"><value>الرئيسي</value></data>
 
   <data name="Login_Title" xml:space="preserve"><value>تسجيل الدخول</value></data>
   <data name="Login_IdentifierLabel" xml:space="preserve"><value>اسم المستخدم أو البريد الإلكتروني</value></data>

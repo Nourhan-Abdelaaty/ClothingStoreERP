@@ -1,0 +1,16 @@
+@using System.Globalization
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    var currentCulture = CultureInfo.CurrentUICulture.Name;
+    var isArabic = currentCulture == "ar-EG";
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+    var minimalShell = ViewData["MinimalShell"] is true;
+    var buttonClass = minimalShell
+        ? "btn btn-link text-decoration-none"
+        : "nav-link btn btn-link text-decoration-none";
+}
+<form asp-controller="Culture" asp-action="Switch" method="post" class="d-flex align-items-center gap-1" aria-label="@Localizer["Language_SwitchLabel"]">
+    <input type="hidden" name="returnUrl" value="@returnUrl" />
+    <button type="submit" name="culture" value="ar-EG" class="@buttonClass @(isArabic ? "fw-bold" : null)" aria-current="@(isArabic ? "true" : null)">@Localizer["Language_Arabic"]</button>
+    <button type="submit" name="culture" value="en-US" class="@buttonClass @(!isArabic ? "fw-bold" : null)" aria-current="@(!isArabic ? "true" : null)">@Localizer["Language_English"]</button>
+</form>

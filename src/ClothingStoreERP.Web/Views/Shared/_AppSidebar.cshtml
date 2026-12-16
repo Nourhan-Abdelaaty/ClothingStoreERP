@@ -1,0 +1,35 @@
+@using ClothingStoreERP.Web.Navigation
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var groups = SidebarNavigation.Build(User, controller, action);
+}
+<aside class="offcanvas-lg offcanvas-start app-sidebar" tabindex="-1" id="app-sidebar">
+    <div class="offcanvas-header app-sidebar-header">
+        <span class="app-sidebar-title">@Localizer["Layout_Footer"]</span>
+        <button type="button" class="btn-close btn-close-white app-sidebar-close" data-bs-dismiss="offcanvas" aria-label="@Localizer["Layout_CloseNavigation"]"></button>
+    </div>
+    <div class="offcanvas-body app-sidebar-body">
+        <nav class="app-sidebar-nav" aria-label="@Localizer["Layout_MainNavigation"]">
+            @foreach (var group in groups)
+            {
+                <div class="app-nav-group @(group.IsCurrent ? "is-current" : null)">
+                    <p class="app-nav-group-label">@Localizer[group.LabelResourceKey]</p>
+                    <ul class="app-nav-list">
+                        @foreach (var item in group.Items)
+                        {
+                            <li>
+                                <a class="app-nav-link @(item.IsActive ? "active" : null)"
+                                   asp-area=""
+                                   asp-controller="@item.Controller"
+                                   asp-action="@item.Action"
+                                   aria-current="@(item.IsActive ? "page" : null)">@Localizer[item.LabelResourceKey]</a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            }
+        </nav>
+    </div>
+</aside>

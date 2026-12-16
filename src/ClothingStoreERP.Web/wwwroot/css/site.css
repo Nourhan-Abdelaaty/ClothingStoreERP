@@ -396,6 +396,233 @@ main {
   }
 }
 
+/* Application shell (APP-001) */
+.app-skip-link {
+  position: absolute;
+  top: -4rem;
+  inset-inline-start: 1rem;
+  z-index: 1100;
+  padding: 0.6rem 1rem;
+  border-radius: 0.5rem;
+  color: #fff;
+  background-color: var(--erp-navy);
+  font-weight: 650;
+  text-decoration: none;
+  transition: top 120ms ease;
+}
+
+.app-skip-link:focus {
+  top: 1rem;
+  color: #fff;
+  outline: 3px solid #146c94;
+  outline-offset: 3px;
+}
+
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.app-shell-main {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.app-main {
+  flex: 1 0 auto;
+}
+
+.app-main:focus {
+  outline: none;
+}
+
+.app-footer {
+  background-color: #fff;
+}
+
+.app-sidebar {
+  --bs-offcanvas-width: 16rem;
+  width: 16rem;
+  flex: 0 0 16rem;
+  color: #fff;
+  background-color: var(--erp-navy) !important;
+}
+
+.app-sidebar-header {
+  color: #fff;
+  border-bottom: 1px solid rgb(255 255 255 / 14%);
+}
+
+.app-sidebar-title {
+  font-weight: 650;
+}
+
+.app-sidebar .offcanvas-body {
+  padding: 1.25rem 1rem;
+}
+
+.app-sidebar-nav {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+}
+
+.app-nav-group + .app-nav-group {
+  margin-top: 1.5rem;
+}
+
+.app-nav-group-label {
+  margin: 0 0 0.5rem;
+  padding-inline: 0.75rem;
+  color: rgb(255 255 255 / 66%);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.app-nav-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app-nav-link {
+  display: block;
+  padding: 0.6rem 0.75rem;
+  border-inline-start: 3px solid transparent;
+  border-radius: 0.45rem;
+  color: rgb(255 255 255 / 84%);
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.app-nav-link:hover {
+  color: #fff;
+  background-color: rgb(255 255 255 / 8%);
+}
+
+.app-nav-link:focus-visible {
+  color: #fff;
+  outline: 3px solid #8fd3f4;
+  outline-offset: 2px;
+}
+
+.app-nav-link.active,
+.app-nav-link[aria-current="page"] {
+  border-inline-start-color: var(--erp-terracotta);
+  color: #fff;
+  background-color: rgb(255 255 255 / 14%);
+  font-weight: 700;
+}
+
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 1030;
+  background-color: #fff;
+  border-bottom: 1px solid var(--erp-line);
+}
+
+.app-header-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+  padding: 0.65rem 1.25rem;
+}
+
+.app-nav-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--erp-line);
+  border-radius: 0.5rem;
+  color: var(--erp-navy);
+  background-color: #fff;
+}
+
+.app-nav-toggle:hover {
+  background-color: #f1f4f6;
+}
+
+.app-brand {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--erp-navy);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.app-brand:hover {
+  color: var(--erp-terracotta-dark);
+}
+
+.app-brand-monogram {
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 2.25rem;
+  border-color: rgb(23 37 54 / 14%);
+  color: var(--erp-navy);
+  background: #f4f0eb;
+}
+
+.app-brand-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.app-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-inline-start: auto;
+}
+
+.app-header-link {
+  padding: 0.35rem 0.5rem;
+  color: #344250;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.app-header-link:hover {
+  color: var(--erp-navy);
+  text-decoration: underline;
+}
+
+@media (min-width: 992px) {
+  .app-sidebar {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    max-height: 100vh;
+    min-height: 100vh;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 575.98px) {
+  .app-header-inner {
+    padding-inline: 0.85rem;
+  }
+
+  .app-brand-name {
+    font-size: 0.92rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
