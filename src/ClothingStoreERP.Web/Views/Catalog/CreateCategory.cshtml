@@ -1,0 +1,89 @@
+@model CategoryListViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Catalog_CreateCategory"];
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item">
+                <a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a>
+            </li>
+            <li class="erp-breadcrumb-item">
+                <a asp-controller="Catalog" asp-action="Index">@Localizer["Catalog_Title"]</a>
+            </li>
+            <li class="erp-breadcrumb-item">
+                <a asp-controller="Catalog" asp-action="Categories">@Localizer["Catalog_CategoriesTitle"]</a>
+            </li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Catalog_CreateCategory"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Catalog_CreateCategory"]</h1>
+            <p class="erp-page-subtitle">@Localizer["Catalog_CreateCategorySubtitle"]</p>
+        </div>
+        <div class="erp-page-actions">
+            <a class="btn btn-outline-secondary" asp-controller="Catalog" asp-action="Categories">@Localizer["Catalog_BackToCategories"]</a>
+        </div>
+    </div>
+</header>
+
+<form asp-controller="Catalog" asp-action="CreateCategory" method="post" class="erp-form-layout-narrow erp-form-stack">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert auth-validation-summary" role="alert" aria-live="assertive"></div>
+
+    <section class="erp-panel" aria-labelledby="create-category-section-heading">
+        <div class="erp-panel-header">
+            <div class="erp-panel-heading">
+                <span class="erp-step-badge" aria-hidden="true">1</span>
+                <div>
+                    <h2 id="create-category-section-heading" class="erp-panel-title">@Localizer["Catalog_CategoryDetailsSection"]</h2>
+                    <p class="erp-panel-subtitle">@Localizer["Catalog_CategoryNameHint"]</p>
+                </div>
+            </div>
+            <span class="small text-muted">@Localizer["Catalog_RequiredFieldsLegend"]</span>
+        </div>
+        <div class="erp-panel-body">
+            <div class="mb-4">
+                <label asp-for="NewCategoryName" class="form-label">
+                    @Localizer["Catalog_CategoryName"]
+                    <span class="erp-required-mark" aria-hidden="true">*</span>
+                </label>
+                <input asp-for="NewCategoryName" class="form-control" placeholder="@Localizer["Catalog_CategoryNamePlaceholder"]" aria-describedby="NewCategoryName-help NewCategoryName-error" />
+                <span id="NewCategoryName-help" class="erp-field-hint">@Localizer["Catalog_CategoryNameHint"]</span>
+                <span asp-validation-for="NewCategoryName" id="NewCategoryName-error" class="field-validation-error small" aria-live="polite"></span>
+            </div>
+
+            <div>
+                <label asp-for="NewParentCategoryId" class="form-label">
+                    @Localizer["Catalog_ParentCategory"]
+                    <span class="erp-optional-tag">@Localizer["Common_Optional"]</span>
+                </label>
+                <select asp-for="NewParentCategoryId" class="form-select">
+                    <option value="">@Localizer["Catalog_NoParentCategory"]</option>
+                    @foreach (var category in Model.Categories)
+                    {
+                        <option value="@category.Id">@category.Name@(string.IsNullOrWhiteSpace(category.ParentCategoryName) ? string.Empty : $" ({category.ParentCategoryName})")</option>
+                    }
+                </select>
+            </div>
+        </div>
+    </section>
+
+    <div class="erp-form-actions">
+        <a class="btn btn-outline-secondary" asp-controller="Catalog" asp-action="Categories">@Localizer["Common_Cancel"]</a>
+        <button type="submit" class="btn btn-primary px-4 erp-btn-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                <polyline points="17 21 17 13 7 13 7 21" />
+                <polyline points="7 3 7 8 15 8" />
+            </svg>
+            <span>@Localizer["Common_Save"]</span>
+        </button>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

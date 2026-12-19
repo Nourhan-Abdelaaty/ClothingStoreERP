@@ -39,6 +39,23 @@ public sealed class ProductCatalogDomainTests
     }
 
     [Fact]
+    public void BrandUpdateNameTrimsPreservesInternalWhitespaceAndRejectsInvalidValues()
+    {
+        var brand = Brand.Create("Original Brand");
+        var originalId = brand.Id;
+
+        brand.UpdateName("  Updated   Brand  ");
+        Assert.Equal(originalId, brand.Id);
+        Assert.Equal("Updated   Brand", brand.Name);
+        Assert.Equal("UPDATED   BRAND", brand.GetNameComparisonKey());
+
+        Assert.Throws<ArgumentNullException>(() => brand.UpdateName(null!));
+        Assert.Throws<ArgumentException>(() => brand.UpdateName(""));
+        Assert.Throws<ArgumentException>(() => brand.UpdateName("   "));
+        Assert.Equal("Updated   Brand", brand.Name);
+    }
+
+    [Fact]
     public void CategoryAndBrandMayShareTheSameName()
     {
         var category = Category.Create("Shared Name");

@@ -553,6 +553,42 @@ public sealed class CatalogUseCases : ICatalogUseCases
         }
     }
 
+    public async Task<CatalogResult> UpdateBrandNameAsync(Guid brandId, string name, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return CatalogResult.Validation(new CatalogError("Required", nameof(name), "Brand Name is required."));
+            }
+
+            var brand = await _store.GetBrandAsync(brandId, cancellationToken);
+            if (brand is null)
+            {
+                return CatalogResult.NotFound("BrandNotFound");
+            }
+
+            if (await _store.BrandNameExistsAsync(name.Trim(), brandId, cancellationToken))
+            {
+                return CatalogResult.Conflict("BrandNameConflict", nameof(name), "The Brand Name is already used.");
+            }
+
+            try
+            {
+                brand.UpdateName(name);
+                return await _store.SaveBrandAsync(brand, cancellationToken);
+            }
+            catch (ArgumentException exception)
+            {
+                return CatalogResult.Validation(new CatalogError("InvalidBrand", null, exception.Message));
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult(CatalogOutcome.Cancelled);
+        }
+    }
+
     public async Task<CatalogResult<IReadOnlyList<CatalogBrandResult>>> ListBrandsAsync(CancellationToken cancellationToken = default)
     {
         try

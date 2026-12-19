@@ -101,7 +101,11 @@ public sealed class SidebarNavigationTests
 
     [Theory]
     [InlineData("Categories", "Catalog_CategoriesTitle")]
+    [InlineData("CreateCategory", "Catalog_CategoriesTitle")]
+    [InlineData("EditCategory", "Catalog_CategoriesTitle")]
     [InlineData("Brands", "Catalog_BrandsTitle")]
+    [InlineData("CreateBrand", "Catalog_BrandsTitle")]
+    [InlineData("EditBrand", "Catalog_BrandsTitle")]
     public void CatalogSubPagesActivateTheirOwnEntry(string action, string expectedLabelKey)
     {
         var groups = SidebarNavigation.Build(CreateUser(admin: true), "Catalog", action);

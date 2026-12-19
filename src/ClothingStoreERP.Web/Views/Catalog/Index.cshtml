@@ -2,174 +2,482 @@
 @inject IStringLocalizer<SharedResource> Localizer
 @{
     ViewData["Title"] = Localizer["Catalog_Title"];
+    var totalProducts = Model.Results.Count;
+    var activeProducts = Model.Results.Count(p => p.IsActive);
+    var inactiveProducts = totalProducts - activeProducts;
+    var totalVariants = Model.Results.Sum(p => p.Variants.Count);
+    var expandVariantsByDefault = !string.IsNullOrWhiteSpace(Model.Sku)
+        || !string.IsNullOrWhiteSpace(Model.Barcode)
+        || !string.IsNullOrWhiteSpace(Model.Size)
+        || !string.IsNullOrWhiteSpace(Model.Color);
+    var selectedCategoryName = Model.CategoryId.HasValue
+        ? Model.Categories.FirstOrDefault(c => c.Id == Model.CategoryId.Value)?.Name
+        : null;
+    var selectedBrandName = Model.BrandId.HasValue
+        ? Model.Brands.FirstOrDefault(b => b.Id == Model.BrandId.Value)?.Name
+        : null;
 }
 
-<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-    <h1 class="h2 mb-0">@Localizer["Catalog_Title"]</h1>
-    <div class="d-flex flex-wrap gap-2">
-        <a class="btn btn-outline-secondary" asp-controller="Catalog" asp-action="Categories">@Localizer["Catalog_CategoriesTitle"]</a>
-        <a class="btn btn-outline-secondary" asp-controller="Catalog" asp-action="Brands">@Localizer["Catalog_BrandsTitle"]</a>
-        <a class="btn btn-primary" asp-controller="Catalog" asp-action="CreateProduct">@Localizer["Catalog_CreateProduct"]</a>
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item">
+                <a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a>
+            </li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Catalog_Title"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Catalog_Title"]</h1>
+            <p class="erp-page-subtitle">@Localizer["Catalog_ProductsSubtitle"]</p>
+        </div>
+        <div class="erp-page-actions">
+            <a class="btn btn-primary erp-btn-icon" asp-controller="Catalog" asp-action="CreateProduct">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M12 5v14M5 12h14" />
+                </svg>
+                <span>@Localizer["Catalog_CreateProduct"]</span>
+            </a>
+        </div>
     </div>
-</div>
+</header>
 
-@if (TempData["Success"] is string successMessage)
-{
-    <div class="alert alert-success" role="status" aria-live="polite">@successMessage</div>
-}
+<nav class="erp-module-tabs" aria-label="@Localizer["Catalog_Title"]">
+    <a class="erp-module-tab active" asp-controller="Catalog" asp-action="Index" aria-current="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z" />
+        </svg>
+        <span>@Localizer["Catalog_ProductsTitle"]</span>
+    </a>
+    <a class="erp-module-tab" asp-controller="Catalog" asp-action="Categories">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+        <span>@Localizer["Catalog_CategoriesTitle"]</span>
+    </a>
+    <a class="erp-module-tab" asp-controller="Catalog" asp-action="Brands">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
+            <circle cx="7.5" cy="7.5" r="1.25" fill="currentColor" stroke="none" />
+        </svg>
+        <span>@Localizer["Catalog_BrandsTitle"]</span>
+    </a>
+</nav>
 
-@if (TempData["Error"] is string errorMessage)
-{
-    <div class="alert alert-danger" role="alert" aria-live="assertive">@errorMessage</div>
-}
+<partial name="_CatalogAlerts" />
 
-<div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+<div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert auth-validation-summary mb-4" role="alert"></div>
 
-<form asp-controller="Catalog" asp-action="Index" method="get" class="card card-body mb-4" aria-labelledby="catalog-search-heading">
-    <h2 id="catalog-search-heading" class="h5 mb-3">@Localizer["Catalog_SearchHeading"]</h2>
-    <div class="row g-3">
-        <div class="col-md-6 col-xl-3">
-            <label asp-for="Name" class="form-label">@Localizer["Catalog_NameFilter"]</label>
-            <input asp-for="Name" class="form-control" />
-        </div>
-        <div class="col-md-6 col-xl-3">
-            <label asp-for="Description" class="form-label">@Localizer["Catalog_DescriptionFilter"]</label>
-            <input asp-for="Description" class="form-control" />
-        </div>
-        <div class="col-md-6 col-xl-3">
-            <label asp-for="CategoryId" class="form-label">@Localizer["Catalog_CategoryFilter"]</label>
-            <select asp-for="CategoryId" class="form-select">
-                <option value="">@Localizer["Catalog_AllCategories"]</option>
-                @foreach (var category in Model.Categories)
-                {
-                    <option value="@category.Id">@category.Name</option>
-                }
-            </select>
-        </div>
-        <div class="col-md-6 col-xl-3">
-            <label asp-for="BrandId" class="form-label">@Localizer["Catalog_BrandFilter"]</label>
-            <select asp-for="BrandId" class="form-select">
-                <option value="">@Localizer["Catalog_AllBrands"]</option>
-                @foreach (var brand in Model.Brands)
-                {
-                    <option value="@brand.Id">@brand.Name</option>
-                }
-            </select>
-        </div>
-        <div class="col-md-6 col-xl-3">
-            <label asp-for="Sku" class="form-label">@Localizer["Catalog_SkuFilter"]</label>
-            <input asp-for="Sku" class="form-control" />
-        </div>
-        <div class="col-md-6 col-xl-3">
-            <label asp-for="Barcode" class="form-label">@Localizer["Catalog_BarcodeFilter"]</label>
-            <input asp-for="Barcode" class="form-control" />
-        </div>
-        <div class="col-md-6 col-xl-3">
-            <label asp-for="Size" class="form-label">@Localizer["Catalog_SizeFilter"]</label>
-            <input asp-for="Size" class="form-control" />
-        </div>
-        <div class="col-md-6 col-xl-3">
-            <label asp-for="Color" class="form-label">@Localizer["Catalog_ColorFilter"]</label>
-            <input asp-for="Color" class="form-control" />
-        </div>
-        <div class="col-12">
-            <div class="form-check">
-                <input asp-for="IncludeInactive" class="form-check-input" />
-                <label asp-for="IncludeInactive" class="form-check-label">@Localizer["Catalog_IncludeInactive"]</label>
+<section class="row g-3 mb-4" aria-label="@Localizer["Catalog_ProductsTitle"]">
+    <div class="col-6 col-lg-3">
+        <div class="erp-kpi-card">
+            <span class="erp-kpi-icon is-accent" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+                    <path d="m3.27 6.96 8.73 5.05 8.73-5.05M12 22.08V12" />
+                </svg>
+            </span>
+            <div>
+                <span class="erp-kpi-label">@Localizer["Catalog_StatTotalProducts"]</span>
+                <span class="erp-kpi-value">@totalProducts</span>
             </div>
         </div>
     </div>
-    <div class="mt-3 d-flex flex-wrap gap-2">
-        <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
-        <a class="btn btn-outline-secondary" asp-controller="Catalog" asp-action="Index">@Localizer["Common_Clear"]</a>
+    <div class="col-6 col-lg-3">
+        <div class="erp-kpi-card">
+            <span class="erp-kpi-icon is-success" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="m9 12 2 2 4-4" />
+                </svg>
+            </span>
+            <div>
+                <span class="erp-kpi-label">@Localizer["Catalog_StatActiveProducts"]</span>
+                <span class="erp-kpi-value">@activeProducts</span>
+            </div>
+        </div>
     </div>
+    <div class="col-6 col-lg-3">
+        <div class="erp-kpi-card">
+            <span class="erp-kpi-icon is-muted" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M9 12h6" />
+                </svg>
+            </span>
+            <div>
+                <span class="erp-kpi-label">@Localizer["Catalog_StatInactiveProducts"]</span>
+                <span class="erp-kpi-value">@inactiveProducts</span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="erp-kpi-card">
+            <span class="erp-kpi-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <path d="m12 2 10 5-10 5L2 7l10-5z" />
+                    <path d="m2 17 10 5 10-5" />
+                    <path d="m2 12 10 5 10-5" />
+                </svg>
+            </span>
+            <div>
+                <span class="erp-kpi-label">@Localizer["Catalog_StatTotalVariants"]</span>
+                <span class="erp-kpi-value">@totalVariants</span>
+            </div>
+        </div>
+    </div>
+</section>
+
+<form asp-controller="Catalog" asp-action="Index" method="get" class="erp-filter-panel mb-4" aria-labelledby="catalog-search-heading">
+    <div class="erp-filter-primary">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <h2 id="catalog-search-heading" class="erp-panel-title d-inline-flex align-items-center gap-2">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                </svg>
+                <span>@Localizer["Catalog_SearchHeading"]</span>
+            </h2>
+            <button type="button"
+                    class="btn btn-sm erp-btn-ghost erp-filter-toggle"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#catalog-advanced-filters"
+                    aria-expanded="@(Model.HasAdvancedFilters ? "true" : "false")"
+                    aria-controls="catalog-advanced-filters">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <line x1="4" y1="6" x2="20" y2="6" />
+                    <line x1="7" y1="12" x2="17" y2="12" />
+                    <line x1="10" y1="18" x2="14" y2="18" />
+                </svg>
+                <span>@Localizer["Catalog_AdvancedFilters"]</span>
+                @if (Model.ActiveAdvancedFilterCount > 0)
+                {
+                    <span class="badge rounded-pill text-bg-secondary">@Model.ActiveAdvancedFilterCount</span>
+                }
+                <svg class="erp-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="m6 9 6 6 6-6" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="row g-3 align-items-end">
+            <div class="col-md-6 col-xl-4">
+                <label asp-for="Name" class="form-label">@Localizer["Catalog_NameFilter"]</label>
+                <div class="position-relative">
+                    <input asp-for="Name" class="form-control" placeholder="@Localizer["Catalog_QuickSearchHint"]" />
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <label asp-for="CategoryId" class="form-label">@Localizer["Catalog_CategoryFilter"]</label>
+                <select asp-for="CategoryId" class="form-select">
+                    <option value="">@Localizer["Catalog_AllCategories"]</option>
+                    @foreach (var category in Model.Categories)
+                    {
+                        <option value="@category.Id">@category.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <label asp-for="BrandId" class="form-label">@Localizer["Catalog_BrandFilter"]</label>
+                <select asp-for="BrandId" class="form-select">
+                    <option value="">@Localizer["Catalog_AllBrands"]</option>
+                    @foreach (var brand in Model.Brands)
+                    {
+                        <option value="@brand.Id">@brand.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6 col-xl-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">@Localizer["Common_Search"]</button>
+                <a class="btn btn-outline-secondary" asp-controller="Catalog" asp-action="Index" title="@Localizer["Common_Clear"]">@Localizer["Common_Clear"]</a>
+            </div>
+            <div class="col-12">
+                <div class="form-check form-switch m-0">
+                    <input asp-for="IncludeInactive" class="form-check-input" role="switch" />
+                    <label asp-for="IncludeInactive" class="form-check-label fw-medium text-secondary small">@Localizer["Catalog_IncludeInactive"]</label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="collapse @(Model.HasAdvancedFilters ? "show" : null)" id="catalog-advanced-filters">
+        <div class="erp-filter-advanced">
+            <div class="row g-3">
+                <div class="col-md-6 col-xl-4">
+                    <label asp-for="Description" class="form-label">@Localizer["Catalog_DescriptionFilter"]</label>
+                    <input asp-for="Description" class="form-control" />
+                </div>
+                <div class="col-md-6 col-xl-2">
+                    <label asp-for="Sku" class="form-label">@Localizer["Catalog_SkuFilter"]</label>
+                    <input asp-for="Sku" class="form-control" />
+                </div>
+                <div class="col-md-6 col-xl-2">
+                    <label asp-for="Barcode" class="form-label">@Localizer["Catalog_BarcodeFilter"]</label>
+                    <input asp-for="Barcode" class="form-control" />
+                </div>
+                <div class="col-md-6 col-xl-2">
+                    <label asp-for="Size" class="form-label">@Localizer["Catalog_SizeFilter"]</label>
+                    <input asp-for="Size" class="form-control" />
+                </div>
+                <div class="col-md-6 col-xl-2">
+                    <label asp-for="Color" class="form-label">@Localizer["Catalog_ColorFilter"]</label>
+                    <input asp-for="Color" class="form-control" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Model.HasAnyFilter)
+    {
+        <div class="erp-filter-chips">
+            <span class="small text-muted fw-semibold">@Localizer["Catalog_ActiveFilters"]:</span>
+            @if (!string.IsNullOrWhiteSpace(Model.Name))
+            {
+                <span class="erp-filter-chip">@Localizer["Catalog_NameFilter"]: @Model.Name</span>
+            }
+            @if (!string.IsNullOrWhiteSpace(selectedCategoryName))
+            {
+                <span class="erp-filter-chip">@Localizer["Catalog_CategoryFilter"]: @selectedCategoryName</span>
+            }
+            @if (!string.IsNullOrWhiteSpace(selectedBrandName))
+            {
+                <span class="erp-filter-chip">@Localizer["Catalog_BrandFilter"]: @selectedBrandName</span>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Description))
+            {
+                <span class="erp-filter-chip">@Localizer["Catalog_DescriptionFilter"]: @Model.Description</span>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Sku))
+            {
+                <span class="erp-filter-chip">@Localizer["Catalog_SkuFilter"]: @Model.Sku</span>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Barcode))
+            {
+                <span class="erp-filter-chip">@Localizer["Catalog_BarcodeFilter"]: @Model.Barcode</span>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Size))
+            {
+                <span class="erp-filter-chip">@Localizer["Catalog_SizeFilter"]: @Model.Size</span>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Color))
+            {
+                <span class="erp-filter-chip">@Localizer["Catalog_ColorFilter"]: @Model.Color</span>
+            }
+            @if (Model.IncludeInactive)
+            {
+                <span class="erp-filter-chip">@Localizer["Catalog_IncludeInactive"]</span>
+            }
+            <a class="small fw-semibold ms-auto text-decoration-none" asp-controller="Catalog" asp-action="Index">@Localizer["Catalog_ClearFilters"]</a>
+        </div>
+    }
 </form>
 
-@if (Model.Results.Count == 0)
-{
-    <p class="text-muted">@Localizer["Catalog_NoProducts"]</p>
-}
-else
-{
-    <div class="d-flex flex-column gap-3">
-        @foreach (var product in Model.Results)
-        {
-            <article class="card" aria-labelledby="product-@product.Id">
-                <div class="card-body">
-                    <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
-                        <div>
-                            <h2 id="product-@product.Id" class="h5 mb-1">
-                                <a asp-controller="Catalog" asp-action="Details" asp-route-id="@product.Id">@product.Name</a>
-                            </h2>
-                            <p class="text-muted small mb-1">
-                                @Localizer["Catalog_Category"]: @product.CategoryName
-                                @if (!string.IsNullOrWhiteSpace(product.BrandName))
-                                {
-                                    <span class="ms-2">@Localizer["Catalog_Brand"]: @product.BrandName</span>
-                                }
-                            </p>
-                            @if (!string.IsNullOrWhiteSpace(product.Description))
-                            {
-                                <p class="mb-0">@product.Description</p>
-                            }
-                        </div>
-                        <div class="d-flex flex-wrap align-items-center gap-2">
-                            <span class="badge @(product.IsActive ? "text-bg-success" : "text-bg-secondary")">
-                                @(product.IsActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])
-                            </span>
-                            <a class="btn btn-sm btn-outline-secondary" asp-controller="Catalog" asp-action="EditProduct" asp-route-id="@product.Id">@Localizer["Common_Edit"]</a>
-                            <form asp-controller="Catalog" asp-action="@(product.IsActive ? "DeactivateProduct" : "ActivateProduct")" asp-route-id="@product.Id" method="post" class="d-inline">
-                                <button type="submit" class="btn btn-sm btn-outline-secondary">
-                                    @(product.IsActive ? Localizer["Common_Deactivate"] : Localizer["Common_Activate"])
-                                </button>
-                            </form>
-                        </div>
-                    </div>
-
-                    <div class="table-responsive">
-                        <table class="table table-sm align-middle mb-0">
-                            <thead>
-                                <tr>
-                                    <th scope="col">@Localizer["Catalog_Sku"]</th>
-                                    <th scope="col">@Localizer["Catalog_Size"]</th>
-                                    <th scope="col">@Localizer["Catalog_Color"]</th>
-                                    <th scope="col">@Localizer["Catalog_SellingPrice"]</th>
-                                    <th scope="col">@Localizer["Catalog_Barcode"]</th>
-                                    <th scope="col">@Localizer["Catalog_Status"]</th>
-                                    <th scope="col"><span class="visually-hidden">@Localizer["Common_Edit"]</span></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach (var variant in product.Variants)
-                                {
-                                    <tr>
-                                        <td>@variant.Sku</td>
-                                        <td>@variant.Size</td>
-                                        <td>@variant.Color</td>
-                                        <td>@variant.SellingPrice.ToString("N2") @Localizer["Common_CurrencyEGP"]</td>
-                                        <td>@variant.Barcode</td>
-                                        <td>
-                                            <span class="badge @(variant.IsActive ? "text-bg-success" : "text-bg-secondary")">
-                                                @(variant.IsActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])
-                                            </span>
-                                        </td>
-                                        <td class="text-end">
-                                            <div class="d-flex justify-content-end flex-wrap gap-2">
-                                                <a class="btn btn-sm btn-outline-secondary" asp-controller="Catalog" asp-action="EditVariant" asp-route-productId="@product.Id" asp-route-variantId="@variant.Id">@Localizer["Common_Edit"]</a>
-                                                <form asp-controller="Catalog" asp-action="@(variant.IsActive ? "DeactivateVariant" : "ActivateVariant")" asp-route-productId="@product.Id" asp-route-variantId="@variant.Id" method="post" class="d-inline">
-                                                    <button type="submit" class="btn btn-sm btn-outline-secondary">
-                                                        @(variant.IsActive ? Localizer["Common_Deactivate"] : Localizer["Common_Activate"])
-                                                    </button>
-                                                </form>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </article>
-        }
+<section class="erp-panel" aria-labelledby="catalog-products-list-heading">
+    <div class="erp-panel-header">
+        <div class="erp-panel-heading">
+            <div>
+                <h2 id="catalog-products-list-heading" class="erp-panel-title">@Localizer["Catalog_ProductsTitle"]</h2>
+                <p class="erp-panel-subtitle">@string.Format(Localizer["Catalog_ProductsCount"].Value, totalProducts)</p>
+            </div>
+        </div>
+        <span class="erp-preserve-note">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            </svg>
+            <span>@Localizer["Catalog_RecordsPreservedNote"]</span>
+        </span>
     </div>
-}
+
+    @if (Model.Results.Count == 0)
+    {
+        <div class="erp-empty-state">
+            <span class="erp-empty-icon" aria-hidden="true">
+                @if (Model.HasAnyFilter)
+                {
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                        <circle cx="11" cy="11" r="8" />
+                        <path d="m21 21-4.3-4.3" />
+                        <path d="M8 11h6" />
+                    </svg>
+                }
+                else
+                {
+                    <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                        <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z" />
+                    </svg>
+                }
+            </span>
+            <h3 class="erp-empty-title">
+                @(Model.HasAnyFilter ? Localizer["Catalog_NoProductsSearchTitle"] : Localizer["Catalog_NoProductsEmptyTitle"])
+            </h3>
+            <p class="erp-empty-body">
+                @(Model.HasAnyFilter ? Localizer["Catalog_NoProductsSearchBody"] : Localizer["Catalog_NoProductsEmptyBody"])
+            </p>
+            @if (Model.HasAnyFilter)
+            {
+                <a class="btn btn-outline-secondary" asp-controller="Catalog" asp-action="Index">@Localizer["Catalog_ClearFilters"]</a>
+            }
+            else
+            {
+                <a class="btn btn-primary erp-btn-icon" asp-controller="Catalog" asp-action="CreateProduct">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                        <path d="M12 5v14M5 12h14" />
+                    </svg>
+                    <span>@Localizer["Catalog_CreateProduct"]</span>
+                </a>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table erp-table align-middle">
+                <thead>
+                    <tr>
+                        <th scope="col">@Localizer["Catalog_Product"]</th>
+                        <th scope="col">@Localizer["Catalog_Classification"]</th>
+                        <th scope="col">@Localizer["Catalog_Variants"]</th>
+                        <th scope="col">@Localizer["Catalog_PriceRange"]</th>
+                        <th scope="col">@Localizer["Catalog_Status"]</th>
+                        <th scope="col" class="text-end">@Localizer["Common_Actions"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var product in Model.Results)
+                    {
+                        var initials = string.IsNullOrWhiteSpace(product.Name)
+                            ? "?"
+                            : product.Name.Trim()[..1].ToUpperInvariant();
+                        var minPrice = product.Variants.Count > 0 ? product.Variants.Min(v => v.SellingPrice) : 0m;
+                        var maxPrice = product.Variants.Count > 0 ? product.Variants.Max(v => v.SellingPrice) : 0m;
+                        var collapseId = $"product-variants-{product.Id:N}";
+
+                        <tr class="erp-product-row">
+                            <td>
+                                <div class="d-flex align-items-center gap-3 min-w-0">
+                                    <span class="erp-entity-avatar @(product.IsActive ? "is-terracotta" : null)" aria-hidden="true">@initials</span>
+                                    <div class="min-w-0">
+                                        <a class="erp-product-link d-block text-truncate" asp-controller="Catalog" asp-action="Details" asp-route-id="@product.Id">@product.Name</a>
+                                        @if (!string.IsNullOrWhiteSpace(product.Description))
+                                        {
+                                            <span class="erp-product-summary-desc small text-muted">@product.Description</span>
+                                        }
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <div class="d-flex flex-column gap-1">
+                                    <span class="fw-semibold small text-dark">@product.CategoryName</span>
+                                    <span class="small text-muted">
+                                        @(string.IsNullOrWhiteSpace(product.BrandName) ? Localizer["Catalog_NoBrand"] : product.BrandName)
+                                    </span>
+                                </div>
+                            </td>
+                            <td>
+                                <button type="button"
+                                        class="btn btn-sm erp-btn-ghost erp-variants-toggle-btn px-2 py-1 d-inline-flex align-items-center gap-1"
+                                        data-bs-toggle="collapse"
+                                        data-bs-target="#@collapseId"
+                                        aria-expanded="@(expandVariantsByDefault ? "true" : "false")"
+                                        aria-controls="@collapseId">
+                                    <span class="erp-pill-meta">@string.Format(Localizer["Catalog_VariantsCount"].Value, product.Variants.Count)</span>
+                                    <svg class="erp-chevron text-muted" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                        <path d="m6 9 6 6 6-6" />
+                                    </svg>
+                                </button>
+                            </td>
+                            <td>
+                                @if (product.Variants.Count == 0)
+                                {
+                                    <span class="text-muted small">-</span>
+                                }
+                                else if (minPrice == maxPrice)
+                                {
+                                    <span class="erp-price">@minPrice.ToString("N2")<span class="erp-price-currency">@Localizer["Common_CurrencyEGP"]</span></span>
+                                }
+                                else
+                                {
+                                    <span class="erp-price">@minPrice.ToString("N2") – @maxPrice.ToString("N2")<span class="erp-price-currency">@Localizer["Common_CurrencyEGP"]</span></span>
+                                }
+                            </td>
+                            <td>
+                                <span class="erp-status-badge @(product.IsActive ? "is-active" : "is-inactive")">
+                                    @(product.IsActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <div class="erp-row-actions">
+                                    <a class="btn btn-sm btn-outline-secondary" asp-controller="Catalog" asp-action="Details" asp-route-id="@product.Id">@Localizer["Common_ViewDetails"]</a>
+                                    <a class="btn btn-sm btn-outline-secondary" asp-controller="Catalog" asp-action="EditProduct" asp-route-id="@product.Id">@Localizer["Common_Edit"]</a>
+                                    <form asp-controller="Catalog" asp-action="@(product.IsActive ? "DeactivateProduct" : "ActivateProduct")" asp-route-id="@product.Id" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm @(product.IsActive ? "erp-btn-status-deactivate" : "erp-btn-status-activate")">
+                                            @(product.IsActive ? Localizer["Common_Deactivate"] : Localizer["Common_Activate"])
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr class="erp-variants-drawer">
+                            <td colspan="6" class="p-0 border-0">
+                                <div class="collapse @(expandVariantsByDefault ? "show" : null)" id="@collapseId">
+                                    <div class="erp-subtable-wrap">
+                                        <div class="table-responsive erp-subtable">
+                                            <table class="table table-sm align-middle mb-0">
+                                                <thead>
+                                                    <tr>
+                                                        <th scope="col">@Localizer["Catalog_Sku"]</th>
+                                                        <th scope="col">@Localizer["Catalog_Barcode"]</th>
+                                                        <th scope="col">@Localizer["Catalog_Size"]</th>
+                                                        <th scope="col">@Localizer["Catalog_Color"]</th>
+                                                        <th scope="col">@Localizer["Catalog_SellingPrice"]</th>
+                                                        <th scope="col">@Localizer["Catalog_Status"]</th>
+                                                        <th scope="col" class="text-end">@Localizer["Common_Actions"]</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    @foreach (var variant in product.Variants)
+                                                    {
+                                                        <tr>
+                                                            <td><span class="erp-code">@variant.Sku</span></td>
+                                                            <td>@(string.IsNullOrWhiteSpace(variant.Barcode) ? "-" : variant.Barcode)</td>
+                                                            <td>@(string.IsNullOrWhiteSpace(variant.Size) ? "-" : variant.Size)</td>
+                                                            <td>@(string.IsNullOrWhiteSpace(variant.Color) ? "-" : variant.Color)</td>
+                                                            <td><span class="erp-price">@variant.SellingPrice.ToString("N2")<span class="erp-price-currency">@Localizer["Common_CurrencyEGP"]</span></span></td>
+                                                            <td>
+                                                                <span class="erp-status-badge @(variant.IsActive ? "is-active" : "is-inactive")">
+                                                                    @(variant.IsActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])
+                                                                </span>
+                                                            </td>
+                                                            <td class="text-end">
+                                                                <div class="erp-row-actions">
+                                                                    <a class="btn btn-sm btn-outline-secondary" asp-controller="Catalog" asp-action="EditVariant" asp-route-productId="@product.Id" asp-route-variantId="@variant.Id">@Localizer["Common_Edit"]</a>
+                                                                    <form asp-controller="Catalog" asp-action="@(variant.IsActive ? "DeactivateVariant" : "ActivateVariant")" asp-route-productId="@product.Id" asp-route-variantId="@variant.Id" method="post" class="d-inline">
+                                                                        <button type="submit" class="btn btn-sm @(variant.IsActive ? "erp-btn-status-deactivate" : "erp-btn-status-activate")">
+                                                                            @(variant.IsActive ? Localizer["Common_Deactivate"] : Localizer["Common_Activate"])
+                                                                        </button>
+                                                                    </form>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="erp-panel-footer">
+            <span class="small text-muted">@string.Format(Localizer["Common_ShowingCount"].Value, string.Format(Localizer["Catalog_ProductsCount"].Value, totalProducts))</span>
+            <span class="small text-muted">@string.Format(Localizer["Catalog_VariantsCount"].Value, totalVariants)</span>
+        </div>
+    }
+</section>

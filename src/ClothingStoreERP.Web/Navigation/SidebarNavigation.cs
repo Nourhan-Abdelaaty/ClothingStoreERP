@@ -27,6 +27,20 @@ public static class SidebarNavigation
         "EditVariant"
     ];
 
+    private static readonly string[] CategoryActions =
+    [
+        "Categories",
+        "CreateCategory",
+        "EditCategory"
+    ];
+
+    private static readonly string[] BrandActions =
+    [
+        "Brands",
+        "CreateBrand",
+        "EditBrand"
+    ];
+
     public static IReadOnlyList<SidebarNavigationGroup> Build(
         ClaimsPrincipal? user,
         string? controller,
@@ -64,12 +78,12 @@ public static class SidebarNavigation
                     "Catalog_CategoriesTitle",
                     "Catalog",
                     "Categories",
-                    IsAction(controllerName, actionName, "Catalog", "Categories")),
+                    IsCatalogAction(controllerName, actionName, CategoryActions)),
                 new(
                     "Catalog_BrandsTitle",
                     "Catalog",
                     "Brands",
-                    IsAction(controllerName, actionName, "Catalog", "Brands"))
+                    IsCatalogAction(controllerName, actionName, BrandActions))
             };
 
             groups.Add(new SidebarNavigationGroup(
@@ -95,8 +109,13 @@ public static class SidebarNavigation
 
     private static bool IsCatalogProductAction(string controller, string action)
     {
+        return IsCatalogAction(controller, action, ProductActions);
+    }
+
+    private static bool IsCatalogAction(string controller, string action, string[] allowedActions)
+    {
         return string.Equals(controller, "Catalog", StringComparison.OrdinalIgnoreCase)
-            && ProductActions.Contains(action, StringComparer.OrdinalIgnoreCase);
+            && allowedActions.Contains(action, StringComparer.OrdinalIgnoreCase);
     }
 
     private static bool IsAction(string controller, string action, string expectedController, string expectedAction)

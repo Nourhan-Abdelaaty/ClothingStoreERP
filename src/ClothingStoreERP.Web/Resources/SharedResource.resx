@@ -642,4 +642,340 @@
   <data name="Layout_ExpandSidebar" xml:space="preserve">
     <value>Expand sidebar</value>
   </data>
+  <data name="Common_Required" xml:space="preserve">
+    <value>Required</value>
+  </data>
+  <data name="Common_Optional" xml:space="preserve">
+    <value>Optional</value>
+  </data>
+  <data name="Common_Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Common_ViewDetails" xml:space="preserve">
+    <value>View details</value>
+  </data>
+  <data name="Common_ShowingCount" xml:space="preserve">
+    <value>Showing {0}</value>
+  </data>
+  <data name="Common_Total" xml:space="preserve">
+    <value>Total</value>
+  </data>
+  <data name="Common_Filter" xml:space="preserve">
+    <value>Filter</value>
+  </data>
+  <data name="Common_All" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Common_Remove" xml:space="preserve">
+    <value>Remove</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="Catalog_ProductsSubtitle" xml:space="preserve">
+    <value>Manage your store's products, pricing, variants, and availability.</value>
+  </data>
+  <data name="Catalog_AdvancedFilters" xml:space="preserve">
+    <value>Advanced filters</value>
+  </data>
+  <data name="Catalog_ActiveFilters" xml:space="preserve">
+    <value>Active filters</value>
+  </data>
+  <data name="Catalog_ClearFilters" xml:space="preserve">
+    <value>Clear filters</value>
+  </data>
+  <data name="Catalog_QuickSearchHint" xml:space="preserve">
+    <value>Search by product name...</value>
+  </data>
+  <data name="Catalog_StatTotalProducts" xml:space="preserve">
+    <value>Total products</value>
+  </data>
+  <data name="Catalog_StatActiveProducts" xml:space="preserve">
+    <value>Active products</value>
+  </data>
+  <data name="Catalog_StatInactiveProducts" xml:space="preserve">
+    <value>Inactive products</value>
+  </data>
+  <data name="Catalog_StatTotalVariants" xml:space="preserve">
+    <value>Total variants</value>
+  </data>
+  <data name="Catalog_Classification" xml:space="preserve">
+    <value>Classification</value>
+  </data>
+  <data name="Catalog_PriceRange" xml:space="preserve">
+    <value>Price range</value>
+  </data>
+  <data name="Catalog_ToggleVariants" xml:space="preserve">
+    <value>View variants</value>
+  </data>
+  <data name="Catalog_NoProductsEmptyTitle" xml:space="preserve">
+    <value>No products in your catalog yet</value>
+  </data>
+  <data name="Catalog_NoProductsEmptyBody" xml:space="preserve">
+    <value>Add your first product with an initial variant to start building your catalog.</value>
+  </data>
+  <data name="Catalog_NoProductsSearchTitle" xml:space="preserve">
+    <value>No matching products found</value>
+  </data>
+  <data name="Catalog_NoProductsSearchBody" xml:space="preserve">
+    <value>Try adjusting your search terms or clearing the active filters.</value>
+  </data>
+  <data name="Catalog_ProductsCount" xml:space="preserve">
+    <value>{0} product(s)</value>
+  </data>
+  <data name="Catalog_VariantsCount" xml:space="preserve">
+    <value>{0} variant(s)</value>
+  </data>
+  <data name="Catalog_OverviewSection" xml:space="preserve">
+    <value>Product overview</value>
+  </data>
+  <data name="Catalog_GeneralInfo" xml:space="preserve">
+    <value>General information</value>
+  </data>
+  <data name="Catalog_StatusSummary" xml:space="preserve">
+    <value>Status &amp; summary</value>
+  </data>
+  <data name="Catalog_IndependentStatusHint" xml:space="preserve">
+    <value>Product and variant statuses are managed independently. Deactivating a product does not deactivate its variants.</value>
+  </data>
+  <data name="Catalog_ActiveVariants" xml:space="preserve">
+    <value>Active variants</value>
+  </data>
+  <data name="Catalog_InactiveVariants" xml:space="preserve">
+    <value>Inactive variants</value>
+  </data>
+  <data name="Catalog_NoDescription" xml:space="preserve">
+    <value>No description provided.</value>
+  </data>
+  <data name="Catalog_VariantsSubtitle" xml:space="preserve">
+    <value>Manage independently sellable configurations, SKUs, barcodes, and prices.</value>
+  </data>
+  <data name="Catalog_NoVariants" xml:space="preserve">
+    <value>No variants are associated with this product.</value>
+  </data>
+  <data name="Catalog_CreateProductSubtitle" xml:space="preserve">
+    <value>Add a new product to the catalog along with one or more initial variants.</value>
+  </data>
+  <data name="Catalog_EditProductSubtitle" xml:space="preserve">
+    <value>Update basic product details, category, brand, and description.</value>
+  </data>
+  <data name="Catalog_SectionBasicInfo" xml:space="preserve">
+    <value>Basic information</value>
+  </data>
+  <data name="Catalog_SectionBasicInfoHint" xml:space="preserve">
+    <value>Enter the product name as staff will search for and recognize it.</value>
+  </data>
+  <data name="Catalog_SectionClassification" xml:space="preserve">
+    <value>Category and brand</value>
+  </data>
+  <data name="Catalog_SectionClassificationHint" xml:space="preserve">
+    <value>Every product belongs to exactly one category. Brand is optional.</value>
+  </data>
+  <data name="Catalog_SectionDescriptionStatus" xml:space="preserve">
+    <value>Description and status</value>
+  </data>
+  <data name="Catalog_SectionDescriptionStatusHint" xml:space="preserve">
+    <value>Optional details to help identify the item and its current catalog status.</value>
+  </data>
+  <data name="Catalog_SectionInitialVariants" xml:space="preserve">
+    <value>Initial product variants</value>
+  </data>
+  <data name="Catalog_SectionInitialVariantsHint" xml:space="preserve">
+    <value>Add at least one sellable variant. Leave SKU blank to generate one automatically.</value>
+  </data>
+  <data name="Catalog_NewProductActiveNote" xml:space="preserve">
+    <value>New products are created as Active. You can change status later from the product details page.</value>
+  </data>
+  <data name="Catalog_ManageStatusOnDetails" xml:space="preserve">
+    <value>To activate or deactivate this product, use the status controls below or on the product details page.</value>
+  </data>
+  <data name="Catalog_ManageVariantsNoteTitle" xml:space="preserve">
+    <value>Variant management</value>
+  </data>
+  <data name="Catalog_ManageVariantsNoteBody" xml:space="preserve">
+    <value>Variants, SKUs, barcodes, and selling prices are managed separately from general product information.</value>
+  </data>
+  <data name="Catalog_ManageVariantsAction" xml:space="preserve">
+    <value>Manage variants</value>
+  </data>
+  <data name="Catalog_VariantNumber" xml:space="preserve">
+    <value>Variant #{0}</value>
+  </data>
+  <data name="Catalog_AddAnotherVariant" xml:space="preserve">
+    <value>Add another variant</value>
+  </data>
+  <data name="Catalog_RemoveVariant" xml:space="preserve">
+    <value>Remove variant</value>
+  </data>
+  <data name="Catalog_AtLeastOneVariantNote" xml:space="preserve">
+    <value>At least one variant is required.</value>
+  </data>
+  <data name="Catalog_ProductNamePlaceholder" xml:space="preserve">
+    <value>e.g. Classic Cotton T-Shirt</value>
+  </data>
+  <data name="Catalog_DescriptionPlaceholder" xml:space="preserve">
+    <value>Optional product description, fabric, or notes...</value>
+  </data>
+  <data name="Catalog_PriceHint" xml:space="preserve">
+    <value>Zero or greater, up to two decimal places.</value>
+  </data>
+  <data name="Catalog_SizePlaceholder" xml:space="preserve">
+    <value>e.g. M, L, 42</value>
+  </data>
+  <data name="Catalog_ColorPlaceholder" xml:space="preserve">
+    <value>e.g. Navy, Black</value>
+  </data>
+  <data name="Catalog_BarcodeHint" xml:space="preserve">
+    <value>Optional globally unique barcode.</value>
+  </data>
+  <data name="Catalog_BarcodePlaceholder" xml:space="preserve">
+    <value>e.g. 6221234567890</value>
+  </data>
+  <data name="Catalog_ManageCategoriesLink" xml:space="preserve">
+    <value>Manage categories</value>
+  </data>
+  <data name="Catalog_ManageBrandsLink" xml:space="preserve">
+    <value>Manage brands</value>
+  </data>
+  <data name="Catalog_CategoriesSubtitle" xml:space="preserve">
+    <value>Organize your catalog with root categories and nested subcategories.</value>
+  </data>
+  <data name="Catalog_CreateCategorySubtitle" xml:space="preserve">
+    <value>Create a new root category or nest it under an existing parent category.</value>
+  </data>
+  <data name="Catalog_EditCategory" xml:space="preserve">
+    <value>Edit category</value>
+  </data>
+  <data name="Catalog_EditCategorySubtitle" xml:space="preserve">
+    <value>Update the category name. Parent hierarchy is preserved.</value>
+  </data>
+  <data name="Catalog_CategoryUpdated" xml:space="preserve">
+    <value>Category updated.</value>
+  </data>
+  <data name="Catalog_RootCategory" xml:space="preserve">
+    <value>Root category</value>
+  </data>
+  <data name="Catalog_Subcategory" xml:space="preserve">
+    <value>Subcategory</value>
+  </data>
+  <data name="Catalog_AddSubcategory" xml:space="preserve">
+    <value>Add subcategory</value>
+  </data>
+  <data name="Catalog_CategoryLevel" xml:space="preserve">
+    <value>Hierarchy level</value>
+  </data>
+  <data name="Catalog_SubcategoriesCount" xml:space="preserve">
+    <value>{0} subcategory(ies)</value>
+  </data>
+  <data name="Catalog_StatTotalCategories" xml:space="preserve">
+    <value>Total categories</value>
+  </data>
+  <data name="Catalog_StatRootCategories" xml:space="preserve">
+    <value>Root categories</value>
+  </data>
+  <data name="Catalog_StatSubcategories" xml:space="preserve">
+    <value>Subcategories</value>
+  </data>
+  <data name="Catalog_ParentReadOnlyHint" xml:space="preserve">
+    <value>Parent category assignment cannot be changed after creation.</value>
+  </data>
+  <data name="Catalog_NoCategoriesBody" xml:space="preserve">
+    <value>Create your first category before adding products to the catalog.</value>
+  </data>
+  <data name="Catalog_BackToCategories" xml:space="preserve">
+    <value>Back to categories</value>
+  </data>
+  <data name="Catalog_FilterCategoriesPlaceholder" xml:space="preserve">
+    <value>Filter categories by name...</value>
+  </data>
+  <data name="Catalog_CategoryNamePlaceholder" xml:space="preserve">
+    <value>e.g. Men's Wear, Shirts</value>
+  </data>
+  <data name="Catalog_CategoryNameHint" xml:space="preserve">
+    <value>Category names must be unique across the entire catalog.</value>
+  </data>
+  <data name="Catalog_CategoryDetailsSection" xml:space="preserve">
+    <value>Category details</value>
+  </data>
+  <data name="Catalog_RecordsPreservedNote" xml:space="preserve">
+    <value>Records are preserved and cannot be permanently deleted.</value>
+  </data>
+  <data name="Catalog_BrandsSubtitle" xml:space="preserve">
+    <value>Manage optional brands that can be assigned to products across your catalog.</value>
+  </data>
+  <data name="Catalog_CreateBrandSubtitle" xml:space="preserve">
+    <value>Add a new brand to make it available when creating or editing products.</value>
+  </data>
+  <data name="Catalog_BrandDetailsSection" xml:space="preserve">
+    <value>Brand details</value>
+  </data>
+  <data name="Catalog_BrandNamePlaceholder" xml:space="preserve">
+    <value>e.g. Nile Cotton</value>
+  </data>
+  <data name="Catalog_BrandNameHint" xml:space="preserve">
+    <value>Brand names must be unique across the entire catalog.</value>
+  </data>
+  <data name="Catalog_NoBrandsBody" xml:space="preserve">
+    <value>Brands are optional. Add a brand whenever you want to label products by maker or line.</value>
+  </data>
+  <data name="Catalog_BackToBrands" xml:space="preserve">
+    <value>Back to brands</value>
+  </data>
+  <data name="Catalog_FilterBrandsPlaceholder" xml:space="preserve">
+    <value>Filter brands by name...</value>
+  </data>
+  <data name="Catalog_StatTotalBrands" xml:space="preserve">
+    <value>Total brands</value>
+  </data>
+  <data name="Catalog_BrandReadOnlyNote" xml:space="preserve">
+    <value>Brand records are preserved and cannot be permanently deleted. Deactivation is not currently enabled.</value>
+  </data>
+  <data name="Catalog_EditBrand" xml:space="preserve">
+    <value>Edit brand</value>
+  </data>
+  <data name="Catalog_EditBrandSubtitle" xml:space="preserve">
+    <value>Update the brand name. Brand names must remain unique across the catalog.</value>
+  </data>
+  <data name="Catalog_BrandUpdated" xml:space="preserve">
+    <value>Brand updated.</value>
+  </data>
+  <data name="Catalog_NoFilterMatches" xml:space="preserve">
+    <value>No items match your filter.</value>
+  </data>
+  <data name="Catalog_AddVariantSubtitle" xml:space="preserve">
+    <value>Add a new sellable configuration with its own SKU, price, and optional attributes.</value>
+  </data>
+  <data name="Catalog_EditVariantSubtitle" xml:space="preserve">
+    <value>Update SKU, selling price, barcode, size, or color for this variant.</value>
+  </data>
+  <data name="Catalog_VariantIdentifiersSection" xml:space="preserve">
+    <value>Identifiers and pricing</value>
+  </data>
+  <data name="Catalog_VariantIdentifiersHint" xml:space="preserve">
+    <value>Define the unique SKU, optional barcode, and current selling price in EGP.</value>
+  </data>
+  <data name="Catalog_VariantAttributesSection" xml:space="preserve">
+    <value>Variant attributes</value>
+  </data>
+  <data name="Catalog_VariantAttributesHint" xml:space="preserve">
+    <value>Optional fixed fields such as size and color. Leave blank for simple products.</value>
+  </data>
+  <data name="Catalog_SkuEditHint" xml:space="preserve">
+    <value>Required and must remain unique across all active and inactive variants.</value>
+  </data>
+  <data name="Catalog_VariantStatusHint" xml:space="preserve">
+    <value>Variant status is independent of the parent product.</value>
+  </data>
+  <data name="Catalog_BackToProduct" xml:space="preserve">
+    <value>Back to product</value>
+  </data>
+  <data name="Catalog_RequiredFieldsLegend" xml:space="preserve">
+    <value>Fields marked with * are required.</value>
+  </data>
+  <data name="Catalog_ProductStatusSection" xml:space="preserve">
+    <value>Product status</value>
+  </data>
+  <data name="Catalog_VariantStatusSection" xml:space="preserve">
+    <value>Variant status</value>
+  </data>
 </root>

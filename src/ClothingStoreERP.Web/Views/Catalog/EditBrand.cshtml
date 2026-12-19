@@ -1,0 +1,76 @@
+@model EditBrandViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Catalog_EditBrand"];
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item">
+                <a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a>
+            </li>
+            <li class="erp-breadcrumb-item">
+                <a asp-controller="Catalog" asp-action="Index">@Localizer["Catalog_Title"]</a>
+            </li>
+            <li class="erp-breadcrumb-item">
+                <a asp-controller="Catalog" asp-action="Brands">@Localizer["Catalog_BrandsTitle"]</a>
+            </li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Model.Name</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Catalog_EditBrand"]</h1>
+            <p class="erp-page-subtitle">@Localizer["Catalog_EditBrandSubtitle"]</p>
+        </div>
+        <div class="erp-page-actions">
+            <a class="btn btn-outline-secondary" asp-controller="Catalog" asp-action="Brands">@Localizer["Catalog_BackToBrands"]</a>
+        </div>
+    </div>
+</header>
+
+<form asp-controller="Catalog" asp-action="EditBrand" method="post" class="erp-form-layout-narrow erp-form-stack">
+    <input asp-for="BrandId" type="hidden" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert auth-validation-summary" role="alert" aria-live="assertive"></div>
+
+    <section class="erp-panel" aria-labelledby="edit-brand-section-heading">
+        <div class="erp-panel-header">
+            <div class="erp-panel-heading">
+                <span class="erp-step-badge" aria-hidden="true">1</span>
+                <div>
+                    <h2 id="edit-brand-section-heading" class="erp-panel-title">@Localizer["Catalog_BrandDetailsSection"]</h2>
+                    <p class="erp-panel-subtitle">@Localizer["Catalog_BrandNameHint"]</p>
+                </div>
+            </div>
+            <span class="small text-muted">@Localizer["Catalog_RequiredFieldsLegend"]</span>
+        </div>
+        <div class="erp-panel-body">
+            <div>
+                <label asp-for="Name" class="form-label">
+                    @Localizer["Catalog_BrandName"]
+                    <span class="erp-required-mark" aria-hidden="true">*</span>
+                </label>
+                <input asp-for="Name" class="form-control" placeholder="@Localizer["Catalog_BrandNamePlaceholder"]" aria-describedby="Name-help Name-error" />
+                <span id="Name-help" class="erp-field-hint">@Localizer["Catalog_BrandNameHint"]</span>
+                <span asp-validation-for="Name" id="Name-error" class="field-validation-error small" aria-live="polite"></span>
+            </div>
+        </div>
+    </section>
+
+    <div class="erp-form-actions">
+        <a class="btn btn-outline-secondary" asp-controller="Catalog" asp-action="Brands">@Localizer["Common_Cancel"]</a>
+        <button type="submit" class="btn btn-primary px-4 erp-btn-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                <polyline points="17 21 17 13 7 13 7 21" />
+                <polyline points="7 3 7 8 15 8" />
+            </svg>
+            <span>@Localizer["Common_Save"]</span>
+        </button>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

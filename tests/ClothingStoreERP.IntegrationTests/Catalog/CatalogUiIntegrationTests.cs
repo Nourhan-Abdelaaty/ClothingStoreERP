@@ -427,6 +427,163 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
         Assert.Equal("New Brand", Assert.Single(_factory.Catalog.CreateBrandCalls));
     }
 
+    [Fact]
+    public async Task CreateProductPostSupportsMultipleInitialVariants()
+    {
+        var categoryId = Guid.NewGuid();
+        _factory.Catalog.Categories.Add(new CatalogCategoryResult(categoryId, "Clothing", null, null));
+
+        using var client = CreateClient();
+        var token = await GetAntiforgeryTokenAsync(client, "/Catalog/CreateProduct");
+        using var response = await client.PostAsync("/Catalog/CreateProduct", new FormUrlEncodedContent(new List<KeyValuePair<string, string>>
+        {
+            new("Name", "Oxford Shirt"),
+            new("CategoryId", categoryId.ToString()),
+            new("InitialSku", "OX-M-WHT"),
+            new("InitialSellingPrice", "250.00"),
+            new("__Invariant", "InitialSellingPrice"),
+            new("InitialSize", "M"),
+            new("InitialColor", "White"),
+            new("AdditionalVariants[0].Sku", "OX-L-BLU"),
+            new("AdditionalVariants[0].SellingPrice", "265.00"),
+            new("__Invariant", "AdditionalVariants[0].SellingPrice"),
+            new("AdditionalVariants[0].Size", "L"),
+            new("AdditionalVariants[0].Color", "Blue"),
+            new("__RequestVerificationToken", token)
+        }));
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        var created = Assert.Single(_factory.Catalog.CreateProductCalls);
+        Assert.Equal(2, created.InitialVariants.Count);
+        Assert.Equal("OX-M-WHT", created.InitialVariants[0].Sku);
+        Assert.Equal(250.00m, created.InitialVariants[0].SellingPrice);
+        Assert.Equal("OX-L-BLU", created.InitialVariants[1].Sku);
+        Assert.Equal(265.00m, created.InitialVariants[1].SellingPrice);
+        Assert.Equal("L", created.InitialVariants[1].Size);
+        Assert.Equal("Blue", created.InitialVariants[1].Color);
+    }
+
+    [Fact]
+    public async Task DedicatedCategoryAndBrandCreateEditPagesRenderAndSave()
+    {
+        var parentId = Guid.NewGuid();
+        var childId = Guid.NewGuid();
+        _factory.Catalog.Categories.Add(new CatalogCategoryResult(parentId, "Clothing", null, null));
+        _factory.Catalog.Categories.Add(new CatalogCategoryResult(childId, "Shirts", parentId, "Clothing"));
+
+        using var client = CreateClient();
+
+        using var createCategoryGet = await client.GetAsync($"/Catalog/CreateCategory?parentCategoryId={parentId}");
+        var createCategoryHtml = WebUtility.HtmlDecode(await createCategoryGet.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, createCategoryGet.StatusCode);
+        Assert.Contains("name=\"NewCategoryName\"", createCategoryHtml);
+        Assert.Contains("name=\"NewParentCategoryId\"", createCategoryHtml);
+
+        using var editCategoryGet = await client.GetAsync($"/Catalog/EditCategory/{childId}");
+        var editCategoryHtml = WebUtility.HtmlDecode(await editCategoryGet.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, editCategoryGet.StatusCode);
+        Assert.Contains("value=\"Shirts\"", editCategoryHtml);
+        Assert.Contains("Clothing", editCategoryHtml);
+
+        var editToken = await GetAntiforgeryTokenAsync(client, $"/Catalog/EditCategory/{childId}");
+        using var editCategoryPost = await client.PostAsync("/Catalog/EditCategory", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["CategoryId"] = childId.ToString(),
+            ["Name"] = "Formal Shirts",
+            ["ParentCategoryName"] = "Clothing",
+            ["__RequestVerificationToken"] = editToken
+        }));
+        Assert.Equal(HttpStatusCode.Redirect, editCategoryPost.StatusCode);
+        Assert.Equal("/Catalog/Categories", editCategoryPost.Headers.Location!.OriginalString);
+        var updated = Assert.Single(_factory.Catalog.RenameCategoryCalls);
+        Assert.Equal(childId, updated.CategoryId);
+        Assert.Equal("Formal Shirts", updated.Name);
+
+        using var missingCategory = await client.GetAsync($"/Catalog/EditCategory/{Guid.NewGuid()}");
+        Assert.Equal(HttpStatusCode.NotFound, missingCategory.StatusCode);
+
+        using var createBrandGet = await client.GetAsync("/Catalog/CreateBrand");
+        var createBrandHtml = WebUtility.HtmlDecode(await createBrandGet.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, createBrandGet.StatusCode);
+        Assert.Contains("name=\"NewBrandName\"", createBrandHtml);
+    }
+
+    [Fact]
+    public async Task EditBrandPageRendersUpdatesAndMapsValidationAndConflicts()
+    {
+        var brandId = Guid.NewGuid();
+        var otherBrandId = Guid.NewGuid();
+        _factory.Catalog.Brands.Add(new CatalogBrandResult(brandId, "Alpha Brand"));
+        _factory.Catalog.Brands.Add(new CatalogBrandResult(otherBrandId, "Beta Brand"));
+
+        using var client = CreateClient();
+
+        using var brandsGet = await client.GetAsync("/Catalog/Brands");
+        var brandsHtml = WebUtility.HtmlDecode(await brandsGet.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, brandsGet.StatusCode);
+        Assert.Contains($"/Catalog/EditBrand/{brandId}", brandsHtml);
+
+        using var editGetAr = await client.GetAsync($"/Catalog/EditBrand/{brandId}");
+        var editHtmlAr = WebUtility.HtmlDecode(await editGetAr.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, editGetAr.StatusCode);
+        Assert.Contains("<html lang=\"ar-EG\" dir=\"rtl\">", editHtmlAr, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("تعديل العلامة التجارية", editHtmlAr);
+        Assert.Contains("value=\"Alpha Brand\"", editHtmlAr);
+
+        using var editGetEnRequest = new HttpRequestMessage(HttpMethod.Get, $"/Catalog/EditBrand/{brandId}");
+        editGetEnRequest.Headers.TryAddWithoutValidation("Cookie", "ClothingStoreERP.Language=en-US");
+        using var editGetEn = await client.SendAsync(editGetEnRequest);
+        var editHtmlEn = WebUtility.HtmlDecode(await editGetEn.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, editGetEn.StatusCode);
+        Assert.Contains("Edit brand", editHtmlEn);
+
+        using var missing = await client.GetAsync($"/Catalog/EditBrand/{Guid.NewGuid()}");
+        Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+
+        var token = await GetAntiforgeryTokenAsync(client, $"/Catalog/EditBrand/{brandId}");
+
+        using var blankPost = await client.PostAsync("/Catalog/EditBrand", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["BrandId"] = brandId.ToString(),
+            ["Name"] = "   ",
+            ["__RequestVerificationToken"] = token
+        }));
+        var blankHtml = WebUtility.HtmlDecode(await blankPost.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, blankPost.StatusCode);
+        Assert.Contains("اسم العلامة التجارية مطلوب", blankHtml);
+        Assert.Empty(_factory.Catalog.RenameBrandCalls);
+
+        using var duplicatePost = await client.PostAsync("/Catalog/EditBrand", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["BrandId"] = brandId.ToString(),
+            ["Name"] = "  beta brand  ",
+            ["__RequestVerificationToken"] = token
+        }));
+        var duplicateHtml = WebUtility.HtmlDecode(await duplicatePost.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, duplicatePost.StatusCode);
+        Assert.Contains("اسم العلامة التجارية مستخدم بالفعل", duplicateHtml);
+        Assert.Contains("id=\"Name-error\"", duplicateHtml);
+
+        using var retainOwnPost = await client.PostAsync("/Catalog/EditBrand", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["BrandId"] = brandId.ToString(),
+            ["Name"] = "ALPHA BRAND",
+            ["__RequestVerificationToken"] = token
+        }));
+        Assert.Equal(HttpStatusCode.Redirect, retainOwnPost.StatusCode);
+        Assert.Equal("/Catalog/Brands", retainOwnPost.Headers.Location!.OriginalString);
+
+        using var renamePost = await client.PostAsync("/Catalog/EditBrand", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["BrandId"] = brandId.ToString(),
+            ["Name"] = "  Alpha   Renamed  ",
+            ["__RequestVerificationToken"] = token
+        }));
+        Assert.Equal(HttpStatusCode.Redirect, renamePost.StatusCode);
+        Assert.Equal("/Catalog/Brands", renamePost.Headers.Location!.OriginalString);
+        Assert.Equal("Alpha   Renamed", _factory.Catalog.Brands.Single(b => b.Id == brandId).Name);
+    }
+
     private HttpClient CreateClient(bool admin = true, bool authenticated = true)
     {
         var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
@@ -538,6 +695,7 @@ public sealed class RecordingCatalogUseCases : ICatalogUseCases
     public List<(string Name, Guid? ParentId)> CreateCategoryCalls { get; } = [];
     public List<(Guid CategoryId, string Name)> RenameCategoryCalls { get; } = [];
     public List<string> CreateBrandCalls { get; } = [];
+    public List<(Guid BrandId, string Name)> RenameBrandCalls { get; } = [];
     public List<Guid> ActivatedProductIds { get; } = [];
     public List<Guid> DeactivatedProductIds { get; } = [];
     public List<Guid> ActivatedVariantIds { get; } = [];
@@ -557,6 +715,7 @@ public sealed class RecordingCatalogUseCases : ICatalogUseCases
         CreateCategoryCalls.Clear();
         RenameCategoryCalls.Clear();
         CreateBrandCalls.Clear();
+        RenameBrandCalls.Clear();
         ActivatedProductIds.Clear();
         DeactivatedProductIds.Clear();
         ActivatedVariantIds.Clear();
@@ -768,6 +927,27 @@ public sealed class RecordingCatalogUseCases : ICatalogUseCases
         var id = Guid.NewGuid();
         Brands.Add(new CatalogBrandResult(id, name.Trim()));
         return Task.FromResult(CatalogResult<Guid>.Success(id));
+    }
+
+    public Task<CatalogResult> UpdateBrandNameAsync(Guid brandId, string name, CancellationToken cancellationToken = default)
+    {
+        RenameBrandCalls.Add((brandId, name));
+        var index = Brands.FindIndex(brand => brand.Id == brandId);
+        if (index < 0)
+        {
+            return Task.FromResult(CatalogResult.NotFound("BrandNotFound"));
+        }
+
+        var trimmed = name.Trim();
+        var exists = Brands.Any(brand => brand.Id != brandId
+            && brand.Name.Trim().Equals(trimmed, StringComparison.OrdinalIgnoreCase));
+        if (exists)
+        {
+            return Task.FromResult(CatalogResult.Conflict("BrandNameConflict", "name", "The Brand Name is already used."));
+        }
+
+        Brands[index] = Brands[index] with { Name = trimmed };
+        return Task.FromResult(CatalogResult.Success());
     }
 
     public Task<CatalogResult<IReadOnlyList<CatalogBrandResult>>> ListBrandsAsync(CancellationToken cancellationToken = default)

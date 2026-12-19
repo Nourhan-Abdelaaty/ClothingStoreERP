@@ -642,4 +642,340 @@
   <data name="Layout_ExpandSidebar" xml:space="preserve">
     <value>توسيع القائمة الجانبية</value>
   </data>
+  <data name="Common_Required" xml:space="preserve">
+    <value>مطلوب</value>
+  </data>
+  <data name="Common_Optional" xml:space="preserve">
+    <value>اختياري</value>
+  </data>
+  <data name="Common_Actions" xml:space="preserve">
+    <value>الإجراءات</value>
+  </data>
+  <data name="Common_ViewDetails" xml:space="preserve">
+    <value>عرض التفاصيل</value>
+  </data>
+  <data name="Common_ShowingCount" xml:space="preserve">
+    <value>عرض {0}</value>
+  </data>
+  <data name="Common_Total" xml:space="preserve">
+    <value>الإجمالي</value>
+  </data>
+  <data name="Common_Filter" xml:space="preserve">
+    <value>تصفية</value>
+  </data>
+  <data name="Common_All" xml:space="preserve">
+    <value>الكل</value>
+  </data>
+  <data name="Common_Remove" xml:space="preserve">
+    <value>إزالة</value>
+  </data>
+  <data name="Common_Close" xml:space="preserve">
+    <value>إغلاق</value>
+  </data>
+  <data name="Catalog_ProductsSubtitle" xml:space="preserve">
+    <value>إدارة منتجات المتجر والأسعار والمتغيرات وحالة التوفر.</value>
+  </data>
+  <data name="Catalog_AdvancedFilters" xml:space="preserve">
+    <value>تصفية متقدمة</value>
+  </data>
+  <data name="Catalog_ActiveFilters" xml:space="preserve">
+    <value>عوامل التصفية النشطة</value>
+  </data>
+  <data name="Catalog_ClearFilters" xml:space="preserve">
+    <value>مسح التصفية</value>
+  </data>
+  <data name="Catalog_QuickSearchHint" xml:space="preserve">
+    <value>ابحث باسم المنتج...</value>
+  </data>
+  <data name="Catalog_StatTotalProducts" xml:space="preserve">
+    <value>إجمالي المنتجات</value>
+  </data>
+  <data name="Catalog_StatActiveProducts" xml:space="preserve">
+    <value>المنتجات النشطة</value>
+  </data>
+  <data name="Catalog_StatInactiveProducts" xml:space="preserve">
+    <value>المنتجات غير النشطة</value>
+  </data>
+  <data name="Catalog_StatTotalVariants" xml:space="preserve">
+    <value>إجمالي المتغيرات</value>
+  </data>
+  <data name="Catalog_Classification" xml:space="preserve">
+    <value>التصنيف</value>
+  </data>
+  <data name="Catalog_PriceRange" xml:space="preserve">
+    <value>نطاق السعر</value>
+  </data>
+  <data name="Catalog_ToggleVariants" xml:space="preserve">
+    <value>عرض المتغيرات</value>
+  </data>
+  <data name="Catalog_NoProductsEmptyTitle" xml:space="preserve">
+    <value>لا توجد منتجات في الكتالوج بعد</value>
+  </data>
+  <data name="Catalog_NoProductsEmptyBody" xml:space="preserve">
+    <value>أضف أول منتج مع متغير أولي لبدء بناء الكتالوج.</value>
+  </data>
+  <data name="Catalog_NoProductsSearchTitle" xml:space="preserve">
+    <value>لا توجد منتجات مطابقة لبحثك</value>
+  </data>
+  <data name="Catalog_NoProductsSearchBody" xml:space="preserve">
+    <value>جرّب تعديل كلمات البحث أو مسح عوامل التصفية النشطة.</value>
+  </data>
+  <data name="Catalog_ProductsCount" xml:space="preserve">
+    <value>{0} منتج</value>
+  </data>
+  <data name="Catalog_VariantsCount" xml:space="preserve">
+    <value>{0} متغير</value>
+  </data>
+  <data name="Catalog_OverviewSection" xml:space="preserve">
+    <value>نظرة عامة على المنتج</value>
+  </data>
+  <data name="Catalog_GeneralInfo" xml:space="preserve">
+    <value>المعلومات الأساسية</value>
+  </data>
+  <data name="Catalog_StatusSummary" xml:space="preserve">
+    <value>الحالة والملخص</value>
+  </data>
+  <data name="Catalog_IndependentStatusHint" xml:space="preserve">
+    <value>تُدار حالة المنتج والمتغيرات بشكل مستقل. إلغاء تنشيط المنتج لا يُلغي تنشيط متغيراته.</value>
+  </data>
+  <data name="Catalog_ActiveVariants" xml:space="preserve">
+    <value>المتغيرات النشطة</value>
+  </data>
+  <data name="Catalog_InactiveVariants" xml:space="preserve">
+    <value>المتغيرات غير النشطة</value>
+  </data>
+  <data name="Catalog_NoDescription" xml:space="preserve">
+    <value>لا يوجد وصف مضاف.</value>
+  </data>
+  <data name="Catalog_VariantsSubtitle" xml:space="preserve">
+    <value>إدارة التكوينات القابلة للبيع بشكل مستقل ورموز المنتج والباركود والأسعار.</value>
+  </data>
+  <data name="Catalog_NoVariants" xml:space="preserve">
+    <value>لا توجد متغيرات مرتبطة بهذا المنتج.</value>
+  </data>
+  <data name="Catalog_CreateProductSubtitle" xml:space="preserve">
+    <value>أضف منتجًا جديدًا إلى الكتالوج مع متغير أولي واحد أو أكثر.</value>
+  </data>
+  <data name="Catalog_EditProductSubtitle" xml:space="preserve">
+    <value>حدّث البيانات الأساسية للمنتج والفئة والعلامة التجارية والوصف.</value>
+  </data>
+  <data name="Catalog_SectionBasicInfo" xml:space="preserve">
+    <value>المعلومات الأساسية</value>
+  </data>
+  <data name="Catalog_SectionBasicInfoHint" xml:space="preserve">
+    <value>أدخل اسم المنتج كما سيظهر ويبحث عنه الموظفون.</value>
+  </data>
+  <data name="Catalog_SectionClassification" xml:space="preserve">
+    <value>الفئة والعلامة التجارية</value>
+  </data>
+  <data name="Catalog_SectionClassificationHint" xml:space="preserve">
+    <value>ينتمي كل منتج إلى فئة واحدة فقط. العلامة التجارية اختيارية.</value>
+  </data>
+  <data name="Catalog_SectionDescriptionStatus" xml:space="preserve">
+    <value>الوصف والحالة</value>
+  </data>
+  <data name="Catalog_SectionDescriptionStatusHint" xml:space="preserve">
+    <value>تفاصيل اختيارية للمساعدة في التعرف على المنتج وحالته الحالية في الكتالوج.</value>
+  </data>
+  <data name="Catalog_SectionInitialVariants" xml:space="preserve">
+    <value>المتغيرات الأولية للمنتج</value>
+  </data>
+  <data name="Catalog_SectionInitialVariantsHint" xml:space="preserve">
+    <value>أضف متغيرًا واحدًا قابلًا للبيع على الأقل. اترك رمز المنتج فارغًا لتوليده تلقائيًا.</value>
+  </data>
+  <data name="Catalog_NewProductActiveNote" xml:space="preserve">
+    <value>يتم إنشاء المنتجات الجديدة بحالة نشط. يمكنك تغيير الحالة لاحقًا من صفحة تفاصيل المنتج.</value>
+  </data>
+  <data name="Catalog_ManageStatusOnDetails" xml:space="preserve">
+    <value>لتنشيط أو إلغاء تنشيط هذا المنتج، استخدم أزرار الحالة أدناه أو من صفحة تفاصيل المنتج.</value>
+  </data>
+  <data name="Catalog_ManageVariantsNoteTitle" xml:space="preserve">
+    <value>إدارة المتغيرات</value>
+  </data>
+  <data name="Catalog_ManageVariantsNoteBody" xml:space="preserve">
+    <value>تُدار المتغيرات ورموز المنتج والباركود وأسعار البيع بشكل منفصل عن بيانات المنتج الأساسية.</value>
+  </data>
+  <data name="Catalog_ManageVariantsAction" xml:space="preserve">
+    <value>إدارة المتغيرات</value>
+  </data>
+  <data name="Catalog_VariantNumber" xml:space="preserve">
+    <value>متغير #{0}</value>
+  </data>
+  <data name="Catalog_AddAnotherVariant" xml:space="preserve">
+    <value>إضافة متغير آخر</value>
+  </data>
+  <data name="Catalog_RemoveVariant" xml:space="preserve">
+    <value>إزالة المتغير</value>
+  </data>
+  <data name="Catalog_AtLeastOneVariantNote" xml:space="preserve">
+    <value>يجب إضافة متغير واحد على الأقل.</value>
+  </data>
+  <data name="Catalog_ProductNamePlaceholder" xml:space="preserve">
+    <value>مثال: تيشيرت قطن كلاسيكي</value>
+  </data>
+  <data name="Catalog_DescriptionPlaceholder" xml:space="preserve">
+    <value>وصف اختياري للمنتج أو الخامة أو الملاحظات...</value>
+  </data>
+  <data name="Catalog_PriceHint" xml:space="preserve">
+    <value>صفر أو أكثر، وبحد أقصى منزلتين عشريتين.</value>
+  </data>
+  <data name="Catalog_SizePlaceholder" xml:space="preserve">
+    <value>مثال: M، L، 42</value>
+  </data>
+  <data name="Catalog_ColorPlaceholder" xml:space="preserve">
+    <value>مثال: كحلي، أسود</value>
+  </data>
+  <data name="Catalog_BarcodeHint" xml:space="preserve">
+    <value>باركود اختياري فريد على مستوى الكتالوج.</value>
+  </data>
+  <data name="Catalog_BarcodePlaceholder" xml:space="preserve">
+    <value>مثال: 6221234567890</value>
+  </data>
+  <data name="Catalog_ManageCategoriesLink" xml:space="preserve">
+    <value>إدارة الفئات</value>
+  </data>
+  <data name="Catalog_ManageBrandsLink" xml:space="preserve">
+    <value>إدارة العلامات التجارية</value>
+  </data>
+  <data name="Catalog_CategoriesSubtitle" xml:space="preserve">
+    <value>نظّم الكتالوج باستخدام الفئات الرئيسية والفئات الفرعية المتداخلة.</value>
+  </data>
+  <data name="Catalog_CreateCategorySubtitle" xml:space="preserve">
+    <value>أنشئ فئة رئيسية جديدة أو أدرجها ضمن فئة أصلية حالية.</value>
+  </data>
+  <data name="Catalog_EditCategory" xml:space="preserve">
+    <value>تعديل الفئة</value>
+  </data>
+  <data name="Catalog_EditCategorySubtitle" xml:space="preserve">
+    <value>حدّث اسم الفئة مع الحفاظ على التسلسل الهرمي.</value>
+  </data>
+  <data name="Catalog_CategoryUpdated" xml:space="preserve">
+    <value>تم تحديث الفئة.</value>
+  </data>
+  <data name="Catalog_RootCategory" xml:space="preserve">
+    <value>فئة رئيسية</value>
+  </data>
+  <data name="Catalog_Subcategory" xml:space="preserve">
+    <value>فئة فرعية</value>
+  </data>
+  <data name="Catalog_AddSubcategory" xml:space="preserve">
+    <value>إضافة فئة فرعية</value>
+  </data>
+  <data name="Catalog_CategoryLevel" xml:space="preserve">
+    <value>مستوى التسلسل</value>
+  </data>
+  <data name="Catalog_SubcategoriesCount" xml:space="preserve">
+    <value>{0} فئة فرعية</value>
+  </data>
+  <data name="Catalog_StatTotalCategories" xml:space="preserve">
+    <value>إجمالي الفئات</value>
+  </data>
+  <data name="Catalog_StatRootCategories" xml:space="preserve">
+    <value>الفئات الرئيسية</value>
+  </data>
+  <data name="Catalog_StatSubcategories" xml:space="preserve">
+    <value>الفئات الفرعية</value>
+  </data>
+  <data name="Catalog_ParentReadOnlyHint" xml:space="preserve">
+    <value>لا يمكن تغيير الفئة الأصلية بعد الإنشاء.</value>
+  </data>
+  <data name="Catalog_NoCategoriesBody" xml:space="preserve">
+    <value>أنشئ أول فئة قبل إضافة منتجات إلى الكتالوج.</value>
+  </data>
+  <data name="Catalog_BackToCategories" xml:space="preserve">
+    <value>العودة إلى الفئات</value>
+  </data>
+  <data name="Catalog_FilterCategoriesPlaceholder" xml:space="preserve">
+    <value>ابحث عن فئة بالاسم...</value>
+  </data>
+  <data name="Catalog_CategoryNamePlaceholder" xml:space="preserve">
+    <value>مثال: ملابس رجالي، قمصان</value>
+  </data>
+  <data name="Catalog_CategoryNameHint" xml:space="preserve">
+    <value>يجب أن يكون اسم الفئة فريدًا على مستوى الكتالوج بالكامل.</value>
+  </data>
+  <data name="Catalog_CategoryDetailsSection" xml:space="preserve">
+    <value>تفاصيل الفئة</value>
+  </data>
+  <data name="Catalog_RecordsPreservedNote" xml:space="preserve">
+    <value>يتم الاحتفاظ بالسجلات ولا يمكن حذفها نهائيًا.</value>
+  </data>
+  <data name="Catalog_BrandsSubtitle" xml:space="preserve">
+    <value>إدارة العلامات التجارية الاختيارية التي يمكن ربطها بمنتجات الكتالوج.</value>
+  </data>
+  <data name="Catalog_CreateBrandSubtitle" xml:space="preserve">
+    <value>أضف علامة تجارية جديدة لتصبح متاحة عند إنشاء المنتجات أو تعديلها.</value>
+  </data>
+  <data name="Catalog_BrandDetailsSection" xml:space="preserve">
+    <value>تفاصيل العلامة التجارية</value>
+  </data>
+  <data name="Catalog_BrandNamePlaceholder" xml:space="preserve">
+    <value>مثال: قطن النيل</value>
+  </data>
+  <data name="Catalog_BrandNameHint" xml:space="preserve">
+    <value>يجب أن يكون اسم العلامة التجارية فريدًا على مستوى الكتالوج بالكامل.</value>
+  </data>
+  <data name="Catalog_NoBrandsBody" xml:space="preserve">
+    <value>العلامات التجارية اختيارية. أضف علامة تجارية متى أردت تصنيف المنتجات بها.</value>
+  </data>
+  <data name="Catalog_BackToBrands" xml:space="preserve">
+    <value>العودة إلى العلامات التجارية</value>
+  </data>
+  <data name="Catalog_FilterBrandsPlaceholder" xml:space="preserve">
+    <value>ابحث عن علامة تجارية بالاسم...</value>
+  </data>
+  <data name="Catalog_StatTotalBrands" xml:space="preserve">
+    <value>إجمالي العلامات التجارية</value>
+  </data>
+  <data name="Catalog_BrandReadOnlyNote" xml:space="preserve">
+    <value>يتم الاحتفاظ بسجلات العلامات التجارية ولا يمكن حذفها نهائيًا. إلغاء التنشيط غير متاح حاليًا.</value>
+  </data>
+  <data name="Catalog_EditBrand" xml:space="preserve">
+    <value>تعديل العلامة التجارية</value>
+  </data>
+  <data name="Catalog_EditBrandSubtitle" xml:space="preserve">
+    <value>حدّث اسم العلامة التجارية مع الحفاظ على تفرده في الكتالوج.</value>
+  </data>
+  <data name="Catalog_BrandUpdated" xml:space="preserve">
+    <value>تم تحديث العلامة التجارية.</value>
+  </data>
+  <data name="Catalog_NoFilterMatches" xml:space="preserve">
+    <value>لا توجد عناصر مطابقة للبحث.</value>
+  </data>
+  <data name="Catalog_AddVariantSubtitle" xml:space="preserve">
+    <value>أضف تكوينًا جديدًا قابلًا للبيع برمز منتج وسعر وخصائص اختيارية خاصة به.</value>
+  </data>
+  <data name="Catalog_EditVariantSubtitle" xml:space="preserve">
+    <value>حدّث رمز المنتج أو سعر البيع أو الباركود أو المقاس أو اللون لهذا المتغير.</value>
+  </data>
+  <data name="Catalog_VariantIdentifiersSection" xml:space="preserve">
+    <value>المعرّفات والتسعير</value>
+  </data>
+  <data name="Catalog_VariantIdentifiersHint" xml:space="preserve">
+    <value>حدد رمز المنتج الفريد والباركود الاختياري وسعر البيع الحالي بالجنيه المصري.</value>
+  </data>
+  <data name="Catalog_VariantAttributesSection" xml:space="preserve">
+    <value>خصائص المتغير</value>
+  </data>
+  <data name="Catalog_VariantAttributesHint" xml:space="preserve">
+    <value>حقول ثابتة اختيارية مثل المقاس واللون. اتركها فارغة للمنتجات البسيطة.</value>
+  </data>
+  <data name="Catalog_SkuEditHint" xml:space="preserve">
+    <value>مطلوب ويجب أن يظل فريدًا عبر جميع المتغيرات النشطة وغير النشطة.</value>
+  </data>
+  <data name="Catalog_VariantStatusHint" xml:space="preserve">
+    <value>حالة المتغير مستقلة عن حالة المنتج الرئيسي.</value>
+  </data>
+  <data name="Catalog_BackToProduct" xml:space="preserve">
+    <value>العودة إلى المنتج</value>
+  </data>
+  <data name="Catalog_RequiredFieldsLegend" xml:space="preserve">
+    <value>الحقول المميزة بعلامة * مطلوبة.</value>
+  </data>
+  <data name="Catalog_ProductStatusSection" xml:space="preserve">
+    <value>حالة المنتج</value>
+  </data>
+  <data name="Catalog_VariantStatusSection" xml:space="preserve">
+    <value>حالة المتغير</value>
+  </data>
 </root>

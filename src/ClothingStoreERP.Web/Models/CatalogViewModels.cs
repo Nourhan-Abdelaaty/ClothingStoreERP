@@ -29,6 +29,45 @@ public sealed class CatalogSearchViewModel
     public IReadOnlyList<CatalogCategoryResult> Categories { get; set; } = [];
 
     public IReadOnlyList<CatalogBrandResult> Brands { get; set; } = [];
+
+    public bool HasAdvancedFilters =>
+        !string.IsNullOrWhiteSpace(Description)
+        || !string.IsNullOrWhiteSpace(Sku)
+        || !string.IsNullOrWhiteSpace(Barcode)
+        || !string.IsNullOrWhiteSpace(Size)
+        || !string.IsNullOrWhiteSpace(Color);
+
+    public int ActiveAdvancedFilterCount =>
+        (string.IsNullOrWhiteSpace(Description) ? 0 : 1)
+        + (string.IsNullOrWhiteSpace(Sku) ? 0 : 1)
+        + (string.IsNullOrWhiteSpace(Barcode) ? 0 : 1)
+        + (string.IsNullOrWhiteSpace(Size) ? 0 : 1)
+        + (string.IsNullOrWhiteSpace(Color) ? 0 : 1);
+
+    public bool HasAnyFilter =>
+        !string.IsNullOrWhiteSpace(Name)
+        || CategoryId.HasValue
+        || BrandId.HasValue
+        || IncludeInactive
+        || HasAdvancedFilters;
+}
+
+public sealed class InitialVariantInputViewModel
+{
+    [StringLength(200, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength200))]
+    public string? Sku { get; set; }
+
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_PriceRequired))]
+    public decimal? SellingPrice { get; set; }
+
+    [StringLength(200, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength200))]
+    public string? Barcode { get; set; }
+
+    [StringLength(100, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength100))]
+    public string? Size { get; set; }
+
+    [StringLength(100, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength100))]
+    public string? Color { get; set; }
 }
 
 public sealed class CreateProductViewModel
@@ -58,6 +97,8 @@ public sealed class CreateProductViewModel
 
     [StringLength(100, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength100))]
     public string? InitialColor { get; set; }
+
+    public List<InitialVariantInputViewModel> AdditionalVariants { get; set; } = [];
 
     public IReadOnlyList<CatalogCategoryResult> Categories { get; set; } = [];
 
@@ -144,6 +185,61 @@ public sealed class CategoryListViewModel
     public string NewCategoryName { get; set; } = string.Empty;
 
     public Guid? NewParentCategoryId { get; set; }
+
+    public IReadOnlyList<CategoryHierarchyItem> BuildHierarchy()
+    {
+        var byParent = Categories.ToLookup(category => category.ParentCategoryId);
+        var byId = Categories.Select(category => category.Id).ToHashSet();
+        var visited = new HashSet<Guid>();
+        var result = new List<CategoryHierarchyItem>();
+
+        void Visit(CatalogCategoryResult node, int depth)
+        {
+            if (!visited.Add(node.Id))
+            {
+                return;
+            }
+
+            var children = byParent[node.Id].OrderBy(child => child.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+            result.Add(new CategoryHierarchyItem(node, depth, children.Count));
+            foreach (var child in children)
+            {
+                Visit(child, depth + 1);
+            }
+        }
+
+        var roots = Categories
+            .Where(category => !category.ParentCategoryId.HasValue || !byId.Contains(category.ParentCategoryId.Value))
+            .OrderBy(category => category.Name, StringComparer.CurrentCultureIgnoreCase);
+
+        foreach (var root in roots)
+        {
+            Visit(root, 0);
+        }
+
+        foreach (var remaining in Categories.Where(category => !visited.Contains(category.Id)))
+        {
+            Visit(remaining, 0);
+        }
+
+        return result;
+    }
+}
+
+public sealed record CategoryHierarchyItem(
+    CatalogCategoryResult Category,
+    int Depth,
+    int ChildCount);
+
+public sealed class EditCategoryViewModel
+{
+    public Guid CategoryId { get; set; }
+
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_CategoryNameRequired))]
+    [StringLength(200, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength200))]
+    public string Name { get; set; } = string.Empty;
+
+    public string? ParentCategoryName { get; set; }
 }
 
 public sealed class BrandListViewModel
@@ -153,4 +249,13 @@ public sealed class BrandListViewModel
     [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_BrandNameRequired))]
     [StringLength(200, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength200))]
     public string NewBrandName { get; set; } = string.Empty;
+}
+
+public sealed class EditBrandViewModel
+{
+    public Guid BrandId { get; set; }
+
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_BrandNameRequired))]
+    [StringLength(200, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength200))]
+    public string Name { get; set; } = string.Empty;
 }

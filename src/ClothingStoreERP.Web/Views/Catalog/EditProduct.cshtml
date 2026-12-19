@@ -4,59 +4,192 @@
     ViewData["Title"] = Localizer["Catalog_EditProduct"];
 }
 
-<h1 class="h2 mb-3">@Localizer["Catalog_EditProduct"]</h1>
-
-<form asp-controller="Catalog" asp-action="EditProduct" method="post" class="card card-body">
-    <input asp-for="ProductId" type="hidden" />
-    <div asp-validation-summary="ModelOnly" class="alert alert-danger auth-validation-summary" role="alert" aria-live="assertive"></div>
-
-    <div class="mb-3">
-        <label asp-for="Name" class="form-label">@Localizer["Catalog_ProductName"]</label>
-        <input asp-for="Name" class="form-control" aria-describedby="Name-error" />
-        <span asp-validation-for="Name" id="Name-error" class="field-validation-error small" aria-live="polite"></span>
-    </div>
-
-    <div class="mb-3">
-        <label asp-for="Description" class="form-label">@Localizer["Catalog_ProductDescription"]</label>
-        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
-    </div>
-
-    <div class="row g-3 mb-3">
-        <div class="col-md-6">
-            <label asp-for="CategoryId" class="form-label">@Localizer["Catalog_Category"]</label>
-            <select asp-for="CategoryId" class="form-select" aria-describedby="CategoryId-error">
-                <option value="">@Localizer["Catalog_SelectCategory"]</option>
-                @foreach (var category in Model.Categories)
-                {
-                    <option value="@category.Id">@category.Name</option>
-                }
-            </select>
-            <span asp-validation-for="CategoryId" id="CategoryId-error" class="field-validation-error small" aria-live="polite"></span>
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item">
+                <a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a>
+            </li>
+            <li class="erp-breadcrumb-item">
+                <a asp-controller="Catalog" asp-action="Index">@Localizer["Catalog_ProductsTitle"]</a>
+            </li>
+            <li class="erp-breadcrumb-item">
+                <a asp-controller="Catalog" asp-action="Details" asp-route-id="@Model.ProductId">@Model.Name</a>
+            </li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Catalog_EditProduct"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <h1 class="erp-page-title">@Localizer["Catalog_EditProduct"]</h1>
+                <span class="erp-status-badge @(Model.IsActive ? "is-active" : "is-inactive")">
+                    @(Model.IsActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])
+                </span>
+            </div>
+            <p class="erp-page-subtitle">@Localizer["Catalog_EditProductSubtitle"]</p>
         </div>
-        <div class="col-md-6">
-            <label asp-for="BrandId" class="form-label">@Localizer["Catalog_Brand"]</label>
-            <select asp-for="BrandId" class="form-select">
-                <option value="">@Localizer["Catalog_NoBrand"]</option>
-                @foreach (var brand in Model.Brands)
-                {
-                    <option value="@brand.Id">@brand.Name</option>
-                }
-            </select>
+        <div class="erp-page-actions">
+            <a class="btn btn-outline-secondary" asp-controller="Catalog" asp-action="Details" asp-route-id="@Model.ProductId">@Localizer["Catalog_BackToProduct"]</a>
         </div>
     </div>
+</header>
 
-    <div class="mb-3">
-        <span class="form-label d-block">@Localizer["Catalog_Status"]</span>
-        <span class="badge @(Model.IsActive ? "text-bg-success" : "text-bg-secondary")">
-            @(Model.IsActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])
-        </span>
-    </div>
+<div class="erp-form-layout erp-form-stack">
+    <form asp-controller="Catalog" asp-action="EditProduct" method="post" class="erp-form-stack">
+        <input asp-for="ProductId" type="hidden" />
+        <input asp-for="IsActive" type="hidden" />
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert auth-validation-summary" role="alert" aria-live="assertive"></div>
 
-    <div class="d-flex flex-wrap gap-2">
-        <button type="submit" class="btn btn-primary">@Localizer["Common_Save"]</button>
-        <a class="btn btn-outline-secondary" asp-controller="Catalog" asp-action="Details" asp-route-id="@Model.ProductId">@Localizer["Common_Cancel"]</a>
+        <!-- Section 1: Basic Information -->
+        <section class="erp-panel" aria-labelledby="edit-basic-info">
+            <div class="erp-panel-header">
+                <div class="erp-panel-heading">
+                    <span class="erp-step-badge" aria-hidden="true">1</span>
+                    <div>
+                        <h2 id="edit-basic-info" class="erp-panel-title">@Localizer["Catalog_SectionBasicInfo"]</h2>
+                        <p class="erp-panel-subtitle">@Localizer["Catalog_SectionBasicInfoHint"]</p>
+                    </div>
+                </div>
+                <span class="small text-muted">@Localizer["Catalog_RequiredFieldsLegend"]</span>
+            </div>
+            <div class="erp-panel-body">
+                <div>
+                    <label asp-for="Name" class="form-label">
+                        @Localizer["Catalog_ProductName"]
+                        <span class="erp-required-mark" aria-hidden="true">*</span>
+                    </label>
+                    <input asp-for="Name" class="form-control" placeholder="@Localizer["Catalog_ProductNamePlaceholder"]" aria-describedby="Name-error" />
+                    <span asp-validation-for="Name" id="Name-error" class="field-validation-error small" aria-live="polite"></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 2: Category and Brand -->
+        <section class="erp-panel" aria-labelledby="edit-classification">
+            <div class="erp-panel-header">
+                <div class="erp-panel-heading">
+                    <span class="erp-step-badge" aria-hidden="true">2</span>
+                    <div>
+                        <h2 id="edit-classification" class="erp-panel-title">@Localizer["Catalog_SectionClassification"]</h2>
+                        <p class="erp-panel-subtitle">@Localizer["Catalog_SectionClassificationHint"]</p>
+                    </div>
+                </div>
+            </div>
+            <div class="erp-panel-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <label asp-for="CategoryId" class="form-label mb-0">
+                                @Localizer["Catalog_Category"]
+                                <span class="erp-required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <a class="small text-decoration-none" asp-controller="Catalog" asp-action="Categories">@Localizer["Catalog_ManageCategoriesLink"]</a>
+                        </div>
+                        <select asp-for="CategoryId" class="form-select" aria-describedby="CategoryId-error">
+                            <option value="">@Localizer["Catalog_SelectCategory"]</option>
+                            @foreach (var category in Model.Categories)
+                            {
+                                <option value="@category.Id">@category.Name</option>
+                            }
+                        </select>
+                        <span asp-validation-for="CategoryId" id="CategoryId-error" class="field-validation-error small" aria-live="polite"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <label asp-for="BrandId" class="form-label mb-0">
+                                @Localizer["Catalog_Brand"]
+                                <span class="erp-optional-tag">@Localizer["Common_Optional"]</span>
+                            </label>
+                            <a class="small text-decoration-none" asp-controller="Catalog" asp-action="Brands">@Localizer["Catalog_ManageBrandsLink"]</a>
+                        </div>
+                        <select asp-for="BrandId" class="form-select">
+                            <option value="">@Localizer["Catalog_NoBrand"]</option>
+                            @foreach (var brand in Model.Brands)
+                            {
+                                <option value="@brand.Id">@brand.Name</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Description and Status -->
+        <section class="erp-panel" aria-labelledby="edit-description-status">
+            <div class="erp-panel-header">
+                <div class="erp-panel-heading">
+                    <span class="erp-step-badge" aria-hidden="true">3</span>
+                    <div>
+                        <h2 id="edit-description-status" class="erp-panel-title">@Localizer["Catalog_SectionDescriptionStatus"]</h2>
+                        <p class="erp-panel-subtitle">@Localizer["Catalog_SectionDescriptionStatusHint"]</p>
+                    </div>
+                </div>
+            </div>
+            <div class="erp-panel-body">
+                <div class="mb-3">
+                    <label asp-for="Description" class="form-label">
+                        @Localizer["Catalog_ProductDescription"]
+                        <span class="erp-optional-tag">@Localizer["Common_Optional"]</span>
+                    </label>
+                    <textarea asp-for="Description" class="form-control" rows="3" placeholder="@Localizer["Catalog_DescriptionPlaceholder"]"></textarea>
+                </div>
+                <div class="d-flex flex-wrap align-items-center gap-2 pt-2 border-top">
+                    <span class="form-label mb-0">@Localizer["Catalog_Status"]:</span>
+                    <span class="erp-status-badge @(Model.IsActive ? "is-active" : "is-inactive")">
+                        @(Model.IsActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])
+                    </span>
+                    <span class="small text-muted">@Localizer["Catalog_ManageStatusOnDetails"]</span>
+                </div>
+            </div>
+        </section>
+
+        <div class="erp-form-actions">
+            <a class="btn btn-outline-secondary" asp-controller="Catalog" asp-action="Details" asp-route-id="@Model.ProductId">@Localizer["Common_Cancel"]</a>
+            <button type="submit" class="btn btn-primary px-4 erp-btn-icon">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                    <polyline points="17 21 17 13 7 13 7 21" />
+                    <polyline points="7 3 7 8 15 8" />
+                </svg>
+                <span>@Localizer["Common_Save"]</span>
+            </button>
+        </div>
+    </form>
+
+    <!-- Separate Product Status & Variant Management Cards (distinct from edit form) -->
+    <div class="row g-3">
+        <div class="col-md-6">
+            <section class="erp-panel h-100" aria-labelledby="edit-product-status-heading">
+                <div class="erp-panel-body d-flex flex-column justify-content-between gap-3 h-100">
+                    <div>
+                        <h2 id="edit-product-status-heading" class="erp-panel-title mb-1">@Localizer["Catalog_ProductStatusSection"]</h2>
+                        <p class="small text-muted mb-0">@Localizer["Catalog_IndependentStatusHint"]</p>
+                    </div>
+                    <form asp-controller="Catalog" asp-action="@(Model.IsActive ? "DeactivateProduct" : "ActivateProduct")" asp-route-id="@Model.ProductId" method="post">
+                        <button type="submit" class="btn btn-sm @(Model.IsActive ? "erp-btn-status-deactivate" : "erp-btn-status-activate")">
+                            @(Model.IsActive ? Localizer["Common_Deactivate"] : Localizer["Common_Activate"])
+                        </button>
+                    </form>
+                </div>
+            </section>
+        </div>
+        <div class="col-md-6">
+            <section class="erp-panel h-100" aria-labelledby="edit-variants-callout-heading">
+                <div class="erp-panel-body d-flex flex-column justify-content-between gap-3 h-100">
+                    <div>
+                        <h2 id="edit-variants-callout-heading" class="erp-panel-title mb-1">@Localizer["Catalog_ManageVariantsNoteTitle"]</h2>
+                        <p class="small text-muted mb-0">@Localizer["Catalog_ManageVariantsNoteBody"]</p>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("Details", "Catalog", new { id = Model.ProductId })#variants-section">@Localizer["Catalog_ManageVariantsAction"]</a>
+                        <a class="btn btn-sm btn-outline-secondary" asp-controller="Catalog" asp-action="AddVariant" asp-route-productId="@Model.ProductId">@Localizer["Catalog_AddVariant"]</a>
+                    </div>
+                </div>
+            </section>
+        </div>
     </div>
-</form>
+</div>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />

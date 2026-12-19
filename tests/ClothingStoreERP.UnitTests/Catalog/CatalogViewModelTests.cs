@@ -85,6 +85,59 @@ public sealed class CatalogViewModelTests
         Assert.Contains(brandResults, result => result.MemberNames.Contains(nameof(BrandListViewModel.NewBrandName)));
     }
 
+    [Fact]
+    public void EditCategoryRequiresName()
+    {
+        var results = Validate(new EditCategoryViewModel { CategoryId = Guid.NewGuid(), Name = string.Empty });
+        Assert.Contains(results, result => result.MemberNames.Contains(nameof(EditCategoryViewModel.Name)));
+
+        var valid = Validate(new EditCategoryViewModel { CategoryId = Guid.NewGuid(), Name = "Outerwear" });
+        Assert.Empty(valid);
+    }
+
+    [Fact]
+    public void EditBrandRequiresNameAndRejectsOverlongValue()
+    {
+        var missing = Validate(new EditBrandViewModel { BrandId = Guid.NewGuid(), Name = string.Empty });
+        Assert.Contains(missing, result => result.MemberNames.Contains(nameof(EditBrandViewModel.Name)));
+
+        var overlong = Validate(new EditBrandViewModel { BrandId = Guid.NewGuid(), Name = new string('B', 201) });
+        Assert.Contains(overlong, result => result.MemberNames.Contains(nameof(EditBrandViewModel.Name)));
+
+        var valid = Validate(new EditBrandViewModel { BrandId = Guid.NewGuid(), Name = "Example  Brand" });
+        Assert.Empty(valid);
+    }
+
+    [Fact]
+    public void CategoryHierarchyOrdersParentsBeforeChildrenWithDepthAndCounts()
+    {
+        var rootId = Guid.NewGuid();
+        var childId = Guid.NewGuid();
+        var grandChildId = Guid.NewGuid();
+        var model = new CategoryListViewModel
+        {
+            Categories =
+            [
+                new(grandChildId, "Polo Shirts", childId, "Shirts"),
+                new(childId, "Shirts", rootId, "Clothing"),
+                new(rootId, "Clothing", null, null)
+            ]
+        };
+
+        var hierarchy = model.BuildHierarchy();
+
+        Assert.Equal(3, hierarchy.Count);
+        Assert.Equal(rootId, hierarchy[0].Category.Id);
+        Assert.Equal(0, hierarchy[0].Depth);
+        Assert.Equal(1, hierarchy[0].ChildCount);
+        Assert.Equal(childId, hierarchy[1].Category.Id);
+        Assert.Equal(1, hierarchy[1].Depth);
+        Assert.Equal(1, hierarchy[1].ChildCount);
+        Assert.Equal(grandChildId, hierarchy[2].Category.Id);
+        Assert.Equal(2, hierarchy[2].Depth);
+        Assert.Equal(0, hierarchy[2].ChildCount);
+    }
+
     private static List<ValidationResult> Validate(object model)
     {
         var results = new List<ValidationResult>();

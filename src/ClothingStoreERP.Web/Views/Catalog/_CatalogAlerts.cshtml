@@ -1,0 +1,30 @@
+@inject IStringLocalizer<SharedResource> Localizer
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success erp-alert alert-dismissible fade show d-flex align-items-start gap-2 mb-4" role="status" aria-live="polite">
+        <span class="erp-alert-icon flex-shrink-0" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <circle cx="12" cy="12" r="10" />
+                <path d="m9 12 2 2 4-4" />
+            </svg>
+        </span>
+        <span class="flex-grow-1">@successMessage</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@Localizer["Common_Close"]"></button>
+    </div>
+}
+
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger erp-alert alert-dismissible fade show d-flex align-items-start gap-2 mb-4" role="alert" aria-live="assertive">
+        <span class="erp-alert-icon flex-shrink-0" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="12" y1="8" x2="12" y2="12" />
+                <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+        </span>
+        <span class="flex-grow-1">@errorMessage</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@Localizer["Common_Close"]"></button>
+    </div>
+}

@@ -27,6 +27,12 @@ public sealed class Brand
         return new Brand(name);
     }
 
+    public void UpdateName(string name)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+        Name = name.Trim();
+    }
+
     public string GetNameComparisonKey()
     {
         return Name.ToUpperInvariant();

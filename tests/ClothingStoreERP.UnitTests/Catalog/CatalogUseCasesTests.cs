@@ -474,6 +474,43 @@ public sealed class CatalogUseCasesTests
     }
 
     [Fact]
+    public async Task BrandUpdateNameValidatesUniquenessWhitespaceMissingAndNamespaceSeparation()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+
+        await useCases.CreateCategoryAsync("Shared Name");
+        var firstBrandId = (await useCases.CreateBrandAsync("  Alpha Brand  ")).Value;
+        var secondBrandId = (await useCases.CreateBrandAsync("Beta Brand")).Value;
+        var firstBrand = store.Brands.Single(b => b.Id == firstBrandId);
+
+        var blank = await useCases.UpdateBrandNameAsync(firstBrandId, "   ");
+        var missing = await useCases.UpdateBrandNameAsync(Guid.NewGuid(), "New Name");
+        var duplicateOther = await useCases.UpdateBrandNameAsync(firstBrandId, "  beta brand  ");
+        var sameNameDifferentCase = await useCases.UpdateBrandNameAsync(firstBrandId, "  ALPHA BRAND  ");
+        var matchesCategoryName = await useCases.UpdateBrandNameAsync(firstBrandId, "shared name");
+        var renamedWithInternalSpaces = await useCases.UpdateBrandNameAsync(firstBrandId, "  Alpha   New  ");
+
+        Assert.Equal(CatalogOutcome.ValidationFailed, blank.Outcome);
+        Assert.Equal(CatalogOutcome.NotFound, missing.Outcome);
+        Assert.Equal(CatalogOutcome.Conflict, duplicateOther.Outcome);
+        Assert.Equal(CatalogOutcome.Succeeded, sameNameDifferentCase.Outcome);
+        Assert.Equal(CatalogOutcome.Succeeded, matchesCategoryName.Outcome);
+        Assert.Equal(CatalogOutcome.Succeeded, renamedWithInternalSpaces.Outcome);
+        Assert.Equal(firstBrandId, firstBrand.Id);
+        Assert.Equal("Alpha   New", firstBrand.Name);
+        Assert.Equal("Beta Brand", store.Brands.Single(b => b.Id == secondBrandId).Name);
+
+        store.NextSaveBrandResult = CatalogResult.Conflict("BrandNameConflict", "name", "Concurrent conflict");
+        var storeConflict = await useCases.UpdateBrandNameAsync(firstBrandId, "Gamma");
+        Assert.Equal(CatalogOutcome.Conflict, storeConflict.Outcome);
+
+        store.NextSaveBrandResult = new CatalogResult(CatalogOutcome.Cancelled);
+        var storeCancelled = await useCases.UpdateBrandNameAsync(firstBrandId, "Delta");
+        Assert.Equal(CatalogOutcome.Cancelled, storeCancelled.Outcome);
+    }
+
+    [Fact]
     public async Task GetProductAndGetVariantReturnMaterializedDetailsAndNotFound()
     {
         var store = new FakeCatalogStore();
