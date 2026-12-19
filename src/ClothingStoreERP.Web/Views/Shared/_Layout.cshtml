@@ -33,15 +33,18 @@
             {
                 <partial name="_AppSidebar" />
             }
-            <div class="app-shell-main">
+            <div class="app-shell-main d-flex flex-column min-vh-100">
                 <partial name="_AppHeader" />
-                <main role="main" id="main-content" tabindex="-1" class="app-main">
-                    <div class="container py-4">
+                <main role="main" id="main-content" tabindex="-1" class="app-main flex-grow-1">
+                    <div class="container-fluid app-content-container px-3 px-md-4 py-4">
                         @RenderBody()
                     </div>
                 </main>
-                <footer class="app-footer border-top py-3 mt-auto text-muted">
-                    <div class="container small">&copy; @DateTime.UtcNow.Year @Localizer["Layout_Footer"]</div>
+                <footer class="app-footer mt-auto">
+                    <div class="container-fluid app-content-container px-3 px-md-4 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2 small text-muted">
+                        <span>&copy; @DateTime.UtcNow.Year @Localizer["NourERP"]</span>
+                        <span>@Localizer["Layout_Footer"]</span>
+                    </div>
                 </footer>
             </div>
         </div>

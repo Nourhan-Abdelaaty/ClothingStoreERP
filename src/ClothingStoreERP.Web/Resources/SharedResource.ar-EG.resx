@@ -636,4 +636,10 @@
   <data name="NourERP" xml:space="preserve">
     <value>نور لإدارة الأعمال</value>
   </data>
+  <data name="Layout_CollapseSidebar" xml:space="preserve">
+    <value>طي القائمة الجانبية</value>
+  </data>
+  <data name="Layout_ExpandSidebar" xml:space="preserve">
+    <value>توسيع القائمة الجانبية</value>
+  </data>
 </root>

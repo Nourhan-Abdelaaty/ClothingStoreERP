@@ -209,6 +209,32 @@ public sealed class ApplicationLayoutIntegrationTests : IClassFixture<Applicatio
     }
 
     [Fact]
+    public async Task DesktopCollapseToggleAndRtlLtrTooltipPlacementsAreRendered()
+    {
+        using var client = CreateClient();
+
+        var (arStatus, arHtml) = await GetHtmlAsync(client, "/");
+        Assert.Equal(HttpStatusCode.OK, arStatus);
+        Assert.Contains("data-sidebar-collapse-toggle", arHtml);
+        Assert.Contains("aria-label=\"طي القائمة الجانبية\"", arHtml);
+        Assert.Contains("data-expand-label=\"توسيع القائمة الجانبية\"", arHtml);
+        Assert.Contains("data-sidebar-tooltip=\"true\"", arHtml);
+        Assert.Contains("data-bs-placement=\"left\"", arHtml);
+        Assert.Contains("نور لإدارة الأعمال", arHtml);
+
+        var (enStatus, enHtml) = await GetHtmlAsync(client, "/", english: true);
+        Assert.Equal(HttpStatusCode.OK, enStatus);
+        Assert.Contains("data-sidebar-collapse-toggle", enHtml);
+        Assert.Contains("aria-label=\"Collapse sidebar\"", enHtml);
+        Assert.Contains("data-expand-label=\"Expand sidebar\"", enHtml);
+        Assert.Contains("data-sidebar-tooltip=\"true\"", enHtml);
+        Assert.Contains("data-bs-placement=\"right\"", enHtml);
+        Assert.Contains("NourERP", enHtml);
+
+        AssertNoDatabaseAccess();
+    }
+
+    [Fact]
     public async Task BootstrapStylesheetLoadsBeforeSiteCss()
     {
         using var client = CreateClient(authenticated: false);

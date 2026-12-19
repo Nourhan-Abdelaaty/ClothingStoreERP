@@ -81,6 +81,18 @@ public static class SidebarNavigation
         return groups;
     }
 
+    public static string GetIconName(SidebarNavigationItem item)
+    {
+        return (item.Controller, item.Action) switch
+        {
+            ("Home", "Index") => "home",
+            ("Catalog", "Index") => "products",
+            ("Catalog", "Categories") => "categories",
+            ("Catalog", "Brands") => "brands",
+            _ => "dot"
+        };
+    }
+
     private static bool IsCatalogProductAction(string controller, string action)
     {
         return string.Equals(controller, "Catalog", StringComparison.OrdinalIgnoreCase)

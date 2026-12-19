@@ -636,4 +636,10 @@
   <data name="NourERP" xml:space="preserve">
     <value>NourERP</value>
   </data>
+  <data name="Layout_CollapseSidebar" xml:space="preserve">
+    <value>Collapse sidebar</value>
+  </data>
+  <data name="Layout_ExpandSidebar" xml:space="preserve">
+    <value>Expand sidebar</value>
+  </data>
 </root>

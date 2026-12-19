@@ -21,6 +21,8 @@ public sealed class SharedResource
     public static string Layout_Footer => GetString(nameof(Layout_Footer));
     public static string Layout_SkipToContent => GetString(nameof(Layout_SkipToContent));
     public static string Layout_CloseNavigation => GetString(nameof(Layout_CloseNavigation));
+    public static string Layout_CollapseSidebar => GetString(nameof(Layout_CollapseSidebar));
+    public static string Layout_ExpandSidebar => GetString(nameof(Layout_ExpandSidebar));
     public static string Language_SwitchLabel => GetString(nameof(Language_SwitchLabel));
 
     public static string Login_Title => GetString(nameof(Login_Title));
