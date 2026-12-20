@@ -1,0 +1,111 @@
+@model CreateOpeningBalanceViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Inventory_CreateOpeningBalanceTitle"];
+    ViewData["DefaultWarehouseMissing"] = Model.DefaultWarehouseMissing;
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Inventory" asp-action="OpeningBalances">@Localizer["Inventory_OpeningBalancesTitle"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Inventory_CreateOpeningBalanceTitle"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Inventory_CreateOpeningBalanceTitle"]</h1>
+            <p class="erp-page-subtitle">@Localizer["Inventory_CreateOpeningBalanceSubtitle"]</p>
+        </div>
+        <a class="btn btn-outline-secondary" asp-controller="Inventory" asp-action="OpeningBalances">@Localizer["Inventory_BackToOpeningBalances"]</a>
+    </div>
+</header>
+
+<partial name="_InventoryAlerts" />
+
+<div asp-validation-summary="All" class="alert alert-danger erp-alert auth-validation-summary mb-4" role="alert"></div>
+
+<section class="erp-panel">
+    <div class="erp-panel-body p-4">
+        <form asp-controller="Inventory" asp-action="CreateOpeningBalance" method="post">
+            <div class="mb-4">
+                <label asp-for="Notes" class="form-label">@Localizer["Inventory_Notes"]</label>
+                <textarea asp-for="Notes" class="form-control" rows="2" maxlength="1000" placeholder="@Localizer["Inventory_NotesPlaceholder"]"></textarea>
+                <span asp-validation-for="Notes" class="field-validation-error small"></span>
+            </div>
+
+            <div class="table-responsive mb-3">
+                <table class="table erp-table align-middle mb-0" data-ob-lines-table>
+                    <thead>
+                        <tr>
+                            <th scope="col">@Localizer["Catalog_Sku"]</th>
+                            <th scope="col" style="width: 220px;">@Localizer["Inventory_Quantity"]</th>
+                            <th scope="col" class="text-end" style="width: 110px;">@Localizer["Common_Actions"]</th>
+                        </tr>
+                    </thead>
+                    <tbody data-ob-lines-body>
+                        @for (var i = 0; i < Model.Lines.Count; i++)
+                        {
+                            <tr data-ob-line-row>
+                                <td>
+                                    <select name="Lines[@i].ProductVariantId" class="form-select" data-ob-variant>
+                                        <option value="">@Localizer["Inventory_SelectSku"]</option>
+                                        @foreach (var variant in Model.ActiveVariants)
+                                        {
+                                            var selected = Model.Lines[i].ProductVariantId == variant.ProductVariantId;
+                                            <option value="@variant.ProductVariantId" selected="@selected">
+                                                @variant.Sku — @variant.ProductName
+                                            </option>
+                                        }
+                                    </select>
+                                </td>
+                                <td>
+                                    <input name="Lines[@i].Quantity" type="number" step="0.001" min="0.001" value="@(Model.Lines[i].Quantity?.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))" class="form-control" data-ob-qty />
+                                    <input type="hidden" name="__Invariant" value="Lines[@i].Quantity" />
+                                </td>
+                                <td class="text-end">
+                                    <button type="button" class="btn btn-sm btn-outline-danger" data-ob-remove-line>@Localizer["Common_Remove"]</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <button type="button" class="btn btn-outline-secondary" data-ob-add-line>@Localizer["Inventory_AddLine"]</button>
+                <div class="d-flex gap-2">
+                    <a class="btn btn-outline-secondary" asp-controller="Inventory" asp-action="OpeningBalances">@Localizer["Common_Cancel"]</a>
+                    <button type="submit" class="btn btn-primary">@Localizer["Inventory_PostOpeningBalance"]</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</section>
+
+<template id="ob-line-template">
+    <tr data-ob-line-row>
+        <td>
+            <select name="Lines[__index__].ProductVariantId" class="form-select" data-ob-variant>
+                <option value="">@Localizer["Inventory_SelectSku"]</option>
+                @foreach (var variant in Model.ActiveVariants)
+                {
+                    <option value="@variant.ProductVariantId">@variant.Sku — @variant.ProductName</option>
+                }
+            </select>
+        </td>
+        <td>
+            <input name="Lines[__index__].Quantity" type="number" step="0.001" min="0.001" class="form-control" data-ob-qty />
+            <input type="hidden" name="__Invariant" value="Lines[__index__].Quantity" />
+        </td>
+        <td class="text-end">
+            <button type="button" class="btn btn-sm btn-outline-danger" data-ob-remove-line>@Localizer["Common_Remove"]</button>
+        </td>
+    </tr>
+</template>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/inventory.js" asp-append-version="true"></script>
+}

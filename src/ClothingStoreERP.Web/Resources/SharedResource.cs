@@ -93,6 +93,25 @@ public sealed class SharedResource
     public static string Catalog_MaxLength200 => GetString(nameof(Catalog_MaxLength200));
     public static string Catalog_MaxLength100 => GetString(nameof(Catalog_MaxLength100));
     public static string Catalog_PriceNonNegative => GetString(nameof(Catalog_PriceNonNegative));
+    public static string Catalog_Sku => GetString(nameof(Catalog_Sku));
+
+    public static string Inventory_Direction => GetString(nameof(Inventory_Direction));
+    public static string Inventory_Quantity => GetString(nameof(Inventory_Quantity));
+    public static string Inventory_Reason => GetString(nameof(Inventory_Reason));
+    public static string Inventory_Notes => GetString(nameof(Inventory_Notes));
+    public static string Inventory_StocktakeScope => GetString(nameof(Inventory_StocktakeScope));
+    public static string Inventory_SkuIdsLabel => GetString(nameof(Inventory_SkuIdsLabel));
+    public static string Inventory_Error_VariantRequired => GetString(nameof(Inventory_Error_VariantRequired));
+    public static string Inventory_Error_QuantityPositive => GetString(nameof(Inventory_Error_QuantityPositive));
+    public static string Inventory_Error_QuantityScale => GetString(nameof(Inventory_Error_QuantityScale));
+    public static string Inventory_Error_PhysicalQuantityNonNegative => GetString(nameof(Inventory_Error_PhysicalQuantityNonNegative));
+    public static string Inventory_Error_ReasonRequired => GetString(nameof(Inventory_Error_ReasonRequired));
+    public static string Inventory_Error_ReasonMaxLength => GetString(nameof(Inventory_Error_ReasonMaxLength));
+    public static string Inventory_Error_NotesMaxLength => GetString(nameof(Inventory_Error_NotesMaxLength));
+    public static string Inventory_Error_LineNotesMaxLength => GetString(nameof(Inventory_Error_LineNotesMaxLength));
+    public static string Inventory_Error_AtLeastOneLine => GetString(nameof(Inventory_Error_AtLeastOneLine));
+    public static string Inventory_Error_DuplicateVariantLine => GetString(nameof(Inventory_Error_DuplicateVariantLine));
+    public static string Inventory_Error_SubsetSelectionRequired => GetString(nameof(Inventory_Error_SubsetSelectionRequired));
 
     private static string GetString(string name)
     {

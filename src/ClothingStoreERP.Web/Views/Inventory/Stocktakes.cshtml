@@ -1,0 +1,119 @@
+@model StocktakeListViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Inventory_StocktakesTitle"];
+    ViewData["DefaultWarehouseMissing"] = Model.DefaultWarehouseMissing;
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Inventory_StocktakesTitle"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Inventory_StocktakesTitle"]</h1>
+            <p class="erp-page-subtitle">@Localizer["Inventory_StocktakesSubtitle"]</p>
+        </div>
+        <a class="btn btn-primary" asp-controller="Inventory" asp-action="CreateStocktake">@Localizer["Inventory_NewStocktake"]</a>
+    </div>
+</header>
+
+<nav class="erp-module-tabs" aria-label="@Localizer["Inventory_Title"]">
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Index">@Localizer["Inventory_BalancesTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Movements">@Localizer["Inventory_MovementsTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="OpeningBalances">@Localizer["Inventory_OpeningBalancesTitle"]</a>
+    <a class="erp-module-tab active" asp-controller="Inventory" asp-action="Stocktakes" aria-current="true">@Localizer["Inventory_StocktakesTitle"]</a>
+</nav>
+
+<partial name="_InventoryAlerts" />
+
+<form asp-controller="Inventory" asp-action="Stocktakes" method="get" class="erp-filter-panel mb-4">
+    <div class="erp-filter-primary">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label asp-for="Status" class="form-label">@Localizer["Inventory_Status"]</label>
+                <select asp-for="Status" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    <option value="@StocktakeStatus.Draft">@Localizer["Inventory_StocktakeStatus_Draft"]</option>
+                    <option value="@StocktakeStatus.Posted">@Localizer["Inventory_StocktakeStatus_Posted"]</option>
+                    <option value="@StocktakeStatus.Cancelled">@Localizer["Inventory_StocktakeStatus_Cancelled"]</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <input type="hidden" name="PageSize" value="@Model.PageSize" />
+                <button type="submit" class="btn btn-primary">@Localizer["Common_Filter"]</button>
+                <a class="btn btn-outline-secondary" asp-controller="Inventory" asp-action="Stocktakes">@Localizer["Common_Clear"]</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<section class="erp-panel">
+    @if (Model.Results.Items.Count == 0)
+    {
+        <div class="erp-empty-state">
+            <p class="erp-empty-body mb-3">@Localizer["Inventory_NoStocktakes"]</p>
+            <a class="btn btn-primary" asp-controller="Inventory" asp-action="CreateStocktake">@Localizer["Inventory_NewStocktake"]</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table erp-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">@Localizer["Inventory_ReferenceNumber"]</th>
+                        <th scope="col">@Localizer["Inventory_Status"]</th>
+                        <th scope="col">@Localizer["Inventory_CountedLines"]</th>
+                        <th scope="col">@Localizer["Inventory_OccurredAt"]</th>
+                        <th scope="col">@Localizer["Inventory_PerformedBy"]</th>
+                        <th scope="col" class="text-end">@Localizer["Common_Actions"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var session in Model.Results.Items)
+                    {
+                        var badgeClass = session.Status switch
+                        {
+                            StocktakeStatus.Posted => "is-active",
+                            StocktakeStatus.Cancelled => "is-inactive",
+                            _ => string.Empty
+                        };
+                        <tr>
+                            <td><a class="erp-product-link" asp-controller="Inventory" asp-action="StocktakeDetails" asp-route-id="@session.Id">@session.ReferenceNumber</a></td>
+                            <td>
+                                <span class="erp-status-badge @badgeClass">@Localizer[$"Inventory_StocktakeStatus_{session.Status}"]</span>
+                            </td>
+                            <td>@session.CountedLineCount / @session.LineCount</td>
+                            <td class="text-nowrap">@session.StartedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td>@(session.StartedByUserName ?? session.StartedByUserId)</td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-secondary" asp-controller="Inventory" asp-action="StocktakeDetails" asp-route-id="@session.Id">@Localizer["Common_ViewDetails"]</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <div class="erp-panel-footer d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <span class="small text-muted">@string.Format(Localizer["Inventory_PageIndicator"].Value, Model.Results.PageNumber, Model.TotalPages, Model.Results.TotalCount)</span>
+                <div class="d-flex gap-2">
+                    @if (Model.Results.PageNumber > 1)
+                    {
+                        <a class="btn btn-sm btn-outline-secondary" asp-controller="Inventory" asp-action="Stocktakes" asp-route-status="@Model.Status" asp-route-pageNumber="@(Model.Results.PageNumber - 1)" asp-route-pageSize="@Model.PageSize">@Localizer["Inventory_PreviousPage"]</a>
+                    }
+                    @if (Model.Results.PageNumber < Model.TotalPages)
+                    {
+                        <a class="btn btn-sm btn-outline-secondary" asp-controller="Inventory" asp-action="Stocktakes" asp-route-status="@Model.Status" asp-route-pageNumber="@(Model.Results.PageNumber + 1)" asp-route-pageSize="@Model.PageSize">@Localizer["Inventory_NextPage"]</a>
+                    }
+                </div>
+            </div>
+        }
+    }
+</section>

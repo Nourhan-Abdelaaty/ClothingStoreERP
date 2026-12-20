@@ -1,0 +1,92 @@
+@model OpeningBalanceBatchListViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Inventory_OpeningBalancesTitle"];
+    ViewData["DefaultWarehouseMissing"] = Model.DefaultWarehouseMissing;
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Inventory_OpeningBalancesTitle"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Inventory_OpeningBalancesTitle"]</h1>
+            <p class="erp-page-subtitle">@Localizer["Inventory_OpeningBalancesSubtitle"]</p>
+        </div>
+        <a class="btn btn-primary" asp-controller="Inventory" asp-action="CreateOpeningBalance">@Localizer["Inventory_NewOpeningBalance"]</a>
+    </div>
+</header>
+
+<nav class="erp-module-tabs" aria-label="@Localizer["Inventory_Title"]">
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Index">@Localizer["Inventory_BalancesTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Movements">@Localizer["Inventory_MovementsTitle"]</a>
+    <a class="erp-module-tab active" asp-controller="Inventory" asp-action="OpeningBalances" aria-current="true">@Localizer["Inventory_OpeningBalancesTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Stocktakes">@Localizer["Inventory_StocktakesTitle"]</a>
+</nav>
+
+<partial name="_InventoryAlerts" />
+
+<section class="erp-panel">
+    @if (Model.Results.Items.Count == 0)
+    {
+        <div class="erp-empty-state">
+            <p class="erp-empty-body mb-3">@Localizer["Inventory_NoOpeningBalances"]</p>
+            <a class="btn btn-primary" asp-controller="Inventory" asp-action="CreateOpeningBalance">@Localizer["Inventory_NewOpeningBalance"]</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table erp-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">@Localizer["Inventory_BatchNumber"]</th>
+                        <th scope="col">@Localizer["Inventory_LineCount"]</th>
+                        <th scope="col">@Localizer["Inventory_TotalUnits"]</th>
+                        <th scope="col">@Localizer["Inventory_OccurredAt"]</th>
+                        <th scope="col">@Localizer["Inventory_PerformedBy"]</th>
+                        <th scope="col">@Localizer["Inventory_Notes"]</th>
+                        <th scope="col" class="text-end">@Localizer["Common_Actions"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var batch in Model.Results.Items)
+                    {
+                        <tr>
+                            <td><a class="erp-product-link" asp-controller="Inventory" asp-action="OpeningBalanceDetails" asp-route-id="@batch.Id">@batch.BatchNumber</a></td>
+                            <td>@batch.LineCount</td>
+                            <td class="fw-semibold">@batch.TotalUnits.ToString("0.000")</td>
+                            <td class="text-nowrap">@batch.PostedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td>@(batch.PerformedByUserName ?? batch.PerformedByUserId)</td>
+                            <td>@(batch.Notes ?? "-")</td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-secondary" asp-controller="Inventory" asp-action="OpeningBalanceDetails" asp-route-id="@batch.Id">@Localizer["Common_ViewDetails"]</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <div class="erp-panel-footer d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <span class="small text-muted">@string.Format(Localizer["Inventory_PageIndicator"].Value, Model.Results.PageNumber, Model.TotalPages, Model.Results.TotalCount)</span>
+                <div class="d-flex gap-2">
+                    @if (Model.Results.PageNumber > 1)
+                    {
+                        <a class="btn btn-sm btn-outline-secondary" asp-controller="Inventory" asp-action="OpeningBalances" asp-route-pageNumber="@(Model.Results.PageNumber - 1)" asp-route-pageSize="@Model.PageSize">@Localizer["Inventory_PreviousPage"]</a>
+                    }
+                    @if (Model.Results.PageNumber < Model.TotalPages)
+                    {
+                        <a class="btn btn-sm btn-outline-secondary" asp-controller="Inventory" asp-action="OpeningBalances" asp-route-pageNumber="@(Model.Results.PageNumber + 1)" asp-route-pageSize="@Model.PageSize">@Localizer["Inventory_NextPage"]</a>
+                    }
+                </div>
+            </div>
+        }
+    }
+</section>

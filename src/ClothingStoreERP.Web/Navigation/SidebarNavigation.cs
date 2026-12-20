@@ -41,6 +41,32 @@ public static class SidebarNavigation
         "EditBrand"
     ];
 
+    private static readonly string[] InventoryBalanceActions =
+    [
+        "Index",
+        "Product",
+        "Adjust"
+    ];
+
+    private static readonly string[] InventoryMovementActions =
+    [
+        "Movements"
+    ];
+
+    private static readonly string[] InventoryOpeningBalanceActions =
+    [
+        "OpeningBalances",
+        "CreateOpeningBalance",
+        "OpeningBalanceDetails"
+    ];
+
+    private static readonly string[] InventoryStocktakeActions =
+    [
+        "Stocktakes",
+        "CreateStocktake",
+        "StocktakeDetails"
+    ];
+
     public static IReadOnlyList<SidebarNavigationGroup> Build(
         ClaimsPrincipal? user,
         string? controller,
@@ -90,6 +116,35 @@ public static class SidebarNavigation
                 "Catalog_Title",
                 catalogItems,
                 catalogItems.Any(item => item.IsActive)));
+
+            var inventoryItems = new List<SidebarNavigationItem>
+            {
+                new(
+                    "Inventory_BalancesTitle",
+                    "Inventory",
+                    "Index",
+                    IsInventoryAction(controllerName, actionName, InventoryBalanceActions)),
+                new(
+                    "Inventory_MovementsTitle",
+                    "Inventory",
+                    "Movements",
+                    IsInventoryAction(controllerName, actionName, InventoryMovementActions)),
+                new(
+                    "Inventory_OpeningBalancesTitle",
+                    "Inventory",
+                    "OpeningBalances",
+                    IsInventoryAction(controllerName, actionName, InventoryOpeningBalanceActions)),
+                new(
+                    "Inventory_StocktakesTitle",
+                    "Inventory",
+                    "Stocktakes",
+                    IsInventoryAction(controllerName, actionName, InventoryStocktakeActions))
+            };
+
+            groups.Add(new SidebarNavigationGroup(
+                "Inventory_Title",
+                inventoryItems,
+                inventoryItems.Any(item => item.IsActive)));
         }
 
         return groups;
@@ -103,6 +158,10 @@ public static class SidebarNavigation
             ("Catalog", "Index") => "products",
             ("Catalog", "Categories") => "categories",
             ("Catalog", "Brands") => "brands",
+            ("Inventory", "Index") => "inventory-balances",
+            ("Inventory", "Movements") => "inventory-movements",
+            ("Inventory", "OpeningBalances") => "inventory-opening",
+            ("Inventory", "Stocktakes") => "inventory-stocktakes",
             _ => "dot"
         };
     }
@@ -115,6 +174,12 @@ public static class SidebarNavigation
     private static bool IsCatalogAction(string controller, string action, string[] allowedActions)
     {
         return string.Equals(controller, "Catalog", StringComparison.OrdinalIgnoreCase)
+            && allowedActions.Contains(action, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static bool IsInventoryAction(string controller, string action, string[] allowedActions)
+    {
+        return string.Equals(controller, "Inventory", StringComparison.OrdinalIgnoreCase)
             && allowedActions.Contains(action, StringComparer.OrdinalIgnoreCase);
     }
 

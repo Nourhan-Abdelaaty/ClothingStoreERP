@@ -24,4 +24,12 @@ public sealed class InitialSetupViewModel
     public bool CanCreateAdmin { get; set; }
 
     public string? StatusMessage { get; set; }
+
+    public bool CanProvisionDefaultWarehouse { get; set; }
+
+    public string? DefaultWarehouseStatusMessage { get; set; }
+
+    public bool DefaultWarehouseIsError { get; set; }
+
+    public bool DefaultWarehouseIsSuccess { get; set; }
 }

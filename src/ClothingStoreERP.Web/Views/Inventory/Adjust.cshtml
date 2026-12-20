@@ -1,0 +1,94 @@
+@model ManualAdjustmentViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Inventory_AdjustTitle"];
+    ViewData["DefaultWarehouseMissing"] = Model.DefaultWarehouseMissing;
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Inventory" asp-action="Index">@Localizer["Inventory_BalancesTitle"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Inventory_AdjustTitle"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Inventory_AdjustTitle"]</h1>
+            <p class="erp-page-subtitle">@Localizer["Inventory_AdjustSubtitle"]</p>
+        </div>
+        <a class="btn btn-outline-secondary" asp-controller="Inventory" asp-action="Index">@Localizer["Inventory_BackToBalances"]</a>
+    </div>
+</header>
+
+<partial name="_InventoryAlerts" />
+
+<div asp-validation-summary="All" class="alert alert-danger erp-alert auth-validation-summary mb-4" role="alert"></div>
+
+<section class="erp-panel">
+    <div class="erp-panel-body p-4">
+        <form asp-controller="Inventory" asp-action="Adjust" method="post" class="row g-3">
+            <input type="hidden" asp-for="ProductId" />
+
+            <div class="col-md-6">
+                <label asp-for="ProductVariantId" class="form-label">@Localizer["Catalog_Sku"]</label>
+                <select asp-for="ProductVariantId" class="form-select" data-adjust-sku-select>
+                    <option value="">@Localizer["Inventory_SelectSku"]</option>
+                    @foreach (var variant in Model.AvailableVariants)
+                    {
+                        var inactiveSuffix = (!variant.ProductIsActive || !variant.VariantIsActive) ? $" ({Localizer["Common_Inactive"].Value})" : string.Empty;
+                        <option value="@variant.ProductVariantId" data-available="@variant.QuantityOnHand.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)">
+                            @variant.Sku — @variant.ProductName (@Localizer["Inventory_AvailableQuantity"]: @variant.QuantityOnHand.ToString("0.000"))@inactiveSuffix
+                        </option>
+                    }
+                </select>
+                <span asp-validation-for="ProductVariantId" class="field-validation-error small"></span>
+                <div class="form-text" data-adjust-available-display>
+                    @if (Model.SelectedVariant is not null)
+                    {
+                        <span>@Localizer["Inventory_AvailableQuantity"]: <strong>@Model.SelectedVariant.QuantityOnHand.ToString("0.000")</strong></span>
+                    }
+                </div>
+            </div>
+
+            <div class="col-md-3">
+                <label asp-for="Direction" class="form-label">@Localizer["Inventory_Direction"]</label>
+                <select asp-for="Direction" class="form-select">
+                    <option value="@StockMovementDirection.Increase">@Localizer["Inventory_Direction_Increase"]</option>
+                    <option value="@StockMovementDirection.Decrease">@Localizer["Inventory_Direction_Decrease"]</option>
+                </select>
+                <span asp-validation-for="Direction" class="field-validation-error small"></span>
+            </div>
+
+            <div class="col-md-3">
+                <label asp-for="Quantity" class="form-label">@Localizer["Inventory_Quantity"]</label>
+                <input asp-for="Quantity" type="number" step="0.001" min="0.001" class="form-control" />
+                <div class="form-text">@Localizer["Inventory_QuantityHint"]</div>
+                <span asp-validation-for="Quantity" class="field-validation-error small"></span>
+            </div>
+
+            <div class="col-12">
+                <label asp-for="Reason" class="form-label">@Localizer["Inventory_Reason"]</label>
+                <input asp-for="Reason" class="form-control" maxlength="200" placeholder="@Localizer["Inventory_ReasonPlaceholder"]" />
+                <span asp-validation-for="Reason" class="field-validation-error small"></span>
+            </div>
+
+            <div class="col-12">
+                <label asp-for="Notes" class="form-label">@Localizer["Inventory_Notes"]</label>
+                <textarea asp-for="Notes" class="form-control" rows="3" maxlength="1000" placeholder="@Localizer["Inventory_NotesPlaceholder"]"></textarea>
+                <span asp-validation-for="Notes" class="field-validation-error small"></span>
+            </div>
+
+            <div class="col-12 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">@Localizer["Inventory_PostAdjustment"]</button>
+                <a class="btn btn-outline-secondary" asp-controller="Inventory" asp-action="Index">@Localizer["Common_Cancel"]</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/inventory.js" asp-append-version="true"></script>
+}

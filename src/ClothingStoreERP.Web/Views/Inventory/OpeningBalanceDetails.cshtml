@@ -1,0 +1,107 @@
+@model OpeningBalanceDetailsViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Inventory_OpeningBalanceDetailsTitle"];
+    ViewData["DefaultWarehouseMissing"] = Model.DefaultWarehouseMissing;
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Inventory" asp-action="OpeningBalances">@Localizer["Inventory_OpeningBalancesTitle"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@(Model.Batch?.BatchNumber ?? Localizer["Inventory_OpeningBalanceDetailsTitle"].Value)</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@(Model.Batch?.BatchNumber ?? Localizer["Inventory_OpeningBalanceDetailsTitle"].Value)</h1>
+            <p class="erp-page-subtitle">@Localizer["Inventory_OpeningBalanceDetailsTitle"]</p>
+        </div>
+        <a class="btn btn-outline-secondary" asp-controller="Inventory" asp-action="OpeningBalances">@Localizer["Inventory_BackToOpeningBalances"]</a>
+    </div>
+</header>
+
+<partial name="_InventoryAlerts" />
+
+@if (Model.Batch is not null)
+{
+    <section class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="erp-kpi-card">
+                <div>
+                    <span class="erp-kpi-label">@Localizer["Inventory_LineCount"]</span>
+                    <span class="erp-kpi-value">@Model.Batch.LineCount</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="erp-kpi-card">
+                <div>
+                    <span class="erp-kpi-label">@Localizer["Inventory_TotalUnits"]</span>
+                    <span class="erp-kpi-value">@Model.Batch.TotalUnits.ToString("0.000")</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="erp-kpi-card">
+                <div>
+                    <span class="erp-kpi-label">@Localizer["Inventory_OccurredAt"]</span>
+                    <span class="erp-kpi-value fs-6">@Model.Batch.PostedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="erp-kpi-card">
+                <div>
+                    <span class="erp-kpi-label">@Localizer["Inventory_PerformedBy"]</span>
+                    <span class="erp-kpi-value fs-6">@(Model.Batch.PerformedByUserName ?? Model.Batch.PerformedByUserId)</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    @if (!string.IsNullOrWhiteSpace(Model.Batch.Notes))
+    {
+        <div class="alert alert-light border mb-4">
+            <strong>@Localizer["Inventory_Notes"]:</strong> @Model.Batch.Notes
+        </div>
+    }
+
+    <section class="erp-panel">
+        <div class="erp-panel-header">
+            <h2 class="erp-panel-title">@Localizer["Inventory_MovementsTitle"]</h2>
+        </div>
+        <div class="table-responsive">
+            <table class="table erp-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">@Localizer["Catalog_Product"]</th>
+                        <th scope="col">@Localizer["Inventory_SkuSnapshot"]</th>
+                        <th scope="col">@Localizer["Inventory_Quantity"]</th>
+                        <th scope="col">@Localizer["Inventory_BalanceAfter"]</th>
+                        <th scope="col">@Localizer["Inventory_OccurredAt"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var movement in Model.Batch.Movements)
+                    {
+                        <tr>
+                            <td><a class="erp-product-link" asp-controller="Inventory" asp-action="Product" asp-route-id="@movement.ProductId">@movement.ProductName</a></td>
+                            <td>
+                                <span class="erp-code">@movement.SkuSnapshot</span>
+                                @if (!string.Equals(movement.SkuSnapshot, movement.CurrentSku, StringComparison.Ordinal))
+                                {
+                                    <div class="small text-muted">@Localizer["Inventory_CurrentSku"]: @movement.CurrentSku</div>
+                                }
+                            </td>
+                            <td class="fw-semibold text-success">+@movement.Quantity.ToString("0.000")</td>
+                            <td>@movement.BalanceAfter.ToString("0.000")</td>
+                            <td class="text-nowrap">@movement.OccurredAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}

@@ -118,7 +118,7 @@ public sealed class ApplicationLayoutIntegrationTests : IClassFixture<Applicatio
         foreach (var href in new[]
                  {
                      "/Home/Privacy", "/seed", "/Home/Error", "/Account/AccessDenied",
-                     "/Suppliers", "/POS", "/Inventory", "/Reports", "/Purchasing"
+                     "/Suppliers", "/POS", "/Reports", "/Purchasing"
                  })
         {
             Assert.DoesNotContain($"href=\"{href}\"", html);
@@ -200,7 +200,7 @@ public sealed class ApplicationLayoutIntegrationTests : IClassFixture<Applicatio
         Assert.Equal(HttpStatusCode.OK, status);
         Assert.Contains("lang=\"ar-EG\" dir=\"rtl\"", html);
         Assert.Contains("action=\"/Culture/Switch\"", html);
-        Assert.Contains("class=\"login-card card border-0 shadow-lg\"", html);
+        Assert.Contains("class=\"login-card card border-0 shadow-sm\"", html);
         Assert.DoesNotContain("id=\"app-sidebar\"", html);
         Assert.DoesNotContain("class=\"app-header\"", html);
         Assert.DoesNotContain("class=\"app-shell\"", html);

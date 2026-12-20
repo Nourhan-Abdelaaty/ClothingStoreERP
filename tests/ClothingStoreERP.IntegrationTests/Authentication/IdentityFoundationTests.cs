@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using ClothingStoreERP.Infrastructure.Identity;
@@ -565,7 +566,7 @@ public sealed class IdentityWebApplicationFactory : WebApplicationFactory<Progra
             .GetString();
     }
 
-    public static bool IsApprovedIsolatedTestConnection(string? connectionString)
+    public static bool IsApprovedIsolatedTestConnection([NotNullWhen(true)] string? connectionString)
     {
         if (string.IsNullOrWhiteSpace(connectionString))
         {
@@ -636,6 +637,18 @@ public sealed class IdentityWebApplicationFactory : WebApplicationFactory<Progra
 public sealed class SqlServerFactAttribute : FactAttribute
 {
     public SqlServerFactAttribute()
+    {
+        var connectionString = IdentityWebApplicationFactory.ResolveTestConnectionString();
+        if (!IdentityWebApplicationFactory.IsApprovedIsolatedTestConnection(connectionString))
+        {
+            Skip = "SQL Server tests require ConnectionStrings:DefaultConnection to target localhost/ClothingStoreERP_IdentityFoundation_Test using Windows Integrated Security.";
+        }
+    }
+}
+
+public sealed class SqlServerTheoryAttribute : TheoryAttribute
+{
+    public SqlServerTheoryAttribute()
     {
         var connectionString = IdentityWebApplicationFactory.ResolveTestConnectionString();
         if (!IdentityWebApplicationFactory.IsApprovedIsolatedTestConnection(connectionString))

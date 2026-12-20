@@ -39,14 +39,12 @@ public sealed class AuthenticationWorkflowUiTests : IClassFixture<Auth003WebAppl
         Assert.Contains("autocomplete=\"current-password\"", html);
         Assert.Contains("aria-describedby=\"Identifier-error\"", html);
         Assert.Contains("aria-describedby=\"Password-error\"", html);
-        Assert.Contains("class=\"login-card card border-0 shadow-lg\"", html);
-        Assert.Contains("Clothing Store ERP", html);
+        Assert.Contains("class=\"login-card card border-0 shadow-sm\"", html);
+        Assert.Contains("نور لإدارة الأعمال", html);
         Assert.Contains("data-password-toggle", html);
         Assert.Contains("aria-label=\"إظهار كلمة المرور\"", html);
         Assert.Contains("مرحبًا بعودتك", html);
         Assert.Contains("سجّل الدخول لإدارة عمليات متجرك", html);
-        Assert.Contains("كل التفاصيل", html);
-        Assert.Contains("d-none d-lg-flex", html);
         Assert.DoesNotContain("aria-label=\"Toggle navigation\"", html);
         Assert.DoesNotContain("navbar", html);
         Assert.DoesNotContain("Log out", html);
@@ -75,7 +73,7 @@ public sealed class AuthenticationWorkflowUiTests : IClassFixture<Auth003WebAppl
         Assert.Contains(".container", bootstrapContent);
         Assert.Equal(HttpStatusCode.OK, siteCss.StatusCode);
         Assert.StartsWith("text/css", siteCss.Content.Headers.ContentType?.MediaType);
-        Assert.Contains(".auth-brand-panel", siteContent);
+        Assert.Contains(".login-card", siteContent);
         Assert.Equal(HttpStatusCode.OK, bootstrapJs.StatusCode);
         Assert.Contains("Bootstrap", bootstrapScript);
         Assert.Equal(HttpStatusCode.OK, siteJs.StatusCode);

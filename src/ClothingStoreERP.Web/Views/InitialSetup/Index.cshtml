@@ -68,6 +68,31 @@
                         <button type="submit" class="btn btn-primary btn-lg w-100 login-submit">@Localizer["InitialSetup_Submit"]</button>
                     </form>
                 }
+
+                <hr class="my-4" />
+
+                <section aria-labelledby="warehouse-setup-heading">
+                    <h2 id="warehouse-setup-heading" class="h5 fw-semibold mb-3">@Localizer["InitialSetup_DefaultWarehouseTitle"]</h2>
+
+                    @if (!string.IsNullOrEmpty(Model.DefaultWarehouseStatusMessage))
+                    {
+                        var alertClass = Model.DefaultWarehouseIsError
+                            ? "alert-danger"
+                            : Model.DefaultWarehouseIsSuccess
+                                ? "alert-success"
+                                : "alert-info";
+                        <div class="alert @alertClass" role="status" aria-live="polite">
+                            @Model.DefaultWarehouseStatusMessage
+                        </div>
+                    }
+
+                    @if (Model.CanProvisionDefaultWarehouse)
+                    {
+                        <form asp-controller="InitialSetup" asp-action="ProvisionDefaultWarehouse" method="post">
+                            <button type="submit" class="btn btn-outline-primary btn-lg w-100">@Localizer["InitialSetup_DefaultWarehouseSubmit"]</button>
+                        </form>
+                    }
+                </section>
             </div>
         </div>
     </section>

@@ -1,0 +1,303 @@
+@model CreateStocktakeViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Inventory_CreateStocktakeTitle"];
+    ViewData["DefaultWarehouseMissing"] = Model.DefaultWarehouseMissing;
+    var selectedProductIds = Model.ProductIds.ToHashSet();
+    var selectedCategoryIds = Model.CategoryIds.ToHashSet();
+    var selectedBrandIds = Model.BrandIds.ToHashSet();
+    var selectedVariantIds = Model.ProductVariantIds.ToHashSet();
+    var countTemplate = Localizer["Inventory_MultiSelect_SelectedCount"].Value;
+    var removeTemplate = Localizer["Inventory_MultiSelect_RemoveItem"].Value;
+    var clearText = Localizer["Common_Clear"].Value;
+    var noOptionsText = Localizer["Inventory_MultiSelect_NoOptions"].Value;
+    var noMatchesText = Localizer["Catalog_NoFilterMatches"].Value;
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Inventory" asp-action="Stocktakes">@Localizer["Inventory_StocktakesTitle"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Inventory_CreateStocktakeTitle"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Inventory_CreateStocktakeTitle"]</h1>
+            <p class="erp-page-subtitle">@Localizer["Inventory_CreateStocktakeSubtitle"]</p>
+        </div>
+        <a class="btn btn-outline-secondary" asp-controller="Inventory" asp-action="Stocktakes">@Localizer["Inventory_BackToStocktakes"]</a>
+    </div>
+</header>
+
+<partial name="_InventoryAlerts" />
+
+<div asp-validation-summary="All" class="alert alert-danger erp-alert auth-validation-summary mb-4" role="alert"></div>
+
+<section class="erp-panel">
+    <div class="erp-panel-body p-4">
+        <form asp-controller="Inventory" asp-action="CreateStocktake" method="post" class="row g-3">
+            <div class="col-md-6">
+                <label asp-for="ScopeType" class="form-label">@Localizer["Inventory_StocktakeScope"]</label>
+                <select asp-for="ScopeType" class="form-select" data-stocktake-scope-select>
+                    <option value="@StocktakeScopeType.AllActive">@Localizer["Inventory_StocktakeScope_AllActive"]</option>
+                    <option value="@StocktakeScopeType.Subset">@Localizer["Inventory_StocktakeScope_Subset"]</option>
+                </select>
+            </div>
+
+            <div class="col-md-6">
+                <label asp-for="Notes" class="form-label">@Localizer["Inventory_Notes"]</label>
+                <input asp-for="Notes" class="form-control" maxlength="1000" placeholder="@Localizer["Inventory_NotesPlaceholder"]" />
+            </div>
+
+            <div class="col-12 @(Model.ScopeType == StocktakeScopeType.Subset ? null : "d-none")" data-stocktake-subset-panel>
+                <div class="alert alert-info erp-alert mb-3">@Localizer["Inventory_SubsetHint"]</div>
+                <div class="row g-3">
+                    <div class="col-12 col-md-6 col-lg-4">
+                        <div data-erp-multiselect
+                             data-count-template="@countTemplate"
+                             data-remove-label="@removeTemplate">
+                            <div class="erp-multiselect-header">
+                                <label for="ProductIds_search" id="ProductIds_label" class="form-label">@Localizer["Catalog_ProductsTitle"]</label>
+                                <div class="erp-multiselect-meta">
+                                    <span class="erp-multiselect-count @(selectedProductIds.Count > 0 ? "has-selection" : null)"
+                                          data-ms-count
+                                          aria-live="polite">@string.Format(countTemplate, selectedProductIds.Count)</span>
+                                    <button type="button"
+                                            class="erp-multiselect-clear @(selectedProductIds.Count > 0 ? null : "d-none")"
+                                            data-ms-clear
+                                            aria-label="@string.Format(Localizer["Inventory_MultiSelect_ClearField"].Value, Localizer["Catalog_ProductsTitle"].Value)">@clearText</button>
+                                </div>
+                            </div>
+                            <div class="erp-multiselect">
+                                <div class="erp-multiselect-search">
+                                    <span class="erp-multiselect-search-icon" aria-hidden="true">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+                                    </span>
+                                    <input type="search"
+                                           id="ProductIds_search"
+                                           class="erp-multiselect-search-input"
+                                           placeholder="@Localizer["Inventory_MultiSelect_SearchProducts"]"
+                                           aria-label="@Localizer["Inventory_MultiSelect_SearchProducts"]"
+                                           autocomplete="off"
+                                           data-ms-search />
+                                </div>
+                                <div class="erp-multiselect-list" role="group" aria-labelledby="ProductIds_label" data-ms-list>
+                                    @foreach (var product in Model.Products)
+                                    {
+                                        var isSelected = selectedProductIds.Contains(product.Id);
+                                        <label class="erp-multiselect-option @(isSelected ? "is-selected" : null)"
+                                               data-ms-option
+                                               data-search-text="@product.Name">
+                                            <input type="checkbox"
+                                                   class="form-check-input erp-multiselect-checkbox"
+                                                   name="ProductIds"
+                                                   value="@product.Id"
+                                                   checked="@isSelected"
+                                                   data-ms-checkbox
+                                                   data-label="@product.Name" />
+                                            <span class="erp-multiselect-option-label">@product.Name</span>
+                                        </label>
+                                    }
+                                    <div class="erp-multiselect-empty @(Model.Products.Count == 0 ? null : "d-none")" data-ms-empty-options>@noOptionsText</div>
+                                    <div class="erp-multiselect-empty d-none" role="status" aria-live="polite" data-ms-empty-matches>@noMatchesText</div>
+                                </div>
+                                <div class="erp-multiselect-chips d-none" aria-label="@Localizer["Catalog_ProductsTitle"]" data-ms-chips></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-6 col-lg-4">
+                        <div data-erp-multiselect
+                             data-count-template="@countTemplate"
+                             data-remove-label="@removeTemplate">
+                            <div class="erp-multiselect-header">
+                                <label for="CategoryIds_search" id="CategoryIds_label" class="form-label">@Localizer["Catalog_CategoriesTitle"]</label>
+                                <div class="erp-multiselect-meta">
+                                    <span class="erp-multiselect-count @(selectedCategoryIds.Count > 0 ? "has-selection" : null)"
+                                          data-ms-count
+                                          aria-live="polite">@string.Format(countTemplate, selectedCategoryIds.Count)</span>
+                                    <button type="button"
+                                            class="erp-multiselect-clear @(selectedCategoryIds.Count > 0 ? null : "d-none")"
+                                            data-ms-clear
+                                            aria-label="@string.Format(Localizer["Inventory_MultiSelect_ClearField"].Value, Localizer["Catalog_CategoriesTitle"].Value)">@clearText</button>
+                                </div>
+                            </div>
+                            <div class="erp-multiselect">
+                                <div class="erp-multiselect-search">
+                                    <span class="erp-multiselect-search-icon" aria-hidden="true">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+                                    </span>
+                                    <input type="search"
+                                           id="CategoryIds_search"
+                                           class="erp-multiselect-search-input"
+                                           placeholder="@Localizer["Inventory_MultiSelect_SearchCategories"]"
+                                           aria-label="@Localizer["Inventory_MultiSelect_SearchCategories"]"
+                                           autocomplete="off"
+                                           data-ms-search />
+                                </div>
+                                <div class="erp-multiselect-list" role="group" aria-labelledby="CategoryIds_label" data-ms-list>
+                                    @foreach (var category in Model.Categories)
+                                    {
+                                        var isSelected = selectedCategoryIds.Contains(category.Id);
+                                        <label class="erp-multiselect-option @(isSelected ? "is-selected" : null)"
+                                               data-ms-option
+                                               data-search-text="@category.Name">
+                                            <input type="checkbox"
+                                                   class="form-check-input erp-multiselect-checkbox"
+                                                   name="CategoryIds"
+                                                   value="@category.Id"
+                                                   checked="@isSelected"
+                                                   data-ms-checkbox
+                                                   data-label="@category.Name" />
+                                            <span class="erp-multiselect-option-label">@category.Name</span>
+                                        </label>
+                                    }
+                                    <div class="erp-multiselect-empty @(Model.Categories.Count == 0 ? null : "d-none")" data-ms-empty-options>@noOptionsText</div>
+                                    <div class="erp-multiselect-empty d-none" role="status" aria-live="polite" data-ms-empty-matches>@noMatchesText</div>
+                                </div>
+                                <div class="erp-multiselect-chips d-none" aria-label="@Localizer["Catalog_CategoriesTitle"]" data-ms-chips></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-md-12 col-lg-4">
+                        <div data-erp-multiselect
+                             data-count-template="@countTemplate"
+                             data-remove-label="@removeTemplate">
+                            <div class="erp-multiselect-header">
+                                <label for="BrandIds_search" id="BrandIds_label" class="form-label">@Localizer["Catalog_BrandsTitle"]</label>
+                                <div class="erp-multiselect-meta">
+                                    <span class="erp-multiselect-count @(selectedBrandIds.Count > 0 ? "has-selection" : null)"
+                                          data-ms-count
+                                          aria-live="polite">@string.Format(countTemplate, selectedBrandIds.Count)</span>
+                                    <button type="button"
+                                            class="erp-multiselect-clear @(selectedBrandIds.Count > 0 ? null : "d-none")"
+                                            data-ms-clear
+                                            aria-label="@string.Format(Localizer["Inventory_MultiSelect_ClearField"].Value, Localizer["Catalog_BrandsTitle"].Value)">@clearText</button>
+                                </div>
+                            </div>
+                            <div class="erp-multiselect">
+                                <div class="erp-multiselect-search">
+                                    <span class="erp-multiselect-search-icon" aria-hidden="true">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+                                    </span>
+                                    <input type="search"
+                                           id="BrandIds_search"
+                                           class="erp-multiselect-search-input"
+                                           placeholder="@Localizer["Inventory_MultiSelect_SearchBrands"]"
+                                           aria-label="@Localizer["Inventory_MultiSelect_SearchBrands"]"
+                                           autocomplete="off"
+                                           data-ms-search />
+                                </div>
+                                <div class="erp-multiselect-list" role="group" aria-labelledby="BrandIds_label" data-ms-list>
+                                    @foreach (var brand in Model.Brands)
+                                    {
+                                        var isSelected = selectedBrandIds.Contains(brand.Id);
+                                        <label class="erp-multiselect-option @(isSelected ? "is-selected" : null)"
+                                               data-ms-option
+                                               data-search-text="@brand.Name">
+                                            <input type="checkbox"
+                                                   class="form-check-input erp-multiselect-checkbox"
+                                                   name="BrandIds"
+                                                   value="@brand.Id"
+                                                   checked="@isSelected"
+                                                   data-ms-checkbox
+                                                   data-label="@brand.Name" />
+                                            <span class="erp-multiselect-option-label">@brand.Name</span>
+                                        </label>
+                                    }
+                                    <div class="erp-multiselect-empty @(Model.Brands.Count == 0 ? null : "d-none")" data-ms-empty-options>@noOptionsText</div>
+                                    <div class="erp-multiselect-empty d-none" role="status" aria-live="polite" data-ms-empty-matches>@noMatchesText</div>
+                                </div>
+                                <div class="erp-multiselect-chips d-none" aria-label="@Localizer["Catalog_BrandsTitle"]" data-ms-chips></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-lg-6">
+                        <div data-erp-multiselect
+                             data-count-template="@countTemplate"
+                             data-remove-label="@removeTemplate">
+                            <div class="erp-multiselect-header">
+                                <label for="ProductVariantIds_search" id="ProductVariantIds_label" class="form-label">@Localizer["Catalog_Sku"]</label>
+                                <div class="erp-multiselect-meta">
+                                    <span class="erp-multiselect-count @(selectedVariantIds.Count > 0 ? "has-selection" : null)"
+                                          data-ms-count
+                                          aria-live="polite">@string.Format(countTemplate, selectedVariantIds.Count)</span>
+                                    <button type="button"
+                                            class="erp-multiselect-clear @(selectedVariantIds.Count > 0 ? null : "d-none")"
+                                            data-ms-clear
+                                            aria-label="@string.Format(Localizer["Inventory_MultiSelect_ClearField"].Value, Localizer["Catalog_Sku"].Value)">@clearText</button>
+                                </div>
+                            </div>
+                            <div class="erp-multiselect">
+                                <div class="erp-multiselect-search">
+                                    <span class="erp-multiselect-search-icon" aria-hidden="true">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+                                    </span>
+                                    <input type="search"
+                                           id="ProductVariantIds_search"
+                                           class="erp-multiselect-search-input"
+                                           placeholder="@Localizer["Inventory_MultiSelect_SearchSkus"]"
+                                           aria-label="@Localizer["Inventory_MultiSelect_SearchSkus"]"
+                                           autocomplete="off"
+                                           data-ms-search />
+                                </div>
+                                <div class="erp-multiselect-list" role="group" aria-labelledby="ProductVariantIds_label" data-ms-list>
+                                    @foreach (var variant in Model.Variants)
+                                    {
+                                        var isInactive = !variant.ProductIsActive || !variant.VariantIsActive;
+                                        var inactiveText = Localizer["Common_Inactive"].Value;
+                                        var inactiveLabel = isInactive ? $" ({inactiveText})" : string.Empty;
+                                        var chipLabel = $"{variant.Sku} — {variant.ProductName}{inactiveLabel}";
+                                        var searchText = $"{variant.Sku} {variant.ProductName}{(isInactive ? $" {inactiveText}" : string.Empty)}";
+                                        var isSelected = selectedVariantIds.Contains(variant.ProductVariantId);
+                                        <label class="erp-multiselect-option @(isSelected ? "is-selected" : null)"
+                                               data-ms-option
+                                               data-search-text="@searchText">
+                                            <input type="checkbox"
+                                                   class="form-check-input erp-multiselect-checkbox"
+                                                   name="ProductVariantIds"
+                                                   value="@variant.ProductVariantId"
+                                                   checked="@isSelected"
+                                                   data-ms-checkbox
+                                                   data-label="@chipLabel" />
+                                            <span class="erp-multiselect-option-label">
+                                                <span class="erp-code erp-multiselect-sku" dir="ltr">@variant.Sku</span>
+                                                <span>@variant.ProductName</span>
+                                                @if (isInactive)
+                                                {
+                                                    <span class="erp-multiselect-inactive">@inactiveText</span>
+                                                }
+                                            </span>
+                                        </label>
+                                    }
+                                    <div class="erp-multiselect-empty @(Model.Variants.Count == 0 ? null : "d-none")" data-ms-empty-options>@noOptionsText</div>
+                                    <div class="erp-multiselect-empty d-none" role="status" aria-live="polite" data-ms-empty-matches>@noMatchesText</div>
+                                </div>
+                                <div class="erp-multiselect-chips d-none" aria-label="@Localizer["Catalog_Sku"]" data-ms-chips></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-12 col-lg-6">
+                        <label asp-for="ExplicitVariantIdsText" class="form-label">@Localizer["Inventory_SkuIdsLabel"]</label>
+                        <textarea asp-for="ExplicitVariantIdsText" class="form-control" rows="8"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">@Localizer["Inventory_CreateStocktakeDraft"]</button>
+                <a class="btn btn-outline-secondary" asp-controller="Inventory" asp-action="Stocktakes">@Localizer["Common_Cancel"]</a>
+            </div>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/inventory.js" asp-append-version="true"></script>
+}

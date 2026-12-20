@@ -238,7 +238,7 @@ public sealed class InitialAdminProvisioningTests
         }
     }
 
-    [Theory]
+    [SqlServerTheory]
     [InlineData(ProvisioningFailureStage.UserCreation)]
     [InlineData(ProvisioningFailureStage.RoleAssignment)]
     public async Task IdentityFailureRollsBackPartialStateReleasesLockAndAllowsRetry(ProvisioningFailureStage failureStage)

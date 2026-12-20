@@ -978,4 +978,442 @@
   <data name="Catalog_VariantStatusSection" xml:space="preserve">
     <value>Variant status</value>
   </data>
+  <data name="Inventory_Title" xml:space="preserve">
+    <value>Inventory</value>
+  </data>
+  <data name="Inventory_BalancesTitle" xml:space="preserve">
+    <value>Stock Balances</value>
+  </data>
+  <data name="Inventory_BalancesSubtitle" xml:space="preserve">
+    <value>View SKU-level stock balances and calculated product totals for the default warehouse.</value>
+  </data>
+  <data name="Inventory_ProductStockTitle" xml:space="preserve">
+    <value>Product Stock Details</value>
+  </data>
+  <data name="Inventory_ProductStockSubtitle" xml:space="preserve">
+    <value>Aggregated product stock total and per-SKU balance breakdown.</value>
+  </data>
+  <data name="Inventory_MovementsTitle" xml:space="preserve">
+    <value>Stock Movements</value>
+  </data>
+  <data name="Inventory_MovementsSubtitle" xml:space="preserve">
+    <value>Chronological, immutable ledger of all stock increases and decreases.</value>
+  </data>
+  <data name="Inventory_AdjustTitle" xml:space="preserve">
+    <value>Manual Stock Adjustment</value>
+  </data>
+  <data name="Inventory_AdjustSubtitle" xml:space="preserve">
+    <value>Increase or decrease stock for a specific SKU with a mandatory reason.</value>
+  </data>
+  <data name="Inventory_OpeningBalancesTitle" xml:space="preserve">
+    <value>Opening Balances</value>
+  </data>
+  <data name="Inventory_OpeningBalancesSubtitle" xml:space="preserve">
+    <value>View posted multi-SKU opening balance batches.</value>
+  </data>
+  <data name="Inventory_CreateOpeningBalanceTitle" xml:space="preserve">
+    <value>Create Opening Balance Batch</value>
+  </data>
+  <data name="Inventory_CreateOpeningBalanceSubtitle" xml:space="preserve">
+    <value>Enter initial stock quantities for one or more active SKUs in a single atomic batch.</value>
+  </data>
+  <data name="Inventory_OpeningBalanceDetailsTitle" xml:space="preserve">
+    <value>Opening Balance Batch Details</value>
+  </data>
+  <data name="Inventory_StocktakesTitle" xml:space="preserve">
+    <value>Stocktaking</value>
+  </data>
+  <data name="Inventory_StocktakesSubtitle" xml:space="preserve">
+    <value>Manage physical stocktake sessions from draft counting to posting or cancellation.</value>
+  </data>
+  <data name="Inventory_CreateStocktakeTitle" xml:space="preserve">
+    <value>New Stocktake Session</value>
+  </data>
+  <data name="Inventory_CreateStocktakeSubtitle" xml:space="preserve">
+    <value>Start a physical count for all active SKUs or a selected subset.</value>
+  </data>
+  <data name="Inventory_StocktakeDetailsTitle" xml:space="preserve">
+    <value>Stocktake Session Details</value>
+  </data>
+  <data name="Inventory_QuantityOnHand" xml:space="preserve">
+    <value>On Hand</value>
+  </data>
+  <data name="Inventory_TotalProductStock" xml:space="preserve">
+    <value>Total Product Stock</value>
+  </data>
+  <data name="Inventory_AvailableQuantity" xml:space="preserve">
+    <value>Available Quantity</value>
+  </data>
+  <data name="Inventory_Quantity" xml:space="preserve">
+    <value>Quantity</value>
+  </data>
+  <data name="Inventory_Direction" xml:space="preserve">
+    <value>Direction</value>
+  </data>
+  <data name="Inventory_MovementType" xml:space="preserve">
+    <value>Movement Type</value>
+  </data>
+  <data name="Inventory_SourceType" xml:space="preserve">
+    <value>Source Type</value>
+  </data>
+  <data name="Inventory_Reason" xml:space="preserve">
+    <value>Reason</value>
+  </data>
+  <data name="Inventory_Notes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="Inventory_BalanceAfter" xml:space="preserve">
+    <value>Balance After</value>
+  </data>
+  <data name="Inventory_SkuSnapshot" xml:space="preserve">
+    <value>SKU (Snapshot)</value>
+  </data>
+  <data name="Inventory_CurrentSku" xml:space="preserve">
+    <value>Current SKU</value>
+  </data>
+  <data name="Inventory_OccurredAt" xml:space="preserve">
+    <value>Occurred At</value>
+  </data>
+  <data name="Inventory_PerformedBy" xml:space="preserve">
+    <value>Performed By</value>
+  </data>
+  <data name="Inventory_BatchNumber" xml:space="preserve">
+    <value>Batch Number</value>
+  </data>
+  <data name="Inventory_LineCount" xml:space="preserve">
+    <value>Lines</value>
+  </data>
+  <data name="Inventory_TotalUnits" xml:space="preserve">
+    <value>Total Units</value>
+  </data>
+  <data name="Inventory_ReferenceNumber" xml:space="preserve">
+    <value>Reference Number</value>
+  </data>
+  <data name="Inventory_SystemQuantity" xml:space="preserve">
+    <value>System Quantity</value>
+  </data>
+  <data name="Inventory_PhysicalQuantity" xml:space="preserve">
+    <value>Physical Quantity</value>
+  </data>
+  <data name="Inventory_Variance" xml:space="preserve">
+    <value>Variance</value>
+  </data>
+  <data name="Inventory_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Inventory_InStock" xml:space="preserve">
+    <value>In Stock</value>
+  </data>
+  <data name="Inventory_OutOfStock" xml:space="preserve">
+    <value>Out of Stock</value>
+  </data>
+  <data name="Inventory_StockState" xml:space="preserve">
+    <value>Stock State</value>
+  </data>
+  <data name="Inventory_IncludeInactive" xml:space="preserve">
+    <value>Include inactive products and SKUs</value>
+  </data>
+  <data name="Inventory_StocktakeScope_AllActive" xml:space="preserve">
+    <value>All active SKUs</value>
+  </data>
+  <data name="Inventory_StocktakeScope_Subset" xml:space="preserve">
+    <value>Selected subset</value>
+  </data>
+  <data name="Inventory_StocktakeScope" xml:space="preserve">
+    <value>Scope</value>
+  </data>
+  <data name="Inventory_FromDate" xml:space="preserve">
+    <value>From Date</value>
+  </data>
+  <data name="Inventory_ToDate" xml:space="preserve">
+    <value>To Date</value>
+  </data>
+  <data name="Inventory_CountedLines" xml:space="preserve">
+    <value>Counted</value>
+  </data>
+  <data name="Inventory_ProductTotals" xml:space="preserve">
+    <value>Product Totals</value>
+  </data>
+  <data name="Inventory_Direction_Increase" xml:space="preserve">
+    <value>Increase</value>
+  </data>
+  <data name="Inventory_Direction_Decrease" xml:space="preserve">
+    <value>Decrease</value>
+  </data>
+  <data name="Inventory_MovementType_OpeningBalance" xml:space="preserve">
+    <value>Opening Balance</value>
+  </data>
+  <data name="Inventory_MovementType_ManualAdjustment" xml:space="preserve">
+    <value>Manual Adjustment</value>
+  </data>
+  <data name="Inventory_Source_OpeningBalance" xml:space="preserve">
+    <value>Opening Balance</value>
+  </data>
+  <data name="Inventory_Source_ManualAdjustment" xml:space="preserve">
+    <value>Manual Adjustment</value>
+  </data>
+  <data name="Inventory_Source_Stocktake" xml:space="preserve">
+    <value>Stocktake</value>
+  </data>
+  <data name="Inventory_StocktakeStatus_Draft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="Inventory_StocktakeStatus_Posted" xml:space="preserve">
+    <value>Posted</value>
+  </data>
+  <data name="Inventory_StocktakeStatus_Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Inventory_AdjustStock" xml:space="preserve">
+    <value>Adjust Stock</value>
+  </data>
+  <data name="Inventory_NewOpeningBalance" xml:space="preserve">
+    <value>New Opening Balance</value>
+  </data>
+  <data name="Inventory_NewStocktake" xml:space="preserve">
+    <value>New Stocktake</value>
+  </data>
+  <data name="Inventory_SaveDraft" xml:space="preserve">
+    <value>Save Draft</value>
+  </data>
+  <data name="Inventory_PostStocktake" xml:space="preserve">
+    <value>Post Stocktake</value>
+  </data>
+  <data name="Inventory_CancelStocktake" xml:space="preserve">
+    <value>Cancel Stocktake</value>
+  </data>
+  <data name="Inventory_RefreshSnapshots" xml:space="preserve">
+    <value>Refresh System Quantities</value>
+  </data>
+  <data name="Inventory_ViewHistory" xml:space="preserve">
+    <value>View History</value>
+  </data>
+  <data name="Inventory_AddLine" xml:space="preserve">
+    <value>Add Line</value>
+  </data>
+  <data name="Inventory_SelectSku" xml:space="preserve">
+    <value>Select SKU</value>
+  </data>
+  <data name="Inventory_PostAdjustment" xml:space="preserve">
+    <value>Post Adjustment</value>
+  </data>
+  <data name="Inventory_PostOpeningBalance" xml:space="preserve">
+    <value>Post Opening Balance Batch</value>
+  </data>
+  <data name="Inventory_CreateStocktakeDraft" xml:space="preserve">
+    <value>Create Draft Session</value>
+  </data>
+  <data name="Inventory_BackToBalances" xml:space="preserve">
+    <value>Back to stock balances</value>
+  </data>
+  <data name="Inventory_BackToOpeningBalances" xml:space="preserve">
+    <value>Back to opening balances</value>
+  </data>
+  <data name="Inventory_BackToStocktakes" xml:space="preserve">
+    <value>Back to stocktaking</value>
+  </data>
+  <data name="Inventory_GoToSeed" xml:space="preserve">
+    <value>Open Seed Management (/seed)</value>
+  </data>
+  <data name="Inventory_PreviousPage" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="Inventory_NextPage" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Inventory_PageIndicator" xml:space="preserve">
+    <value>Page {0} of {1} ({2} total)</value>
+  </data>
+  <data name="Inventory_AdjustmentPosted" xml:space="preserve">
+    <value>Manual stock adjustment posted successfully.</value>
+  </data>
+  <data name="Inventory_OpeningBalancePosted" xml:space="preserve">
+    <value>Opening balance batch posted successfully.</value>
+  </data>
+  <data name="Inventory_StocktakeSaved" xml:space="preserve">
+    <value>Stocktake counts saved as draft.</value>
+  </data>
+  <data name="Inventory_StocktakePosted" xml:space="preserve">
+    <value>Stocktake session posted successfully.</value>
+  </data>
+  <data name="Inventory_StocktakeCancelled" xml:space="preserve">
+    <value>Stocktake session cancelled.</value>
+  </data>
+  <data name="Inventory_SnapshotsRefreshed" xml:space="preserve">
+    <value>System quantity snapshots refreshed from live stock balances.</value>
+  </data>
+  <data name="Inventory_Error_InsufficientStock" xml:space="preserve">
+    <value>Insufficient stock for SKU '{0}'. Requested: {1:0.000}, available: {2:0.000}.</value>
+  </data>
+  <data name="Inventory_Error_QuantityPositive" xml:space="preserve">
+    <value>Quantity must be greater than zero.</value>
+  </data>
+  <data name="Inventory_Error_QuantityScale" xml:space="preserve">
+    <value>Quantity cannot have more than 3 decimal places.</value>
+  </data>
+  <data name="Inventory_Error_PhysicalQuantityNonNegative" xml:space="preserve">
+    <value>Physical quantity must be zero or greater.</value>
+  </data>
+  <data name="Inventory_Error_PhysicalQuantityRequiredForPost" xml:space="preserve">
+    <value>Physical quantity must be entered for every SKU before posting.</value>
+  </data>
+  <data name="Inventory_Error_ReasonRequired" xml:space="preserve">
+    <value>A reason is required for manual stock adjustments.</value>
+  </data>
+  <data name="Inventory_Error_VariantNotFound" xml:space="preserve">
+    <value>The selected SKU was not found.</value>
+  </data>
+  <data name="Inventory_Error_ProductNotFound" xml:space="preserve">
+    <value>The selected product was not found.</value>
+  </data>
+  <data name="Inventory_Error_ProductVariantMismatch" xml:space="preserve">
+    <value>The selected SKU does not belong to the specified product.</value>
+  </data>
+  <data name="Inventory_Error_DuplicateVariantLine" xml:space="preserve">
+    <value>Duplicate SKU lines are not allowed in the same submission.</value>
+  </data>
+  <data name="Inventory_Error_AtLeastOneLine" xml:space="preserve">
+    <value>At least one SKU line is required.</value>
+  </data>
+  <data name="Inventory_Error_OpeningBalanceExists" xml:space="preserve">
+    <value>An opening balance has already been posted for SKU '{0}'.</value>
+  </data>
+  <data name="Inventory_Error_InactiveSkuNotAllowedForOpeningBalance" xml:space="preserve">
+    <value>Inactive products or SKUs cannot be used in an opening balance batch.</value>
+  </data>
+  <data name="Inventory_Error_StocktakeNotDraft" xml:space="preserve">
+    <value>Only draft stocktake sessions can be modified, posted, or cancelled.</value>
+  </data>
+  <data name="Inventory_Error_StocktakeBalanceDrifted" xml:space="preserve">
+    <value>Stock balance changed for SKU '{0}' since capture (captured: {1:0.000}, current: {2:0.000}). Refresh system quantities and recount before posting.</value>
+  </data>
+  <data name="Inventory_Error_MovementImmutable" xml:space="preserve">
+    <value>Posted stock movements are immutable and cannot be edited or deleted.</value>
+  </data>
+  <data name="Inventory_Error_LockFailed" xml:space="preserve">
+    <value>Could not acquire the inventory lock. Please try again.</value>
+  </data>
+  <data name="Inventory_Error_ConcurrencyConflict" xml:space="preserve">
+    <value>A concurrent inventory update occurred. Please review current quantities and try again.</value>
+  </data>
+  <data name="Inventory_Error_DefaultWarehouseMissing" xml:space="preserve">
+    <value>The default warehouse has not been provisioned yet.</value>
+  </data>
+  <data name="Inventory_Error_Persistence" xml:space="preserve">
+    <value>The inventory operation could not be completed. Please try again.</value>
+  </data>
+  <data name="Inventory_Error_ReasonMaxLength" xml:space="preserve">
+    <value>Reason cannot exceed 200 characters.</value>
+  </data>
+  <data name="Inventory_Error_NotesMaxLength" xml:space="preserve">
+    <value>Notes cannot exceed 1000 characters.</value>
+  </data>
+  <data name="Inventory_Error_LineNotesMaxLength" xml:space="preserve">
+    <value>Line notes cannot exceed 500 characters.</value>
+  </data>
+  <data name="Inventory_Error_VariantRequired" xml:space="preserve">
+    <value>Please select a SKU.</value>
+  </data>
+  <data name="Inventory_Error_SubsetSelectionRequired" xml:space="preserve">
+    <value>Select at least one product, category, brand, or SKU for a subset stocktake.</value>
+  </data>
+  <data name="Inventory_Error_NoMatchingSkus" xml:space="preserve">
+    <value>No SKUs matched the selected stocktake scope.</value>
+  </data>
+  <data name="Inventory_Error_SessionNotFound" xml:space="preserve">
+    <value>The stocktake session was not found.</value>
+  </data>
+  <data name="Inventory_Error_BatchNotFound" xml:space="preserve">
+    <value>The opening balance batch was not found.</value>
+  </data>
+  <data name="Inventory_Error_Cancelled" xml:space="preserve">
+    <value>The operation was cancelled.</value>
+  </data>
+  <data name="Inventory_NoBalances" xml:space="preserve">
+    <value>No stock balances matched the current filters.</value>
+  </data>
+  <data name="Inventory_NoMovements" xml:space="preserve">
+    <value>No stock movements found.</value>
+  </data>
+  <data name="Inventory_NoOpeningBalances" xml:space="preserve">
+    <value>No opening balance batches have been posted yet.</value>
+  </data>
+  <data name="Inventory_NoStocktakes" xml:space="preserve">
+    <value>No stocktake sessions found.</value>
+  </data>
+  <data name="Inventory_ReadOnlyLedgerHint" xml:space="preserve">
+    <value>The stock movement ledger is append-only and read-only. Corrections are performed via new manual adjustments.</value>
+  </data>
+  <data name="Inventory_ProductTotalHint" xml:space="preserve">
+    <value>Product totals are calculated dynamically by summing SKU stock balances.</value>
+  </data>
+  <data name="Inventory_StocktakeVarianceHint" xml:space="preserve">
+    <value>Zero-variance lines are retained for audit without creating movements. Non-zero variances generate manual adjustment movements upon posting.</value>
+  </data>
+  <data name="Inventory_StocktakeDriftHint" xml:space="preserve">
+    <value>One or more SKU balances changed after capture. Review the live system quantities below, click Refresh System Quantities, recount if needed, and post again.</value>
+  </data>
+  <data name="Inventory_DefaultWarehouseMissingHint" xml:space="preserve">
+    <value>No active default warehouse exists yet. Provision the default warehouse from the centralized Seed Management page (/seed) before viewing or updating inventory.</value>
+  </data>
+  <data name="Inventory_QuantityHint" xml:space="preserve">
+    <value>Up to 3 decimal places (e.g. 1.000 or 2.500).</value>
+  </data>
+  <data name="Inventory_SubsetHint" xml:space="preserve">
+    <value>Choose one or more products, categories, brands, or explicit SKU IDs (comma or newline separated GUIDs).</value>
+  </data>
+  <data name="Inventory_SkuIdsLabel" xml:space="preserve">
+    <value>Explicit SKU Variant IDs</value>
+  </data>
+  <data name="Inventory_MultiSelect_SearchProducts" xml:space="preserve">
+    <value>Search products...</value>
+  </data>
+  <data name="Inventory_MultiSelect_SearchCategories" xml:space="preserve">
+    <value>Search categories...</value>
+  </data>
+  <data name="Inventory_MultiSelect_SearchBrands" xml:space="preserve">
+    <value>Search brands...</value>
+  </data>
+  <data name="Inventory_MultiSelect_SearchSkus" xml:space="preserve">
+    <value>Search by SKU or product name...</value>
+  </data>
+  <data name="Inventory_MultiSelect_SelectedCount" xml:space="preserve">
+    <value>{0} selected</value>
+  </data>
+  <data name="Inventory_MultiSelect_NoOptions" xml:space="preserve">
+    <value>No options available.</value>
+  </data>
+  <data name="Inventory_MultiSelect_RemoveItem" xml:space="preserve">
+    <value>Remove {0}</value>
+  </data>
+  <data name="Inventory_MultiSelect_ClearField" xml:space="preserve">
+    <value>Clear {0}</value>
+  </data>
+  <data name="Inventory_ReasonPlaceholder" xml:space="preserve">
+    <value>e.g. Damaged item, Found during shelf check</value>
+  </data>
+  <data name="Inventory_NotesPlaceholder" xml:space="preserve">
+    <value>Optional additional details...</value>
+  </data>
+  <data name="InitialSetup_DefaultWarehouseTitle" xml:space="preserve">
+    <value>Inventory Default Warehouse</value>
+  </data>
+  <data name="InitialSetup_DefaultWarehouseAvailable" xml:space="preserve">
+    <value>No active default warehouse exists yet. Provision the MAIN warehouse to enable Inventory operations.</value>
+  </data>
+  <data name="InitialSetup_DefaultWarehouseExists" xml:space="preserve">
+    <value>The default warehouse is already provisioned and active.</value>
+  </data>
+  <data name="InitialSetup_DefaultWarehouseCreated" xml:space="preserve">
+    <value>The default warehouse (MAIN) was created successfully.</value>
+  </data>
+  <data name="InitialSetup_DefaultWarehouseStatusFailure" xml:space="preserve">
+    <value>Unable to verify the default warehouse status.</value>
+  </data>
+  <data name="InitialSetup_DefaultWarehouseProvisionFailure" xml:space="preserve">
+    <value>Unable to provision the default warehouse. Please try again.</value>
+  </data>
+  <data name="InitialSetup_DefaultWarehouseSubmit" xml:space="preserve">
+    <value>Provision Default Warehouse</value>
+  </data>
 </root>

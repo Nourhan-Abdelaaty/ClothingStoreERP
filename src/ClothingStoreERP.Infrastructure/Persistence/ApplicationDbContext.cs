@@ -1,6 +1,8 @@
 using ClothingStoreERP.Domain.Catalog;
+using ClothingStoreERP.Domain.Inventory;
 using ClothingStoreERP.Infrastructure.Identity;
 using ClothingStoreERP.Infrastructure.Persistence.Configurations.Catalog;
+using ClothingStoreERP.Infrastructure.Persistence.Configurations.Inventory;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -22,9 +24,23 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Id
 
     public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
 
+    public DbSet<Warehouse> Warehouses => Set<Warehouse>();
+
+    public DbSet<StockBalance> StockBalances => Set<StockBalance>();
+
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+
+    public DbSet<OpeningBalanceBatch> OpeningBalanceBatches => Set<OpeningBalanceBatch>();
+
+    public DbSet<StocktakeSession> StocktakeSessions => Set<StocktakeSession>();
+
+    public DbSet<StocktakeLine> StocktakeLines => Set<StocktakeLine>();
+
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         ApplyCatalogNormalizedKeys();
+        ApplyInventoryNormalizedKeys();
+        GuardStockMovementImmutability();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
@@ -33,6 +49,8 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Id
         CancellationToken cancellationToken = default)
     {
         ApplyCatalogNormalizedKeys();
+        ApplyInventoryNormalizedKeys();
+        GuardStockMovementImmutability();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
@@ -67,6 +85,39 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Id
             {
                 entry.Property<string>(CatalogModelConstants.NormalizedSkuColumn).CurrentValue =
                     entry.Entity.GetSkuComparisonKey();
+            }
+        }
+    }
+
+    internal void ApplyInventoryNormalizedKeys()
+    {
+        if (ChangeTracker.AutoDetectChangesEnabled)
+        {
+            ChangeTracker.DetectChanges();
+        }
+
+        foreach (var entry in ChangeTracker.Entries<Warehouse>())
+        {
+            if (entry.State is EntityState.Added or EntityState.Modified)
+            {
+                entry.Property<string>(InventoryModelConstants.NormalizedCodeColumn).CurrentValue =
+                    entry.Entity.GetCodeComparisonKey();
+            }
+        }
+    }
+
+    internal void GuardStockMovementImmutability()
+    {
+        if (ChangeTracker.AutoDetectChangesEnabled)
+        {
+            ChangeTracker.DetectChanges();
+        }
+
+        foreach (var entry in ChangeTracker.Entries<StockMovement>())
+        {
+            if (entry.State is EntityState.Modified or EntityState.Deleted)
+            {
+                throw new InvalidOperationException("Posted StockMovement records are immutable and cannot be modified or deleted.");
             }
         }
     }

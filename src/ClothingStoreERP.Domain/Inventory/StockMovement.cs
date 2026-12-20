@@ -1,0 +1,290 @@
+namespace ClothingStoreERP.Domain.Inventory;
+
+public sealed class StockMovement
+{
+    public const int SkuSnapshotMaxLength = 200;
+    public const int ReasonMaxLength = 200;
+    public const int NotesMaxLength = 1000;
+    public const int PerformedByUserIdMaxLength = 450;
+
+    public const string DefaultOpeningBalanceReason = "Opening balance";
+    public const string DefaultStocktakeVarianceReason = "Stocktake variance";
+
+    private StockMovement()
+    {
+        SkuSnapshot = null!;
+        Reason = null!;
+        PerformedByUserId = null!;
+    }
+
+    private StockMovement(
+        Guid id,
+        Guid warehouseId,
+        Guid productId,
+        Guid productVariantId,
+        string skuSnapshot,
+        StockMovementType movementType,
+        StockMovementDirection direction,
+        decimal quantity,
+        decimal balanceAfter,
+        StockMovementSource sourceType,
+        string reason,
+        string? notes,
+        Guid? openingBalanceBatchId,
+        Guid? stocktakeSessionId,
+        DateTimeOffset occurredAtUtc,
+        string performedByUserId)
+    {
+        Id = id;
+        WarehouseId = warehouseId;
+        ProductId = productId;
+        ProductVariantId = productVariantId;
+        SkuSnapshot = skuSnapshot;
+        MovementType = movementType;
+        Direction = direction;
+        Quantity = quantity;
+        BalanceAfter = balanceAfter;
+        SourceType = sourceType;
+        Reason = reason;
+        Notes = notes;
+        OpeningBalanceBatchId = openingBalanceBatchId;
+        StocktakeSessionId = stocktakeSessionId;
+        OccurredAtUtc = occurredAtUtc;
+        PerformedByUserId = performedByUserId;
+    }
+
+    public Guid Id { get; private set; }
+
+    public Guid WarehouseId { get; private set; }
+
+    public Guid ProductId { get; private set; }
+
+    public Guid ProductVariantId { get; private set; }
+
+    public string SkuSnapshot { get; private set; }
+
+    public StockMovementType MovementType { get; private set; }
+
+    public StockMovementDirection Direction { get; private set; }
+
+    public decimal Quantity { get; private set; }
+
+    public decimal BalanceAfter { get; private set; }
+
+    public StockMovementSource SourceType { get; private set; }
+
+    public string Reason { get; private set; }
+
+    public string? Notes { get; private set; }
+
+    public Guid? OpeningBalanceBatchId { get; private set; }
+
+    public Guid? StocktakeSessionId { get; private set; }
+
+    public DateTimeOffset OccurredAtUtc { get; private set; }
+
+    public string PerformedByUserId { get; private set; }
+
+    public decimal SignedQuantityDelta =>
+        Direction == StockMovementDirection.Increase ? Quantity : -Quantity;
+
+    public static StockMovement CreateOpeningBalance(
+        Guid warehouseId,
+        Guid productId,
+        Guid productVariantId,
+        string skuSnapshot,
+        decimal quantity,
+        decimal balanceAfter,
+        Guid openingBalanceBatchId,
+        DateTimeOffset occurredAtUtc,
+        string performedByUserId,
+        string? reason = null,
+        string? notes = null)
+    {
+        if (openingBalanceBatchId == Guid.Empty)
+        {
+            throw new ArgumentException("Opening Balance Batch ID cannot be empty.", nameof(openingBalanceBatchId));
+        }
+
+        var resolvedReason = string.IsNullOrWhiteSpace(reason) ? DefaultOpeningBalanceReason : reason;
+
+        return CreateInternal(
+            warehouseId,
+            productId,
+            productVariantId,
+            skuSnapshot,
+            StockMovementType.OpeningBalance,
+            StockMovementDirection.Increase,
+            quantity,
+            balanceAfter,
+            StockMovementSource.OpeningBalance,
+            resolvedReason,
+            notes,
+            openingBalanceBatchId,
+            stocktakeSessionId: null,
+            occurredAtUtc,
+            performedByUserId);
+    }
+
+    public static StockMovement CreateManualAdjustment(
+        Guid warehouseId,
+        Guid productId,
+        Guid productVariantId,
+        string skuSnapshot,
+        StockMovementDirection direction,
+        decimal quantity,
+        decimal balanceAfter,
+        string reason,
+        DateTimeOffset occurredAtUtc,
+        string performedByUserId,
+        string? notes = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+
+        return CreateInternal(
+            warehouseId,
+            productId,
+            productVariantId,
+            skuSnapshot,
+            StockMovementType.ManualAdjustment,
+            direction,
+            quantity,
+            balanceAfter,
+            StockMovementSource.ManualAdjustment,
+            reason,
+            notes,
+            openingBalanceBatchId: null,
+            stocktakeSessionId: null,
+            occurredAtUtc,
+            performedByUserId);
+    }
+
+    public static StockMovement CreateStocktakeVariance(
+        Guid warehouseId,
+        Guid productId,
+        Guid productVariantId,
+        string skuSnapshot,
+        StockMovementDirection direction,
+        decimal quantity,
+        decimal balanceAfter,
+        Guid stocktakeSessionId,
+        DateTimeOffset occurredAtUtc,
+        string performedByUserId,
+        string? reason = null,
+        string? notes = null)
+    {
+        if (stocktakeSessionId == Guid.Empty)
+        {
+            throw new ArgumentException("Stocktake Session ID cannot be empty.", nameof(stocktakeSessionId));
+        }
+
+        var resolvedReason = string.IsNullOrWhiteSpace(reason) ? DefaultStocktakeVarianceReason : reason;
+
+        return CreateInternal(
+            warehouseId,
+            productId,
+            productVariantId,
+            skuSnapshot,
+            StockMovementType.ManualAdjustment,
+            direction,
+            quantity,
+            balanceAfter,
+            StockMovementSource.Stocktake,
+            resolvedReason,
+            notes,
+            openingBalanceBatchId: null,
+            stocktakeSessionId,
+            occurredAtUtc,
+            performedByUserId);
+    }
+
+    private static StockMovement CreateInternal(
+        Guid warehouseId,
+        Guid productId,
+        Guid productVariantId,
+        string skuSnapshot,
+        StockMovementType movementType,
+        StockMovementDirection direction,
+        decimal quantity,
+        decimal balanceAfter,
+        StockMovementSource sourceType,
+        string reason,
+        string? notes,
+        Guid? openingBalanceBatchId,
+        Guid? stocktakeSessionId,
+        DateTimeOffset occurredAtUtc,
+        string performedByUserId)
+    {
+        if (warehouseId == Guid.Empty)
+        {
+            throw new ArgumentException("Warehouse ID cannot be empty.", nameof(warehouseId));
+        }
+
+        if (productId == Guid.Empty)
+        {
+            throw new ArgumentException("Product ID cannot be empty.", nameof(productId));
+        }
+
+        if (productVariantId == Guid.Empty)
+        {
+            throw new ArgumentException("Product Variant ID cannot be empty.", nameof(productVariantId));
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(skuSnapshot);
+        var trimmedSkuSnapshot = skuSnapshot.Trim();
+        if (trimmedSkuSnapshot.Length > SkuSnapshotMaxLength)
+        {
+            throw new ArgumentException($"SKU snapshot cannot exceed {SkuSnapshotMaxLength} characters.", nameof(skuSnapshot));
+        }
+
+        if (!Enum.IsDefined(direction))
+        {
+            throw new ArgumentOutOfRangeException(nameof(direction), "Invalid stock movement direction.");
+        }
+
+        QuantityValidation.EnsurePositive(quantity, nameof(quantity));
+        QuantityValidation.EnsureNonNegative(balanceAfter, nameof(balanceAfter));
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(reason);
+        var trimmedReason = reason.Trim();
+        if (trimmedReason.Length > ReasonMaxLength)
+        {
+            throw new ArgumentException($"Reason cannot exceed {ReasonMaxLength} characters.", nameof(reason));
+        }
+
+        string? normalizedNotes = null;
+        if (!string.IsNullOrWhiteSpace(notes))
+        {
+            normalizedNotes = notes.Trim();
+            if (normalizedNotes.Length > NotesMaxLength)
+            {
+                throw new ArgumentException($"Notes cannot exceed {NotesMaxLength} characters.", nameof(notes));
+            }
+        }
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(performedByUserId);
+        var trimmedUserId = performedByUserId.Trim();
+        if (trimmedUserId.Length > PerformedByUserIdMaxLength)
+        {
+            throw new ArgumentException($"Performed-by user ID cannot exceed {PerformedByUserIdMaxLength} characters.", nameof(performedByUserId));
+        }
+
+        return new StockMovement(
+            Guid.NewGuid(),
+            warehouseId,
+            productId,
+            productVariantId,
+            trimmedSkuSnapshot,
+            movementType,
+            direction,
+            quantity,
+            balanceAfter,
+            sourceType,
+            trimmedReason,
+            normalizedNotes,
+            openingBalanceBatchId,
+            stocktakeSessionId,
+            occurredAtUtc,
+            trimmedUserId);
+    }
+}

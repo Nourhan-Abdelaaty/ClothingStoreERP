@@ -44,16 +44,18 @@ public sealed class SidebarNavigationTests
     }
 
     [Fact]
-    public void AdminHasMainAndCatalogGroupsWithThreeEntries()
+    public void AdminHasMainCatalogAndInventoryGroups()
     {
         var user = CreateUser(admin: true);
 
         var groups = SidebarNavigation.Build(user, "Home", "Index");
 
-        Assert.Equal(2, groups.Count);
+        Assert.Equal(3, groups.Count);
         Assert.Equal("Navigation_MainGroup", groups[0].LabelResourceKey);
         Assert.Equal("Catalog_Title", groups[1].LabelResourceKey);
+        Assert.Equal("Inventory_Title", groups[2].LabelResourceKey);
         Assert.False(groups[1].IsCurrent);
+        Assert.False(groups[2].IsCurrent);
         Assert.Collection(
             groups[1].Items,
             item =>
@@ -74,6 +76,66 @@ public sealed class SidebarNavigationTests
                 Assert.Equal("Catalog", item.Controller);
                 Assert.Equal("Brands", item.Action);
             });
+        Assert.Collection(
+            groups[2].Items,
+            item =>
+            {
+                Assert.Equal("Inventory_BalancesTitle", item.LabelResourceKey);
+                Assert.Equal("Inventory", item.Controller);
+                Assert.Equal("Index", item.Action);
+            },
+            item =>
+            {
+                Assert.Equal("Inventory_MovementsTitle", item.LabelResourceKey);
+                Assert.Equal("Inventory", item.Controller);
+                Assert.Equal("Movements", item.Action);
+            },
+            item =>
+            {
+                Assert.Equal("Inventory_OpeningBalancesTitle", item.LabelResourceKey);
+                Assert.Equal("Inventory", item.Controller);
+                Assert.Equal("OpeningBalances", item.Action);
+            },
+            item =>
+            {
+                Assert.Equal("Inventory_StocktakesTitle", item.LabelResourceKey);
+                Assert.Equal("Inventory", item.Controller);
+                Assert.Equal("Stocktakes", item.Action);
+            });
+    }
+
+    [Theory]
+    [InlineData("Index", "Inventory_BalancesTitle")]
+    [InlineData("Product", "Inventory_BalancesTitle")]
+    [InlineData("Adjust", "Inventory_BalancesTitle")]
+    [InlineData("Movements", "Inventory_MovementsTitle")]
+    [InlineData("OpeningBalances", "Inventory_OpeningBalancesTitle")]
+    [InlineData("CreateOpeningBalance", "Inventory_OpeningBalancesTitle")]
+    [InlineData("OpeningBalanceDetails", "Inventory_OpeningBalancesTitle")]
+    [InlineData("Stocktakes", "Inventory_StocktakesTitle")]
+    [InlineData("CreateStocktake", "Inventory_StocktakesTitle")]
+    [InlineData("StocktakeDetails", "Inventory_StocktakesTitle")]
+    public void InventoryActionsActivateTheirOwnEntryOnly(string action, string expectedLabelKey)
+    {
+        var groups = SidebarNavigation.Build(CreateUser(admin: true), "Inventory", action);
+
+        var inventoryGroup = groups[2];
+        Assert.True(inventoryGroup.IsCurrent);
+        Assert.False(groups[0].IsCurrent);
+        Assert.False(groups[1].IsCurrent);
+        var active = Assert.Single(inventoryGroup.Items, item => item.IsActive);
+        Assert.Equal(expectedLabelKey, active.LabelResourceKey);
+        Assert.Single(groups.SelectMany(group => group.Items), item => item.IsActive);
+    }
+
+    [Fact]
+    public void NonAdminDoesNotSeeInventoryGroupOnInventoryRoute()
+    {
+        var groups = SidebarNavigation.Build(CreateUser(admin: false), "Inventory", "Index");
+
+        var group = Assert.Single(groups);
+        Assert.False(group.IsCurrent);
+        Assert.False(Assert.Single(group.Items).IsActive);
     }
 
     [Theory]

@@ -1,0 +1,216 @@
+@model StockBalanceSearchViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Inventory_BalancesTitle"];
+    ViewData["DefaultWarehouseMissing"] = Model.DefaultWarehouseMissing;
+    var productTotals = Model.Results.Items
+        .GroupBy(item => item.ProductId)
+        .ToDictionary(group => group.Key, group => group.Sum(item => item.QuantityOnHand));
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Inventory_BalancesTitle"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Inventory_BalancesTitle"]</h1>
+            <p class="erp-page-subtitle">@Localizer["Inventory_BalancesSubtitle"]</p>
+        </div>
+        <div class="erp-page-actions d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary" asp-controller="Inventory" asp-action="Adjust">@Localizer["Inventory_AdjustStock"]</a>
+            <a class="btn btn-outline-secondary" asp-controller="Inventory" asp-action="CreateOpeningBalance">@Localizer["Inventory_NewOpeningBalance"]</a>
+            <a class="btn btn-primary" asp-controller="Inventory" asp-action="CreateStocktake">@Localizer["Inventory_NewStocktake"]</a>
+        </div>
+    </div>
+</header>
+
+<nav class="erp-module-tabs" aria-label="@Localizer["Inventory_Title"]">
+    <a class="erp-module-tab active" asp-controller="Inventory" asp-action="Index" aria-current="true">@Localizer["Inventory_BalancesTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Movements">@Localizer["Inventory_MovementsTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="OpeningBalances">@Localizer["Inventory_OpeningBalancesTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Stocktakes">@Localizer["Inventory_StocktakesTitle"]</a>
+</nav>
+
+<partial name="_InventoryAlerts" />
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert auth-validation-summary mb-4" role="alert"></div>
+
+<form asp-controller="Inventory" asp-action="Index" method="get" class="erp-filter-panel mb-4">
+    <div class="erp-filter-primary">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4 col-xl-3">
+                <label asp-for="Name" class="form-label">@Localizer["Catalog_Product"]</label>
+                <input asp-for="Name" class="form-control" />
+            </div>
+            <div class="col-md-4 col-xl-2">
+                <label asp-for="Sku" class="form-label">@Localizer["Catalog_Sku"]</label>
+                <input asp-for="Sku" class="form-control" />
+            </div>
+            <div class="col-md-4 col-xl-2">
+                <label asp-for="Barcode" class="form-label">@Localizer["Catalog_Barcode"]</label>
+                <input asp-for="Barcode" class="form-control" />
+            </div>
+            <div class="col-md-4 col-xl-2">
+                <label asp-for="CategoryId" class="form-label">@Localizer["Catalog_Category"]</label>
+                <select asp-for="CategoryId" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    @foreach (var category in Model.Categories)
+                    {
+                        <option value="@category.Id">@category.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4 col-xl-2">
+                <label asp-for="BrandId" class="form-label">@Localizer["Catalog_Brand"]</label>
+                <select asp-for="BrandId" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    @foreach (var brand in Model.Brands)
+                    {
+                        <option value="@brand.Id">@brand.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4 col-xl-2">
+                <label asp-for="Size" class="form-label">@Localizer["Catalog_Size"]</label>
+                <input asp-for="Size" class="form-control" />
+            </div>
+            <div class="col-md-4 col-xl-2">
+                <label asp-for="Color" class="form-label">@Localizer["Catalog_Color"]</label>
+                <input asp-for="Color" class="form-control" />
+            </div>
+            <div class="col-md-4 col-xl-2">
+                <label asp-for="StockState" class="form-label">@Localizer["Inventory_StockState"]</label>
+                <select asp-for="StockState" class="form-select">
+                    <option value="@StockFilterState.All">@Localizer["Common_All"]</option>
+                    <option value="@StockFilterState.InStock">@Localizer["Inventory_InStock"]</option>
+                    <option value="@StockFilterState.OutOfStock">@Localizer["Inventory_OutOfStock"]</option>
+                </select>
+            </div>
+            <div class="col-md-6 col-xl-3 d-flex align-items-center">
+                <div class="form-check form-switch m-0">
+                    <input asp-for="IncludeInactive" class="form-check-input" role="switch" />
+                    <label asp-for="IncludeInactive" class="form-check-label small">@Localizer["Inventory_IncludeInactive"]</label>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-3 d-flex gap-2">
+                <input type="hidden" name="PageSize" value="@Model.PageSize" />
+                <button type="submit" class="btn btn-primary flex-grow-1">@Localizer["Common_Search"]</button>
+                <a class="btn btn-outline-secondary" asp-controller="Inventory" asp-action="Index">@Localizer["Common_Clear"]</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<section class="erp-panel">
+    <div class="erp-panel-header">
+        <div>
+            <h2 class="erp-panel-title">@Localizer["Inventory_BalancesTitle"]</h2>
+            <p class="erp-panel-subtitle">@Localizer["Inventory_ProductTotalHint"]</p>
+        </div>
+    </div>
+
+    @if (Model.Results.Items.Count == 0)
+    {
+        <div class="erp-empty-state">
+            <p class="erp-empty-body mb-0">@Localizer["Inventory_NoBalances"]</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table erp-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">@Localizer["Catalog_Product"]</th>
+                        <th scope="col">@Localizer["Catalog_Sku"]</th>
+                        <th scope="col">@Localizer["Catalog_Size"] / @Localizer["Catalog_Color"]</th>
+                        <th scope="col">@Localizer["Inventory_QuantityOnHand"]</th>
+                        <th scope="col">@Localizer["Inventory_TotalProductStock"]</th>
+                        <th scope="col">@Localizer["Inventory_Status"]</th>
+                        <th scope="col" class="text-end">@Localizer["Common_Actions"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Results.Items)
+                    {
+                        var isActive = item.ProductIsActive && item.VariantIsActive;
+                        <tr>
+                            <td>
+                                <a class="erp-product-link" asp-controller="Inventory" asp-action="Product" asp-route-id="@item.ProductId">@item.ProductName</a>
+                                <div class="small text-muted">@item.CategoryName@(string.IsNullOrWhiteSpace(item.BrandName) ? string.Empty : $" · {item.BrandName}")</div>
+                            </td>
+                            <td>
+                                <span class="erp-code">@item.Sku</span>
+                                @if (!string.IsNullOrWhiteSpace(item.Barcode))
+                                {
+                                    <div class="small text-muted">@item.Barcode</div>
+                                }
+                            </td>
+                            <td>@(item.Size ?? "-") / @(item.Color ?? "-")</td>
+                            <td class="fw-semibold">@item.QuantityOnHand.ToString("0.000")</td>
+                            <td>@productTotals[item.ProductId].ToString("0.000")</td>
+                            <td>
+                                <span class="erp-status-badge @(isActive ? "is-active" : "is-inactive")">
+                                    @(isActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <div class="erp-row-actions">
+                                    <a class="btn btn-sm btn-outline-secondary" asp-controller="Inventory" asp-action="Adjust" asp-route-variantId="@item.ProductVariantId">@Localizer["Inventory_AdjustStock"]</a>
+                                    <a class="btn btn-sm btn-outline-secondary" asp-controller="Inventory" asp-action="Movements" asp-route-productVariantId="@item.ProductVariantId">@Localizer["Inventory_ViewHistory"]</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <div class="erp-panel-footer d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <span class="small text-muted">@string.Format(Localizer["Inventory_PageIndicator"].Value, Model.Results.PageNumber, Model.TotalPages, Model.Results.TotalCount)</span>
+                <div class="d-flex gap-2">
+                    @if (Model.Results.PageNumber > 1)
+                    {
+                        <a class="btn btn-sm btn-outline-secondary"
+                           asp-controller="Inventory"
+                           asp-action="Index"
+                           asp-route-Name="@Model.Name"
+                           asp-route-Sku="@Model.Sku"
+                           asp-route-Barcode="@Model.Barcode"
+                           asp-route-CategoryId="@Model.CategoryId"
+                           asp-route-BrandId="@Model.BrandId"
+                           asp-route-Size="@Model.Size"
+                           asp-route-Color="@Model.Color"
+                           asp-route-StockState="@Model.StockState"
+                           asp-route-IncludeInactive="@Model.IncludeInactive"
+                           asp-route-PageSize="@Model.PageSize"
+                           asp-route-PageNumber="@(Model.Results.PageNumber - 1)">@Localizer["Inventory_PreviousPage"]</a>
+                    }
+                    @if (Model.Results.PageNumber < Model.TotalPages)
+                    {
+                        <a class="btn btn-sm btn-outline-secondary"
+                           asp-controller="Inventory"
+                           asp-action="Index"
+                           asp-route-Name="@Model.Name"
+                           asp-route-Sku="@Model.Sku"
+                           asp-route-Barcode="@Model.Barcode"
+                           asp-route-CategoryId="@Model.CategoryId"
+                           asp-route-BrandId="@Model.BrandId"
+                           asp-route-Size="@Model.Size"
+                           asp-route-Color="@Model.Color"
+                           asp-route-StockState="@Model.StockState"
+                           asp-route-IncludeInactive="@Model.IncludeInactive"
+                           asp-route-PageSize="@Model.PageSize"
+                           asp-route-PageNumber="@(Model.Results.PageNumber + 1)">@Localizer["Inventory_NextPage"]</a>
+                    }
+                </div>
+            </div>
+        }
+    }
+</section>

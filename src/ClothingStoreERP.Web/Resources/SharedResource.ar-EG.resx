@@ -978,4 +978,442 @@
   <data name="Catalog_VariantStatusSection" xml:space="preserve">
     <value>حالة المتغير</value>
   </data>
+  <data name="Inventory_Title" xml:space="preserve">
+    <value>المخزون</value>
+  </data>
+  <data name="Inventory_BalancesTitle" xml:space="preserve">
+    <value>أرصدة المخزون</value>
+  </data>
+  <data name="Inventory_BalancesSubtitle" xml:space="preserve">
+    <value>عرض أرصدة المخزون على مستوى رمز المنتج وإجمالي المنتج المحسوب للمخزن الافتراضي.</value>
+  </data>
+  <data name="Inventory_ProductStockTitle" xml:space="preserve">
+    <value>تفاصيل مخزون المنتج</value>
+  </data>
+  <data name="Inventory_ProductStockSubtitle" xml:space="preserve">
+    <value>إجمالي مخزون المنتج وتوزيع الأرصدة لكل رمز منتج.</value>
+  </data>
+  <data name="Inventory_MovementsTitle" xml:space="preserve">
+    <value>حركات المخزون</value>
+  </data>
+  <data name="Inventory_MovementsSubtitle" xml:space="preserve">
+    <value>سجل زمني غير قابل للتعديل لجميع حركات الزيادة والنقص في المخزون.</value>
+  </data>
+  <data name="Inventory_AdjustTitle" xml:space="preserve">
+    <value>تسوية مخزون يدوية</value>
+  </data>
+  <data name="Inventory_AdjustSubtitle" xml:space="preserve">
+    <value>زيادة أو إنقاص رصيد رمز منتج محدد مع ذكر سبب إلزامي.</value>
+  </data>
+  <data name="Inventory_OpeningBalancesTitle" xml:space="preserve">
+    <value>الأرصدة الافتتاحية</value>
+  </data>
+  <data name="Inventory_OpeningBalancesSubtitle" xml:space="preserve">
+    <value>عرض دفعات الأرصدة الافتتاحية المرحّلة لعدة رموز منتجات.</value>
+  </data>
+  <data name="Inventory_CreateOpeningBalanceTitle" xml:space="preserve">
+    <value>إنشاء دفعة رصيد افتتاحي</value>
+  </data>
+  <data name="Inventory_CreateOpeningBalanceSubtitle" xml:space="preserve">
+    <value>أدخل الكميات الافتتاحية لرمز منتج نشط أو أكثر في دفعة واحدة متكاملة.</value>
+  </data>
+  <data name="Inventory_OpeningBalanceDetailsTitle" xml:space="preserve">
+    <value>تفاصيل دفعة الرصيد الافتتاحي</value>
+  </data>
+  <data name="Inventory_StocktakesTitle" xml:space="preserve">
+    <value>جرد المخزون</value>
+  </data>
+  <data name="Inventory_StocktakesSubtitle" xml:space="preserve">
+    <value>إدارة جلسات الجرد الفعلي من مرحلة المسودة حتى الترحيل أو الإلغاء.</value>
+  </data>
+  <data name="Inventory_CreateStocktakeTitle" xml:space="preserve">
+    <value>جلسة جرد جديدة</value>
+  </data>
+  <data name="Inventory_CreateStocktakeSubtitle" xml:space="preserve">
+    <value>ابدأ جردًا فعليًا لجميع رموز المنتجات النشطة أو لمجموعة محددة.</value>
+  </data>
+  <data name="Inventory_StocktakeDetailsTitle" xml:space="preserve">
+    <value>تفاصيل جلسة الجرد</value>
+  </data>
+  <data name="Inventory_QuantityOnHand" xml:space="preserve">
+    <value>الرصيد المتاح</value>
+  </data>
+  <data name="Inventory_TotalProductStock" xml:space="preserve">
+    <value>إجمالي مخزون المنتج</value>
+  </data>
+  <data name="Inventory_AvailableQuantity" xml:space="preserve">
+    <value>الكمية المتاحة</value>
+  </data>
+  <data name="Inventory_Quantity" xml:space="preserve">
+    <value>الكمية</value>
+  </data>
+  <data name="Inventory_Direction" xml:space="preserve">
+    <value>الاتجاه</value>
+  </data>
+  <data name="Inventory_MovementType" xml:space="preserve">
+    <value>نوع الحركة</value>
+  </data>
+  <data name="Inventory_SourceType" xml:space="preserve">
+    <value>المصدر</value>
+  </data>
+  <data name="Inventory_Reason" xml:space="preserve">
+    <value>السبب</value>
+  </data>
+  <data name="Inventory_Notes" xml:space="preserve">
+    <value>ملاحظات</value>
+  </data>
+  <data name="Inventory_BalanceAfter" xml:space="preserve">
+    <value>الرصيد بعد الحركة</value>
+  </data>
+  <data name="Inventory_SkuSnapshot" xml:space="preserve">
+    <value>رمز المنتج (وقت الحركة)</value>
+  </data>
+  <data name="Inventory_CurrentSku" xml:space="preserve">
+    <value>رمز المنتج الحالي</value>
+  </data>
+  <data name="Inventory_OccurredAt" xml:space="preserve">
+    <value>تاريخ الحركة</value>
+  </data>
+  <data name="Inventory_PerformedBy" xml:space="preserve">
+    <value>بواسطة</value>
+  </data>
+  <data name="Inventory_BatchNumber" xml:space="preserve">
+    <value>رقم الدفعة</value>
+  </data>
+  <data name="Inventory_LineCount" xml:space="preserve">
+    <value>عدد البنود</value>
+  </data>
+  <data name="Inventory_TotalUnits" xml:space="preserve">
+    <value>إجمالي الوحدات</value>
+  </data>
+  <data name="Inventory_ReferenceNumber" xml:space="preserve">
+    <value>الرقم المرجعي</value>
+  </data>
+  <data name="Inventory_SystemQuantity" xml:space="preserve">
+    <value>كمية النظام</value>
+  </data>
+  <data name="Inventory_PhysicalQuantity" xml:space="preserve">
+    <value>الكمية الفعلية</value>
+  </data>
+  <data name="Inventory_Variance" xml:space="preserve">
+    <value>الفرق</value>
+  </data>
+  <data name="Inventory_Status" xml:space="preserve">
+    <value>الحالة</value>
+  </data>
+  <data name="Inventory_InStock" xml:space="preserve">
+    <value>متوفر</value>
+  </data>
+  <data name="Inventory_OutOfStock" xml:space="preserve">
+    <value>غير متوفر</value>
+  </data>
+  <data name="Inventory_StockState" xml:space="preserve">
+    <value>حالة الرصيد</value>
+  </data>
+  <data name="Inventory_IncludeInactive" xml:space="preserve">
+    <value>تضمين المنتجات والمتغيرات غير النشطة</value>
+  </data>
+  <data name="Inventory_StocktakeScope_AllActive" xml:space="preserve">
+    <value>جميع رموز المنتجات النشطة</value>
+  </data>
+  <data name="Inventory_StocktakeScope_Subset" xml:space="preserve">
+    <value>مجموعة محددة</value>
+  </data>
+  <data name="Inventory_StocktakeScope" xml:space="preserve">
+    <value>نطاق الجرد</value>
+  </data>
+  <data name="Inventory_FromDate" xml:space="preserve">
+    <value>من تاريخ</value>
+  </data>
+  <data name="Inventory_ToDate" xml:space="preserve">
+    <value>إلى تاريخ</value>
+  </data>
+  <data name="Inventory_CountedLines" xml:space="preserve">
+    <value>المجرود</value>
+  </data>
+  <data name="Inventory_ProductTotals" xml:space="preserve">
+    <value>إجماليات المنتجات</value>
+  </data>
+  <data name="Inventory_Direction_Increase" xml:space="preserve">
+    <value>زيادة</value>
+  </data>
+  <data name="Inventory_Direction_Decrease" xml:space="preserve">
+    <value>نقص</value>
+  </data>
+  <data name="Inventory_MovementType_OpeningBalance" xml:space="preserve">
+    <value>رصيد افتتاحي</value>
+  </data>
+  <data name="Inventory_MovementType_ManualAdjustment" xml:space="preserve">
+    <value>تسوية يدوية</value>
+  </data>
+  <data name="Inventory_Source_OpeningBalance" xml:space="preserve">
+    <value>رصيد افتتاحي</value>
+  </data>
+  <data name="Inventory_Source_ManualAdjustment" xml:space="preserve">
+    <value>تسوية يدوية</value>
+  </data>
+  <data name="Inventory_Source_Stocktake" xml:space="preserve">
+    <value>جرد</value>
+  </data>
+  <data name="Inventory_StocktakeStatus_Draft" xml:space="preserve">
+    <value>مسودة</value>
+  </data>
+  <data name="Inventory_StocktakeStatus_Posted" xml:space="preserve">
+    <value>مرحّل</value>
+  </data>
+  <data name="Inventory_StocktakeStatus_Cancelled" xml:space="preserve">
+    <value>ملغي</value>
+  </data>
+  <data name="Inventory_AdjustStock" xml:space="preserve">
+    <value>تسوية الرصيد</value>
+  </data>
+  <data name="Inventory_NewOpeningBalance" xml:space="preserve">
+    <value>رصيد افتتاحي جديد</value>
+  </data>
+  <data name="Inventory_NewStocktake" xml:space="preserve">
+    <value>جلسة جرد جديدة</value>
+  </data>
+  <data name="Inventory_SaveDraft" xml:space="preserve">
+    <value>حفظ كمسودة</value>
+  </data>
+  <data name="Inventory_PostStocktake" xml:space="preserve">
+    <value>ترحيل الجرد</value>
+  </data>
+  <data name="Inventory_CancelStocktake" xml:space="preserve">
+    <value>إلغاء الجرد</value>
+  </data>
+  <data name="Inventory_RefreshSnapshots" xml:space="preserve">
+    <value>تحديث كميات النظام</value>
+  </data>
+  <data name="Inventory_ViewHistory" xml:space="preserve">
+    <value>عرض السجل</value>
+  </data>
+  <data name="Inventory_AddLine" xml:space="preserve">
+    <value>إضافة بند</value>
+  </data>
+  <data name="Inventory_SelectSku" xml:space="preserve">
+    <value>اختر رمز المنتج</value>
+  </data>
+  <data name="Inventory_PostAdjustment" xml:space="preserve">
+    <value>ترحيل التسوية</value>
+  </data>
+  <data name="Inventory_PostOpeningBalance" xml:space="preserve">
+    <value>ترحيل دفعة الرصيد الافتتاحي</value>
+  </data>
+  <data name="Inventory_CreateStocktakeDraft" xml:space="preserve">
+    <value>إنشاء مسودة الجرد</value>
+  </data>
+  <data name="Inventory_BackToBalances" xml:space="preserve">
+    <value>العودة إلى أرصدة المخزون</value>
+  </data>
+  <data name="Inventory_BackToOpeningBalances" xml:space="preserve">
+    <value>العودة إلى الأرصدة الافتتاحية</value>
+  </data>
+  <data name="Inventory_BackToStocktakes" xml:space="preserve">
+    <value>العودة إلى جرد المخزون</value>
+  </data>
+  <data name="Inventory_GoToSeed" xml:space="preserve">
+    <value>فتح إدارة التهيئة (/seed)</value>
+  </data>
+  <data name="Inventory_PreviousPage" xml:space="preserve">
+    <value>السابق</value>
+  </data>
+  <data name="Inventory_NextPage" xml:space="preserve">
+    <value>التالي</value>
+  </data>
+  <data name="Inventory_PageIndicator" xml:space="preserve">
+    <value>صفحة {0} من {1} (الإجمالي {2})</value>
+  </data>
+  <data name="Inventory_AdjustmentPosted" xml:space="preserve">
+    <value>تم ترحيل التسوية اليدوية للمخزون بنجاح.</value>
+  </data>
+  <data name="Inventory_OpeningBalancePosted" xml:space="preserve">
+    <value>تم ترحيل دفعة الرصيد الافتتاحي بنجاح.</value>
+  </data>
+  <data name="Inventory_StocktakeSaved" xml:space="preserve">
+    <value>تم حفظ كميات الجرد كمسودة.</value>
+  </data>
+  <data name="Inventory_StocktakePosted" xml:space="preserve">
+    <value>تم ترحيل جلسة الجرد بنجاح.</value>
+  </data>
+  <data name="Inventory_StocktakeCancelled" xml:space="preserve">
+    <value>تم إلغاء جلسة الجرد.</value>
+  </data>
+  <data name="Inventory_SnapshotsRefreshed" xml:space="preserve">
+    <value>تم تحديث كميات النظام الملتقطة من الأرصدة الحالية.</value>
+  </data>
+  <data name="Inventory_Error_InsufficientStock" xml:space="preserve">
+    <value>الرصيد غير كافٍ لرمز المنتج '{0}'. المطلوب: {1:0.000}، المتاح: {2:0.000}.</value>
+  </data>
+  <data name="Inventory_Error_QuantityPositive" xml:space="preserve">
+    <value>يجب أن تكون الكمية أكبر من صفر.</value>
+  </data>
+  <data name="Inventory_Error_QuantityScale" xml:space="preserve">
+    <value>لا يمكن أن تحتوي الكمية على أكثر من 3 منازل عشرية.</value>
+  </data>
+  <data name="Inventory_Error_PhysicalQuantityNonNegative" xml:space="preserve">
+    <value>يجب أن تكون الكمية الفعلية صفرًا أو أكثر.</value>
+  </data>
+  <data name="Inventory_Error_PhysicalQuantityRequiredForPost" xml:space="preserve">
+    <value>يجب إدخال الكمية الفعلية لكل رمز منتج قبل الترحيل.</value>
+  </data>
+  <data name="Inventory_Error_ReasonRequired" xml:space="preserve">
+    <value>يجب إدخال سبب للتسوية اليدوية للمخزون.</value>
+  </data>
+  <data name="Inventory_Error_VariantNotFound" xml:space="preserve">
+    <value>لم يتم العثور على رمز المنتج المحدد.</value>
+  </data>
+  <data name="Inventory_Error_ProductNotFound" xml:space="preserve">
+    <value>لم يتم العثور على المنتج المحدد.</value>
+  </data>
+  <data name="Inventory_Error_ProductVariantMismatch" xml:space="preserve">
+    <value>رمز المنتج المحدد لا ينتمي إلى هذا المنتج.</value>
+  </data>
+  <data name="Inventory_Error_DuplicateVariantLine" xml:space="preserve">
+    <value>لا يُسمح بتكرار نفس رمز المنتج في نفس الدفعة.</value>
+  </data>
+  <data name="Inventory_Error_AtLeastOneLine" xml:space="preserve">
+    <value>يجب إضافة بند واحد على الأقل.</value>
+  </data>
+  <data name="Inventory_Error_OpeningBalanceExists" xml:space="preserve">
+    <value>تم تسجيل رصيد افتتاحي بالفعل لرمز المنتج '{0}'.</value>
+  </data>
+  <data name="Inventory_Error_InactiveSkuNotAllowedForOpeningBalance" xml:space="preserve">
+    <value>لا يمكن استخدام منتجات أو متغيرات غير نشطة في دفعة الرصيد الافتتاحي.</value>
+  </data>
+  <data name="Inventory_Error_StocktakeNotDraft" xml:space="preserve">
+    <value>يمكن تعديل أو ترحيل أو إلغاء جلسات الجرد في حالة المسودة فقط.</value>
+  </data>
+  <data name="Inventory_Error_StocktakeBalanceDrifted" xml:space="preserve">
+    <value>تغيّر رصيد رمز المنتج '{0}' منذ الالتقاط (الملتقط: {1:0.000}، الحالي: {2:0.000}). حدّث كميات النظام وأعد الجرد قبل الترحيل.</value>
+  </data>
+  <data name="Inventory_Error_MovementImmutable" xml:space="preserve">
+    <value>حركات المخزون المرحّلة غير قابلة للتعديل أو الحذف.</value>
+  </data>
+  <data name="Inventory_Error_LockFailed" xml:space="preserve">
+    <value>تعذر الحصول على قفل المخزون. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Inventory_Error_ConcurrencyConflict" xml:space="preserve">
+    <value>حدث تعديل متزامن على المخزون. يرجى مراجعة الكميات الحالية والمحاولة مرة أخرى.</value>
+  </data>
+  <data name="Inventory_Error_DefaultWarehouseMissing" xml:space="preserve">
+    <value>لم يتم تهيئة المخزن الافتراضي بعد.</value>
+  </data>
+  <data name="Inventory_Error_Persistence" xml:space="preserve">
+    <value>تعذر إتمام عملية المخزون. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Inventory_Error_ReasonMaxLength" xml:space="preserve">
+    <value>يجب ألا يتجاوز السبب 200 حرف.</value>
+  </data>
+  <data name="Inventory_Error_NotesMaxLength" xml:space="preserve">
+    <value>يجب ألا تتجاوز الملاحظات 1000 حرف.</value>
+  </data>
+  <data name="Inventory_Error_LineNotesMaxLength" xml:space="preserve">
+    <value>يجب ألا تتجاوز ملاحظات البند 500 حرف.</value>
+  </data>
+  <data name="Inventory_Error_VariantRequired" xml:space="preserve">
+    <value>يرجى اختيار رمز المنتج.</value>
+  </data>
+  <data name="Inventory_Error_SubsetSelectionRequired" xml:space="preserve">
+    <value>اختر منتجًا أو فئة أو علامة تجارية أو رمز منتج واحدًا على الأقل لجرد مجموعة محددة.</value>
+  </data>
+  <data name="Inventory_Error_NoMatchingSkus" xml:space="preserve">
+    <value>لا توجد رموز منتجات مطابقة لنطاق الجرد المحدد.</value>
+  </data>
+  <data name="Inventory_Error_SessionNotFound" xml:space="preserve">
+    <value>لم يتم العثور على جلسة الجرد.</value>
+  </data>
+  <data name="Inventory_Error_BatchNotFound" xml:space="preserve">
+    <value>لم يتم العثور على دفعة الرصيد الافتتاحي.</value>
+  </data>
+  <data name="Inventory_Error_Cancelled" xml:space="preserve">
+    <value>تم إلغاء العملية.</value>
+  </data>
+  <data name="Inventory_NoBalances" xml:space="preserve">
+    <value>لا توجد أرصدة مخزون مطابقة لعوامل التصفية الحالية.</value>
+  </data>
+  <data name="Inventory_NoMovements" xml:space="preserve">
+    <value>لا توجد حركات مخزون.</value>
+  </data>
+  <data name="Inventory_NoOpeningBalances" xml:space="preserve">
+    <value>لم يتم ترحيل أي دفعات أرصدة افتتاحية بعد.</value>
+  </data>
+  <data name="Inventory_NoStocktakes" xml:space="preserve">
+    <value>لا توجد جلسات جرد.</value>
+  </data>
+  <data name="Inventory_ReadOnlyLedgerHint" xml:space="preserve">
+    <value>سجل حركات المخزون للإضافة فقط وللقراءة فقط. تتم التصحيحات عبر تسويات يدوية جديدة.</value>
+  </data>
+  <data name="Inventory_ProductTotalHint" xml:space="preserve">
+    <value>يتم حساب إجماليات المنتجات ديناميكيًا بجمع أرصدة رموز المنتج.</value>
+  </data>
+  <data name="Inventory_StocktakeVarianceHint" xml:space="preserve">
+    <value>يتم الاحتفاظ بالبنود ذات الفرق الصفري للمراجعة دون إنشاء حركات. وتُنشئ الفروق غير الصفرية حركات تسوية يدوية عند الترحيل.</value>
+  </data>
+  <data name="Inventory_StocktakeDriftHint" xml:space="preserve">
+    <value>تغيّر رصيد واحد أو أكثر من رموز المنتجات بعد الالتقاط. راجع كميات النظام الحالية أدناه، واضغط تحديث كميات النظام وأعد الجرد إذا لزم الأمر ثم أعد الترحيل.</value>
+  </data>
+  <data name="Inventory_DefaultWarehouseMissingHint" xml:space="preserve">
+    <value>لا يوجد مخزن افتراضي نشط بعد. قم بتهيئة المخزن الافتراضي من صفحة إدارة التهيئة المركزية (/seed) قبل عرض المخزون أو تحديثه.</value>
+  </data>
+  <data name="Inventory_QuantityHint" xml:space="preserve">
+    <value>بحد أقصى 3 منازل عشرية (مثال: 1.000 أو 2.500).</value>
+  </data>
+  <data name="Inventory_SubsetHint" xml:space="preserve">
+    <value>اختر منتجًا أو فئة أو علامة تجارية أو أكثر، أو معرّفات رموز منتجات صريحة (GUIDs مفصولة بفاصلة أو سطر جديد).</value>
+  </data>
+  <data name="Inventory_SkuIdsLabel" xml:space="preserve">
+    <value>معرّفات متغيرات SKU الصريحة</value>
+  </data>
+  <data name="Inventory_MultiSelect_SearchProducts" xml:space="preserve">
+    <value>ابحث عن منتج...</value>
+  </data>
+  <data name="Inventory_MultiSelect_SearchCategories" xml:space="preserve">
+    <value>ابحث عن فئة...</value>
+  </data>
+  <data name="Inventory_MultiSelect_SearchBrands" xml:space="preserve">
+    <value>ابحث عن علامة تجارية...</value>
+  </data>
+  <data name="Inventory_MultiSelect_SearchSkus" xml:space="preserve">
+    <value>ابحث برمز SKU أو اسم المنتج...</value>
+  </data>
+  <data name="Inventory_MultiSelect_SelectedCount" xml:space="preserve">
+    <value>{0} محدد</value>
+  </data>
+  <data name="Inventory_MultiSelect_NoOptions" xml:space="preserve">
+    <value>لا توجد خيارات متاحة.</value>
+  </data>
+  <data name="Inventory_MultiSelect_RemoveItem" xml:space="preserve">
+    <value>إزالة {0}</value>
+  </data>
+  <data name="Inventory_MultiSelect_ClearField" xml:space="preserve">
+    <value>مسح {0}</value>
+  </data>
+  <data name="Inventory_ReasonPlaceholder" xml:space="preserve">
+    <value>مثال: قطعة تالفة، تم العثور عليها أثناء مراجعة الرف</value>
+  </data>
+  <data name="Inventory_NotesPlaceholder" xml:space="preserve">
+    <value>تفاصيل إضافية اختيارية...</value>
+  </data>
+  <data name="InitialSetup_DefaultWarehouseTitle" xml:space="preserve">
+    <value>المخزن الافتراضي للمخزون</value>
+  </data>
+  <data name="InitialSetup_DefaultWarehouseAvailable" xml:space="preserve">
+    <value>لا يوجد مخزن افتراضي نشط بعد. قم بتهيئة المخزن الرئيسي (MAIN) لتفعيل عمليات المخزون.</value>
+  </data>
+  <data name="InitialSetup_DefaultWarehouseExists" xml:space="preserve">
+    <value>تمت تهيئة المخزن الافتراضي وهو نشط بالفعل.</value>
+  </data>
+  <data name="InitialSetup_DefaultWarehouseCreated" xml:space="preserve">
+    <value>تم إنشاء المخزن الافتراضي (MAIN) بنجاح.</value>
+  </data>
+  <data name="InitialSetup_DefaultWarehouseStatusFailure" xml:space="preserve">
+    <value>تعذر التحقق من حالة المخزن الافتراضي.</value>
+  </data>
+  <data name="InitialSetup_DefaultWarehouseProvisionFailure" xml:space="preserve">
+    <value>تعذر تهيئة المخزن الافتراضي. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="InitialSetup_DefaultWarehouseSubmit" xml:space="preserve">
+    <value>تهيئة المخزن الافتراضي</value>
+  </data>
 </root>

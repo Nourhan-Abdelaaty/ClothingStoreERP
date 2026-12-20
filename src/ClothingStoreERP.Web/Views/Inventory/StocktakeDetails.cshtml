@@ -1,0 +1,219 @@
+@model StocktakeDetailsViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Inventory_StocktakeDetailsTitle"];
+    ViewData["DefaultWarehouseMissing"] = Model.DefaultWarehouseMissing;
+    var session = Model.Session;
+    var isDraft = session?.Status == StocktakeStatus.Draft;
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Inventory" asp-action="Stocktakes">@Localizer["Inventory_StocktakesTitle"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@(session?.ReferenceNumber ?? Localizer["Inventory_StocktakeDetailsTitle"].Value)</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@(session?.ReferenceNumber ?? Localizer["Inventory_StocktakeDetailsTitle"].Value)</h1>
+            <p class="erp-page-subtitle">@Localizer["Inventory_StocktakeVarianceHint"]</p>
+        </div>
+        <a class="btn btn-outline-secondary" asp-controller="Inventory" asp-action="Stocktakes">@Localizer["Inventory_BackToStocktakes"]</a>
+    </div>
+</header>
+
+<partial name="_InventoryAlerts" />
+
+<div asp-validation-summary="All" class="alert alert-danger erp-alert auth-validation-summary mb-4" role="alert"></div>
+
+@if (Model.DriftItems.Count > 0)
+{
+    <div class="alert alert-warning erp-alert mb-4" role="alert">
+        <h2 class="h6 fw-semibold mb-2">@Localizer["Inventory_StocktakeDriftHint"]</h2>
+        <ul class="mb-0">
+            @foreach (var item in Model.DriftItems)
+            {
+                <li>
+                    <span class="erp-code">@item.Sku</span>:
+                    @string.Format(Localizer["Inventory_Error_StocktakeBalanceDrifted"].Value, item.Sku, item.CapturedQuantity, item.CurrentQuantity)
+                </li>
+            }
+        </ul>
+    </div>
+}
+
+@if (session is not null)
+{
+    <section class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="erp-kpi-card">
+                <div>
+                    <span class="erp-kpi-label">@Localizer["Inventory_Status"]</span>
+                    <span class="erp-kpi-value fs-5">@Localizer[$"Inventory_StocktakeStatus_{session.Status}"]</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="erp-kpi-card">
+                <div>
+                    <span class="erp-kpi-label">@Localizer["Inventory_LineCount"]</span>
+                    <span class="erp-kpi-value">@session.Lines.Count</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="erp-kpi-card">
+                <div>
+                    <span class="erp-kpi-label">@Localizer["Inventory_OccurredAt"]</span>
+                    <span class="erp-kpi-value fs-6">@session.StartedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="erp-kpi-card">
+                <div>
+                    <span class="erp-kpi-label">@Localizer["Inventory_PerformedBy"]</span>
+                    <span class="erp-kpi-value fs-6">@(session.StartedByUserName ?? session.StartedByUserId)</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="erp-panel mb-4">
+        <div class="erp-panel-header">
+            <h2 class="erp-panel-title">@Localizer["Inventory_ProductTotals"]</h2>
+        </div>
+        <div class="table-responsive">
+            <table class="table erp-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">@Localizer["Catalog_Product"]</th>
+                        <th scope="col">@Localizer["Inventory_SystemQuantity"]</th>
+                        <th scope="col">@Localizer["Inventory_PhysicalQuantity"]</th>
+                        <th scope="col">@Localizer["Inventory_Variance"]</th>
+                        <th scope="col">@Localizer["Inventory_CountedLines"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var total in session.ProductTotals)
+                    {
+                        <tr data-st-product-total="@total.ProductId">
+                            <td class="fw-semibold">@total.ProductName</td>
+                            <td>@total.SystemQuantityTotal.ToString("0.000")</td>
+                            <td data-st-prod-physical>@(total.PhysicalQuantityTotal?.ToString("0.000") ?? "-")</td>
+                            <td data-st-prod-variance>@(total.VarianceQuantityTotal?.ToString("0.000") ?? "-")</td>
+                            <td>@total.CountedLineCount / @total.LineCount</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    @if (isDraft)
+    {
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <form asp-controller="Inventory" asp-action="RefreshStocktakeSnapshots" method="post" class="d-inline">
+                <input type="hidden" name="sessionId" value="@session.Id" />
+                <button type="submit" class="btn btn-outline-secondary">@Localizer["Inventory_RefreshSnapshots"]</button>
+            </form>
+            <form asp-controller="Inventory" asp-action="PostStocktake" method="post" class="d-inline">
+                <input type="hidden" name="sessionId" value="@session.Id" />
+                <button type="submit" class="btn btn-primary">@Localizer["Inventory_PostStocktake"]</button>
+            </form>
+            <form asp-controller="Inventory" asp-action="CancelStocktake" method="post" class="d-inline">
+                <input type="hidden" name="sessionId" value="@session.Id" />
+                <button type="submit" class="btn btn-outline-danger">@Localizer["Inventory_CancelStocktake"]</button>
+            </form>
+        </div>
+    }
+
+    <section class="erp-panel">
+        <div class="erp-panel-header">
+            <h2 class="erp-panel-title">@Localizer["Catalog_Variants"]</h2>
+        </div>
+
+        <form asp-controller="Inventory" asp-action="SaveStocktakeCounts" method="post">
+            <input type="hidden" name="SessionId" value="@session.Id" />
+            <div class="table-responsive">
+                <table class="table erp-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">@Localizer["Catalog_Product"]</th>
+                            <th scope="col">@Localizer["Catalog_Sku"]</th>
+                            <th scope="col">@Localizer["Inventory_SystemQuantity"]</th>
+                            <th scope="col" style="width: 180px;">@Localizer["Inventory_PhysicalQuantity"]</th>
+                            <th scope="col">@Localizer["Inventory_Variance"]</th>
+                            <th scope="col">@Localizer["Inventory_Notes"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (var i = 0; i < session.Lines.Count; i++)
+                        {
+                            var line = session.Lines[i];
+                            <tr data-st-line data-product-id="@line.ProductId" data-system-qty="@line.SystemQuantitySnapshot.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)">
+                                <td>@line.ProductName</td>
+                                <td>
+                                    <span class="erp-code">@line.Sku</span>
+                                    @if (!line.ProductIsActive || !line.VariantIsActive)
+                                    {
+                                        <span class="badge text-bg-secondary ms-1">@Localizer["Common_Inactive"]</span>
+                                    }
+                                </td>
+                                <td>@line.SystemQuantitySnapshot.ToString("0.000")</td>
+                                <td>
+                                    @if (isDraft)
+                                    {
+                                        <input type="hidden" name="Lines[@i].ProductVariantId" value="@line.ProductVariantId" />
+                                        <input type="number"
+                                               name="Lines[@i].PhysicalQuantity"
+                                               value="@(line.PhysicalQuantity?.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture))"
+                                               step="0.001"
+                                               min="0"
+                                               class="form-control form-control-sm"
+                                               data-st-physical-input />
+                                        <input type="hidden" name="__Invariant" value="Lines[@i].PhysicalQuantity" />
+                                    }
+                                    else
+                                    {
+                                        @(line.PhysicalQuantity?.ToString("0.000") ?? "-")
+                                    }
+                                </td>
+                                <td data-st-variance>
+                                    @(line.VarianceQuantity.HasValue ? line.VarianceQuantity.Value.ToString("+0.000;-0.000;0.000") : "-")
+                                </td>
+                                <td>
+                                    @if (isDraft)
+                                    {
+                                        <input type="text"
+                                               name="Lines[@i].Notes"
+                                               value="@line.Notes"
+                                               maxlength="500"
+                                               class="form-control form-control-sm" />
+                                    }
+                                    else
+                                    {
+                                        @(line.Notes ?? "-")
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            @if (isDraft)
+            {
+                <div class="erp-panel-footer d-flex justify-content-end">
+                    <button type="submit" class="btn btn-primary">@Localizer["Inventory_SaveDraft"]</button>
+                </div>
+            }
+        </form>
+    </section>
+}
+
+@section Scripts {
+    <script src="~/js/inventory.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,107 @@
+@model ProductStockViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Inventory_ProductStockTitle"];
+    ViewData["DefaultWarehouseMissing"] = Model.DefaultWarehouseMissing;
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Inventory" asp-action="Index">@Localizer["Inventory_BalancesTitle"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Inventory_ProductStockTitle"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@(Model.Product?.ProductName ?? Localizer["Inventory_ProductStockTitle"].Value)</h1>
+            <p class="erp-page-subtitle">@Localizer["Inventory_ProductStockSubtitle"]</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a class="btn btn-outline-secondary" asp-controller="Inventory" asp-action="Index">@Localizer["Inventory_BackToBalances"]</a>
+            @if (Model.Product is not null)
+            {
+                <a class="btn btn-outline-secondary" asp-controller="Inventory" asp-action="Movements" asp-route-productId="@Model.Product.ProductId">@Localizer["Inventory_ViewHistory"]</a>
+            }
+        </div>
+    </div>
+</header>
+
+<partial name="_InventoryAlerts" />
+
+@if (Model.Product is not null)
+{
+    <section class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="erp-kpi-card">
+                <div>
+                    <span class="erp-kpi-label">@Localizer["Inventory_TotalProductStock"]</span>
+                    <span class="erp-kpi-value">@Model.Product.TotalQuantityOnHand.ToString("0.000")</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="erp-kpi-card">
+                <div>
+                    <span class="erp-kpi-label">@Localizer["Catalog_Category"]</span>
+                    <span class="erp-kpi-value fs-5">@Model.Product.CategoryName</span>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="erp-kpi-card">
+                <div>
+                    <span class="erp-kpi-label">@Localizer["Inventory_Status"]</span>
+                    <span class="erp-status-badge @(Model.Product.ProductIsActive ? "is-active" : "is-inactive")">
+                        @(Model.Product.ProductIsActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])
+                    </span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="erp-panel">
+        <div class="erp-panel-header">
+            <h2 class="erp-panel-title">@Localizer["Catalog_Variants"]</h2>
+        </div>
+        <div class="table-responsive">
+            <table class="table erp-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">@Localizer["Catalog_Sku"]</th>
+                        <th scope="col">@Localizer["Catalog_Barcode"]</th>
+                        <th scope="col">@Localizer["Catalog_Size"]</th>
+                        <th scope="col">@Localizer["Catalog_Color"]</th>
+                        <th scope="col">@Localizer["Inventory_QuantityOnHand"]</th>
+                        <th scope="col">@Localizer["Inventory_Status"]</th>
+                        <th scope="col" class="text-end">@Localizer["Common_Actions"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var variant in Model.Product.Variants)
+                    {
+                        <tr>
+                            <td><span class="erp-code">@variant.Sku</span></td>
+                            <td>@(variant.Barcode ?? "-")</td>
+                            <td>@(variant.Size ?? "-")</td>
+                            <td>@(variant.Color ?? "-")</td>
+                            <td class="fw-semibold">@variant.QuantityOnHand.ToString("0.000")</td>
+                            <td>
+                                <span class="erp-status-badge @(variant.VariantIsActive ? "is-active" : "is-inactive")">
+                                    @(variant.VariantIsActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <div class="erp-row-actions">
+                                    <a class="btn btn-sm btn-outline-secondary" asp-controller="Inventory" asp-action="Adjust" asp-route-variantId="@variant.ProductVariantId">@Localizer["Inventory_AdjustStock"]</a>
+                                    <a class="btn btn-sm btn-outline-secondary" asp-controller="Inventory" asp-action="Movements" asp-route-productVariantId="@variant.ProductVariantId">@Localizer["Inventory_ViewHistory"]</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}

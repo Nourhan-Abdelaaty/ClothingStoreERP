@@ -1,0 +1,204 @@
+@model StockMovementSearchViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Inventory_MovementsTitle"];
+    ViewData["DefaultWarehouseMissing"] = Model.DefaultWarehouseMissing;
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Inventory_MovementsTitle"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Inventory_MovementsTitle"]</h1>
+            <p class="erp-page-subtitle">@Localizer["Inventory_MovementsSubtitle"]</p>
+        </div>
+        <a class="btn btn-outline-secondary" asp-controller="Inventory" asp-action="Adjust">@Localizer["Inventory_AdjustStock"]</a>
+    </div>
+</header>
+
+<nav class="erp-module-tabs" aria-label="@Localizer["Inventory_Title"]">
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Index">@Localizer["Inventory_BalancesTitle"]</a>
+    <a class="erp-module-tab active" asp-controller="Inventory" asp-action="Movements" aria-current="true">@Localizer["Inventory_MovementsTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="OpeningBalances">@Localizer["Inventory_OpeningBalancesTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Stocktakes">@Localizer["Inventory_StocktakesTitle"]</a>
+</nav>
+
+<partial name="_InventoryAlerts" />
+
+<div class="alert alert-info erp-alert mb-4" role="note">@Localizer["Inventory_ReadOnlyLedgerHint"]</div>
+
+<form asp-controller="Inventory" asp-action="Movements" method="get" class="erp-filter-panel mb-4">
+    <div class="erp-filter-primary">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label asp-for="Sku" class="form-label">@Localizer["Catalog_Sku"]</label>
+                <input asp-for="Sku" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Barcode" class="form-label">@Localizer["Catalog_Barcode"]</label>
+                <input asp-for="Barcode" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label asp-for="MovementType" class="form-label">@Localizer["Inventory_MovementType"]</label>
+                <select asp-for="MovementType" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    <option value="@StockMovementType.OpeningBalance">@Localizer["Inventory_MovementType_OpeningBalance"]</option>
+                    <option value="@StockMovementType.ManualAdjustment">@Localizer["Inventory_MovementType_ManualAdjustment"]</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="Direction" class="form-label">@Localizer["Inventory_Direction"]</label>
+                <select asp-for="Direction" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    <option value="@StockMovementDirection.Increase">@Localizer["Inventory_Direction_Increase"]</option>
+                    <option value="@StockMovementDirection.Decrease">@Localizer["Inventory_Direction_Decrease"]</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="SourceType" class="form-label">@Localizer["Inventory_SourceType"]</label>
+                <select asp-for="SourceType" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    <option value="@StockMovementSource.OpeningBalance">@Localizer["Inventory_Source_OpeningBalance"]</option>
+                    <option value="@StockMovementSource.ManualAdjustment">@Localizer["Inventory_Source_ManualAdjustment"]</option>
+                    <option value="@StockMovementSource.Stocktake">@Localizer["Inventory_Source_Stocktake"]</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="FromUtc" class="form-label">@Localizer["Inventory_FromDate"]</label>
+                <input asp-for="FromUtc" type="datetime-local" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="ToUtc" class="form-label">@Localizer["Inventory_ToDate"]</label>
+                <input asp-for="ToUtc" type="datetime-local" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="PerformedByUserId" class="form-label">@Localizer["Inventory_PerformedBy"]</label>
+                <input asp-for="PerformedByUserId" class="form-control" />
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <input type="hidden" name="PageSize" value="@Model.PageSize" />
+                <button type="submit" class="btn btn-primary flex-grow-1">@Localizer["Common_Search"]</button>
+                <a class="btn btn-outline-secondary" asp-controller="Inventory" asp-action="Movements">@Localizer["Common_Clear"]</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<section class="erp-panel">
+    @if (Model.Results.Items.Count == 0)
+    {
+        <div class="erp-empty-state">
+            <p class="erp-empty-body mb-0">@Localizer["Inventory_NoMovements"]</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table erp-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">@Localizer["Inventory_OccurredAt"]</th>
+                        <th scope="col">@Localizer["Catalog_Product"]</th>
+                        <th scope="col">@Localizer["Inventory_SkuSnapshot"]</th>
+                        <th scope="col">@Localizer["Inventory_MovementType"]</th>
+                        <th scope="col">@Localizer["Inventory_Quantity"]</th>
+                        <th scope="col">@Localizer["Inventory_BalanceAfter"]</th>
+                        <th scope="col">@Localizer["Inventory_SourceType"]</th>
+                        <th scope="col">@Localizer["Inventory_Reason"]</th>
+                        <th scope="col">@Localizer["Inventory_PerformedBy"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var movement in Model.Results.Items)
+                    {
+                        var isIncrease = movement.Direction == StockMovementDirection.Increase;
+                        <tr>
+                            <td class="text-nowrap">@movement.OccurredAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td>
+                                <a class="erp-product-link" asp-controller="Inventory" asp-action="Product" asp-route-id="@movement.ProductId">@movement.ProductName</a>
+                            </td>
+                            <td>
+                                <span class="erp-code">@movement.SkuSnapshot</span>
+                                @if (!string.Equals(movement.SkuSnapshot, movement.CurrentSku, StringComparison.Ordinal))
+                                {
+                                    <div class="small text-muted">@Localizer["Inventory_CurrentSku"]: @movement.CurrentSku</div>
+                                }
+                            </td>
+                            <td>@Localizer[$"Inventory_MovementType_{movement.MovementType}"]</td>
+                            <td class="fw-semibold @(isIncrease ? "text-success" : "text-danger")">
+                                @(isIncrease ? "+" : "-")@movement.Quantity.ToString("0.000")
+                            </td>
+                            <td>@movement.BalanceAfter.ToString("0.000")</td>
+                            <td>
+                                @if (movement.OpeningBalanceBatchId.HasValue)
+                                {
+                                    <a asp-controller="Inventory" asp-action="OpeningBalanceDetails" asp-route-id="@movement.OpeningBalanceBatchId">@Localizer[$"Inventory_Source_{movement.SourceType}"]</a>
+                                }
+                                else if (movement.StocktakeSessionId.HasValue)
+                                {
+                                    <a asp-controller="Inventory" asp-action="StocktakeDetails" asp-route-id="@movement.StocktakeSessionId">@Localizer[$"Inventory_Source_{movement.SourceType}"]</a>
+                                }
+                                else
+                                {
+                                    @Localizer[$"Inventory_Source_{movement.SourceType}"]
+                                }
+                            </td>
+                            <td>
+                                <div>@movement.Reason</div>
+                                @if (!string.IsNullOrWhiteSpace(movement.Notes))
+                                {
+                                    <div class="small text-muted">@movement.Notes</div>
+                                }
+                            </td>
+                            <td>@(movement.PerformedByUserName ?? movement.PerformedByUserId)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.TotalPages > 1)
+        {
+            <div class="erp-panel-footer d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <span class="small text-muted">@string.Format(Localizer["Inventory_PageIndicator"].Value, Model.Results.PageNumber, Model.TotalPages, Model.Results.TotalCount)</span>
+                <div class="d-flex gap-2">
+                    @if (Model.Results.PageNumber > 1)
+                    {
+                        <a class="btn btn-sm btn-outline-secondary"
+                           asp-controller="Inventory"
+                           asp-action="Movements"
+                           asp-route-ProductId="@Model.ProductId"
+                           asp-route-ProductVariantId="@Model.ProductVariantId"
+                           asp-route-Sku="@Model.Sku"
+                           asp-route-Barcode="@Model.Barcode"
+                           asp-route-MovementType="@Model.MovementType"
+                           asp-route-Direction="@Model.Direction"
+                           asp-route-SourceType="@Model.SourceType"
+                           asp-route-PageSize="@Model.PageSize"
+                           asp-route-PageNumber="@(Model.Results.PageNumber - 1)">@Localizer["Inventory_PreviousPage"]</a>
+                    }
+                    @if (Model.Results.PageNumber < Model.TotalPages)
+                    {
+                        <a class="btn btn-sm btn-outline-secondary"
+                           asp-controller="Inventory"
+                           asp-action="Movements"
+                           asp-route-ProductId="@Model.ProductId"
+                           asp-route-ProductVariantId="@Model.ProductVariantId"
+                           asp-route-Sku="@Model.Sku"
+                           asp-route-Barcode="@Model.Barcode"
+                           asp-route-MovementType="@Model.MovementType"
+                           asp-route-Direction="@Model.Direction"
+                           asp-route-SourceType="@Model.SourceType"
+                           asp-route-PageSize="@Model.PageSize"
+                           asp-route-PageNumber="@(Model.Results.PageNumber + 1)">@Localizer["Inventory_NextPage"]</a>
+                    }
+                </div>
+            </div>
+        }
+    }
+</section>

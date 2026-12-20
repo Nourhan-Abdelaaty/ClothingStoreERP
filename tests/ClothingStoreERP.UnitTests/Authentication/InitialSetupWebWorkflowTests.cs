@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Net;
 using System.Text.RegularExpressions;
 using ClothingStoreERP.Application.Authentication;
+using ClothingStoreERP.Application.Inventory;
 using ClothingStoreERP.Web.Models;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -328,6 +329,7 @@ public sealed class InitialSetupWebWorkflowTests
         }
 
         public SetupWorkflow Workflow { get; set; }
+        public FakeWarehouseWorkflow WarehouseWorkflow { get; set; } = new();
         public RecordingLoggerProvider LogProvider { get; } = new();
 
         public HttpClient CreateHttpsClient()
@@ -357,6 +359,8 @@ public sealed class InitialSetupWebWorkflowTests
             {
                 services.RemoveAll<IInitialAdminSetupWorkflow>();
                 services.AddSingleton<IInitialAdminSetupWorkflow>(Workflow);
+                services.RemoveAll<IDefaultWarehouseSetupWorkflow>();
+                services.AddSingleton<IDefaultWarehouseSetupWorkflow>(WarehouseWorkflow);
                 if (_sessionTimeout is not null)
                 {
                     services.PostConfigure<Microsoft.AspNetCore.Builder.SessionOptions>(options =>
@@ -393,6 +397,97 @@ public sealed class InitialSetupWebWorkflowTests
             LastPassword = password;
             return Task.FromResult(ProvisioningResult);
         }
+    }
+
+    private sealed class FakeWarehouseWorkflow : IDefaultWarehouseSetupWorkflow
+    {
+        public DefaultWarehouseSetupAvailability Availability { get; set; } = DefaultWarehouseSetupAvailability.Available;
+        public DefaultWarehouseProvisioningResult ProvisioningResult { get; set; } =
+            new(DefaultWarehouseProvisioningOutcome.Created);
+        public int AvailabilityChecks { get; private set; }
+        public int ProvisioningCalls { get; private set; }
+
+        public Task<DefaultWarehouseSetupAvailability> CheckAvailabilityAsync(CancellationToken cancellationToken = default)
+        {
+            AvailabilityChecks++;
+            return Task.FromResult(Availability);
+        }
+
+        public Task<DefaultWarehouseProvisioningResult> ProvisionAsync(CancellationToken cancellationToken = default)
+        {
+            ProvisioningCalls++;
+            return Task.FromResult(ProvisioningResult);
+        }
+    }
+
+    [Fact]
+    public async Task SeedPageShowsDefaultWarehouseSectionEvenWhenUsersExist()
+    {
+        using var factory = new SetupFactory(InitialAdminSetupAvailability.UsersExist)
+        {
+            WarehouseWorkflow = { Availability = DefaultWarehouseSetupAvailability.Available }
+        };
+        using var client = CreateClient(factory);
+        await StartSetupSessionAsync(client);
+
+        using var response = await client.GetAsync("/seed");
+        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains("المخزن الافتراضي للمخزون", html);
+        Assert.Contains("/seed/warehouse", html);
+        Assert.Contains("تهيئة المخزن الافتراضي", html);
+        Assert.Equal(1, factory.WarehouseWorkflow.AvailabilityChecks);
+        Assert.Equal(0, factory.WarehouseWorkflow.ProvisioningCalls);
+    }
+
+    [Theory]
+    [InlineData(DefaultWarehouseProvisioningOutcome.Created, "تم إنشاء المخزن الافتراضي (MAIN) بنجاح.", false)]
+    [InlineData(DefaultWarehouseProvisioningOutcome.NoOp, "تمت تهيئة المخزن الافتراضي وهو نشط بالفعل.", false)]
+    [InlineData(DefaultWarehouseProvisioningOutcome.Failure, "تعذر تهيئة المخزن الافتراضي. يرجى المحاولة مرة أخرى.", true)]
+    public async Task PostSeedWarehouseHandlesProvisioningOutcomes(
+        DefaultWarehouseProvisioningOutcome outcome,
+        string expectedMessage,
+        bool shouldKeepButton)
+    {
+        using var factory = new SetupFactory(InitialAdminSetupAvailability.UsersExist)
+        {
+            WarehouseWorkflow =
+            {
+                Availability = DefaultWarehouseSetupAvailability.Available,
+                ProvisioningResult = new(outcome)
+            }
+        };
+        using var client = CreateClient(factory);
+        var token = await GetAntiforgeryTokenAsync(client);
+
+        using var response = await client.PostAsync(
+            "/seed/warehouse",
+            new FormUrlEncodedContent(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token
+            }));
+        var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Contains(expectedMessage, html);
+        Assert.Equal(shouldKeepButton, html.Contains("action=\"/seed/warehouse\"", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(1, factory.WarehouseWorkflow.ProvisioningCalls);
+    }
+
+    [Fact]
+    public async Task PostSeedWarehouseRequiresAntiforgeryToken()
+    {
+        using var factory = new SetupFactory(InitialAdminSetupAvailability.UsersExist);
+        using var client = CreateClient(factory);
+        await StartSetupSessionAsync(client);
+
+        using var response = await client.PostAsync(
+            "/seed/warehouse",
+            new FormUrlEncodedContent(new Dictionary<string, string>()));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(0, factory.WarehouseWorkflow.ProvisioningCalls);
     }
 
     private sealed class RecordingLoggerProvider : ILoggerProvider
