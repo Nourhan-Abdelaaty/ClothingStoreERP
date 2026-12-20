@@ -1,0 +1,110 @@
+@model PurchaseReturnSearchViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Purchasing_ReturnsTitle"];
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Purchasing_ReturnsTitle"]</li>
+        </ol>
+    </nav>
+    <h1 class="erp-page-title">@Localizer["Purchasing_ReturnsTitle"]</h1>
+    <p class="erp-page-subtitle">@Localizer["Purchasing_ReturnsSubtitle"]</p>
+</header>
+
+<nav class="erp-module-tabs" aria-label="@Localizer["Purchasing_Title"]">
+    <a class="erp-module-tab" asp-controller="Purchasing" asp-action="Suppliers">@Localizer["Purchasing_SuppliersTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Purchasing" asp-action="Invoices">@Localizer["Purchasing_InvoicesTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Purchasing" asp-action="Payments">@Localizer["Purchasing_PaymentsTitle"]</a>
+    <a class="erp-module-tab active" asp-controller="Purchasing" asp-action="Returns" aria-current="true">@Localizer["Purchasing_ReturnsTitle"]</a>
+</nav>
+
+<partial name="_PurchasingAlerts" />
+
+<form asp-controller="Purchasing" asp-action="Returns" method="get" class="erp-filter-panel mb-4">
+    <div class="erp-filter-primary">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label asp-for="SupplierId" class="form-label">@Localizer["Purchasing_Supplier"]</label>
+                <select asp-for="SupplierId" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    @foreach (var supplier in Model.Suppliers)
+                    {
+                        <option value="@supplier.Id">@supplier.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="Status" class="form-label">@Localizer["Purchasing_Status"]</label>
+                <select asp-for="Status" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    <option value="@PurchaseReturnStatus.Draft">@Localizer["Purchasing_Status_Draft"]</option>
+                    <option value="@PurchaseReturnStatus.Approved">@Localizer["Purchasing_Status_Approved"]</option>
+                    <option value="@PurchaseReturnStatus.Cancelled">@Localizer["Purchasing_Status_Cancelled"]</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="ReturnNumber" class="form-label">@Localizer["Purchasing_ReturnNumber"]</label>
+                <input asp-for="ReturnNumber" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
+                <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="Returns">@Localizer["Common_Clear"]</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="card erp-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>@Localizer["Purchasing_ReturnNumber"]</th>
+                    <th>@Localizer["Purchasing_SystemInvoiceNumber"]</th>
+                    <th>@Localizer["Purchasing_Supplier"]</th>
+                    <th>@Localizer["Purchasing_ReturnDate"]</th>
+                    <th>@Localizer["Purchasing_Status"]</th>
+                    <th>@Localizer["Purchasing_ReturnReason"]</th>
+                    <th>@Localizer["Purchasing_ReturnAmount"]</th>
+                    <th class="text-end">@Localizer["Common_Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Results.Items.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">@Localizer["Purchasing_NoReturns"]</td></tr>
+                }
+                else
+                {
+                    foreach (var ret in Model.Results.Items)
+                    {
+                        var statusBadge = ret.Status switch
+                        {
+                            PurchaseReturnStatus.Approved => "bg-success-subtle text-success",
+                            PurchaseReturnStatus.Cancelled => "bg-secondary-subtle text-secondary",
+                            _ => "bg-warning-subtle text-warning-emphasis"
+                        };
+                        <tr>
+                            <td class="fw-semibold" dir="ltr">@ret.ReturnNumber</td>
+                            <td dir="ltr">
+                                <a asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@ret.PurchaseInvoiceId">@ret.InvoiceNumber</a>
+                            </td>
+                            <td>@ret.SupplierName</td>
+                            <td dir="ltr">@ret.ReturnDate.ToString("yyyy-MM-dd")</td>
+                            <td><span class="badge @statusBadge">@Localizer[$"Purchasing_Status_{ret.Status}"]</span></td>
+                            <td>@ret.Reason</td>
+                            <td dir="ltr">@ret.TotalReturnAmount.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-primary" asp-controller="Purchasing" asp-action="ReturnDetails" asp-route-id="@ret.Id">@Localizer["Common_ViewDetails"]</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

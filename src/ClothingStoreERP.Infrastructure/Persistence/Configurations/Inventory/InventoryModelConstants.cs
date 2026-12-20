@@ -22,6 +22,8 @@ internal static class InventoryModelConstants
     public const string StockMovementProductDateIndex = "IX_StockMovements_WarehouseId_ProductId_OccurredAtUtc";
     public const string StockMovementBatchIndex = "IX_StockMovements_OpeningBalanceBatchId";
     public const string StockMovementStocktakeIndex = "IX_StockMovements_StocktakeSessionId";
+    public const string StockMovementPurchaseInvoiceUniqueIndex = "UX_StockMovements_PurchaseInvoice_Warehouse_Variant";
+    public const string StockMovementPurchaseReturnUniqueIndex = "UX_StockMovements_PurchaseReturn_Warehouse_Variant";
     public const string OpeningBalanceBatchNumberUniqueIndex = "IX_OpeningBalanceBatches_BatchNumber";
     public const string OpeningBalanceBatchPostedAtIndex = "IX_OpeningBalanceBatches_PostedAtUtc";
     public const string StocktakeReferenceNumberUniqueIndex = "IX_StocktakeSessions_ReferenceNumber";

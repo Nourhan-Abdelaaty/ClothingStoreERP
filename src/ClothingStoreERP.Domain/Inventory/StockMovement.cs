@@ -9,6 +9,8 @@ public sealed class StockMovement
 
     public const string DefaultOpeningBalanceReason = "Opening balance";
     public const string DefaultStocktakeVarianceReason = "Stocktake variance";
+    public const string DefaultPurchaseReceiptReason = "Purchase invoice receipt";
+    public const string DefaultPurchaseReturnReason = "Purchase return";
 
     private StockMovement()
     {
@@ -32,6 +34,8 @@ public sealed class StockMovement
         string? notes,
         Guid? openingBalanceBatchId,
         Guid? stocktakeSessionId,
+        Guid? purchaseInvoiceId,
+        Guid? purchaseReturnId,
         DateTimeOffset occurredAtUtc,
         string performedByUserId)
     {
@@ -49,6 +53,8 @@ public sealed class StockMovement
         Notes = notes;
         OpeningBalanceBatchId = openingBalanceBatchId;
         StocktakeSessionId = stocktakeSessionId;
+        PurchaseInvoiceId = purchaseInvoiceId;
+        PurchaseReturnId = purchaseReturnId;
         OccurredAtUtc = occurredAtUtc;
         PerformedByUserId = performedByUserId;
     }
@@ -80,6 +86,10 @@ public sealed class StockMovement
     public Guid? OpeningBalanceBatchId { get; private set; }
 
     public Guid? StocktakeSessionId { get; private set; }
+
+    public Guid? PurchaseInvoiceId { get; private set; }
+
+    public Guid? PurchaseReturnId { get; private set; }
 
     public DateTimeOffset OccurredAtUtc { get; private set; }
 
@@ -122,6 +132,8 @@ public sealed class StockMovement
             notes,
             openingBalanceBatchId,
             stocktakeSessionId: null,
+            purchaseInvoiceId: null,
+            purchaseReturnId: null,
             occurredAtUtc,
             performedByUserId);
     }
@@ -155,6 +167,8 @@ public sealed class StockMovement
             notes,
             openingBalanceBatchId: null,
             stocktakeSessionId: null,
+            purchaseInvoiceId: null,
+            purchaseReturnId: null,
             occurredAtUtc,
             performedByUserId);
     }
@@ -194,6 +208,88 @@ public sealed class StockMovement
             notes,
             openingBalanceBatchId: null,
             stocktakeSessionId,
+            purchaseInvoiceId: null,
+            purchaseReturnId: null,
+            occurredAtUtc,
+            performedByUserId);
+    }
+
+    public static StockMovement CreatePurchaseReceipt(
+        Guid warehouseId,
+        Guid productId,
+        Guid productVariantId,
+        string skuSnapshot,
+        decimal quantity,
+        decimal balanceAfter,
+        Guid purchaseInvoiceId,
+        DateTimeOffset occurredAtUtc,
+        string performedByUserId,
+        string? reason = null,
+        string? notes = null)
+    {
+        if (purchaseInvoiceId == Guid.Empty)
+        {
+            throw new ArgumentException("Purchase Invoice ID cannot be empty.", nameof(purchaseInvoiceId));
+        }
+
+        var resolvedReason = string.IsNullOrWhiteSpace(reason) ? DefaultPurchaseReceiptReason : reason;
+
+        return CreateInternal(
+            warehouseId,
+            productId,
+            productVariantId,
+            skuSnapshot,
+            StockMovementType.PurchaseReceipt,
+            StockMovementDirection.Increase,
+            quantity,
+            balanceAfter,
+            StockMovementSource.PurchaseInvoice,
+            resolvedReason,
+            notes,
+            openingBalanceBatchId: null,
+            stocktakeSessionId: null,
+            purchaseInvoiceId,
+            purchaseReturnId: null,
+            occurredAtUtc,
+            performedByUserId);
+    }
+
+    public static StockMovement CreatePurchaseReturn(
+        Guid warehouseId,
+        Guid productId,
+        Guid productVariantId,
+        string skuSnapshot,
+        decimal quantity,
+        decimal balanceAfter,
+        Guid purchaseReturnId,
+        DateTimeOffset occurredAtUtc,
+        string performedByUserId,
+        string? reason = null,
+        string? notes = null)
+    {
+        if (purchaseReturnId == Guid.Empty)
+        {
+            throw new ArgumentException("Purchase Return ID cannot be empty.", nameof(purchaseReturnId));
+        }
+
+        var resolvedReason = string.IsNullOrWhiteSpace(reason) ? DefaultPurchaseReturnReason : reason;
+
+        return CreateInternal(
+            warehouseId,
+            productId,
+            productVariantId,
+            skuSnapshot,
+            StockMovementType.PurchaseReturn,
+            StockMovementDirection.Decrease,
+            quantity,
+            balanceAfter,
+            StockMovementSource.PurchaseReturn,
+            resolvedReason,
+            notes,
+            openingBalanceBatchId: null,
+            stocktakeSessionId: null,
+            purchaseInvoiceId: null,
+            purchaseReturnId,
             occurredAtUtc,
             performedByUserId);
     }
@@ -212,6 +308,8 @@ public sealed class StockMovement
         string? notes,
         Guid? openingBalanceBatchId,
         Guid? stocktakeSessionId,
+        Guid? purchaseInvoiceId,
+        Guid? purchaseReturnId,
         DateTimeOffset occurredAtUtc,
         string performedByUserId)
     {
@@ -284,6 +382,8 @@ public sealed class StockMovement
             normalizedNotes,
             openingBalanceBatchId,
             stocktakeSessionId,
+            purchaseInvoiceId,
+            purchaseReturnId,
             occurredAtUtc,
             trimmedUserId);
     }

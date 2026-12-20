@@ -1,0 +1,112 @@
+@model CreateSupplierPaymentViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Purchasing_CreatePayment"];
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Purchasing" asp-action="Payments">@Localizer["Purchasing_PaymentsTitle"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Purchasing_CreatePayment"]</li>
+        </ol>
+    </nav>
+    <h1 class="erp-page-title">@Localizer["Purchasing_CreatePayment"]</h1>
+</header>
+
+<partial name="_PurchasingAlerts" />
+
+<form asp-controller="Purchasing" asp-action="CreatePayment" method="get" class="card erp-card mb-4">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-6">
+                <label for="supplier-filter" class="form-label">@Localizer["Purchasing_Supplier"] <span class="text-danger">*</span></label>
+                <select id="supplier-filter" name="supplierId" class="form-select" onchange="this.form.submit()">
+                    <option value="">@Localizer["Purchasing_SelectSupplier"]</option>
+                    @foreach (var supplier in Model.Suppliers)
+                    {
+                        <option value="@supplier.Id" selected="@(Model.SupplierId == supplier.Id)">@supplier.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-outline-secondary w-100">@Localizer["Common_Filter"]</button>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (Model.SupplierId.HasValue && Model.SupplierId.Value != Guid.Empty)
+{
+    if (Model.EligibleInvoices.Count == 0)
+    {
+        <div class="alert alert-info erp-alert" role="status">@Localizer["Purchasing_NoEligibleInvoices"]</div>
+    }
+    else
+    {
+        <div class="card erp-card">
+            <div class="card-body">
+                <form asp-controller="Purchasing" asp-action="CreatePayment" method="post" class="js-payment-form" novalidate>
+                    <input type="hidden" asp-for="SupplierId" />
+                    <div asp-validation-summary="All" class="alert alert-danger erp-alert mb-3" role="alert"></div>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="PurchaseInvoiceId" class="form-label">@Localizer["Purchasing_SelectInvoice"] <span class="text-danger">*</span></label>
+                            <select asp-for="PurchaseInvoiceId" class="form-select" required>
+                                <option value="">@Localizer["Purchasing_SelectInvoice"]</option>
+                                @foreach (var invoice in Model.EligibleInvoices)
+                                {
+                                    <option value="@invoice.Id">
+                                        @invoice.InvoiceNumber — @Localizer["Purchasing_RemainingBalance"]: @invoice.RemainingBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]
+                                    </option>
+                                }
+                            </select>
+                            <span asp-validation-for="PurchaseInvoiceId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="Amount" class="form-label">@Localizer["Purchasing_PaymentAmount"] <span class="text-danger">*</span></label>
+                            <input asp-for="Amount" type="number" step="0.01" min="0.01" class="form-control" dir="ltr" required />
+                            <span asp-validation-for="Amount" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="PaymentDate" class="form-label">@Localizer["Purchasing_PaymentDate"] <span class="text-danger">*</span></label>
+                            <input asp-for="PaymentDate" type="date" class="form-control" dir="ltr" required />
+                            <span asp-validation-for="PaymentDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="PaymentMethod" class="form-label">@Localizer["Purchasing_PaymentMethod"] <span class="text-danger">*</span></label>
+                            <select asp-for="PaymentMethod" class="form-select js-payment-method" required>
+                                <option value="@PaymentMethod.Cash">@Localizer["Purchasing_PaymentMethod_Cash"]</option>
+                                <option value="@PaymentMethod.BankTransfer">@Localizer["Purchasing_PaymentMethod_BankTransfer"]</option>
+                                <option value="@PaymentMethod.VodafoneCash">@Localizer["Purchasing_PaymentMethod_VodafoneCash"]</option>
+                            </select>
+                            <span asp-validation-for="PaymentMethod" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4 @(Model.PaymentMethod == PaymentMethod.BankTransfer || Model.PaymentMethod == PaymentMethod.VodafoneCash ? "" : "d-none") js-reference-number-group">
+                            <label asp-for="ReferenceNumber" class="form-label">@Localizer["Purchasing_ReferenceNumber"] <span class="text-muted small">(@Localizer["Common_Optional"])</span></label>
+                            <input asp-for="ReferenceNumber" class="form-control js-reference-number-input" dir="ltr" maxlength="100" />
+                            <span asp-validation-for="ReferenceNumber" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Notes" class="form-label">@Localizer["Purchasing_Notes"]</label>
+                            <input asp-for="Notes" class="form-control" maxlength="1000" />
+                            <span asp-validation-for="Notes" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary">@Localizer["Purchasing_RecordPayment"]</button>
+                        <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="Payments">@Localizer["Common_Cancel"]</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    }
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/purchasing.js" asp-append-version="true"></script>
+}

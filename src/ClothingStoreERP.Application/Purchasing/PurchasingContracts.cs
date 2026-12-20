@@ -1,0 +1,640 @@
+using ClothingStoreERP.Application.Inventory;
+using ClothingStoreERP.Domain.Purchasing;
+
+namespace ClothingStoreERP.Application.Purchasing;
+
+public static class PurchasingDefaults
+{
+    public const int DefaultPageSize = 25;
+    public const int MaxPageSize = 100;
+    public const string CurrencyCode = PurchaseInvoice.DefaultCurrency;
+}
+
+public enum PurchasingOutcome
+{
+    Succeeded,
+    ValidationFailed,
+    InsufficientStock,
+    Conflict,
+    NotFound,
+    Failure,
+    Cancelled
+}
+
+public enum InvoicePaymentState
+{
+    Unpaid = 0,
+    PartiallyPaid = 1,
+    Paid = 2
+}
+
+public sealed record PurchasingError(
+    string Code,
+    string? Field = null,
+    string? Message = null,
+    string? Sku = null,
+    decimal? RequestedQuantity = null,
+    decimal? AvailableQuantity = null,
+    decimal? RemainingBalance = null);
+
+public sealed record PurchasingResult(PurchasingOutcome Outcome, IReadOnlyList<PurchasingError>? Errors = null)
+{
+    public static PurchasingResult Success() => new(PurchasingOutcome.Succeeded);
+
+    public static PurchasingResult Validation(params PurchasingError[] errors) =>
+        new(PurchasingOutcome.ValidationFailed, errors);
+
+    public static PurchasingResult InsufficientStock(
+        string sku,
+        decimal requestedQuantity,
+        decimal availableQuantity,
+        string? field = null,
+        string? message = null) =>
+        new(
+            PurchasingOutcome.InsufficientStock,
+            [new PurchasingError(
+                "InsufficientStock",
+                field,
+                message ?? $"Insufficient stock for SKU '{sku}'. Requested: {requestedQuantity}, available: {availableQuantity}.",
+                sku,
+                requestedQuantity,
+                availableQuantity)]);
+
+    public static PurchasingResult Conflict(string code, string? field = null, string? message = null) =>
+        new(PurchasingOutcome.Conflict, [new PurchasingError(code, field, message)]);
+
+    public static PurchasingResult NotFound(string code, string? field = null, string? message = null) =>
+        new(PurchasingOutcome.NotFound, [new PurchasingError(code, field, message)]);
+
+    public static PurchasingResult Failure(string code, string? message = null) =>
+        new(PurchasingOutcome.Failure, [new PurchasingError(code, null, message)]);
+
+    public static PurchasingResult Cancelled() => new(PurchasingOutcome.Cancelled);
+}
+
+public sealed record PurchasingResult<T>(
+    PurchasingOutcome Outcome,
+    T? Value = default,
+    IReadOnlyList<PurchasingError>? Errors = null)
+{
+    public static PurchasingResult<T> Success(T value) => new(PurchasingOutcome.Succeeded, value);
+
+    public static PurchasingResult<T> Validation(params PurchasingError[] errors) =>
+        new(PurchasingOutcome.ValidationFailed, default, errors);
+
+    public static PurchasingResult<T> InsufficientStock(
+        string sku,
+        decimal requestedQuantity,
+        decimal availableQuantity,
+        string? field = null,
+        string? message = null) =>
+        new(
+            PurchasingOutcome.InsufficientStock,
+            default,
+            [new PurchasingError(
+                "InsufficientStock",
+                field,
+                message ?? $"Insufficient stock for SKU '{sku}'. Requested: {requestedQuantity}, available: {availableQuantity}.",
+                sku,
+                requestedQuantity,
+                availableQuantity)]);
+
+    public static PurchasingResult<T> Conflict(string code, string? field = null, string? message = null) =>
+        new(PurchasingOutcome.Conflict, default, [new PurchasingError(code, field, message)]);
+
+    public static PurchasingResult<T> NotFound(string code, string? field = null, string? message = null) =>
+        new(PurchasingOutcome.NotFound, default, [new PurchasingError(code, field, message)]);
+
+    public static PurchasingResult<T> Failure(string code, string? message = null) =>
+        new(PurchasingOutcome.Failure, default, [new PurchasingError(code, null, message)]);
+
+    public static PurchasingResult<T> Cancelled() => new(PurchasingOutcome.Cancelled);
+}
+
+// --- Supplier Contracts ---
+
+public sealed record CreateSupplierInput(
+    string Name,
+    string? Phone = null,
+    string? Email = null,
+    string? Address = null,
+    string? Notes = null);
+
+public sealed record UpdateSupplierInput(
+    Guid SupplierId,
+    string Name,
+    string? Phone = null,
+    string? Email = null,
+    string? Address = null,
+    string? Notes = null);
+
+public sealed record SupplierSearchCriteria(
+    string? Name = null,
+    bool? IsActive = null,
+    int PageNumber = 1,
+    int PageSize = PurchasingDefaults.DefaultPageSize);
+
+public sealed record SupplierResult(
+    Guid Id,
+    string Name,
+    string? Phone,
+    string? Email,
+    string? Address,
+    string? Notes,
+    bool IsActive,
+    DateTimeOffset CreatedAtUtc,
+    string CreatedByUserId,
+    DateTimeOffset? UpdatedAtUtc,
+    string? UpdatedByUserId);
+
+// --- Purchase Invoice Contracts ---
+
+public sealed record PurchaseInvoiceLineInput(
+    Guid ProductVariantId,
+    decimal Quantity,
+    decimal AcceptedQuantity,
+    decimal RejectedQuantity,
+    decimal UnitPurchasePrice,
+    string? RejectionReason = null,
+    Guid? ProductId = null);
+
+public sealed record CreatePurchaseInvoiceInput(
+    Guid SupplierId,
+    DateOnly InvoiceDate,
+    IReadOnlyList<PurchaseInvoiceLineInput> Lines,
+    string? SupplierInvoiceNumber = null,
+    DiscountType DiscountType = DiscountType.None,
+    decimal DiscountValue = 0m,
+    string? Notes = null,
+    decimal InitialPaidAmount = 0m,
+    PaymentMethod? InitialPaymentMethod = null,
+    string? InitialPaymentReferenceNumber = null);
+
+public sealed record UpdatePurchaseInvoiceInput(
+    Guid InvoiceId,
+    Guid SupplierId,
+    DateOnly InvoiceDate,
+    IReadOnlyList<PurchaseInvoiceLineInput> Lines,
+    string? SupplierInvoiceNumber = null,
+    DiscountType DiscountType = DiscountType.None,
+    decimal DiscountValue = 0m,
+    string? Notes = null,
+    decimal InitialPaidAmount = 0m,
+    PaymentMethod? InitialPaymentMethod = null,
+    string? InitialPaymentReferenceNumber = null);
+
+public sealed record PurchaseInvoiceSearchCriteria(
+    Guid? SupplierId = null,
+    PurchaseInvoiceStatus? Status = null,
+    string? InvoiceNumber = null,
+    string? SupplierInvoiceNumber = null,
+    DateOnly? FromDate = null,
+    DateOnly? ToDate = null,
+    int PageNumber = 1,
+    int PageSize = PurchasingDefaults.DefaultPageSize);
+
+public sealed record PurchaseInvoiceLineResult(
+    Guid Id,
+    Guid ProductId,
+    string ProductName,
+    Guid ProductVariantId,
+    string SkuSnapshot,
+    string CurrentSku,
+    decimal Quantity,
+    decimal AcceptedQuantity,
+    decimal RejectedQuantity,
+    decimal UnitPurchasePrice,
+    decimal LineTotal,
+    string? RejectionReason,
+    decimal AlreadyReturnedQuantity,
+    decimal RemainingReturnableQuantity);
+
+public sealed record PurchaseInvoiceSummaryResult(
+    Guid Id,
+    string InvoiceNumber,
+    string? SupplierInvoiceNumber,
+    Guid SupplierId,
+    string SupplierName,
+    DateOnly InvoiceDate,
+    PurchaseInvoiceStatus Status,
+    decimal FinalTotal,
+    decimal TotalReturned,
+    decimal TotalPaid,
+    decimal RemainingBalance,
+    decimal CreditDueInformational,
+    InvoicePaymentState PaymentState,
+    string Currency,
+    int LineCount,
+    DateTimeOffset CreatedAtUtc,
+    DateTimeOffset? ApprovedAtUtc);
+
+public sealed record PurchaseInvoiceDetailResult(
+    Guid Id,
+    string InvoiceNumber,
+    string? SupplierInvoiceNumber,
+    Guid SupplierId,
+    string SupplierName,
+    bool SupplierIsActive,
+    DateOnly InvoiceDate,
+    PurchaseInvoiceStatus Status,
+    DiscountType DiscountType,
+    decimal DiscountValue,
+    decimal Subtotal,
+    decimal DiscountAmount,
+    decimal FinalTotal,
+    decimal TotalReturned,
+    decimal TotalPaid,
+    decimal NetPayable,
+    decimal RemainingBalance,
+    decimal CreditDueInformational,
+    InvoicePaymentState PaymentState,
+    string Currency,
+    string? Notes,
+    DateTimeOffset CreatedAtUtc,
+    string CreatedByUserId,
+    DateTimeOffset? UpdatedAtUtc,
+    string? UpdatedByUserId,
+    DateTimeOffset? ApprovedAtUtc,
+    string? ApprovedByUserId,
+    DateTimeOffset? CancelledAtUtc,
+    string? CancelledByUserId,
+    IReadOnlyList<PurchaseInvoiceLineResult> Lines,
+    IReadOnlyList<SupplierPaymentResult> Payments,
+    IReadOnlyList<PurchaseReturnSummaryResult> Returns,
+    decimal InitialPaidAmount = 0m,
+    PaymentMethod? InitialPaymentMethod = null,
+    string? InitialPaymentReferenceNumber = null);
+
+// --- Supplier Payment Contracts ---
+
+public sealed record RecordSupplierPaymentInput(
+    Guid PurchaseInvoiceId,
+    decimal Amount,
+    DateOnly PaymentDate,
+    PaymentMethod PaymentMethod,
+    string? ReferenceNumber = null,
+    string? Notes = null);
+
+public sealed record VoidSupplierPaymentInput(
+    Guid PaymentId,
+    string Reason);
+
+public sealed record SupplierPaymentSearchCriteria(
+    Guid? PurchaseInvoiceId = null,
+    Guid? SupplierId = null,
+    PaymentMethod? PaymentMethod = null,
+    SupplierPaymentStatus? Status = null,
+    DateOnly? FromDate = null,
+    DateOnly? ToDate = null,
+    int PageNumber = 1,
+    int PageSize = PurchasingDefaults.DefaultPageSize);
+
+public sealed record SupplierPaymentResult(
+    Guid Id,
+    string PaymentNumber,
+    Guid PurchaseInvoiceId,
+    string InvoiceNumber,
+    Guid SupplierId,
+    string SupplierName,
+    decimal Amount,
+    string Currency,
+    DateOnly PaymentDate,
+    PaymentMethod PaymentMethod,
+    SupplierPaymentStatus Status,
+    string? ReferenceNumber,
+    string? Notes,
+    DateTimeOffset CreatedAtUtc,
+    string CreatedByUserId,
+    DateTimeOffset? VoidedAtUtc,
+    string? VoidedByUserId,
+    string? VoidReason);
+
+// --- Purchase Return Contracts ---
+
+public sealed record PurchaseReturnLineInput(
+    Guid PurchaseInvoiceLineId,
+    decimal ReturnQuantity,
+    string? Notes = null);
+
+public sealed record CreatePurchaseReturnInput(
+    Guid PurchaseInvoiceId,
+    DateOnly ReturnDate,
+    string Reason,
+    IReadOnlyList<PurchaseReturnLineInput> Lines,
+    string? Notes = null);
+
+public sealed record UpdatePurchaseReturnInput(
+    Guid ReturnId,
+    DateOnly ReturnDate,
+    string Reason,
+    IReadOnlyList<PurchaseReturnLineInput> Lines,
+    string? Notes = null);
+
+public sealed record PurchaseReturnSearchCriteria(
+    Guid? PurchaseInvoiceId = null,
+    Guid? SupplierId = null,
+    PurchaseReturnStatus? Status = null,
+    string? ReturnNumber = null,
+    DateOnly? FromDate = null,
+    DateOnly? ToDate = null,
+    int PageNumber = 1,
+    int PageSize = PurchasingDefaults.DefaultPageSize);
+
+public sealed record ReturnableInvoiceLineResult(
+    Guid PurchaseInvoiceLineId,
+    Guid ProductId,
+    string ProductName,
+    Guid ProductVariantId,
+    string Sku,
+    decimal AcceptedQuantity,
+    decimal AlreadyReturnedQuantity,
+    decimal RemainingReturnableQuantity,
+    decimal AvailableStockQuantity,
+    decimal UnitPurchasePrice);
+
+public sealed record PurchaseReturnLineResult(
+    Guid Id,
+    Guid PurchaseInvoiceLineId,
+    Guid ProductId,
+    string ProductName,
+    Guid ProductVariantId,
+    string SkuSnapshot,
+    string CurrentSku,
+    decimal ReturnQuantity,
+    decimal UnitPurchasePrice,
+    decimal ReturnAmount,
+    string? Notes);
+
+public sealed record PurchaseReturnSummaryResult(
+    Guid Id,
+    string ReturnNumber,
+    Guid PurchaseInvoiceId,
+    string InvoiceNumber,
+    Guid SupplierId,
+    string SupplierName,
+    DateOnly ReturnDate,
+    PurchaseReturnStatus Status,
+    string Reason,
+    decimal TotalReturnAmount,
+    int LineCount,
+    DateTimeOffset CreatedAtUtc,
+    DateTimeOffset? ApprovedAtUtc);
+
+public sealed record PurchaseReturnDetailResult(
+    Guid Id,
+    string ReturnNumber,
+    Guid PurchaseInvoiceId,
+    string InvoiceNumber,
+    Guid SupplierId,
+    string SupplierName,
+    DateOnly ReturnDate,
+    PurchaseReturnStatus Status,
+    string Reason,
+    string? Notes,
+    decimal TotalReturnAmount,
+    DateTimeOffset CreatedAtUtc,
+    string CreatedByUserId,
+    DateTimeOffset? UpdatedAtUtc,
+    string? UpdatedByUserId,
+    DateTimeOffset? ApprovedAtUtc,
+    string? ApprovedByUserId,
+    DateTimeOffset? CancelledAtUtc,
+    string? CancelledByUserId,
+    IReadOnlyList<PurchaseReturnLineResult> Lines);
+
+// --- Store Port & Use Cases Interface ---
+
+public interface IPurchasingStore
+{
+    // Suppliers
+    Task<PurchasingResult<PagedResult<SupplierResult>>> SearchSuppliersAsync(
+        SupplierSearchCriteria criteria,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult<SupplierResult>> GetSupplierAsync(
+        Guid supplierId,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult<Guid>> CreateSupplierAsync(
+        CreateSupplierInput input,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult> UpdateSupplierAsync(
+        UpdateSupplierInput input,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult> SetSupplierActiveStateAsync(
+        Guid supplierId,
+        bool isActive,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        CancellationToken cancellationToken);
+
+    // Purchase Invoices
+    Task<PurchasingResult<PagedResult<PurchaseInvoiceSummaryResult>>> SearchInvoicesAsync(
+        PurchaseInvoiceSearchCriteria criteria,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult<PurchaseInvoiceDetailResult>> GetInvoiceAsync(
+        Guid invoiceId,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult<Guid>> CreatePurchaseInvoiceDraftAsync(
+        CreatePurchaseInvoiceInput input,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult> UpdatePurchaseInvoiceDraftAsync(
+        UpdatePurchaseInvoiceInput input,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult> ApprovePurchaseInvoiceAsync(
+        Guid invoiceId,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult> CancelPurchaseInvoiceAsync(
+        Guid invoiceId,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        CancellationToken cancellationToken);
+
+    // Supplier Payments
+    Task<PurchasingResult<PagedResult<SupplierPaymentResult>>> SearchPaymentsAsync(
+        SupplierPaymentSearchCriteria criteria,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult<SupplierPaymentResult>> GetPaymentAsync(
+        Guid paymentId,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult<Guid>> RecordSupplierPaymentAsync(
+        RecordSupplierPaymentInput input,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult> VoidSupplierPaymentAsync(
+        VoidSupplierPaymentInput input,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        CancellationToken cancellationToken);
+
+    // Purchase Returns
+    Task<PurchasingResult<PagedResult<PurchaseReturnSummaryResult>>> SearchReturnsAsync(
+        PurchaseReturnSearchCriteria criteria,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult<PurchaseReturnDetailResult>> GetReturnAsync(
+        Guid returnId,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult<IReadOnlyList<ReturnableInvoiceLineResult>>> GetReturnableInvoiceLinesAsync(
+        Guid invoiceId,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult<Guid>> CreatePurchaseReturnDraftAsync(
+        CreatePurchaseReturnInput input,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult> UpdatePurchaseReturnDraftAsync(
+        UpdatePurchaseReturnInput input,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult> ApprovePurchaseReturnAsync(
+        Guid returnId,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult> CancelPurchaseReturnAsync(
+        Guid returnId,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        CancellationToken cancellationToken);
+}
+
+public interface IPurchasingUseCases
+{
+    // Suppliers
+    Task<PurchasingResult<PagedResult<SupplierResult>>> SearchSuppliersAsync(
+        SupplierSearchCriteria criteria,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult<SupplierResult>> GetSupplierAsync(
+        Guid supplierId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult<Guid>> CreateSupplierAsync(
+        CreateSupplierInput input,
+        string performedByUserId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult> UpdateSupplierAsync(
+        UpdateSupplierInput input,
+        string performedByUserId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult> ActivateSupplierAsync(
+        Guid supplierId,
+        string performedByUserId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult> DeactivateSupplierAsync(
+        Guid supplierId,
+        string performedByUserId,
+        CancellationToken cancellationToken = default);
+
+    // Purchase Invoices
+    Task<PurchasingResult<PagedResult<PurchaseInvoiceSummaryResult>>> SearchInvoicesAsync(
+        PurchaseInvoiceSearchCriteria criteria,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult<PurchaseInvoiceDetailResult>> GetInvoiceAsync(
+        Guid invoiceId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult<Guid>> CreatePurchaseInvoiceDraftAsync(
+        CreatePurchaseInvoiceInput input,
+        string performedByUserId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult> UpdatePurchaseInvoiceDraftAsync(
+        UpdatePurchaseInvoiceInput input,
+        string performedByUserId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult> ApprovePurchaseInvoiceAsync(
+        Guid invoiceId,
+        string performedByUserId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult> CancelPurchaseInvoiceAsync(
+        Guid invoiceId,
+        string performedByUserId,
+        CancellationToken cancellationToken = default);
+
+    // Supplier Payments
+    Task<PurchasingResult<PagedResult<SupplierPaymentResult>>> SearchPaymentsAsync(
+        SupplierPaymentSearchCriteria criteria,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult<SupplierPaymentResult>> GetPaymentAsync(
+        Guid paymentId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult<Guid>> RecordSupplierPaymentAsync(
+        RecordSupplierPaymentInput input,
+        string performedByUserId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult> VoidSupplierPaymentAsync(
+        VoidSupplierPaymentInput input,
+        string performedByUserId,
+        CancellationToken cancellationToken = default);
+
+    // Purchase Returns
+    Task<PurchasingResult<PagedResult<PurchaseReturnSummaryResult>>> SearchReturnsAsync(
+        PurchaseReturnSearchCriteria criteria,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult<PurchaseReturnDetailResult>> GetReturnAsync(
+        Guid returnId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult<IReadOnlyList<ReturnableInvoiceLineResult>>> GetReturnableInvoiceLinesAsync(
+        Guid invoiceId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult<Guid>> CreatePurchaseReturnDraftAsync(
+        CreatePurchaseReturnInput input,
+        string performedByUserId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult> UpdatePurchaseReturnDraftAsync(
+        UpdatePurchaseReturnInput input,
+        string performedByUserId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult> ApprovePurchaseReturnAsync(
+        Guid returnId,
+        string performedByUserId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult> CancelPurchaseReturnAsync(
+        Guid returnId,
+        string performedByUserId,
+        CancellationToken cancellationToken = default);
+}

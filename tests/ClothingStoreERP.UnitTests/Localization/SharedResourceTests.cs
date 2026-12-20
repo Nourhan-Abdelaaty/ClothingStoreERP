@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Xml.Linq;
+using ClothingStoreERP.Domain.Inventory;
 using ClothingStoreERP.Web.Resources;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -59,6 +60,43 @@ public sealed class SharedResourceTests
             Assert.Equal("تسجيل الدخول", localizer["Login_Title"].Value);
             Assert.Equal("كلمة المرور", localizer["Login_PasswordLabel"].Value);
         });
+    }
+
+    [Fact]
+    public void EveryStockMovementEnumValueResolvesInArabicAndEnglish()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddLocalization();
+        using var serviceProvider = services.BuildServiceProvider();
+        var localizer = serviceProvider.GetRequiredService<IStringLocalizer<SharedResource>>();
+
+        foreach (var culture in new[] { "en-US", "ar-EG" })
+        {
+            WithCulture(culture, () =>
+            {
+                foreach (var movementType in Enum.GetValues<StockMovementType>())
+                {
+                    var localized = localizer[$"Inventory_MovementType_{movementType}"];
+                    Assert.False(localized.ResourceNotFound, $"Missing {culture} resource for Inventory_MovementType_{movementType}");
+                    Assert.False(string.IsNullOrWhiteSpace(localized.Value));
+                }
+
+                foreach (var sourceType in Enum.GetValues<StockMovementSource>())
+                {
+                    var localized = localizer[$"Inventory_Source_{sourceType}"];
+                    Assert.False(localized.ResourceNotFound, $"Missing {culture} resource for Inventory_Source_{sourceType}");
+                    Assert.False(string.IsNullOrWhiteSpace(localized.Value));
+                }
+
+                foreach (var direction in Enum.GetValues<StockMovementDirection>())
+                {
+                    var localized = localizer[$"Inventory_Direction_{direction}"];
+                    Assert.False(localized.ResourceNotFound, $"Missing {culture} resource for Inventory_Direction_{direction}");
+                    Assert.False(string.IsNullOrWhiteSpace(localized.Value));
+                }
+            });
+        }
     }
 
     private static Dictionary<string, string> ReadResourceKeys(string path)

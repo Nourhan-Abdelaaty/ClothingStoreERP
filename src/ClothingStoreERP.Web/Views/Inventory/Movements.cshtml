@@ -49,6 +49,8 @@
                     <option value="">@Localizer["Common_All"]</option>
                     <option value="@StockMovementType.OpeningBalance">@Localizer["Inventory_MovementType_OpeningBalance"]</option>
                     <option value="@StockMovementType.ManualAdjustment">@Localizer["Inventory_MovementType_ManualAdjustment"]</option>
+                    <option value="@StockMovementType.PurchaseReceipt">@Localizer["Inventory_MovementType_PurchaseReceipt"]</option>
+                    <option value="@StockMovementType.PurchaseReturn">@Localizer["Inventory_MovementType_PurchaseReturn"]</option>
                 </select>
             </div>
             <div class="col-md-2">
@@ -66,6 +68,8 @@
                     <option value="@StockMovementSource.OpeningBalance">@Localizer["Inventory_Source_OpeningBalance"]</option>
                     <option value="@StockMovementSource.ManualAdjustment">@Localizer["Inventory_Source_ManualAdjustment"]</option>
                     <option value="@StockMovementSource.Stocktake">@Localizer["Inventory_Source_Stocktake"]</option>
+                    <option value="@StockMovementSource.PurchaseInvoice">@Localizer["Inventory_Source_PurchaseInvoice"]</option>
+                    <option value="@StockMovementSource.PurchaseReturn">@Localizer["Inventory_Source_PurchaseReturn"]</option>
                 </select>
             </div>
             <div class="col-md-3">
@@ -106,6 +110,7 @@
                         <th scope="col">@Localizer["Catalog_Product"]</th>
                         <th scope="col">@Localizer["Inventory_SkuSnapshot"]</th>
                         <th scope="col">@Localizer["Inventory_MovementType"]</th>
+                        <th scope="col">@Localizer["Inventory_Direction"]</th>
                         <th scope="col">@Localizer["Inventory_Quantity"]</th>
                         <th scope="col">@Localizer["Inventory_BalanceAfter"]</th>
                         <th scope="col">@Localizer["Inventory_SourceType"]</th>
@@ -130,10 +135,15 @@
                                 }
                             </td>
                             <td>@Localizer[$"Inventory_MovementType_{movement.MovementType}"]</td>
-                            <td class="fw-semibold @(isIncrease ? "text-success" : "text-danger")">
+                            <td>
+                                <span class="badge @(isIncrease ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger")">
+                                    @Localizer[$"Inventory_Direction_{movement.Direction}"]
+                                </span>
+                            </td>
+                            <td class="fw-semibold @(isIncrease ? "text-success" : "text-danger")" dir="ltr">
                                 @(isIncrease ? "+" : "-")@movement.Quantity.ToString("0.000")
                             </td>
-                            <td>@movement.BalanceAfter.ToString("0.000")</td>
+                            <td dir="ltr">@movement.BalanceAfter.ToString("0.000")</td>
                             <td>
                                 @if (movement.OpeningBalanceBatchId.HasValue)
                                 {
@@ -142,6 +152,14 @@
                                 else if (movement.StocktakeSessionId.HasValue)
                                 {
                                     <a asp-controller="Inventory" asp-action="StocktakeDetails" asp-route-id="@movement.StocktakeSessionId">@Localizer[$"Inventory_Source_{movement.SourceType}"]</a>
+                                }
+                                else if (movement.PurchaseInvoiceId.HasValue)
+                                {
+                                    <a asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@movement.PurchaseInvoiceId">@Localizer[$"Inventory_Source_{movement.SourceType}"]</a>
+                                }
+                                else if (movement.PurchaseReturnId.HasValue)
+                                {
+                                    <a asp-controller="Purchasing" asp-action="ReturnDetails" asp-route-id="@movement.PurchaseReturnId">@Localizer[$"Inventory_Source_{movement.SourceType}"]</a>
                                 }
                                 else
                                 {
@@ -179,6 +197,11 @@
                            asp-route-MovementType="@Model.MovementType"
                            asp-route-Direction="@Model.Direction"
                            asp-route-SourceType="@Model.SourceType"
+                           asp-route-OpeningBalanceBatchId="@Model.OpeningBalanceBatchId"
+                           asp-route-StocktakeSessionId="@Model.StocktakeSessionId"
+                           asp-route-FromUtc="@Model.FromUtc?.ToString("O")"
+                           asp-route-ToUtc="@Model.ToUtc?.ToString("O")"
+                           asp-route-PerformedByUserId="@Model.PerformedByUserId"
                            asp-route-PageSize="@Model.PageSize"
                            asp-route-PageNumber="@(Model.Results.PageNumber - 1)">@Localizer["Inventory_PreviousPage"]</a>
                     }
@@ -194,6 +217,11 @@
                            asp-route-MovementType="@Model.MovementType"
                            asp-route-Direction="@Model.Direction"
                            asp-route-SourceType="@Model.SourceType"
+                           asp-route-OpeningBalanceBatchId="@Model.OpeningBalanceBatchId"
+                           asp-route-StocktakeSessionId="@Model.StocktakeSessionId"
+                           asp-route-FromUtc="@Model.FromUtc?.ToString("O")"
+                           asp-route-ToUtc="@Model.ToUtc?.ToString("O")"
+                           asp-route-PerformedByUserId="@Model.PerformedByUserId"
                            asp-route-PageSize="@Model.PageSize"
                            asp-route-PageNumber="@(Model.Results.PageNumber + 1)">@Localizer["Inventory_NextPage"]</a>
                     }

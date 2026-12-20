@@ -431,7 +431,9 @@ internal sealed class InventoryStore : IInventoryStore
                     row.Movement.StocktakeSessionId,
                     row.Movement.OccurredAtUtc,
                     row.Movement.PerformedByUserId,
-                    row.UserName))
+                    row.UserName,
+                    row.Movement.PurchaseInvoiceId,
+                    row.Movement.PurchaseReturnId))
                 .ToListAsync(cancellationToken);
 
             return InventoryResult<PagedResult<StockMovementResult>>.Success(

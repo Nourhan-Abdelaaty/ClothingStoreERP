@@ -1,0 +1,28 @@
+@inject IStringLocalizer<SharedResource> Localizer
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success erp-alert alert-dismissible fade show d-flex align-items-start gap-2 mb-4" role="status" aria-live="polite">
+        <span class="flex-grow-1">@successMessage</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@Localizer["Common_Close"]"></button>
+    </div>
+}
+
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger erp-alert alert-dismissible fade show d-flex align-items-start gap-2 mb-4" role="alert" aria-live="assertive">
+        <span class="flex-grow-1">@errorMessage</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="@Localizer["Common_Close"]"></button>
+    </div>
+}
+
+@if ((ViewData["DefaultWarehouseMissing"] is true) || (TempData["DefaultWarehouseMissing"] is true))
+{
+    <div class="alert alert-warning erp-alert d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4" role="alert">
+        <div>
+            <strong>@Localizer["Inventory_Error_DefaultWarehouseMissing"]</strong>
+            <div class="small mt-1">@Localizer["Inventory_DefaultWarehouseMissingHint"]</div>
+        </div>
+        <a class="btn btn-sm btn-warning" href="/seed">@Localizer["Inventory_GoToSeed"]</a>
+    </div>
+}

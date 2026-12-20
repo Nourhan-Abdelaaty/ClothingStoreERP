@@ -228,7 +228,9 @@ public sealed record StockMovementResult(
     Guid? StocktakeSessionId,
     DateTimeOffset OccurredAtUtc,
     string PerformedByUserId,
-    string? PerformedByUserName);
+    string? PerformedByUserName,
+    Guid? PurchaseInvoiceId = null,
+    Guid? PurchaseReturnId = null);
 
 public sealed record OpeningBalanceBatchSummaryResult(
     Guid Id,

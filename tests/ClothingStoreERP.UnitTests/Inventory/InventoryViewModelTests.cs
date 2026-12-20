@@ -139,7 +139,7 @@ public sealed class InventoryViewModelTests
     [Fact]
     public void InventoryDecimalViewsEmitExpectedInvariantMarkersAndJsReindexesValues()
     {
-        var repoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", ".."));
+        var repoRoot = FindRepoRoot();
         var webRoot = Path.Combine(repoRoot, "src", "ClothingStoreERP.Web");
 
         var openingBalanceView = File.ReadAllText(Path.Combine(webRoot, "Views", "Inventory", "CreateOpeningBalance.cshtml"));
@@ -161,6 +161,22 @@ public sealed class InventoryViewModelTests
         var inventoryJs = File.ReadAllText(Path.Combine(webRoot, "wwwroot", "js", "inventory.js"));
         Assert.Contains("input[type=\"hidden\"][name=\"__Invariant\"]", inventoryJs);
         Assert.Contains("el.setAttribute(\"value\", value.replace(/Lines\\[[^\\]]+\\]/g, `Lines[${index}]`));", inventoryJs);
+    }
+
+    private static string FindRepoRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null)
+        {
+            if (Directory.Exists(Path.Combine(directory.FullName, "src", "ClothingStoreERP.Web")))
+            {
+                return directory.FullName;
+            }
+
+            directory = directory.Parent;
+        }
+
+        throw new DirectoryNotFoundException("Could not locate repository root containing src/ClothingStoreERP.Web.");
     }
 
     private static List<ValidationResult> Validate(object model)

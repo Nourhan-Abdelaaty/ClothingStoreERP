@@ -13,10 +13,23 @@ public sealed class InventoryDomainTests
     [Fact]
     public void InventoryEnumsExposeApprovedRelease1ValuesOnly()
     {
-        Assert.Equal([StockMovementType.OpeningBalance, StockMovementType.ManualAdjustment], Enum.GetValues<StockMovementType>());
+        Assert.Equal(
+            [
+                StockMovementType.OpeningBalance,
+                StockMovementType.ManualAdjustment,
+                StockMovementType.PurchaseReceipt,
+                StockMovementType.PurchaseReturn
+            ],
+            Enum.GetValues<StockMovementType>());
         Assert.Equal([StockMovementDirection.Increase, StockMovementDirection.Decrease], Enum.GetValues<StockMovementDirection>());
         Assert.Equal(
-            [StockMovementSource.OpeningBalance, StockMovementSource.ManualAdjustment, StockMovementSource.Stocktake],
+            [
+                StockMovementSource.OpeningBalance,
+                StockMovementSource.ManualAdjustment,
+                StockMovementSource.Stocktake,
+                StockMovementSource.PurchaseInvoice,
+                StockMovementSource.PurchaseReturn
+            ],
             Enum.GetValues<StockMovementSource>());
         Assert.Equal([StocktakeStatus.Draft, StocktakeStatus.Posted, StocktakeStatus.Cancelled], Enum.GetValues<StocktakeStatus>());
     }

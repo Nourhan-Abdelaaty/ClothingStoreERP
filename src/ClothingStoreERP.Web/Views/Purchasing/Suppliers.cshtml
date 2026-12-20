@@ -1,0 +1,117 @@
+@model SupplierSearchViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Purchasing_SuppliersTitle"];
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Purchasing_SuppliersTitle"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Purchasing_SuppliersTitle"]</h1>
+            <p class="erp-page-subtitle">@Localizer["Purchasing_SuppliersSubtitle"]</p>
+        </div>
+        <div class="erp-page-actions">
+            <a class="btn btn-primary" asp-controller="Purchasing" asp-action="CreateSupplier">@Localizer["Purchasing_CreateSupplier"]</a>
+        </div>
+    </div>
+</header>
+
+<nav class="erp-module-tabs" aria-label="@Localizer["Purchasing_Title"]">
+    <a class="erp-module-tab active" asp-controller="Purchasing" asp-action="Suppliers" aria-current="true">@Localizer["Purchasing_SuppliersTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Purchasing" asp-action="Invoices">@Localizer["Purchasing_InvoicesTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Purchasing" asp-action="Payments">@Localizer["Purchasing_PaymentsTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Purchasing" asp-action="Returns">@Localizer["Purchasing_ReturnsTitle"]</a>
+</nav>
+
+<partial name="_PurchasingAlerts" />
+
+<form asp-controller="Purchasing" asp-action="Suppliers" method="get" class="erp-filter-panel mb-4">
+    <div class="erp-filter-primary">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label asp-for="Name" class="form-label">@Localizer["Purchasing_SupplierName"]</label>
+                <input asp-for="Name" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="IsActive" class="form-label">@Localizer["Purchasing_Status"]</label>
+                <select asp-for="IsActive" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    <option value="true">@Localizer["Common_Active"]</option>
+                    <option value="false">@Localizer["Common_Inactive"]</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
+                <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="Suppliers">@Localizer["Common_Clear"]</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="card erp-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>@Localizer["Purchasing_SupplierName"]</th>
+                    <th>@Localizer["Purchasing_Phone"]</th>
+                    <th>@Localizer["Purchasing_Email"]</th>
+                    <th>@Localizer["Purchasing_Status"]</th>
+                    <th class="text-end">@Localizer["Common_Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Results.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">@Localizer["Purchasing_NoSuppliers"]</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var supplier in Model.Results.Items)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@supplier.Name</td>
+                            <td dir="ltr">@(supplier.Phone ?? "-")</td>
+                            <td dir="ltr">@(supplier.Email ?? "-")</td>
+                            <td>
+                                @if (supplier.IsActive)
+                                {
+                                    <span class="badge bg-success-subtle text-success">@Localizer["Common_Active"]</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary-subtle text-secondary">@Localizer["Common_Inactive"]</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex gap-2">
+                                    <a class="btn btn-sm btn-outline-primary" asp-controller="Purchasing" asp-action="EditSupplier" asp-route-id="@supplier.Id">@Localizer["Common_Edit"]</a>
+                                    @if (supplier.IsActive)
+                                    {
+                                        <form asp-controller="Purchasing" asp-action="DeactivateSupplier" asp-route-id="@supplier.Id" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">@Localizer["Common_Deactivate"]</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form asp-controller="Purchasing" asp-action="ActivateSupplier" asp-route-id="@supplier.Id" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-outline-success">@Localizer["Common_Activate"]</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

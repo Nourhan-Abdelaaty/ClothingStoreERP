@@ -113,6 +113,24 @@ public sealed class SharedResource
     public static string Inventory_Error_DuplicateVariantLine => GetString(nameof(Inventory_Error_DuplicateVariantLine));
     public static string Inventory_Error_SubsetSelectionRequired => GetString(nameof(Inventory_Error_SubsetSelectionRequired));
 
+    public static string Purchasing_Error_SupplierNameRequired => GetString(nameof(Purchasing_Error_SupplierNameRequired));
+    public static string Purchasing_Error_SupplierNameMaxLength => GetString(nameof(Purchasing_Error_SupplierNameMaxLength));
+    public static string Purchasing_Error_DuplicateSupplierName => GetString(nameof(Purchasing_Error_DuplicateSupplierName));
+    public static string Purchasing_Error_SupplierRequired => GetString(nameof(Purchasing_Error_SupplierRequired));
+    public static string Purchasing_Error_AtLeastOneLine => GetString(nameof(Purchasing_Error_AtLeastOneLine));
+    public static string Purchasing_Error_VariantRequired => GetString(nameof(Purchasing_Error_VariantRequired));
+    public static string Purchasing_Error_QuantityPositive => GetString(nameof(Purchasing_Error_QuantityPositive));
+    public static string Purchasing_Error_PaymentAmountPositive => GetString(nameof(Purchasing_Error_PaymentAmountPositive));
+    public static string Purchasing_Error_PaymentMethodRequired => GetString(nameof(Purchasing_Error_PaymentMethodRequired));
+    public static string Purchasing_Error_VoidReasonRequired => GetString(nameof(Purchasing_Error_VoidReasonRequired));
+    public static string Purchasing_Error_ReturnReasonRequired => GetString(nameof(Purchasing_Error_ReturnReasonRequired));
+    public static string Purchasing_Error_MaxLength50 => GetString(nameof(Purchasing_Error_MaxLength50));
+    public static string Purchasing_Error_MaxLength100 => GetString(nameof(Purchasing_Error_MaxLength100));
+    public static string Purchasing_Error_MaxLength254 => GetString(nameof(Purchasing_Error_MaxLength254));
+    public static string Purchasing_Error_MaxLength500 => GetString(nameof(Purchasing_Error_MaxLength500));
+    public static string Purchasing_Error_MaxLength1000 => GetString(nameof(Purchasing_Error_MaxLength1000));
+    public static string Purchasing_Error_EmailInvalid => GetString(nameof(Purchasing_Error_EmailInvalid));
+
     private static string GetString(string name)
     {
         return ResourceManager.GetString(name, CultureInfo.CurrentUICulture)

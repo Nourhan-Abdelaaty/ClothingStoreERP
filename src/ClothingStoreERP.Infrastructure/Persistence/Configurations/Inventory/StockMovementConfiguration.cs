@@ -1,5 +1,6 @@
 using ClothingStoreERP.Domain.Catalog;
 using ClothingStoreERP.Domain.Inventory;
+using ClothingStoreERP.Domain.Purchasing;
 using ClothingStoreERP.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -65,6 +66,12 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
         builder.Property(movement => movement.StocktakeSessionId)
             .IsRequired(false);
 
+        builder.Property(movement => movement.PurchaseInvoiceId)
+            .IsRequired(false);
+
+        builder.Property(movement => movement.PurchaseReturnId)
+            .IsRequired(false);
+
         builder.Property(movement => movement.OccurredAtUtc)
             .IsRequired();
 
@@ -95,6 +102,16 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
             .HasFilter("[StocktakeSessionId] IS NOT NULL")
             .HasDatabaseName(InventoryModelConstants.StockMovementStocktakeIndex);
 
+        builder.HasIndex(movement => new { movement.WarehouseId, movement.PurchaseInvoiceId, movement.ProductVariantId })
+            .IsUnique()
+            .HasFilter("[PurchaseInvoiceId] IS NOT NULL AND [MovementType] = 3")
+            .HasDatabaseName(InventoryModelConstants.StockMovementPurchaseInvoiceUniqueIndex);
+
+        builder.HasIndex(movement => new { movement.WarehouseId, movement.PurchaseReturnId, movement.ProductVariantId })
+            .IsUnique()
+            .HasFilter("[PurchaseReturnId] IS NOT NULL AND [MovementType] = 4")
+            .HasDatabaseName(InventoryModelConstants.StockMovementPurchaseReturnUniqueIndex);
+
         builder.HasOne<Warehouse>()
             .WithMany()
             .HasForeignKey(movement => movement.WarehouseId)
@@ -122,6 +139,18 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
         builder.HasOne<StocktakeSession>()
             .WithMany()
             .HasForeignKey(movement => movement.StocktakeSessionId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<PurchaseInvoice>()
+            .WithMany()
+            .HasForeignKey(movement => movement.PurchaseInvoiceId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<PurchaseReturn>()
+            .WithMany()
+            .HasForeignKey(movement => movement.PurchaseReturnId)
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
 

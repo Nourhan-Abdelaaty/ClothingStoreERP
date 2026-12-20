@@ -1,0 +1,184 @@
+@model PurchaseInvoiceFormViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Purchasing_EditInvoice"];
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Purchasing" asp-action="Invoices">@Localizer["Purchasing_InvoicesTitle"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Purchasing_EditInvoice"]</li>
+        </ol>
+    </nav>
+    <h1 class="erp-page-title">@Localizer["Purchasing_EditInvoice"] — <span dir="ltr">@Model.SystemInvoiceNumber</span></h1>
+    <p class="erp-page-subtitle">@Localizer["Purchasing_LineTotalAcceptedHint"]</p>
+</header>
+
+<partial name="_PurchasingAlerts" />
+
+<form asp-controller="Purchasing" asp-action="EditInvoice" method="post" class="js-invoice-form" novalidate>
+    <input type="hidden" asp-for="Id" />
+    <input type="hidden" asp-for="SystemInvoiceNumber" />
+    <div asp-validation-summary="All" class="alert alert-danger erp-alert mb-4" role="alert"></div>
+
+    <div class="card erp-card mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">@Localizer["Purchasing_SystemInvoiceNumber"]</label>
+                    <input value="@Model.SystemInvoiceNumber" class="form-control" dir="ltr" readonly />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="SupplierId" class="form-label">@Localizer["Purchasing_Supplier"] <span class="text-danger">*</span></label>
+                    <select asp-for="SupplierId" class="form-select">
+                        <option value="">@Localizer["Purchasing_SelectSupplier"]</option>
+                        @foreach (var supplier in Model.Suppliers)
+                        {
+                            <option value="@supplier.Id">@supplier.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="SupplierInvoiceNumber" class="form-label">@Localizer["Purchasing_SupplierInvoiceNumber"] <span class="text-muted small">(@Localizer["Common_Optional"])</span></label>
+                    <input asp-for="SupplierInvoiceNumber" class="form-control" dir="ltr" maxlength="100" />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="InvoiceDate" class="form-label">@Localizer["Purchasing_InvoiceDate"] <span class="text-danger">*</span></label>
+                    <input asp-for="InvoiceDate" type="date" class="form-control" dir="ltr" />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="DiscountType" class="form-label">@Localizer["Purchasing_DiscountType"]</label>
+                    <select asp-for="DiscountType" class="form-select" id="DiscountType">
+                        <option value="@DiscountType.None">@Localizer["Purchasing_DiscountNone"]</option>
+                        <option value="@DiscountType.FixedAmount">@Localizer["Purchasing_DiscountFixed"]</option>
+                        <option value="@DiscountType.Percentage">@Localizer["Purchasing_DiscountPercentage"]</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="DiscountValue" class="form-label">@Localizer["Purchasing_DiscountValue"]</label>
+                    <input asp-for="DiscountValue" type="number" step="0.01" min="0" class="form-control" dir="ltr" id="DiscountValue" />
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="Notes" class="form-label">@Localizer["Purchasing_Notes"]</label>
+                    <input asp-for="Notes" class="form-control" maxlength="1000" />
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card erp-card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h2 class="h6 mb-0">@Localizer["Purchasing_InvoiceLines"]</h2>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="add-invoice-line">@Localizer["Purchasing_AddLine"]</button>
+        </div>
+        <div class="table-responsive">
+            <table class="table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th style="min-width: 240px;">@Localizer["Catalog_Sku"]</th>
+                        <th>@Localizer["Purchasing_Quantity"]</th>
+                        <th>@Localizer["Purchasing_AcceptedQuantity"]</th>
+                        <th>@Localizer["Purchasing_RejectedQuantity"]</th>
+                        <th>@Localizer["Purchasing_UnitPurchasePrice"]</th>
+                        <th>@Localizer["Purchasing_LineTotal"]</th>
+                        <th style="min-width: 180px;">@Localizer["Purchasing_RejectionReason"]</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="invoice-lines-body">
+                    @for (var i = 0; i < Model.Lines.Count; i++)
+                    {
+                        <tr class="invoice-line-row">
+                            <td>
+                                <select name="Lines[@i].ProductVariantId" class="form-select form-select-sm">
+                                    <option value="">@Localizer["Purchasing_SelectVariant"]</option>
+                                    @foreach (var variant in Model.Variants)
+                                    {
+                                        <option value="@variant.VariantId" selected="@(Model.Lines[i].ProductVariantId == variant.VariantId)">@variant.Label</option>
+                                    }
+                                </select>
+                            </td>
+                            <td><input name="Lines[@i].Quantity" value="@Model.Lines[i].Quantity" type="number" step="0.001" min="0" class="form-control form-control-sm js-qty" dir="ltr" /></td>
+                            <td><input name="Lines[@i].AcceptedQuantity" value="@Model.Lines[i].AcceptedQuantity" type="number" step="0.001" min="0" class="form-control form-control-sm js-accepted-qty" dir="ltr" /></td>
+                            <td><input name="Lines[@i].RejectedQuantity" value="@Model.Lines[i].RejectedQuantity" type="number" step="0.001" min="0" class="form-control form-control-sm js-rejected-qty" dir="ltr" /></td>
+                            <td><input name="Lines[@i].UnitPurchasePrice" value="@Model.Lines[i].UnitPurchasePrice" type="number" step="0.01" min="0" class="form-control form-control-sm js-unit-price" dir="ltr" /></td>
+                            <td class="js-line-total fw-semibold" dir="ltr">0.00</td>
+                            <td><input name="Lines[@i].RejectionReason" value="@Model.Lines[i].RejectionReason" class="form-control form-control-sm" maxlength="500" /></td>
+                            <td><button type="button" class="btn btn-sm btn-outline-danger js-remove-line">@Localizer["Common_Remove"]</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer d-flex flex-wrap justify-content-end gap-4">
+            <div><span class="text-muted">@Localizer["Purchasing_Subtotal"]:</span> <strong id="preview-subtotal" dir="ltr">0.00</strong> @Localizer["Common_CurrencyEGP"]</div>
+            <div><span class="text-muted">@Localizer["Purchasing_DiscountAmount"]:</span> <strong id="preview-discount" dir="ltr">0.00</strong> @Localizer["Common_CurrencyEGP"]</div>
+            <div><span class="text-muted">@Localizer["Purchasing_FinalTotal"]:</span> <strong id="preview-final-total" dir="ltr">0.00</strong> @Localizer["Common_CurrencyEGP"]</div>
+        </div>
+    </div>
+
+    <div class="row g-3 align-items-end mb-4 js-initial-payment-section">
+        <div class="col-md-4">
+            <label for="summary-invoice-total" class="form-label">@Localizer["Purchasing_FinalTotal"]</label>
+            <input id="summary-invoice-total" type="text" class="form-control" dir="ltr" value="0.00" readonly disabled />
+        </div>
+        <div class="col-md-4">
+            <label asp-for="InitialPaidAmount" class="form-label">@Localizer["Purchasing_PaidAmount"]</label>
+            <input asp-for="InitialPaidAmount" id="InitialPaidAmount" type="number" step="0.01" min="0" class="form-control" dir="ltr" />
+            <span asp-validation-for="InitialPaidAmount" class="text-danger small"></span>
+        </div>
+        <div class="col-md-4">
+            <label for="summary-remaining-amount" class="form-label">@Localizer["Purchasing_RemainingAmount"]</label>
+            <input id="summary-remaining-amount" type="text" class="form-control" dir="ltr" value="0.00" readonly disabled />
+        </div>
+        <div class="col-md-4 @(Model.InitialPaidAmount > 0m ? "" : "d-none")" id="initial-payment-method-group">
+            <label asp-for="InitialPaymentMethod" class="form-label">@Localizer["Purchasing_PaymentMethod"] <span class="text-danger">*</span></label>
+            <select asp-for="InitialPaymentMethod" id="InitialPaymentMethod" class="form-select js-payment-method">
+                <option value="">@Localizer["Purchasing_PaymentMethod"]</option>
+                <option value="@PaymentMethod.Cash">@Localizer["Purchasing_PaymentMethod_Cash"]</option>
+                <option value="@PaymentMethod.BankTransfer">@Localizer["Purchasing_PaymentMethod_BankTransfer"]</option>
+                <option value="@PaymentMethod.VodafoneCash">@Localizer["Purchasing_PaymentMethod_VodafoneCash"]</option>
+            </select>
+            <div class="form-text">@Localizer["Purchasing_InitialPaymentDateHint"]</div>
+            <span asp-validation-for="InitialPaymentMethod" class="text-danger small"></span>
+        </div>
+        <div class="col-md-4 @(Model.InitialPaidAmount > 0m && (Model.InitialPaymentMethod == PaymentMethod.BankTransfer || Model.InitialPaymentMethod == PaymentMethod.VodafoneCash) ? "" : "d-none") js-reference-number-group">
+            <label asp-for="InitialPaymentReferenceNumber" class="form-label">@Localizer["Purchasing_ReferenceNumber"] <span class="text-muted small">(@Localizer["Common_Optional"])</span></label>
+            <input asp-for="InitialPaymentReferenceNumber" class="form-control js-reference-number-input" dir="ltr" maxlength="100" />
+            <span asp-validation-for="InitialPaymentReferenceNumber" class="text-danger small"></span>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">@Localizer["Common_Save"]</button>
+        <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@Model.Id">@Localizer["Common_Cancel"]</a>
+    </div>
+</form>
+
+<template id="invoice-line-template">
+    <tr class="invoice-line-row">
+        <td>
+            <select name="Lines[0].ProductVariantId" class="form-select form-select-sm">
+                <option value="">@Localizer["Purchasing_SelectVariant"]</option>
+                @foreach (var variant in Model.Variants)
+                {
+                    <option value="@variant.VariantId">@variant.Label</option>
+                }
+            </select>
+        </td>
+        <td><input name="Lines[0].Quantity" value="0" type="number" step="0.001" min="0" class="form-control form-control-sm js-qty" dir="ltr" /></td>
+        <td><input name="Lines[0].AcceptedQuantity" value="0" type="number" step="0.001" min="0" class="form-control form-control-sm js-accepted-qty" dir="ltr" /></td>
+        <td><input name="Lines[0].RejectedQuantity" value="0" type="number" step="0.001" min="0" class="form-control form-control-sm js-rejected-qty" dir="ltr" /></td>
+        <td><input name="Lines[0].UnitPurchasePrice" value="0" type="number" step="0.01" min="0" class="form-control form-control-sm js-unit-price" dir="ltr" /></td>
+        <td class="js-line-total fw-semibold" dir="ltr">0.00</td>
+        <td><input name="Lines[0].RejectionReason" class="form-control form-control-sm" maxlength="500" /></td>
+        <td><button type="button" class="btn btn-sm btn-outline-danger js-remove-line">@Localizer["Common_Remove"]</button></td>
+    </tr>
+</template>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/purchasing.js" asp-append-version="true"></script>
+}

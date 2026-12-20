@@ -1146,6 +1146,12 @@
   <data name="Inventory_MovementType_ManualAdjustment" xml:space="preserve">
     <value>تسوية يدوية</value>
   </data>
+  <data name="Inventory_MovementType_PurchaseReceipt" xml:space="preserve">
+    <value>استلام مشتريات</value>
+  </data>
+  <data name="Inventory_MovementType_PurchaseReturn" xml:space="preserve">
+    <value>مرتجع مشتريات</value>
+  </data>
   <data name="Inventory_Source_OpeningBalance" xml:space="preserve">
     <value>رصيد افتتاحي</value>
   </data>
@@ -1154,6 +1160,12 @@
   </data>
   <data name="Inventory_Source_Stocktake" xml:space="preserve">
     <value>جرد</value>
+  </data>
+  <data name="Inventory_Source_PurchaseInvoice" xml:space="preserve">
+    <value>فاتورة مشتريات</value>
+  </data>
+  <data name="Inventory_Source_PurchaseReturn" xml:space="preserve">
+    <value>مرتجع مشتريات</value>
   </data>
   <data name="Inventory_StocktakeStatus_Draft" xml:space="preserve">
     <value>مسودة</value>
@@ -1415,5 +1427,476 @@
   </data>
   <data name="InitialSetup_DefaultWarehouseSubmit" xml:space="preserve">
     <value>تهيئة المخزن الافتراضي</value>
+  </data>
+  <data name="Purchasing_Title" xml:space="preserve">
+    <value>المشتريات</value>
+  </data>
+  <data name="Purchasing_SuppliersTitle" xml:space="preserve">
+    <value>الموردون</value>
+  </data>
+  <data name="Purchasing_SuppliersSubtitle" xml:space="preserve">
+    <value>إدارة موردي البضائع وبيانات التواصل الخاصة بهم.</value>
+  </data>
+  <data name="Purchasing_CreateSupplier" xml:space="preserve">
+    <value>مورد جديد</value>
+  </data>
+  <data name="Purchasing_EditSupplier" xml:space="preserve">
+    <value>تعديل المورد</value>
+  </data>
+  <data name="Purchasing_Supplier" xml:space="preserve">
+    <value>المورد</value>
+  </data>
+  <data name="Purchasing_SupplierName" xml:space="preserve">
+    <value>اسم المورد</value>
+  </data>
+  <data name="Purchasing_Phone" xml:space="preserve">
+    <value>رقم الهاتف</value>
+  </data>
+  <data name="Purchasing_Email" xml:space="preserve">
+    <value>البريد الإلكتروني</value>
+  </data>
+  <data name="Purchasing_Address" xml:space="preserve">
+    <value>العنوان</value>
+  </data>
+  <data name="Purchasing_Notes" xml:space="preserve">
+    <value>ملاحظات</value>
+  </data>
+  <data name="Purchasing_Status" xml:space="preserve">
+    <value>الحالة</value>
+  </data>
+  <data name="Purchasing_NoSuppliers" xml:space="preserve">
+    <value>لا يوجد موردون مطابقون لمعايير البحث.</value>
+  </data>
+  <data name="Purchasing_SupplierCreated" xml:space="preserve">
+    <value>تم إضافة المورد بنجاح.</value>
+  </data>
+  <data name="Purchasing_SupplierUpdated" xml:space="preserve">
+    <value>تم تحديث بيانات المورد بنجاح.</value>
+  </data>
+  <data name="Purchasing_SupplierActivated" xml:space="preserve">
+    <value>تم تفعيل المورد بنجاح.</value>
+  </data>
+  <data name="Purchasing_SupplierDeactivated" xml:space="preserve">
+    <value>تم إيقاف المورد بنجاح.</value>
+  </data>
+  <data name="Purchasing_InvoicesTitle" xml:space="preserve">
+    <value>فواتير المشتريات</value>
+  </data>
+  <data name="Purchasing_InvoicesSubtitle" xml:space="preserve">
+    <value>تسجيل فواتير المشتريات المباشرة والكميات المقبولة والمرفوضة واستلام المخزون.</value>
+  </data>
+  <data name="Purchasing_CreateInvoice" xml:space="preserve">
+    <value>فاتورة مشتريات جديدة</value>
+  </data>
+  <data name="Purchasing_EditInvoice" xml:space="preserve">
+    <value>تعديل فاتورة المشتريات</value>
+  </data>
+  <data name="Purchasing_InvoiceDetails" xml:space="preserve">
+    <value>تفاصيل فاتورة المشتريات</value>
+  </data>
+  <data name="Purchasing_SystemInvoiceNumber" xml:space="preserve">
+    <value>رقم فاتورة النظام</value>
+  </data>
+  <data name="Purchasing_SupplierInvoiceNumber" xml:space="preserve">
+    <value>رقم فاتورة المورد</value>
+  </data>
+  <data name="Purchasing_InvoiceDate" xml:space="preserve">
+    <value>تاريخ الفاتورة</value>
+  </data>
+  <data name="Purchasing_FromDate" xml:space="preserve">
+    <value>من تاريخ</value>
+  </data>
+  <data name="Purchasing_ToDate" xml:space="preserve">
+    <value>إلى تاريخ</value>
+  </data>
+  <data name="Purchasing_InvoiceLines" xml:space="preserve">
+    <value>بنود الفاتورة</value>
+  </data>
+  <data name="Purchasing_AddLine" xml:space="preserve">
+    <value>إضافة بند</value>
+  </data>
+  <data name="Purchasing_Quantity" xml:space="preserve">
+    <value>الكمية</value>
+  </data>
+  <data name="Purchasing_AcceptedQuantity" xml:space="preserve">
+    <value>الكمية المقبولة</value>
+  </data>
+  <data name="Purchasing_RejectedQuantity" xml:space="preserve">
+    <value>الكمية المرفوضة</value>
+  </data>
+  <data name="Purchasing_UnitPurchasePrice" xml:space="preserve">
+    <value>سعر الشراء للوحدة</value>
+  </data>
+  <data name="Purchasing_LineTotal" xml:space="preserve">
+    <value>إجمالي البند</value>
+  </data>
+  <data name="Purchasing_RejectionReason" xml:space="preserve">
+    <value>سبب الرفض</value>
+  </data>
+  <data name="Purchasing_DiscountType" xml:space="preserve">
+    <value>نوع الخصم</value>
+  </data>
+  <data name="Purchasing_DiscountValue" xml:space="preserve">
+    <value>قيمة الخصم</value>
+  </data>
+  <data name="Purchasing_DiscountNone" xml:space="preserve">
+    <value>بدون</value>
+  </data>
+  <data name="Purchasing_DiscountFixed" xml:space="preserve">
+    <value>مبلغ ثابت</value>
+  </data>
+  <data name="Purchasing_DiscountPercentage" xml:space="preserve">
+    <value>نسبة مئوية (%)</value>
+  </data>
+  <data name="Purchasing_Subtotal" xml:space="preserve">
+    <value>المجموع الفرعي</value>
+  </data>
+  <data name="Purchasing_DiscountAmount" xml:space="preserve">
+    <value>الخصم</value>
+  </data>
+  <data name="Purchasing_FinalTotal" xml:space="preserve">
+    <value>إجمالي الفاتورة</value>
+  </data>
+  <data name="Purchasing_TotalReturned" xml:space="preserve">
+    <value>إجمالي المرتجعات</value>
+  </data>
+  <data name="Purchasing_TotalPaid" xml:space="preserve">
+    <value>إجمالي المدفوع</value>
+  </data>
+  <data name="Purchasing_NetPayable" xml:space="preserve">
+    <value>صافي المستحق</value>
+  </data>
+  <data name="Purchasing_RemainingBalance" xml:space="preserve">
+    <value>الرصيد المتبقي</value>
+  </data>
+  <data name="Purchasing_CreditDueInformational" xml:space="preserve">
+    <value>رصيد دائن مستحق (معلوماتي)</value>
+  </data>
+  <data name="Purchasing_CreditDueHint" xml:space="preserve">
+    <value>للعرض المعلوماتي فقط في الإصدار الأول. مجموع المدفوعات والمرتجعات المعتمدة يتجاوز إجمالي الفاتورة.</value>
+  </data>
+  <data name="Purchasing_PaymentState" xml:space="preserve">
+    <value>حالة السداد</value>
+  </data>
+  <data name="Purchasing_PaymentState_Unpaid" xml:space="preserve">
+    <value>غير مدفوعة</value>
+  </data>
+  <data name="Purchasing_PaymentState_PartiallyPaid" xml:space="preserve">
+    <value>مدفوعة جزئياً</value>
+  </data>
+  <data name="Purchasing_PaymentState_Paid" xml:space="preserve">
+    <value>مدفوعة بالكامل</value>
+  </data>
+  <data name="Purchasing_Status_Draft" xml:space="preserve">
+    <value>مسودة</value>
+  </data>
+  <data name="Purchasing_Status_Approved" xml:space="preserve">
+    <value>معتمدة</value>
+  </data>
+  <data name="Purchasing_Status_Cancelled" xml:space="preserve">
+    <value>ملغاة</value>
+  </data>
+  <data name="Purchasing_ApproveInvoice" xml:space="preserve">
+    <value>اعتماد واستلام المخزون</value>
+  </data>
+  <data name="Purchasing_CancelInvoice" xml:space="preserve">
+    <value>إلغاء المسودة</value>
+  </data>
+  <data name="Purchasing_ConfirmApproveInvoice" xml:space="preserve">
+    <value>هل تريد اعتماد هذه الفاتورة وإضافة الكميات المقبولة إلى المخزون؟ لا يمكن تعديل أو حذف الفاتورة بعد الاعتماد.</value>
+  </data>
+  <data name="Purchasing_ConfirmCancelInvoice" xml:space="preserve">
+    <value>هل تريد إلغاء مسودة الفاتورة؟</value>
+  </data>
+  <data name="Purchasing_InvoiceCreated" xml:space="preserve">
+    <value>تم إنشاء مسودة فاتورة المشتريات بنجاح.</value>
+  </data>
+  <data name="Purchasing_InvoiceUpdated" xml:space="preserve">
+    <value>تم تحديث مسودة فاتورة المشتريات بنجاح.</value>
+  </data>
+  <data name="Purchasing_InvoiceApproved" xml:space="preserve">
+    <value>تم اعتماد الفاتورة واستلام الكميات المقبولة في المخزون.</value>
+  </data>
+  <data name="Purchasing_InvoiceCancelled" xml:space="preserve">
+    <value>تم إلغاء مسودة فاتورة المشتريات.</value>
+  </data>
+  <data name="Purchasing_NoInvoices" xml:space="preserve">
+    <value>لا توجد فواتير مشتريات.</value>
+  </data>
+  <data name="Purchasing_LineTotalAcceptedHint" xml:space="preserve">
+    <value>يُحسب إجمالي البند من الكميات المقبولة فقط. الكميات المرفوضة لا تدخل المخزون.</value>
+  </data>
+  <data name="Purchasing_PaymentsTitle" xml:space="preserve">
+    <value>مدفوعات الموردين</value>
+  </data>
+  <data name="Purchasing_PaymentsSubtitle" xml:space="preserve">
+    <value>عرض مدفوعات الموردين بالجنيه المصري المرتبطة بفواتير المشتريات المعتمدة.</value>
+  </data>
+  <data name="Purchasing_RecordPayment" xml:space="preserve">
+    <value>تسجيل دفعة</value>
+  </data>
+  <data name="Purchasing_PaymentNumber" xml:space="preserve">
+    <value>رقم الدفعة</value>
+  </data>
+  <data name="Purchasing_PaymentAmount" xml:space="preserve">
+    <value>مبلغ الدفعة</value>
+  </data>
+  <data name="Purchasing_PaymentDate" xml:space="preserve">
+    <value>تاريخ الدفعة</value>
+  </data>
+  <data name="Purchasing_PaymentMethod" xml:space="preserve">
+    <value>طريقة الدفع</value>
+  </data>
+  <data name="Purchasing_PaymentMethod_Cash" xml:space="preserve">
+    <value>نقدي</value>
+  </data>
+  <data name="Purchasing_PaymentMethod_BankTransfer" xml:space="preserve">
+    <value>تحويل بنكي</value>
+  </data>
+  <data name="Purchasing_PaymentMethod_VodafoneCash" xml:space="preserve">
+    <value>فودافون كاش</value>
+  </data>
+  <data name="Purchasing_ReferenceNumber" xml:space="preserve">
+    <value>رقم المرجع</value>
+  </data>
+  <data name="Purchasing_PaymentStatus_Active" xml:space="preserve">
+    <value>نشطة</value>
+  </data>
+  <data name="Purchasing_PaymentStatus_Voided" xml:space="preserve">
+    <value>ملغاة</value>
+  </data>
+  <data name="Purchasing_VoidPayment" xml:space="preserve">
+    <value>إلغاء الدفعة</value>
+  </data>
+  <data name="Purchasing_VoidReason" xml:space="preserve">
+    <value>سبب الإلغاء</value>
+  </data>
+  <data name="Purchasing_PaymentRecorded" xml:space="preserve">
+    <value>تم تسجيل دفعة المورد بنجاح.</value>
+  </data>
+  <data name="Purchasing_PaymentVoided" xml:space="preserve">
+    <value>تم إلغاء دفعة المورد بنجاح.</value>
+  </data>
+  <data name="Purchasing_NoPayments" xml:space="preserve">
+    <value>لا توجد مدفوعات موردين.</value>
+  </data>
+  <data name="Purchasing_ReturnsTitle" xml:space="preserve">
+    <value>مرتجعات المشتريات</value>
+  </data>
+  <data name="Purchasing_ReturnsSubtitle" xml:space="preserve">
+    <value>إرجاع البضائع المقبولة من فواتير المشتريات المعتمدة وخصمها من المخزون.</value>
+  </data>
+  <data name="Purchasing_CreateReturn" xml:space="preserve">
+    <value>إنشاء مرتجع</value>
+  </data>
+  <data name="Purchasing_EditReturn" xml:space="preserve">
+    <value>تعديل مرتجع المشتريات</value>
+  </data>
+  <data name="Purchasing_ReturnDetails" xml:space="preserve">
+    <value>تفاصيل مرتجع المشتريات</value>
+  </data>
+  <data name="Purchasing_ReturnNumber" xml:space="preserve">
+    <value>رقم المرتجع</value>
+  </data>
+  <data name="Purchasing_ReturnDate" xml:space="preserve">
+    <value>تاريخ المرتجع</value>
+  </data>
+  <data name="Purchasing_ReturnReason" xml:space="preserve">
+    <value>سبب الإرجاع</value>
+  </data>
+  <data name="Purchasing_ReturnQuantity" xml:space="preserve">
+    <value>كمية الإرجاع</value>
+  </data>
+  <data name="Purchasing_ReturnAmount" xml:space="preserve">
+    <value>قيمة المرتجع</value>
+  </data>
+  <data name="Purchasing_AlreadyReturned" xml:space="preserve">
+    <value>تم إرجاعه مسبقاً</value>
+  </data>
+  <data name="Purchasing_RemainingReturnable" xml:space="preserve">
+    <value>المتبقي للإرجاع</value>
+  </data>
+  <data name="Purchasing_AvailableStock" xml:space="preserve">
+    <value>المخزون المتاح</value>
+  </data>
+  <data name="Purchasing_ApproveReturn" xml:space="preserve">
+    <value>اعتماد وخصم المخزون</value>
+  </data>
+  <data name="Purchasing_CancelReturn" xml:space="preserve">
+    <value>إلغاء المرتجع</value>
+  </data>
+  <data name="Purchasing_ConfirmApproveReturn" xml:space="preserve">
+    <value>هل تريد اعتماد هذا المرتجع وخصم الكميات المرتجعة من المخزون؟</value>
+  </data>
+  <data name="Purchasing_ConfirmCancelReturn" xml:space="preserve">
+    <value>هل تريد إلغاء مسودة المرتجع؟</value>
+  </data>
+  <data name="Purchasing_ReturnCreated" xml:space="preserve">
+    <value>تم إنشاء مسودة مرتجع المشتريات بنجاح.</value>
+  </data>
+  <data name="Purchasing_ReturnUpdated" xml:space="preserve">
+    <value>تم تحديث مسودة مرتجع المشتريات بنجاح.</value>
+  </data>
+  <data name="Purchasing_ReturnApproved" xml:space="preserve">
+    <value>تم اعتماد المرتجع وخصم الكميات من المخزون.</value>
+  </data>
+  <data name="Purchasing_ReturnCancelled" xml:space="preserve">
+    <value>تم إلغاء مسودة مرتجع المشتريات.</value>
+  </data>
+  <data name="Purchasing_NoReturns" xml:space="preserve">
+    <value>لا توجد مرتجعات مشتريات.</value>
+  </data>
+  <data name="Purchasing_NoReturnableLines" xml:space="preserve">
+    <value>لا توجد بنود قابلة للإرجاع في هذه الفاتورة.</value>
+  </data>
+  <data name="Purchasing_SelectVariant" xml:space="preserve">
+    <value>اختر الصنف / SKU</value>
+  </data>
+  <data name="Purchasing_SelectSupplier" xml:space="preserve">
+    <value>اختر المورد</value>
+  </data>
+  <data name="Purchasing_Error_SupplierNameRequired" xml:space="preserve">
+    <value>اسم المورد مطلوب.</value>
+  </data>
+  <data name="Purchasing_Error_SupplierNameMaxLength" xml:space="preserve">
+    <value>لا يمكن أن يتجاوز اسم المورد 200 حرف.</value>
+  </data>
+  <data name="Purchasing_Error_DuplicateSupplierName" xml:space="preserve">
+    <value>يوجد مورد بهذا الاسم.</value>
+  </data>
+  <data name="Purchasing_Error_SupplierRequired" xml:space="preserve">
+    <value>يرجى اختيار مورد.</value>
+  </data>
+  <data name="Purchasing_Error_SupplierInactive" xml:space="preserve">
+    <value>المورد المحدد غير نشط ولا يمكن استخدامه في فاتورة جديدة.</value>
+  </data>
+  <data name="Purchasing_Error_SupplierNotFound" xml:space="preserve">
+    <value>المورد غير موجود.</value>
+  </data>
+  <data name="Purchasing_Error_DuplicateSupplierInvoiceNumber" xml:space="preserve">
+    <value>رقم فاتورة المورد مستخدم بالفعل في فاتورة أخرى غير ملغاة لنفس المورد.</value>
+  </data>
+  <data name="Purchasing_Error_InvoiceNotFound" xml:space="preserve">
+    <value>فاتورة المشتريات غير موجودة.</value>
+  </data>
+  <data name="Purchasing_Error_InvoiceNotApproved" xml:space="preserve">
+    <value>يتطلب هذا الإجراء فاتورة مشتريات معتمدة.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidInvoiceStatus" xml:space="preserve">
+    <value>هذا الإجراء غير مسموح به لحالة الفاتورة الحالية.</value>
+  </data>
+  <data name="Purchasing_Error_AtLeastOneLine" xml:space="preserve">
+    <value>يجب إضافة بند واحد على الأقل.</value>
+  </data>
+  <data name="Purchasing_Error_VariantRequired" xml:space="preserve">
+    <value>يرجى اختيار الصنف (SKU).</value>
+  </data>
+  <data name="Purchasing_Error_DuplicateVariantLine" xml:space="preserve">
+    <value>لا يُسمح بتكرار نفس الصنف داخل الفاتورة.</value>
+  </data>
+  <data name="Purchasing_Error_QuantityPositive" xml:space="preserve">
+    <value>يجب أن تكون الكمية أكبر من صفر.</value>
+  </data>
+  <data name="Purchasing_Error_QuantityBreakdownMismatch" xml:space="preserve">
+    <value>يجب أن يساوي مجموع الكمية المقبولة والمرفوضة إجمالي الكمية.</value>
+  </data>
+  <data name="Purchasing_Error_RejectionReasonRequired" xml:space="preserve">
+    <value>سبب الرفض مطلوب عند وجود كمية مرفوضة.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidUnitPrice" xml:space="preserve">
+    <value>يجب أن يكون سعر الشراء غير سالب وبحد أقصى منزلتين عشريتين.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidDiscountPercentage" xml:space="preserve">
+    <value>يجب أن تكون نسبة الخصم بين 0% و100%.</value>
+  </data>
+  <data name="Purchasing_Error_DiscountExceedsSubtotal" xml:space="preserve">
+    <value>لا يمكن أن يتجاوز الخصم الثابت المجموع الفرعي للفاتورة.</value>
+  </data>
+  <data name="Purchasing_Error_PaymentAmountPositive" xml:space="preserve">
+    <value>يجب أن يكون مبلغ الدفعة أكبر من صفر.</value>
+  </data>
+  <data name="Purchasing_Error_PaymentMethodRequired" xml:space="preserve">
+    <value>يرجى اختيار طريقة دفع صحيحة.</value>
+  </data>
+  <data name="Purchasing_Error_PaymentExceedsOutstanding" xml:space="preserve">
+    <value>مبلغ الدفعة يتجاوز الرصيد المتبقي ({0} ج.م).</value>
+  </data>
+  <data name="Purchasing_Error_VoidReasonRequired" xml:space="preserve">
+    <value>سبب الإلغاء مطلوب لإلغاء الدفعة.</value>
+  </data>
+  <data name="Purchasing_Error_PaymentAlreadyVoided" xml:space="preserve">
+    <value>تم إلغاء هذه الدفعة بالفعل.</value>
+  </data>
+  <data name="Purchasing_Error_PaymentNotFound" xml:space="preserve">
+    <value>دفعة المورد غير موجودة.</value>
+  </data>
+  <data name="Purchasing_Error_ReturnReasonRequired" xml:space="preserve">
+    <value>سبب الإرجاع مطلوب.</value>
+  </data>
+  <data name="Purchasing_Error_ReturnNotFound" xml:space="preserve">
+    <value>مرتجع المشتريات غير موجود.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidReturnStatus" xml:space="preserve">
+    <value>هذا الإجراء غير مسموح به لحالة المرتجع الحالية.</value>
+  </data>
+  <data name="Purchasing_Error_LineNotReturnable" xml:space="preserve">
+    <value>بند الفاتورة المحدد غير قابل للإرجاع.</value>
+  </data>
+  <data name="Purchasing_Error_ReturnExceedsReturnableQuantity" xml:space="preserve">
+    <value>كمية الإرجاع تتجاوز الكمية المتبقية القابلة للإرجاع.</value>
+  </data>
+  <data name="Purchasing_Error_DuplicateStockMovement" xml:space="preserve">
+    <value>تم تسجيل حركات المخزون لهذا المستند مسبقاً.</value>
+  </data>
+  <data name="Purchasing_Error_InsufficientStock" xml:space="preserve">
+    <value>الرصيد غير كافٍ للصنف '{0}'. المطلوب: {1}، المتاح: {2}.</value>
+  </data>
+  <data name="Purchasing_Error_MaxLength50" xml:space="preserve">
+    <value>لا يمكن أن تتجاوز القيمة 50 حرفاً.</value>
+  </data>
+  <data name="Purchasing_Error_MaxLength100" xml:space="preserve">
+    <value>لا يمكن أن تتجاوز القيمة 100 حرف.</value>
+  </data>
+  <data name="Purchasing_Error_MaxLength254" xml:space="preserve">
+    <value>لا يمكن أن تتجاوز القيمة 254 حرفاً.</value>
+  </data>
+  <data name="Purchasing_Error_MaxLength500" xml:space="preserve">
+    <value>لا يمكن أن تتجاوز القيمة 500 حرف.</value>
+  </data>
+  <data name="Purchasing_Error_MaxLength1000" xml:space="preserve">
+    <value>لا يمكن أن تتجاوز القيمة 1000 حرف.</value>
+  </data>
+  <data name="Purchasing_Error_EmailInvalid" xml:space="preserve">
+    <value>يرجى إدخال بريد إلكتروني صحيح.</value>
+  </data>
+  <data name="Purchasing_Error_General" xml:space="preserve">
+    <value>تعذر إكمال عملية المشتريات. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Purchasing_PaidAmount" xml:space="preserve">
+    <value>المبلغ المدفوع</value>
+  </data>
+  <data name="Purchasing_RemainingAmount" xml:space="preserve">
+    <value>المبلغ المتبقي</value>
+  </data>
+  <data name="Purchasing_InitialPaymentDateHint" xml:space="preserve">
+    <value>سيتم تسجيل تاريخ الدفعة الأولى تلقائياً بنفس تاريخ الفاتورة.</value>
+  </data>
+  <data name="Purchasing_CreatePayment" xml:space="preserve">
+    <value>دفعة مورد جديدة</value>
+  </data>
+  <data name="Purchasing_SelectInvoice" xml:space="preserve">
+    <value>اختر فاتورة معتمدة</value>
+  </data>
+  <data name="Purchasing_NoEligibleInvoices" xml:space="preserve">
+    <value>لا توجد فواتير معتمدة ذات رصيد متبقٍ لهذا المورد.</value>
+  </data>
+  <data name="Purchasing_Error_InitialPaidAmountNegative" xml:space="preserve">
+    <value>لا يمكن أن يكون المبلغ المدفوع سالباً.</value>
+  </data>
+  <data name="Purchasing_Error_InitialPaidAmountExceedsTotal" xml:space="preserve">
+    <value>لا يمكن أن يتجاوز المبلغ المدفوع إجمالي الفاتورة.</value>
+  </data>
+  <data name="Purchasing_Error_DuplicateInitialPayment" xml:space="preserve">
+    <value>تم تسجيل دفعة لهذه الفاتورة بالفعل.</value>
   </data>
 </root>

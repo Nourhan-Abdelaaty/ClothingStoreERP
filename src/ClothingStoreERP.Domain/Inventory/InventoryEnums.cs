@@ -3,7 +3,9 @@ namespace ClothingStoreERP.Domain.Inventory;
 public enum StockMovementType
 {
     OpeningBalance = 1,
-    ManualAdjustment = 2
+    ManualAdjustment = 2,
+    PurchaseReceipt = 3,
+    PurchaseReturn = 4
 }
 
 public enum StockMovementDirection
@@ -16,7 +18,9 @@ public enum StockMovementSource
 {
     OpeningBalance = 1,
     ManualAdjustment = 2,
-    Stocktake = 3
+    Stocktake = 3,
+    PurchaseInvoice = 4,
+    PurchaseReturn = 5
 }
 
 public enum StocktakeStatus

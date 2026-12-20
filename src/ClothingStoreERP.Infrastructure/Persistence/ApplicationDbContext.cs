@@ -1,8 +1,10 @@
 using ClothingStoreERP.Domain.Catalog;
 using ClothingStoreERP.Domain.Inventory;
+using ClothingStoreERP.Domain.Purchasing;
 using ClothingStoreERP.Infrastructure.Identity;
 using ClothingStoreERP.Infrastructure.Persistence.Configurations.Catalog;
 using ClothingStoreERP.Infrastructure.Persistence.Configurations.Inventory;
+using ClothingStoreERP.Infrastructure.Persistence.Configurations.Purchasing;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -36,10 +38,23 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Id
 
     public DbSet<StocktakeLine> StocktakeLines => Set<StocktakeLine>();
 
+    public DbSet<Supplier> Suppliers => Set<Supplier>();
+
+    public DbSet<PurchaseInvoice> PurchaseInvoices => Set<PurchaseInvoice>();
+
+    public DbSet<PurchaseInvoiceLine> PurchaseInvoiceLines => Set<PurchaseInvoiceLine>();
+
+    public DbSet<SupplierPayment> SupplierPayments => Set<SupplierPayment>();
+
+    public DbSet<PurchaseReturn> PurchaseReturns => Set<PurchaseReturn>();
+
+    public DbSet<PurchaseReturnLine> PurchaseReturnLines => Set<PurchaseReturnLine>();
+
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         ApplyCatalogNormalizedKeys();
         ApplyInventoryNormalizedKeys();
+        ApplyPurchasingNormalizedKeys();
         GuardStockMovementImmutability();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
@@ -50,6 +65,7 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Id
     {
         ApplyCatalogNormalizedKeys();
         ApplyInventoryNormalizedKeys();
+        ApplyPurchasingNormalizedKeys();
         GuardStockMovementImmutability();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
@@ -102,6 +118,32 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Id
             {
                 entry.Property<string>(InventoryModelConstants.NormalizedCodeColumn).CurrentValue =
                     entry.Entity.GetCodeComparisonKey();
+            }
+        }
+    }
+
+    internal void ApplyPurchasingNormalizedKeys()
+    {
+        if (ChangeTracker.AutoDetectChangesEnabled)
+        {
+            ChangeTracker.DetectChanges();
+        }
+
+        foreach (var entry in ChangeTracker.Entries<Supplier>())
+        {
+            if (entry.State is EntityState.Added or EntityState.Modified)
+            {
+                entry.Property<string>(PurchasingModelConstants.NormalizedNameColumn).CurrentValue =
+                    entry.Entity.GetNameComparisonKey();
+            }
+        }
+
+        foreach (var entry in ChangeTracker.Entries<PurchaseInvoice>())
+        {
+            if (entry.State is EntityState.Added or EntityState.Modified)
+            {
+                entry.Property<string?>(PurchasingModelConstants.NormalizedSupplierInvoiceNumberColumn).CurrentValue =
+                    entry.Entity.GetSupplierInvoiceNumberComparisonKey();
             }
         }
     }

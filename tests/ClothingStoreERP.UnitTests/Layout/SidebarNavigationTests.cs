@@ -44,18 +44,20 @@ public sealed class SidebarNavigationTests
     }
 
     [Fact]
-    public void AdminHasMainCatalogAndInventoryGroups()
+    public void AdminHasMainCatalogInventoryAndPurchasingGroups()
     {
         var user = CreateUser(admin: true);
 
         var groups = SidebarNavigation.Build(user, "Home", "Index");
 
-        Assert.Equal(3, groups.Count);
+        Assert.Equal(4, groups.Count);
         Assert.Equal("Navigation_MainGroup", groups[0].LabelResourceKey);
         Assert.Equal("Catalog_Title", groups[1].LabelResourceKey);
         Assert.Equal("Inventory_Title", groups[2].LabelResourceKey);
+        Assert.Equal("Purchasing_Title", groups[3].LabelResourceKey);
         Assert.False(groups[1].IsCurrent);
         Assert.False(groups[2].IsCurrent);
+        Assert.False(groups[3].IsCurrent);
         Assert.Collection(
             groups[1].Items,
             item =>
@@ -192,6 +194,54 @@ public sealed class SidebarNavigationTests
         Assert.False(homeGroups[0].Items[0].IsActive);
         Assert.False(homeGroups[0].IsCurrent);
         Assert.DoesNotContain(homeGroups.SelectMany(group => group.Items), item => item.IsActive);
+    }
+
+    [Theory]
+    [InlineData("Suppliers", "Purchasing_SuppliersTitle")]
+    [InlineData("CreateSupplier", "Purchasing_SuppliersTitle")]
+    [InlineData("EditSupplier", "Purchasing_SuppliersTitle")]
+    [InlineData("Invoices", "Purchasing_InvoicesTitle")]
+    [InlineData("CreateInvoice", "Purchasing_InvoicesTitle")]
+    [InlineData("EditInvoice", "Purchasing_InvoicesTitle")]
+    [InlineData("InvoiceDetails", "Purchasing_InvoicesTitle")]
+    [InlineData("Payments", "Purchasing_PaymentsTitle")]
+    [InlineData("CreatePayment", "Purchasing_PaymentsTitle")]
+    [InlineData("Returns", "Purchasing_ReturnsTitle")]
+    [InlineData("CreateReturn", "Purchasing_ReturnsTitle")]
+    [InlineData("EditReturn", "Purchasing_ReturnsTitle")]
+    [InlineData("ReturnDetails", "Purchasing_ReturnsTitle")]
+    public void PurchasingSubPagesActivateTheirOwnEntry(string action, string expectedLabelKey)
+    {
+        var groups = SidebarNavigation.Build(CreateUser(admin: true), "Purchasing", action);
+
+        var purchasingGroup = groups[3];
+        Assert.True(purchasingGroup.IsCurrent);
+        var active = Assert.Single(purchasingGroup.Items, item => item.IsActive);
+        Assert.Equal(expectedLabelKey, active.LabelResourceKey);
+        Assert.Single(groups.SelectMany(group => group.Items), item => item.IsActive);
+    }
+
+    [Fact]
+    public void NonAdminDoesNotSeePurchasingGroupOnPurchasingRoute()
+    {
+        var user = CreateUser(admin: false);
+
+        var groups = SidebarNavigation.Build(user, "Purchasing", "Suppliers");
+
+        var group = Assert.Single(groups);
+        Assert.False(group.IsCurrent);
+        Assert.False(Assert.Single(group.Items).IsActive);
+    }
+
+    [Fact]
+    public void PurchasingItemsHaveDedicatedIcons()
+    {
+        var groups = SidebarNavigation.Build(CreateUser(admin: true), "Purchasing", "Suppliers");
+        var icons = groups[3].Items.Select(SidebarNavigation.GetIconName).ToArray();
+
+        Assert.Equal(
+            ["purchasing-suppliers", "purchasing-invoices", "purchasing-payments", "purchasing-returns"],
+            icons);
     }
 
     private static ClaimsPrincipal CreateUser(bool admin)

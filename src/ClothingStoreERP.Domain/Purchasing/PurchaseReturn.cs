@@ -1,0 +1,263 @@
+namespace ClothingStoreERP.Domain.Purchasing;
+
+public sealed class PurchaseReturn
+{
+    public const string ReturnNumberPrefix = "PRET";
+
+    public const int ReturnNumberMaxLength = 50;
+    public const int ReasonMaxLength = 500;
+    public const int NotesMaxLength = 1000;
+    public const int UserIdMaxLength = 450;
+
+    private readonly List<PurchaseReturnLine> _lines = [];
+
+    private PurchaseReturn()
+    {
+        ReturnNumber = null!;
+        Reason = null!;
+        CreatedByUserId = null!;
+    }
+
+    private PurchaseReturn(
+        Guid id,
+        string returnNumber,
+        Guid purchaseInvoiceId,
+        Guid supplierId,
+        DateOnly returnDate,
+        string reason,
+        string? notes,
+        decimal totalReturnAmount,
+        DateTimeOffset createdAtUtc,
+        string createdByUserId,
+        IEnumerable<PurchaseReturnLine> lines)
+    {
+        Id = id;
+        ReturnNumber = returnNumber;
+        PurchaseInvoiceId = purchaseInvoiceId;
+        SupplierId = supplierId;
+        ReturnDate = returnDate;
+        Status = PurchaseReturnStatus.Draft;
+        Reason = reason;
+        Notes = notes;
+        TotalReturnAmount = totalReturnAmount;
+        CreatedAtUtc = createdAtUtc;
+        CreatedByUserId = createdByUserId;
+        _lines.AddRange(lines);
+    }
+
+    public Guid Id { get; private set; }
+
+    public string ReturnNumber { get; private set; }
+
+    public Guid PurchaseInvoiceId { get; private set; }
+
+    public Guid SupplierId { get; private set; }
+
+    public DateOnly ReturnDate { get; private set; }
+
+    public PurchaseReturnStatus Status { get; private set; }
+
+    public string Reason { get; private set; }
+
+    public string? Notes { get; private set; }
+
+    public decimal TotalReturnAmount { get; private set; }
+
+    public DateTimeOffset CreatedAtUtc { get; private set; }
+
+    public string CreatedByUserId { get; private set; }
+
+    public DateTimeOffset? UpdatedAtUtc { get; private set; }
+
+    public string? UpdatedByUserId { get; private set; }
+
+    public DateTimeOffset? ApprovedAtUtc { get; private set; }
+
+    public string? ApprovedByUserId { get; private set; }
+
+    public DateTimeOffset? CancelledAtUtc { get; private set; }
+
+    public string? CancelledByUserId { get; private set; }
+
+    public IReadOnlyCollection<PurchaseReturnLine> Lines => _lines.AsReadOnly();
+
+    public static string GenerateReturnNumber(Guid returnId, DateTimeOffset timestampUtc)
+    {
+        if (returnId == Guid.Empty)
+        {
+            throw new ArgumentException("Return ID cannot be empty.", nameof(returnId));
+        }
+
+        return $"{ReturnNumberPrefix}-{timestampUtc:yyyyMMdd}-{returnId.ToString("N")[..8].ToUpperInvariant()}";
+    }
+
+    public static PurchaseReturn CreateDraft(
+        Guid id,
+        string returnNumber,
+        Guid purchaseInvoiceId,
+        Guid supplierId,
+        DateOnly returnDate,
+        string reason,
+        DateTimeOffset createdAtUtc,
+        string createdByUserId,
+        IEnumerable<PurchaseReturnLine> lines,
+        string? notes = null)
+    {
+        if (id == Guid.Empty)
+        {
+            throw new ArgumentException("Purchase Return ID cannot be empty.", nameof(id));
+        }
+
+        if (purchaseInvoiceId == Guid.Empty)
+        {
+            throw new ArgumentException("Purchase Invoice ID cannot be empty.", nameof(purchaseInvoiceId));
+        }
+
+        if (supplierId == Guid.Empty)
+        {
+            throw new ArgumentException("Supplier ID cannot be empty.", nameof(supplierId));
+        }
+
+        var normalizedReturnNumber = NormalizeRequired(returnNumber, ReturnNumberMaxLength, nameof(returnNumber));
+        var normalizedReason = NormalizeRequired(reason, ReasonMaxLength, nameof(reason));
+        var normalizedNotes = NormalizeOptional(notes, NotesMaxLength, nameof(notes));
+        var normalizedUserId = NormalizeRequired(createdByUserId, UserIdMaxLength, nameof(createdByUserId));
+        var lineList = ValidateLines(id, lines);
+        var totalReturnAmount = CalculateTotalReturnAmount(lineList);
+
+        return new PurchaseReturn(
+            id,
+            normalizedReturnNumber,
+            purchaseInvoiceId,
+            supplierId,
+            returnDate,
+            normalizedReason,
+            normalizedNotes,
+            totalReturnAmount,
+            createdAtUtc,
+            normalizedUserId,
+            lineList);
+    }
+
+    public void UpdateDraft(
+        DateOnly returnDate,
+        string reason,
+        DateTimeOffset updatedAtUtc,
+        string updatedByUserId,
+        IEnumerable<PurchaseReturnLine> lines,
+        string? notes = null)
+    {
+        EnsureDraft();
+
+        var normalizedReason = NormalizeRequired(reason, ReasonMaxLength, nameof(reason));
+        var normalizedNotes = NormalizeOptional(notes, NotesMaxLength, nameof(notes));
+        var normalizedUserId = NormalizeRequired(updatedByUserId, UserIdMaxLength, nameof(updatedByUserId));
+        var lineList = ValidateLines(Id, lines);
+        var totalReturnAmount = CalculateTotalReturnAmount(lineList);
+
+        ReturnDate = returnDate;
+        Reason = normalizedReason;
+        Notes = normalizedNotes;
+        TotalReturnAmount = totalReturnAmount;
+        UpdatedAtUtc = updatedAtUtc;
+        UpdatedByUserId = normalizedUserId;
+
+        _lines.Clear();
+        _lines.AddRange(lineList);
+    }
+
+    public void Approve(DateTimeOffset approvedAtUtc, string approvedByUserId)
+    {
+        EnsureDraft();
+
+        ApprovedByUserId = NormalizeRequired(approvedByUserId, UserIdMaxLength, nameof(approvedByUserId));
+        ApprovedAtUtc = approvedAtUtc;
+        Status = PurchaseReturnStatus.Approved;
+    }
+
+    public void Cancel(DateTimeOffset cancelledAtUtc, string cancelledByUserId)
+    {
+        EnsureDraft();
+
+        CancelledByUserId = NormalizeRequired(cancelledByUserId, UserIdMaxLength, nameof(cancelledByUserId));
+        CancelledAtUtc = cancelledAtUtc;
+        Status = PurchaseReturnStatus.Cancelled;
+    }
+
+    private void EnsureDraft()
+    {
+        if (Status != PurchaseReturnStatus.Draft)
+        {
+            throw new InvalidOperationException(
+                $"Operation is only allowed when Purchase Return is in Draft status (current: {Status}).");
+        }
+    }
+
+    private static List<PurchaseReturnLine> ValidateLines(Guid returnId, IEnumerable<PurchaseReturnLine> lines)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+
+        var lineList = lines.ToList();
+        if (lineList.Count == 0)
+        {
+            throw new ArgumentException("A Purchase Return requires at least one line.", nameof(lines));
+        }
+
+        var seenInvoiceLineIds = new HashSet<Guid>();
+        foreach (var line in lineList)
+        {
+            ArgumentNullException.ThrowIfNull(line);
+
+            if (line.PurchaseReturnId != returnId)
+            {
+                throw new InvalidOperationException("Line return reference does not match this Purchase Return.");
+            }
+
+            if (!seenInvoiceLineIds.Add(line.PurchaseInvoiceLineId))
+            {
+                throw new InvalidOperationException("Duplicate Purchase Invoice Line entries are not allowed within a Purchase Return.");
+            }
+        }
+
+        return lineList;
+    }
+
+    private static decimal CalculateTotalReturnAmount(IReadOnlyList<PurchaseReturnLine> lines)
+    {
+        var total = MoneyValidation.Round2(lines.Sum(line => line.ReturnAmount));
+        if (total > MoneyValidation.MaxValue)
+        {
+            throw new ArgumentOutOfRangeException(nameof(lines), "Total return amount exceeds the maximum supported decimal(18,2) value.");
+        }
+
+        return total;
+    }
+
+    private static string NormalizeRequired(string value, int maxLength, string paramName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(value);
+        var trimmed = value.Trim();
+        if (trimmed.Length > maxLength)
+        {
+            throw new ArgumentException($"Value cannot exceed {maxLength} characters.", paramName);
+        }
+
+        return trimmed;
+    }
+
+    private static string? NormalizeOptional(string? value, int maxLength, string paramName)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var trimmed = value.Trim();
+        if (trimmed.Length > maxLength)
+        {
+            throw new ArgumentException($"Value cannot exceed {maxLength} characters.", paramName);
+        }
+
+        return trimmed;
+    }
+}

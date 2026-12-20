@@ -67,6 +67,35 @@ public static class SidebarNavigation
         "StocktakeDetails"
     ];
 
+    private static readonly string[] PurchasingSupplierActions =
+    [
+        "Suppliers",
+        "CreateSupplier",
+        "EditSupplier"
+    ];
+
+    private static readonly string[] PurchasingInvoiceActions =
+    [
+        "Invoices",
+        "CreateInvoice",
+        "EditInvoice",
+        "InvoiceDetails"
+    ];
+
+    private static readonly string[] PurchasingPaymentActions =
+    [
+        "Payments",
+        "CreatePayment"
+    ];
+
+    private static readonly string[] PurchasingReturnActions =
+    [
+        "Returns",
+        "CreateReturn",
+        "EditReturn",
+        "ReturnDetails"
+    ];
+
     public static IReadOnlyList<SidebarNavigationGroup> Build(
         ClaimsPrincipal? user,
         string? controller,
@@ -145,6 +174,35 @@ public static class SidebarNavigation
                 "Inventory_Title",
                 inventoryItems,
                 inventoryItems.Any(item => item.IsActive)));
+
+            var purchasingItems = new List<SidebarNavigationItem>
+            {
+                new(
+                    "Purchasing_SuppliersTitle",
+                    "Purchasing",
+                    "Suppliers",
+                    IsPurchasingAction(controllerName, actionName, PurchasingSupplierActions)),
+                new(
+                    "Purchasing_InvoicesTitle",
+                    "Purchasing",
+                    "Invoices",
+                    IsPurchasingAction(controllerName, actionName, PurchasingInvoiceActions)),
+                new(
+                    "Purchasing_PaymentsTitle",
+                    "Purchasing",
+                    "Payments",
+                    IsPurchasingAction(controllerName, actionName, PurchasingPaymentActions)),
+                new(
+                    "Purchasing_ReturnsTitle",
+                    "Purchasing",
+                    "Returns",
+                    IsPurchasingAction(controllerName, actionName, PurchasingReturnActions))
+            };
+
+            groups.Add(new SidebarNavigationGroup(
+                "Purchasing_Title",
+                purchasingItems,
+                purchasingItems.Any(item => item.IsActive)));
         }
 
         return groups;
@@ -162,6 +220,10 @@ public static class SidebarNavigation
             ("Inventory", "Movements") => "inventory-movements",
             ("Inventory", "OpeningBalances") => "inventory-opening",
             ("Inventory", "Stocktakes") => "inventory-stocktakes",
+            ("Purchasing", "Suppliers") => "purchasing-suppliers",
+            ("Purchasing", "Invoices") => "purchasing-invoices",
+            ("Purchasing", "Payments") => "purchasing-payments",
+            ("Purchasing", "Returns") => "purchasing-returns",
             _ => "dot"
         };
     }
@@ -180,6 +242,12 @@ public static class SidebarNavigation
     private static bool IsInventoryAction(string controller, string action, string[] allowedActions)
     {
         return string.Equals(controller, "Inventory", StringComparison.OrdinalIgnoreCase)
+            && allowedActions.Contains(action, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static bool IsPurchasingAction(string controller, string action, string[] allowedActions)
+    {
+        return string.Equals(controller, "Purchasing", StringComparison.OrdinalIgnoreCase)
             && allowedActions.Contains(action, StringComparer.OrdinalIgnoreCase);
     }
 
