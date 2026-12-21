@@ -25,6 +25,7 @@ builder.Services
 builder.Services.AddControllersWithViews(options =>
 {
     options.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
+    options.ModelBinderProviders.Insert(0, new InvariantDecimalModelBinderProvider());
 });
 builder.Services.AddLocalization();
 builder.Services.Configure<RequestLocalizationOptions>(options =>

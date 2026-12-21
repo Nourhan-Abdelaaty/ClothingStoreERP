@@ -1182,6 +1182,12 @@
   <data name="Inventory_MovementType_PurchaseReturn" xml:space="preserve">
     <value>Purchase Return</value>
   </data>
+  <data name="Inventory_MovementType_SalesIssue" xml:space="preserve">
+    <value>Sales Issue</value>
+  </data>
+  <data name="Inventory_MovementType_SalesReturn" xml:space="preserve">
+    <value>Sales Return</value>
+  </data>
   <data name="Inventory_Source_OpeningBalance" xml:space="preserve">
     <value>Opening Balance</value>
   </data>
@@ -1196,6 +1202,12 @@
   </data>
   <data name="Inventory_Source_PurchaseReturn" xml:space="preserve">
     <value>Purchase Return</value>
+  </data>
+  <data name="Inventory_Source_SalesInvoice" xml:space="preserve">
+    <value>Sales Invoice</value>
+  </data>
+  <data name="Inventory_Source_SalesReturn" xml:space="preserve">
+    <value>Sales Return</value>
   </data>
   <data name="Inventory_StocktakeStatus_Draft" xml:space="preserve">
     <value>Draft</value>
@@ -1928,5 +1940,731 @@
   </data>
   <data name="Purchasing_Error_DuplicateInitialPayment" xml:space="preserve">
     <value>A supplier payment has already been recorded for this invoice.</value>
+  </data>
+  <data name="Sales_Title" xml:space="preserve">
+    <value>Sales &amp; POS</value>
+  </data>
+  <data name="Sales_PosTitle" xml:space="preserve">
+    <value>Point of Sale</value>
+  </data>
+  <data name="Sales_InvoicesTitle" xml:space="preserve">
+    <value>Sales Invoices</value>
+  </data>
+  <data name="Sales_CustomersTitle" xml:space="preserve">
+    <value>Customers</value>
+  </data>
+  <data name="Sales_CreateCustomer" xml:space="preserve">
+    <value>New Customer</value>
+  </data>
+  <data name="Sales_EditCustomer" xml:space="preserve">
+    <value>Edit Customer</value>
+  </data>
+  <data name="Sales_CustomerDetails" xml:space="preserve">
+    <value>Customer Details</value>
+  </data>
+  <data name="Sales_Customer" xml:space="preserve">
+    <value>Customer</value>
+  </data>
+  <data name="Sales_WalkInCustomer" xml:space="preserve">
+    <value>Walk-in Customer</value>
+  </data>
+  <data name="Sales_CustomerName" xml:space="preserve">
+    <value>Customer Name</value>
+  </data>
+  <data name="Sales_Phone" xml:space="preserve">
+    <value>Phone</value>
+  </data>
+  <data name="Sales_Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Sales_Address" xml:space="preserve">
+    <value>Address</value>
+  </data>
+  <data name="Sales_Notes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="Sales_CreditLimit" xml:space="preserve">
+    <value>Credit Limit</value>
+  </data>
+  <data name="Sales_UpdateCreditLimit" xml:space="preserve">
+    <value>Update Credit Limit</value>
+  </data>
+  <data name="Sales_CurrentOutstanding" xml:space="preserve">
+    <value>Current Outstanding</value>
+  </data>
+  <data name="Sales_AvailableCredit" xml:space="preserve">
+    <value>Available Credit</value>
+  </data>
+  <data name="Sales_CustomerCreditBalance" xml:space="preserve">
+    <value>Customer Credit Balance</value>
+  </data>
+  <data name="Sales_CreditGuidance" xml:space="preserve">
+    <value>Fully paid cash sales are always allowed regardless of Credit Limit. Any unpaid balance on a registered customer sale becomes debt subject to Available Credit.</value>
+  </data>
+  <data name="Sales_WalkInPaymentHint" xml:space="preserve">
+    <value>Walk-in customers must pay the full invoice amount at completion. Credit sales and Customer Credit are not allowed for Walk-in customers.</value>
+  </data>
+  <data name="Sales_CreateInvoice" xml:space="preserve">
+    <value>New Draft Invoice</value>
+  </data>
+  <data name="Sales_EditInvoice" xml:space="preserve">
+    <value>Edit Draft Invoice</value>
+  </data>
+  <data name="Sales_InvoiceDetails" xml:space="preserve">
+    <value>Invoice Details</value>
+  </data>
+  <data name="Sales_InvoiceNumber" xml:space="preserve">
+    <value>Invoice Number</value>
+  </data>
+  <data name="Sales_InvoiceDate" xml:space="preserve">
+    <value>Invoice Date</value>
+  </data>
+  <data name="Sales_SaleType" xml:space="preserve">
+    <value>Sale Type</value>
+  </data>
+  <data name="Sales_SaleType_Cash" xml:space="preserve">
+    <value>Cash</value>
+  </data>
+  <data name="Sales_SaleType_Credit" xml:space="preserve">
+    <value>Credit</value>
+  </data>
+  <data name="Sales_Status_Draft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="Sales_Status_Approved" xml:space="preserve">
+    <value>Approved</value>
+  </data>
+  <data name="Sales_Status_Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Sales_PaymentState" xml:space="preserve">
+    <value>Payment Status</value>
+  </data>
+  <data name="Sales_PaymentState_Unpaid" xml:space="preserve">
+    <value>Unpaid</value>
+  </data>
+  <data name="Sales_PaymentState_PartiallyPaid" xml:space="preserve">
+    <value>Partially Paid</value>
+  </data>
+  <data name="Sales_PaymentState_Paid" xml:space="preserve">
+    <value>Paid</value>
+  </data>
+  <data name="Sales_PaymentMethod" xml:space="preserve">
+    <value>Payment Method</value>
+  </data>
+  <data name="Sales_PaymentMethod_Cash" xml:space="preserve">
+    <value>Cash</value>
+  </data>
+  <data name="Sales_PaymentMethod_BankTransfer" xml:space="preserve">
+    <value>Bank Transfer</value>
+  </data>
+  <data name="Sales_PaymentMethod_VodafoneCash" xml:space="preserve">
+    <value>Vodafone Cash</value>
+  </data>
+  <data name="Sales_PaymentMethod_CustomerCredit" xml:space="preserve">
+    <value>Customer Credit</value>
+  </data>
+  <data name="Sales_DiscountType" xml:space="preserve">
+    <value>Discount Type</value>
+  </data>
+  <data name="Sales_DiscountType_None" xml:space="preserve">
+    <value>No Discount</value>
+  </data>
+  <data name="Sales_DiscountType_FixedAmount" xml:space="preserve">
+    <value>Fixed Amount (EGP)</value>
+  </data>
+  <data name="Sales_DiscountType_Percentage" xml:space="preserve">
+    <value>Percentage (%)</value>
+  </data>
+  <data name="Sales_Subtotal" xml:space="preserve">
+    <value>Subtotal</value>
+  </data>
+  <data name="Sales_LineDiscounts" xml:space="preserve">
+    <value>Line Discounts</value>
+  </data>
+  <data name="Sales_InvoiceDiscount" xml:space="preserve">
+    <value>Invoice Discount</value>
+  </data>
+  <data name="Sales_TotalDiscounts" xml:space="preserve">
+    <value>Total Discounts</value>
+  </data>
+  <data name="Sales_FinalTotal" xml:space="preserve">
+    <value>Final Total</value>
+  </data>
+  <data name="Sales_PaidAmount" xml:space="preserve">
+    <value>Paid Amount</value>
+  </data>
+  <data name="Sales_RemainingBalance" xml:space="preserve">
+    <value>Remaining Balance</value>
+  </data>
+  <data name="Sales_TotalReturned" xml:space="preserve">
+    <value>Total Returned</value>
+  </data>
+  <data name="Sales_TotalCashRefunded" xml:space="preserve">
+    <value>Total Cash Refunded</value>
+  </data>
+  <data name="Sales_SearchProductPlaceholder" xml:space="preserve">
+    <value>Scan barcode or enter SKU...</value>
+  </data>
+  <data name="Sales_AddProduct" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Sales_AddPaymentLine" xml:space="preserve">
+    <value>Add Payment Method</value>
+  </data>
+  <data name="Sales_Payments" xml:space="preserve">
+    <value>Payments</value>
+  </data>
+  <data name="Sales_Returns" xml:space="preserve">
+    <value>Returns</value>
+  </data>
+  <data name="Sales_ExchangeReturnLink" xml:space="preserve">
+    <value>Exchange Replacement For Return</value>
+  </data>
+  <data name="Sales_CompleteSale" xml:space="preserve">
+    <value>Complete Sale</value>
+  </data>
+  <data name="Sales_ApproveInvoice" xml:space="preserve">
+    <value>Approve Invoice</value>
+  </data>
+  <data name="Sales_CancelInvoice" xml:space="preserve">
+    <value>Cancel Draft</value>
+  </data>
+  <data name="Sales_PrintInvoice" xml:space="preserve">
+    <value>Print Invoice</value>
+  </data>
+  <data name="Sales_ReferenceNumber" xml:space="preserve">
+    <value>Reference Number</value>
+  </data>
+  <data name="Sales_UnitPrice" xml:space="preserve">
+    <value>Unit Price</value>
+  </data>
+  <data name="Sales_Quantity" xml:space="preserve">
+    <value>Quantity</value>
+  </data>
+  <data name="Sales_OnHand" xml:space="preserve">
+    <value>On Hand</value>
+  </data>
+  <data name="Sales_LineTotal" xml:space="preserve">
+    <value>Line Total</value>
+  </data>
+  <data name="Sales_Lines" xml:space="preserve">
+    <value>Invoice Lines</value>
+  </data>
+  <data name="Sales_NoItems" xml:space="preserve">
+    <value>No items added yet. Scan a barcode or enter a SKU to begin.</value>
+  </data>
+  <data name="Sales_NoCustomers" xml:space="preserve">
+    <value>No customers found.</value>
+  </data>
+  <data name="Sales_NoInvoices" xml:space="preserve">
+    <value>No sales invoices found.</value>
+  </data>
+  <data name="Sales_NoPayments" xml:space="preserve">
+    <value>No payments recorded for this invoice.</value>
+  </data>
+  <data name="Sales_NoReturns" xml:space="preserve">
+    <value>No returns recorded for this invoice.</value>
+  </data>
+  <data name="Sales_Error_DuplicateSkuInInvoice" xml:space="preserve">
+    <value>This item has already been added to the invoice.</value>
+  </data>
+  <data name="Sales_Error_VariantNotFound" xml:space="preserve">
+    <value>No product variant found matching this SKU or barcode.</value>
+  </data>
+  <data name="Sales_Error_VariantInactive" xml:space="preserve">
+    <value>This product or variant is inactive and cannot be sold.</value>
+  </data>
+  <data name="Sales_Error_WalkInRequiresFullPayment" xml:space="preserve">
+    <value>Walk-in customers must pay the full invoice amount.</value>
+  </data>
+  <data name="Sales_Error_CreditSaleRequiresCustomer" xml:space="preserve">
+    <value>Credit sales require a registered customer.</value>
+  </data>
+  <data name="Sales_Error_CustomerCreditRequiresCustomer" xml:space="preserve">
+    <value>Customer Credit payment method is only available for registered customers.</value>
+  </data>
+  <data name="Sales_Error_CustomerNameRequired" xml:space="preserve">
+    <value>Customer name is required.</value>
+  </data>
+  <data name="Sales_Error_CustomerNameTooLong" xml:space="preserve">
+    <value>Customer name is too long.</value>
+  </data>
+  <data name="Sales_Error_InvalidEmail" xml:space="preserve">
+    <value>Please enter a valid email address.</value>
+  </data>
+  <data name="Sales_Error_InvalidCreditLimit" xml:space="preserve">
+    <value>Credit limit must be zero or greater.</value>
+  </data>
+  <data name="Sales_Error_InvalidQuantity" xml:space="preserve">
+    <value>Quantity must be greater than zero.</value>
+  </data>
+  <data name="Sales_Error_InvalidDiscountValue" xml:space="preserve">
+    <value>Invalid discount value.</value>
+  </data>
+  <data name="Sales_Error_InvalidPaymentAmount" xml:space="preserve">
+    <value>Payment amount must be greater than zero.</value>
+  </data>
+  <data name="Sales_Success_CustomerCreated" xml:space="preserve">
+    <value>Customer created successfully.</value>
+  </data>
+  <data name="Sales_Success_CustomerUpdated" xml:space="preserve">
+    <value>Customer updated successfully.</value>
+  </data>
+  <data name="Sales_Success_CreditLimitUpdated" xml:space="preserve">
+    <value>Credit limit updated successfully.</value>
+  </data>
+  <data name="Sales_Success_InvoiceCreated" xml:space="preserve">
+    <value>Draft sales invoice created successfully.</value>
+  </data>
+  <data name="Sales_Success_InvoiceUpdated" xml:space="preserve">
+    <value>Draft sales invoice updated successfully.</value>
+  </data>
+  <data name="Sales_Success_InvoiceApproved" xml:space="preserve">
+    <value>Sales invoice approved successfully.</value>
+  </data>
+  <data name="Sales_Success_InvoiceCancelled" xml:space="preserve">
+    <value>Draft sales invoice cancelled.</value>
+  </data>
+  <data name="Sales_Success_PosCompleted" xml:space="preserve">
+    <value>Sale completed successfully.</value>
+  </data>
+  <data name="Sales_ConfirmApproveInvoice" xml:space="preserve">
+    <value>Approve this draft invoice? Inventory will be deducted and the invoice will become immutable.</value>
+  </data>
+  <data name="Sales_ConfirmCancelInvoice" xml:space="preserve">
+    <value>Cancel this draft invoice?</value>
+  </data>
+  <data name="Sales_PaymentsDeferredNote" xml:space="preserve">
+    <value>Payment recording, voiding, and customer statements will be enabled in the next phase.</value>
+  </data>
+  <data name="Sales_ReturnsDeferredNote" xml:space="preserve">
+    <value>Returns and exchanges management will be enabled in the next phase.</value>
+  </data>
+  <data name="Sales_PaymentsTitle" xml:space="preserve">
+    <value>Customer Payments</value>
+  </data>
+  <data name="Sales_PaymentsSubtitle" xml:space="preserve">
+    <value>View, record, and void EGP customer payments linked to approved sales invoices.</value>
+  </data>
+  <data name="Sales_CreatePayment" xml:space="preserve">
+    <value>Record Payment</value>
+  </data>
+  <data name="Sales_PaymentNumber" xml:space="preserve">
+    <value>Payment Number</value>
+  </data>
+  <data name="Sales_PaymentDate" xml:space="preserve">
+    <value>Payment Date</value>
+  </data>
+  <data name="Sales_PaymentAmount" xml:space="preserve">
+    <value>Payment Amount</value>
+  </data>
+  <data name="Sales_PaymentStatus" xml:space="preserve">
+    <value>Payment Status</value>
+  </data>
+  <data name="Sales_PaymentStatus_Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Sales_PaymentStatus_Voided" xml:space="preserve">
+    <value>Voided</value>
+  </data>
+  <data name="Sales_VoidPayment" xml:space="preserve">
+    <value>Void Payment</value>
+  </data>
+  <data name="Sales_VoidReason" xml:space="preserve">
+    <value>Cancellation Reason</value>
+  </data>
+  <data name="Sales_VoidReasonPlaceholder" xml:space="preserve">
+    <value>Enter mandatory cancellation reason...</value>
+  </data>
+  <data name="Sales_VoidedAt" xml:space="preserve">
+    <value>Voided At</value>
+  </data>
+  <data name="Sales_VoidPaymentWarning" xml:space="preserve">
+    <value>Voided payments are never deleted. The record stays visible in payment history and customer statements with zero effect on balances. Any Customer Credit amount used will be restored automatically via the credit ledger.</value>
+  </data>
+  <data name="Sales_ConfirmVoidPayment" xml:space="preserve">
+    <value>Void this payment? The record will be preserved as Voided and excluded from paid totals and customer debt.</value>
+  </data>
+  <data name="Sales_SelectCustomer" xml:space="preserve">
+    <value>Select Registered Customer</value>
+  </data>
+  <data name="Sales_SelectInvoice" xml:space="preserve">
+    <value>Select Approved Invoice</value>
+  </data>
+  <data name="Sales_NoEligibleInvoices" xml:space="preserve">
+    <value>No approved invoices with a remaining balance were found for this customer.</value>
+  </data>
+  <data name="Sales_InvoiceSearchLimitNote" xml:space="preserve">
+    <value>Showing up to the 100 most recent approved invoices matching the selected customer.</value>
+  </data>
+  <data name="Sales_SplitPaymentHint" xml:space="preserve">
+    <value>Split a payment across Cash, Bank Transfer, Vodafone Cash, or Customer Credit (registered customers only). Reference number is optional for Bank Transfer and Vodafone Cash only.</value>
+  </data>
+  <data name="Sales_TotalAllocated" xml:space="preserve">
+    <value>Total Allocated</value>
+  </data>
+  <data name="Sales_RemainingAfterPayment" xml:space="preserve">
+    <value>Remaining After Payment</value>
+  </data>
+  <data name="Sales_InvoiceFullyPaidNote" xml:space="preserve">
+    <value>This invoice has no remaining balance.</value>
+  </data>
+  <data name="Sales_CustomerStatementTitle" xml:space="preserve">
+    <value>Customer Statement</value>
+  </data>
+  <data name="Sales_CustomerStatementSubtitle" xml:space="preserve">
+    <value>Operational statement based on approved invoices, active payments, voided payments (excluded from balance), and approved returns.</value>
+  </data>
+  <data name="Sales_OpeningBalance" xml:space="preserve">
+    <value>Opening Balance</value>
+  </data>
+  <data name="Sales_TransactionDate" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Sales_DocumentNumber" xml:space="preserve">
+    <value>Document #</value>
+  </data>
+  <data name="Sales_TransactionType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Sales_Debit" xml:space="preserve">
+    <value>Debit</value>
+  </data>
+  <data name="Sales_Credit" xml:space="preserve">
+    <value>Credit</value>
+  </data>
+  <data name="Sales_RunningBalance" xml:space="preserve">
+    <value>Running Balance</value>
+  </data>
+  <data name="Sales_NoStatementRows" xml:space="preserve">
+    <value>No transactions found for the selected date range.</value>
+  </data>
+  <data name="Sales_StatementVoidedNote" xml:space="preserve">
+    <value>Voided payments are displayed for audit clarity and do not affect the opening balance or running balance.</value>
+  </data>
+  <data name="Sales_StatementEntry_SalesInvoice" xml:space="preserve">
+    <value>Sales Invoice</value>
+  </data>
+  <data name="Sales_StatementEntry_CustomerPayment" xml:space="preserve">
+    <value>Customer Payment</value>
+  </data>
+  <data name="Sales_StatementEntry_SalesReturn" xml:space="preserve">
+    <value>Sales Return</value>
+  </data>
+  <data name="Sales_StatementEntry_CustomerCreditIssued" xml:space="preserve">
+    <value>Customer Credit Issued</value>
+  </data>
+  <data name="Sales_StatementEntry_CustomerCreditUsed" xml:space="preserve">
+    <value>Customer Credit Used</value>
+  </data>
+  <data name="Sales_StatementEntry_CustomerCreditVoidReversal" xml:space="preserve">
+    <value>Credit Void Reversal</value>
+  </data>
+  <data name="Sales_StatementEntry_ExchangeOffset" xml:space="preserve">
+    <value>Exchange Offset</value>
+  </data>
+  <data name="Sales_StatementStatus_Approved" xml:space="preserve">
+    <value>Approved</value>
+  </data>
+  <data name="Sales_StatementStatus_Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Sales_StatementStatus_Voided" xml:space="preserve">
+    <value>Voided</value>
+  </data>
+  <data name="Sales_StatementStatus_Applied" xml:space="preserve">
+    <value>Applied</value>
+  </data>
+  <data name="Sales_CreditLedgerTitle" xml:space="preserve">
+    <value>Customer Credit Ledger (Read-Only)</value>
+  </data>
+  <data name="Sales_CreditLedgerSubtitle" xml:space="preserve">
+    <value>Immutable per-customer credit ledger showing all additions, usages, and void reversals.</value>
+  </data>
+  <data name="Sales_NoCreditEntries" xml:space="preserve">
+    <value>No customer credit ledger entries recorded yet.</value>
+  </data>
+  <data name="Sales_CreditEntryType_ReturnCredit" xml:space="preserve">
+    <value>Return Credit</value>
+  </data>
+  <data name="Sales_CreditEntryType_ExchangeCredit" xml:space="preserve">
+    <value>Exchange Credit</value>
+  </data>
+  <data name="Sales_CreditEntryType_PaymentUsage" xml:space="preserve">
+    <value>Payment Usage</value>
+  </data>
+  <data name="Sales_CreditEntryType_PaymentVoidReversal" xml:space="preserve">
+    <value>Payment Void Reversal</value>
+  </data>
+  <data name="Sales_CreditDirection_Credit" xml:space="preserve">
+    <value>Credit (+)</value>
+  </data>
+  <data name="Sales_CreditDirection_Debit" xml:space="preserve">
+    <value>Debit (-)</value>
+  </data>
+  <data name="Sales_Success_PaymentRecorded" xml:space="preserve">
+    <value>Customer payment recorded successfully.</value>
+  </data>
+  <data name="Sales_Success_PaymentVoided" xml:space="preserve">
+    <value>Customer payment voided successfully.</value>
+  </data>
+  <data name="Sales_Error_OverpaymentNotAllowed" xml:space="preserve">
+    <value>Payment amount exceeds the remaining invoice balance.</value>
+  </data>
+  <data name="Sales_Error_InsufficientCustomerCredit" xml:space="preserve">
+    <value>Customer credit balance is insufficient for the requested amount.</value>
+  </data>
+  <data name="Sales_Error_PaymentMethodsRequired" xml:space="preserve">
+    <value>At least one payment method line is required.</value>
+  </data>
+  <data name="Sales_Error_PaymentNotFound" xml:space="preserve">
+    <value>Customer payment was not found.</value>
+  </data>
+  <data name="Sales_Error_PaymentAlreadyVoided" xml:space="preserve">
+    <value>This payment has already been voided.</value>
+  </data>
+  <data name="Sales_Error_VoidReasonRequired" xml:space="preserve">
+    <value>Cancellation reason is required to void a payment.</value>
+  </data>
+  <data name="Sales_Error_VoidReasonTooLong" xml:space="preserve">
+    <value>Cancellation reason cannot exceed 500 characters.</value>
+  </data>
+  <data name="Sales_ReturnsTitle" xml:space="preserve">
+    <value>Sales Returns &amp; Exchanges</value>
+  </data>
+  <data name="Sales_ReturnsSubtitle" xml:space="preserve">
+    <value>Manage full and partial sales returns and product exchanges linked to approved sales invoices.</value>
+  </data>
+  <data name="Sales_CreateReturn" xml:space="preserve">
+    <value>Create Return / Exchange</value>
+  </data>
+  <data name="Sales_ReturnDetails" xml:space="preserve">
+    <value>Return Details</value>
+  </data>
+  <data name="Sales_ReturnNumber" xml:space="preserve">
+    <value>Return Number</value>
+  </data>
+  <data name="Sales_ReturnDate" xml:space="preserve">
+    <value>Return Date</value>
+  </data>
+  <data name="Sales_ReturnType" xml:space="preserve">
+    <value>Return Type</value>
+  </data>
+  <data name="Sales_ReturnType_RefundOnly" xml:space="preserve">
+    <value>Refund Only</value>
+  </data>
+  <data name="Sales_ReturnType_Exchange" xml:space="preserve">
+    <value>Exchange</value>
+  </data>
+  <data name="Sales_ReturnStatus" xml:space="preserve">
+    <value>Return Status</value>
+  </data>
+  <data name="Sales_ReturnReason" xml:space="preserve">
+    <value>Return Reason</value>
+  </data>
+  <data name="Sales_ReturnReasonPlaceholder" xml:space="preserve">
+    <value>Enter mandatory return or exchange reason...</value>
+  </data>
+  <data name="Sales_ReturnLines" xml:space="preserve">
+    <value>Returned Items</value>
+  </data>
+  <data name="Sales_AlreadyReturnedQty" xml:space="preserve">
+    <value>Already Returned</value>
+  </data>
+  <data name="Sales_ReturnableQty" xml:space="preserve">
+    <value>Returnable Qty</value>
+  </data>
+  <data name="Sales_ReturnQty" xml:space="preserve">
+    <value>Return Qty</value>
+  </data>
+  <data name="Sales_EffectiveNetTotal" xml:space="preserve">
+    <value>Net Line Total (After Discounts)</value>
+  </data>
+  <data name="Sales_UnitRefundAmount" xml:space="preserve">
+    <value>Unit Net Refund</value>
+  </data>
+  <data name="Sales_ReturnAmount" xml:space="preserve">
+    <value>Return Amount</value>
+  </data>
+  <data name="Sales_TotalReturnAmount" xml:space="preserve">
+    <value>Total Return Amount</value>
+  </data>
+  <data name="Sales_CashRefundAmount" xml:space="preserve">
+    <value>Cash Refund Amount</value>
+  </data>
+  <data name="Sales_CustomerCreditAmount" xml:space="preserve">
+    <value>Customer Credit Amount</value>
+  </data>
+  <data name="Sales_BalanceReductionAmount" xml:space="preserve">
+    <value>Balance Reduction Amount</value>
+  </data>
+  <data name="Sales_RefundablePaidAmount" xml:space="preserve">
+    <value>Refundable Paid Cap</value>
+  </data>
+  <data name="Sales_SettlementTitle" xml:space="preserve">
+    <value>Settlement Allocation</value>
+  </data>
+  <data name="Sales_SettlementHint" xml:space="preserve">
+    <value>Cash refund + Customer Credit + Balance reduction must equal the refundable/excess return amount calculated by the server using net discounted prices (line + proportional invoice discounts). Preview amounts are estimates only on repeat partial returns.</value>
+  </data>
+  <data name="Sales_WalkInReturnHint" xml:space="preserve">
+    <value>Walk-in customers cannot receive Customer Credit. Any eligible refund or cheaper-exchange excess must be refunded in cash only (capped at the amount actually paid).</value>
+  </data>
+  <data name="Sales_ExchangeSectionTitle" xml:space="preserve">
+    <value>Replacement Items (Exchange)</value>
+  </data>
+  <data name="Sales_ReplacementInvoice" xml:space="preserve">
+    <value>Replacement Invoice</value>
+  </data>
+  <data name="Sales_OriginalInvoice" xml:space="preserve">
+    <value>Original Invoice</value>
+  </data>
+  <data name="Sales_ReplacementTotal" xml:space="preserve">
+    <value>Replacement Total</value>
+  </data>
+  <data name="Sales_ExchangeOffset" xml:space="preserve">
+    <value>Exchange Offset</value>
+  </data>
+  <data name="Sales_ExchangeDifferenceDue" xml:space="preserve">
+    <value>Difference Due From Customer</value>
+  </data>
+  <data name="Sales_ExchangeExcessReturn" xml:space="preserve">
+    <value>Excess Return Value</value>
+  </data>
+  <data name="Sales_ReplacementPaymentsTitle" xml:space="preserve">
+    <value>Replacement Difference Payment</value>
+  </data>
+  <data name="Sales_ExchangeWalkInFullPayHint" xml:space="preserve">
+    <value>Walk-in customers must pay the full exchange difference. Customer Credit is not allowed for Walk-in exchanges.</value>
+  </data>
+  <data name="Sales_ApproveReturn" xml:space="preserve">
+    <value>Create &amp; Approve Return</value>
+  </data>
+  <data name="Sales_ConfirmApproveReturn" xml:space="preserve">
+    <value>Create and approve this return? Stock will be restored immediately and approved returns cannot be edited or deleted.</value>
+  </data>
+  <data name="Sales_NoReturnableLines" xml:space="preserve">
+    <value>This invoice has no remaining returnable items.</value>
+  </data>
+  <data name="Sales_SelectReturnInvoice" xml:space="preserve">
+    <value>Select Approved Sales Invoice</value>
+  </data>
+  <data name="Sales_InvoiceSearchLimitReturnNote" xml:space="preserve">
+    <value>Showing up to the 100 most recent approved invoices. You can also initiate a return directly from any approved invoice details page.</value>
+  </data>
+  <data name="Sales_Success_ReturnApproved" xml:space="preserve">
+    <value>Sales return approved successfully and stock updated.</value>
+  </data>
+  <data name="Sales_Error_ReturnReasonRequired" xml:space="preserve">
+    <value>Return reason is required.</value>
+  </data>
+  <data name="Sales_Error_ReturnReasonTooLong" xml:space="preserve">
+    <value>Return reason cannot exceed 500 characters.</value>
+  </data>
+  <data name="Sales_Error_ReturnLinesRequired" xml:space="preserve">
+    <value>Enter a return quantity greater than zero for at least one item.</value>
+  </data>
+  <data name="Sales_Error_ReturnSettlementMismatch" xml:space="preserve">
+    <value>The combined cash refund, Customer Credit, and balance reduction must exactly match the server-calculated net return/excess amount. On repeat partial returns with rounding, verify the remaining line value and adjust by 0.01 if needed.</value>
+  </data>
+  <data name="Sales_Error_CashRefundExceedsPaidAmount" xml:space="preserve">
+    <value>Cash refund exceeds the refundable amount actually paid on this invoice.</value>
+  </data>
+  <data name="Sales_Error_BalanceReductionExceedsRemaining" xml:space="preserve">
+    <value>Balance reduction exceeds the remaining unpaid balance on this invoice.</value>
+  </data>
+  <data name="Sales_Error_WalkInNoCustomerCredit" xml:space="preserve">
+    <value>Walk-in customers cannot receive or retain Customer Credit. Refund the eligible amount in cash only.</value>
+  </data>
+  <data name="Sales_Error_ReplacementLinesRequired" xml:space="preserve">
+    <value>Exchange returns require at least one replacement item.</value>
+  </data>
+  <data name="Sales_Error_PaymentExceedsDifference" xml:space="preserve">
+    <value>Exchange payment cannot exceed the difference due from the customer.</value>
+  </data>
+  <data name="Sales_Error_ReturnNotFound" xml:space="preserve">
+    <value>Sales return was not found.</value>
+  </data>
+  <data name="Sales_Error_InvalidSettlementAmount" xml:space="preserve">
+    <value>Settlement amount must be zero or greater.</value>
+  </data>
+  <data name="Sales_Error_InvalidReturnQuantity" xml:space="preserve">
+    <value>Return quantity must be zero or greater.</value>
+  </data>
+  <data name="Common_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Common_Reset" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="Common_Details" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="Common_FromDate" xml:space="preserve">
+    <value>From Date</value>
+  </data>
+  <data name="Common_ToDate" xml:space="preserve">
+    <value>To Date</value>
+  </data>
+  <data name="Sales_ContactInfo" xml:space="preserve">
+    <value>Contact Information</value>
+  </data>
+  <data name="Sales_CreditLimitManagement" xml:space="preserve">
+    <value>Credit Limit Management</value>
+  </data>
+  <data name="Sales_ActivityAndLinks" xml:space="preserve">
+    <value>Activity &amp; Quick Links</value>
+  </data>
+  <data name="Sales_CustomerCreditLedgerHint" xml:space="preserve">
+    <value>Prepaid credit ledger balance (separate from credit limit).</value>
+  </data>
+  <data name="Sales_ViewInvoices" xml:space="preserve">
+    <value>View Sales Invoices</value>
+  </data>
+  <data name="Sales_ViewPayments" xml:space="preserve">
+    <value>View Payments &amp; History</value>
+  </data>
+  <data name="Sales_ViewReturns" xml:space="preserve">
+    <value>View Returns &amp; Exchanges</value>
+  </data>
+  <data name="Sales_LineDiscountType" xml:space="preserve">
+    <value>Line Discount Type</value>
+  </data>
+  <data name="Sales_LineDiscountValue" xml:space="preserve">
+    <value>Line Discount Value</value>
+  </data>
+  <data name="Sales_InvoiceDiscountType" xml:space="preserve">
+    <value>Invoice Discount Type</value>
+  </data>
+  <data name="Sales_InvoiceDiscountValue" xml:space="preserve">
+    <value>Invoice Discount Value</value>
+  </data>
+  <data name="Sales_SelectProductPlaceholder" xml:space="preserve">
+    <value>Search by product name, SKU, barcode, size, or color...</value>
+  </data>
+  <data name="Sales_PickProduct" xml:space="preserve">
+    <value>Pick Product</value>
+  </data>
+  <data name="Sales_NoMatchingProducts" xml:space="preserve">
+    <value>No matching active products found.</value>
+  </data>
+  <data name="Sales_CatalogPreloadFallbackNote" xml:space="preserve">
+    <value>Showing live search results for large catalogs. Type to search by name, SKU, barcode, size, or color.</value>
+  </data>
+  <data name="Sales_InitialPaymentTitle" xml:space="preserve">
+    <value>Initial Payment at Approval</value>
+  </data>
+  <data name="Sales_InitialPaymentHint" xml:space="preserve">
+    <value>Enter a full or partial payment when approving this invoice, or leave at 0.00 for a registered customer credit sale.</value>
+  </data>
+  <data name="Sales_AmountPaid" xml:space="preserve">
+    <value>Amount Paid</value>
+  </data>
+  <data name="Sales_OptionalReferenceHint" xml:space="preserve">
+    <value>Reference Number (optional)</value>
+  </data>
+  <data name="Sales_ApprovalPaymentNotes" xml:space="preserve">
+    <value>Payment Notes (optional)</value>
   </data>
 </root>

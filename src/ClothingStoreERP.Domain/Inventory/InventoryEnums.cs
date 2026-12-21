@@ -5,7 +5,9 @@ public enum StockMovementType
     OpeningBalance = 1,
     ManualAdjustment = 2,
     PurchaseReceipt = 3,
-    PurchaseReturn = 4
+    PurchaseReturn = 4,
+    SalesIssue = 5,
+    SalesReturn = 6
 }
 
 public enum StockMovementDirection
@@ -20,7 +22,9 @@ public enum StockMovementSource
     ManualAdjustment = 2,
     Stocktake = 3,
     PurchaseInvoice = 4,
-    PurchaseReturn = 5
+    PurchaseReturn = 5,
+    SalesInvoice = 6,
+    SalesReturn = 7
 }
 
 public enum StocktakeStatus

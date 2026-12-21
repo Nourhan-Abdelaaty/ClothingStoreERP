@@ -1,0 +1,506 @@
+@model SalesInvoiceDetailsViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    var inv = Model.Invoice!;
+    ViewData["Title"] = $"{Localizer["Sales_InvoiceDetails"]} — {inv.InvoiceNumber}";
+    var statusBadge = inv.Status switch
+    {
+        SalesInvoiceStatus.Approved => "bg-success-subtle text-success",
+        SalesInvoiceStatus.Cancelled => "bg-secondary-subtle text-secondary",
+        _ => "bg-warning-subtle text-warning-emphasis"
+    };
+}
+
+<link rel="stylesheet" href="~/css/sales-print.css" media="print" asp-append-version="true" />
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb" class="no-print">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-action="Invoices">@Localizer["Sales_InvoicesTitle"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location" dir="ltr">@inv.InvoiceNumber</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">
+                <span dir="ltr">@inv.InvoiceNumber</span>
+                <span class="badge @statusBadge fs-6 align-middle ms-2">@Localizer[$"Sales_Status_{inv.Status}"]</span>
+            </h1>
+            <p class="erp-page-subtitle mb-0">
+                @Localizer["Sales_Customer"]: <strong>@(inv.CustomerName ?? Localizer["Sales_WalkInCustomer"].Value)</strong>
+                <span class="mx-2">|</span>
+                @Localizer["Sales_InvoiceDate"]: <strong dir="ltr">@inv.InvoiceDate.ToString("yyyy-MM-dd")</strong>
+                <span class="mx-2">|</span>
+                @Localizer["Sales_SaleType"]: <strong>@Localizer[$"Sales_SaleType_{inv.SaleType}"]</strong>
+            </p>
+        </div>
+        <div class="erp-page-actions d-flex flex-wrap gap-2 no-print">
+            @if (inv.Status == SalesInvoiceStatus.Draft)
+            {
+                <a class="btn btn-outline-primary" asp-action="EditInvoice" asp-route-id="@inv.Id">@Localizer["Common_Edit"]</a>
+                <form asp-action="CancelInvoice" asp-route-id="@inv.Id" method="post" class="d-inline"
+                      onsubmit="return confirm(@Html.Raw(Json.Serialize(Localizer["Sales_ConfirmCancelInvoice"].Value)));">
+                    <button type="submit" class="btn btn-outline-danger">@Localizer["Sales_CancelInvoice"]</button>
+                </form>
+            }
+            @if (inv.Status == SalesInvoiceStatus.Approved && inv.RemainingBalance > 0m)
+            {
+                <a class="btn btn-primary" asp-action="CreatePayment" asp-route-salesInvoiceId="@inv.Id" asp-route-customerId="@inv.CustomerId">@Localizer["Sales_CreatePayment"]</a>
+            }
+            @if (inv.Status == SalesInvoiceStatus.Approved && inv.Lines.Any(l => l.ReturnableQuantity > 0m))
+            {
+                <a class="btn btn-outline-warning" asp-action="CreateReturn" asp-route-salesInvoiceId="@inv.Id">@Localizer["Sales_CreateReturn"]</a>
+            }
+            <button type="button" class="btn btn-outline-dark" onclick="window.print()">@Localizer["Sales_PrintInvoice"]</button>
+            <a class="btn btn-outline-secondary" asp-action="Invoices">@Localizer["Common_Back"]</a>
+        </div>
+    </div>
+</header>
+
+<partial name="_SalesAlerts" />
+
+@if (inv.ExchangeForReturnId.HasValue)
+{
+    <div class="alert alert-info erp-alert mb-4">
+        <strong>@Localizer["Sales_ExchangeReturnLink"]:</strong>
+        <a asp-action="ReturnDetails" asp-route-id="@inv.ExchangeForReturnId.Value" class="alert-link" dir="ltr">@inv.ExchangeForReturnId.Value</a>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-2 col-6"><div class="card erp-card h-100"><div class="card-body">
+        <div class="small text-muted">@Localizer["Sales_Subtotal"]</div>
+        <div class="h6 mb-0" dir="ltr">@inv.Subtotal.ToString("F2")</div>
+    </div></div></div>
+    <div class="col-md-2 col-6"><div class="card erp-card h-100"><div class="card-body">
+        <div class="small text-muted">@Localizer["Sales_TotalDiscounts"]</div>
+        <div class="h6 mb-0" dir="ltr">@inv.DiscountAmount.ToString("F2")</div>
+    </div></div></div>
+    <div class="col-md-2 col-6"><div class="card erp-card h-100"><div class="card-body">
+        <div class="small text-muted">@Localizer["Sales_FinalTotal"]</div>
+        <div class="h5 mb-0" dir="ltr">@inv.FinalTotal.ToString("F2")</div>
+    </div></div></div>
+    <div class="col-md-2 col-6"><div class="card erp-card h-100"><div class="card-body">
+        <div class="small text-muted">@Localizer["Sales_PaidAmount"]</div>
+        <div class="h6 mb-0 text-success" dir="ltr">@inv.TotalPaid.ToString("F2")</div>
+    </div></div></div>
+    <div class="col-md-2 col-6"><div class="card erp-card h-100"><div class="card-body">
+        <div class="small text-muted">@Localizer["Sales_RemainingBalance"]</div>
+        <div class="h5 mb-0 text-primary" dir="ltr">@inv.RemainingBalance.ToString("F2")</div>
+    </div></div></div>
+    <div class="col-md-2 col-6"><div class="card erp-card h-100"><div class="card-body">
+        <div class="small text-muted">@Localizer["Sales_PaymentState"]</div>
+        <div class="h6 mb-0">@Localizer[$"Sales_PaymentState_{inv.PaymentState}"]</div>
+    </div></div></div>
+</div>
+
+<div class="card erp-card mb-4">
+    <div class="card-header"><strong>@Localizer["Sales_Lines"]</strong></div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="min-width: 220px;">SKU</th>
+                    <th class="text-end text-nowrap" style="width: 120px;">@Localizer["Sales_Quantity"]</th>
+                    <th class="text-end text-nowrap" style="width: 130px;">@Localizer["Sales_UnitPrice"]</th>
+                    <th class="text-end text-nowrap" style="width: 140px;">@Localizer["Sales_LineDiscounts"]</th>
+                    <th class="text-end text-nowrap" style="width: 140px;">@Localizer["Sales_LineTotal"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var line in inv.Lines)
+                {
+                    <tr>
+                        <td><div class="fw-semibold" dir="ltr">@line.SkuSnapshot</div><div class="small text-muted">@line.ProductNameSnapshot</div></td>
+                        <td class="text-end text-nowrap" dir="ltr">@line.Quantity.ToString("F3")</td>
+                        <td class="text-end text-nowrap" dir="ltr">@line.UnitPrice.ToString("F2")</td>
+                        <td class="text-end text-nowrap" dir="ltr">@line.LineDiscountAmount.ToString("F2")</td>
+                        <td class="text-end text-nowrap fw-semibold" dir="ltr">@line.NetLineTotal.ToString("F2")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (inv.Status == SalesInvoiceStatus.Draft)
+{
+    var isRegisteredDraft = inv.CustomerId.HasValue;
+    <div class="card erp-card border-success-subtle mb-4 no-print">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <strong>@Localizer["Sales_ApproveInvoice"] — @Localizer["Sales_InitialPaymentTitle"]</strong>
+            <button type="button" class="btn btn-sm btn-outline-primary" id="approveAddPaymentBtn">@Localizer["Sales_AddPaymentLine"]</button>
+        </div>
+        <div class="card-body">
+            @if (!isRegisteredDraft)
+            {
+                <div class="alert alert-warning erp-alert small mb-3">@Localizer["Sales_WalkInPaymentHint"]</div>
+            }
+            else
+            {
+                <p class="small text-muted mb-3">@Localizer["Sales_InitialPaymentHint"]</p>
+            }
+
+            <form asp-action="ApproveInvoice" method="post" id="approveInvoiceForm"
+                  data-final-total="@inv.FinalTotal.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
+                  data-is-registered="@(isRegisteredDraft ? "true" : "false")"
+                  data-lbl-cash="@Localizer["Sales_PaymentMethod_Cash"]"
+                  data-lbl-bank="@Localizer["Sales_PaymentMethod_BankTransfer"]"
+                  data-lbl-vf="@Localizer["Sales_PaymentMethod_VodafoneCash"]"
+                  data-lbl-credit="@Localizer["Sales_PaymentMethod_CustomerCredit"]"
+                  data-lbl-ref="@Localizer["Sales_OptionalReferenceHint"]">
+                <input type="hidden" name="Id" value="@inv.Id" />
+
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 30%;">@Localizer["Sales_PaymentMethod"]</th>
+                                <th class="text-end" style="width: 25%;">@Localizer["Sales_AmountPaid"] (@Localizer["Common_CurrencyEGP"])</th>
+                                <th style="width: 35%;">@Localizer["Sales_ReferenceNumber"]</th>
+                                <th class="text-center" style="width: 10%;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="approvePaymentLinesBody">
+                            <tr class="js-approve-pay-row">
+                                <td>
+                                    <select name="InitialPayments[0].PaymentMethod" class="form-select form-select-sm js-ap-method">
+                                        <option value="@SalesPaymentMethod.Cash">@Localizer["Sales_PaymentMethod_Cash"]</option>
+                                        <option value="@SalesPaymentMethod.BankTransfer">@Localizer["Sales_PaymentMethod_BankTransfer"]</option>
+                                        <option value="@SalesPaymentMethod.VodafoneCash">@Localizer["Sales_PaymentMethod_VodafoneCash"]</option>
+                                        @if (isRegisteredDraft)
+                                        {
+                                            <option value="@SalesPaymentMethod.CustomerCredit">@Localizer["Sales_PaymentMethod_CustomerCredit"]</option>
+                                        }
+                                    </select>
+                                </td>
+                                <td>
+                                    <input type="number" step="0.01" min="0" name="InitialPayments[0].Amount"
+                                           value="@(isRegisteredDraft ? "0.00" : inv.FinalTotal.ToString("F2", System.Globalization.CultureInfo.InvariantCulture))"
+                                           class="form-control form-control-sm text-end js-ap-amount" dir="ltr" />
+                                </td>
+                                <td>
+                                    <input type="text" name="InitialPayments[0].ReferenceNumber"
+                                           class="form-control form-control-sm js-ap-ref d-none"
+                                           maxlength="@SalesPaymentMethodLine.ReferenceNumberMaxLength"
+                                           placeholder="@Localizer["Sales_OptionalReferenceHint"]" dir="ltr" />
+                                    <span class="small text-muted js-ap-ref-na">—</span>
+                                </td>
+                                <td class="text-center">
+                                    <button type="button" class="btn btn-sm btn-outline-danger js-ap-remove">&times;</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-5">
+                        <label for="approvalPaymentNotes" class="form-label small mb-1">@Localizer["Sales_ApprovalPaymentNotes"]</label>
+                        <input id="approvalPaymentNotes" name="PaymentNotes" class="form-control form-control-sm" maxlength="@SalesPayment.NotesMaxLength" />
+                    </div>
+                    <div class="col-md-2 col-6">
+                        <div class="small text-muted">@Localizer["Sales_AmountPaid"]</div>
+                        <div class="h6 mb-0 text-success" dir="ltr" id="approvePaidDisplay">0.00</div>
+                    </div>
+                    <div class="col-md-2 col-6">
+                        <div class="small text-muted">@Localizer["Sales_RemainingBalance"]</div>
+                        <div class="h6 mb-0 text-primary" dir="ltr" id="approveRemainingDisplay">@inv.FinalTotal.ToString("F2")</div>
+                    </div>
+                    <div class="col-md-3">
+                        <button type="submit" class="btn btn-success w-100"
+                                onclick="return confirm(@Html.Raw(Json.Serialize(Localizer["Sales_ConfirmApproveInvoice"].Value)));">
+                            @Localizer["Sales_ApproveInvoice"]
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+<div class="row g-4 no-print">
+    <div class="col-md-6">
+        <div class="card erp-card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>@Localizer["Sales_Payments"]</strong>
+                @if (inv.Status == SalesInvoiceStatus.Approved && inv.RemainingBalance > 0m)
+                {
+                    <a class="btn btn-sm btn-primary" asp-action="CreatePayment" asp-route-salesInvoiceId="@inv.Id" asp-route-customerId="@inv.CustomerId">@Localizer["Sales_CreatePayment"]</a>
+                }
+            </div>
+            <div class="card-body">
+                @if (inv.Payments.Count == 0)
+                {
+                    <p class="text-muted mb-0">@Localizer["Sales_NoPayments"]</p>
+                }
+                else
+                {
+                    <table class="table table-sm align-middle mb-0">
+                        <tbody>
+                            @foreach (var p in inv.Payments)
+                            {
+                                var isVoided = p.Status == SalesPaymentStatus.Voided;
+                                <tr class="@(isVoided ? "table-light text-muted" : "")">
+                                    <td dir="ltr">
+                                        <div class="fw-semibold">@p.PaymentNumber</div>
+                                        <div class="small text-muted">@p.PaymentDate.ToString("yyyy-MM-dd")</div>
+                                        @foreach (var m in p.MethodLines)
+                                        {
+                                            <div class="small">
+                                                @Localizer[$"Sales_PaymentMethod_{m.PaymentMethod}"]: <span dir="ltr">@m.Amount.ToString("F2")</span>
+                                                @if (!string.IsNullOrWhiteSpace(m.ReferenceNumber))
+                                                {
+                                                    <span class="text-muted" dir="ltr">(@m.ReferenceNumber)</span>
+                                                }
+                                            </div>
+                                        }
+                                    </td>
+                                    <td dir="ltr" class="text-end @(isVoided ? "text-decoration-line-through" : "fw-semibold")">@p.TotalAmount.ToString("F2")</td>
+                                    <td class="text-end">
+                                        <span class="badge @(isVoided ? "bg-danger-subtle text-danger" : "bg-success-subtle text-success")">
+                                            @Localizer[$"Sales_PaymentStatus_{p.Status}"]
+                                        </span>
+                                        @if (isVoided && !string.IsNullOrWhiteSpace(p.VoidReason))
+                                        {
+                                            <div class="small text-muted mt-1">@p.VoidReason</div>
+                                        }
+                                        @if (isVoided && p.VoidedAtUtc.HasValue)
+                                        {
+                                            <div class="small text-muted" dir="ltr">@p.VoidedAtUtc.Value.ToString("yyyy-MM-dd HH:mm")</div>
+                                        }
+                                        @if (!isVoided)
+                                        {
+                                            <div class="mt-1">
+                                                <button type="button"
+                                                        class="btn btn-sm btn-outline-danger"
+                                                        data-bs-toggle="modal"
+                                                        data-bs-target="#invoiceVoidPaymentModal"
+                                                        data-payment-id="@p.Id"
+                                                        data-payment-number="@p.PaymentNumber">
+                                                    @Localizer["Sales_VoidPayment"]
+                                                </button>
+                                            </div>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card erp-card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <strong>@Localizer["Sales_Returns"]</strong>
+                @if (inv.Status == SalesInvoiceStatus.Approved && inv.Lines.Any(l => l.ReturnableQuantity > 0m))
+                {
+                    <a class="btn btn-sm btn-outline-primary" asp-action="CreateReturn" asp-route-salesInvoiceId="@inv.Id">@Localizer["Sales_CreateReturn"]</a>
+                }
+            </div>
+            <div class="card-body">
+                @if (inv.Returns.Count == 0)
+                {
+                    <p class="text-muted mb-0">@Localizer["Sales_NoReturns"]</p>
+                }
+                else
+                {
+                    <table class="table table-sm align-middle mb-0">
+                        <tbody>
+                            @foreach (var r in inv.Returns)
+                            {
+                                <tr>
+                                    <td dir="ltr">
+                                        <a asp-action="ReturnDetails" asp-route-id="@r.Id" class="fw-semibold">@r.ReturnNumber</a>
+                                        <div class="small text-muted">@r.ReturnDate.ToString("yyyy-MM-dd")</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge @(r.ReturnType == SalesReturnType.Exchange ? "bg-info-subtle text-info-emphasis" : "bg-secondary-subtle text-secondary")">
+                                            @Localizer[$"Sales_ReturnType_{r.ReturnType}"]
+                                        </span>
+                                    </td>
+                                    <td dir="ltr" class="text-end fw-semibold">@r.TotalReturnAmount.ToString("F2")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade no-print" id="invoiceVoidPaymentModal" tabindex="-1" aria-labelledby="invoiceVoidPaymentModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-controller="Sales" asp-action="VoidPayment" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="invoiceVoidPaymentModalLabel">
+                        @Localizer["Sales_VoidPayment"] — <span id="invoiceVoidPaymentNumber" dir="ltr"></span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Localizer["Common_Cancel"]"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning erp-alert small mb-3">@Localizer["Sales_VoidPaymentWarning"]</div>
+                    <input type="hidden" name="PaymentId" id="invoiceVoidPaymentId" value="" />
+                    <input type="hidden" name="ReturnInvoiceId" value="@inv.Id" />
+                    <div class="mb-3">
+                        <label for="invoiceVoidReasonInput" class="form-label">@Localizer["Sales_VoidReason"] <span class="text-danger">*</span></label>
+                        <textarea name="Reason" id="invoiceVoidReasonInput" class="form-control" rows="3" maxlength="@SalesPayment.VoidReasonMaxLength" placeholder="@Localizer["Sales_VoidReasonPlaceholder"]" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@Localizer["Common_Cancel"]</button>
+                    <button type="submit" class="btn btn-danger" onclick="return confirm('@Localizer["Sales_ConfirmVoidPayment"]');">@Localizer["Sales_VoidPayment"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const modal = document.getElementById('invoiceVoidPaymentModal');
+            if (modal) {
+                modal.addEventListener('show.bs.modal', function (event) {
+                    const trigger = event.relatedTarget;
+                    if (!trigger) return;
+                    document.getElementById('invoiceVoidPaymentId').value = trigger.getAttribute('data-payment-id') || '';
+                    document.getElementById('invoiceVoidPaymentNumber').textContent = trigger.getAttribute('data-payment-number') || '';
+                    document.getElementById('invoiceVoidReasonInput').value = '';
+                });
+            }
+
+            const approveForm = document.getElementById('approveInvoiceForm');
+            const body = document.getElementById('approvePaymentLinesBody');
+            const addBtn = document.getElementById('approveAddPaymentBtn');
+            if (!approveForm || !body || !addBtn) return;
+
+            const finalTotal = parseFloat(approveForm.dataset.finalTotal || '0') || 0;
+            const isRegistered = approveForm.dataset.isRegistered === 'true';
+
+            function toggleRef(row) {
+                const method = row.querySelector('.js-ap-method').value;
+                const refAllowed = method === 'BankTransfer' || method === 'VodafoneCash';
+                const refInput = row.querySelector('.js-ap-ref');
+                const refNa = row.querySelector('.js-ap-ref-na');
+                if (refAllowed) {
+                    refInput.classList.remove('d-none');
+                    refNa.classList.add('d-none');
+                } else {
+                    refInput.value = '';
+                    refInput.classList.add('d-none');
+                    refNa.classList.remove('d-none');
+                }
+            }
+
+            function reindex() {
+                body.querySelectorAll('.js-approve-pay-row').forEach((row, idx) => {
+                    row.querySelector('.js-ap-method').name = `InitialPayments[${idx}].PaymentMethod`;
+                    row.querySelector('.js-ap-amount').name = `InitialPayments[${idx}].Amount`;
+                    row.querySelector('.js-ap-ref').name = `InitialPayments[${idx}].ReferenceNumber`;
+                });
+            }
+
+            function recalc() {
+                let paid = 0;
+                body.querySelectorAll('.js-ap-amount').forEach(el => {
+                    paid += parseFloat(el.value) || 0;
+                });
+                const remaining = Math.round((finalTotal - paid) * 100) / 100;
+                document.getElementById('approvePaidDisplay').textContent = paid.toFixed(2);
+                const remEl = document.getElementById('approveRemainingDisplay');
+                remEl.textContent = remaining.toFixed(2);
+                remEl.classList.toggle('text-danger', remaining < -0.001 || (!isRegistered && Math.abs(remaining) > 0.001));
+                remEl.classList.toggle('text-primary', !(remaining < -0.001 || (!isRegistered && Math.abs(remaining) > 0.001)));
+            }
+
+            function makeOption(val, text) {
+                const o = document.createElement('option');
+                o.value = val;
+                o.textContent = text;
+                return o;
+            }
+
+            addBtn.addEventListener('click', () => {
+                const tr = document.createElement('tr');
+                tr.className = 'js-approve-pay-row';
+
+                const tdMethod = document.createElement('td');
+                const sel = document.createElement('select');
+                sel.className = 'form-select form-select-sm js-ap-method';
+                sel.append(
+                    makeOption('Cash', approveForm.dataset.lblCash),
+                    makeOption('BankTransfer', approveForm.dataset.lblBank),
+                    makeOption('VodafoneCash', approveForm.dataset.lblVf)
+                );
+                if (isRegistered) sel.appendChild(makeOption('CustomerCredit', approveForm.dataset.lblCredit));
+                tdMethod.appendChild(sel);
+
+                const tdAmt = document.createElement('td');
+                const amt = document.createElement('input');
+                amt.type = 'number';
+                amt.step = '0.01';
+                amt.min = '0';
+                amt.value = '0.00';
+                amt.className = 'form-control form-control-sm text-end js-ap-amount';
+                amt.dir = 'ltr';
+                tdAmt.appendChild(amt);
+
+                const tdRef = document.createElement('td');
+                const ref = document.createElement('input');
+                ref.type = 'text';
+                ref.maxLength = 100;
+                ref.placeholder = approveForm.dataset.lblRef || '';
+                ref.className = 'form-control form-control-sm js-ap-ref d-none';
+                ref.dir = 'ltr';
+                const na = document.createElement('span');
+                na.className = 'small text-muted js-ap-ref-na';
+                na.textContent = '\u2014';
+                tdRef.append(ref, na);
+
+                const tdAct = document.createElement('td');
+                tdAct.className = 'text-center';
+                const rm = document.createElement('button');
+                rm.type = 'button';
+                rm.className = 'btn btn-sm btn-outline-danger js-ap-remove';
+                rm.textContent = '\u00d7';
+                tdAct.appendChild(rm);
+
+                tr.append(tdMethod, tdAmt, tdRef, tdAct);
+                body.appendChild(tr);
+                reindex();
+                toggleRef(tr);
+                recalc();
+            });
+
+            body.addEventListener('change', e => {
+                const row = e.target.closest('.js-approve-pay-row');
+                if (row && e.target.classList.contains('js-ap-method')) toggleRef(row);
+                recalc();
+            });
+            body.addEventListener('input', recalc);
+            body.addEventListener('click', e => {
+                if (!e.target.classList.contains('js-ap-remove')) return;
+                if (body.querySelectorAll('.js-approve-pay-row').length <= 1) {
+                    const row = e.target.closest('.js-approve-pay-row');
+                    row.querySelector('.js-ap-amount').value = '0.00';
+                    row.querySelector('.js-ap-method').value = 'Cash';
+                    toggleRef(row);
+                    recalc();
+                    return;
+                }
+                e.target.closest('.js-approve-pay-row').remove();
+                reindex();
+                recalc();
+            });
+
+            body.querySelectorAll('.js-approve-pay-row').forEach(toggleRef);
+            recalc();
+        })();
+    </script>
+}

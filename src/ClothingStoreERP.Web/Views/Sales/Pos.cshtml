@@ -1,0 +1,228 @@
+@model PosViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Sales_PosTitle"];
+}
+
+<header class="erp-page-header">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <h1 class="erp-page-title mb-0">@Localizer["Sales_PosTitle"]</h1>
+        <a class="btn btn-outline-secondary" asp-action="Invoices">@Localizer["Sales_InvoicesTitle"]</a>
+    </div>
+</header>
+
+<partial name="_SalesAlerts" />
+
+<div id="posErrorAlert" class="alert alert-danger erp-alert d-none mb-3" role="alert"></div>
+
+<form method="post" asp-action="CompletePos" id="posForm"
+      data-lookup-url="@Url.Action("LookupVariant", "Sales")"
+      data-search-url="@Url.Action("SearchVariants", "Sales")"
+      data-uses-live-search="@(Model.VariantPickerUsesLiveSearch ? "true" : "false")"
+      data-msg-duplicate="@Localizer["Sales_Error_DuplicateSkuInInvoice"]"
+      data-msg-notfound="@Localizer["Sales_Error_VariantNotFound"]"
+      data-msg-inactive="@Localizer["Sales_Error_VariantInactive"]"
+      data-msg-noitems="@Localizer["Sales_NoItems"]"
+      data-msg-nomatches="@Localizer["Sales_NoMatchingProducts"]"
+      data-lbl-none="@Localizer["Sales_DiscountType_None"]"
+      data-lbl-fixed="@Localizer["Sales_DiscountType_FixedAmount"]"
+      data-lbl-pct="@Localizer["Sales_DiscountType_Percentage"]"
+      data-lbl-egp="@Localizer["Common_CurrencyEGP"]"
+      data-lbl-cash="@Localizer["Sales_PaymentMethod_Cash"]"
+      data-lbl-bank="@Localizer["Sales_PaymentMethod_BankTransfer"]"
+      data-lbl-vf="@Localizer["Sales_PaymentMethod_VodafoneCash"]"
+      data-lbl-credit="@Localizer["Sales_PaymentMethod_CustomerCredit"]"
+      data-lbl-ref="@Localizer["Sales_ReferenceNumber"]"
+      novalidate>
+    <div asp-validation-summary="All" class="alert alert-danger erp-alert mb-3" role="alert"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="card erp-card mb-3">
+                <div class="card-body">
+                    <div class="input-group input-group-lg mb-2">
+                        <input type="text" id="posSearchInput" class="form-control" autocomplete="off" autofocus
+                               placeholder="@Localizer["Sales_SearchProductPlaceholder"]" />
+                        <button type="button" id="posAddProductBtn" class="btn btn-primary">@Localizer["Sales_AddProduct"]</button>
+                    </div>
+                    @if (Model.VariantPickerUsesLiveSearch)
+                    {
+                        <div class="position-relative">
+                            <input type="text" id="posPickerSearchInput" class="form-control form-control-sm" autocomplete="off"
+                                   placeholder="@Localizer["Sales_SelectProductPlaceholder"]" />
+                            <div id="posPickerResults" class="list-group position-absolute w-100 shadow-sm d-none" style="z-index: 1050; max-height: 260px; overflow-y: auto;"></div>
+                        </div>
+                    }
+                    else
+                    {
+                        <select id="posVariantSelect" class="form-select form-select-sm">
+                            <option value="">@Localizer["Sales_PickProduct"]</option>
+                            @foreach (var v in Model.VariantOptions)
+                            {
+                                var details = string.Join(" / ", new[] { v.Size, v.Color }.Where(s => !string.IsNullOrWhiteSpace(s)));
+                                var display = string.IsNullOrEmpty(details)
+                                    ? $"{v.ProductName} — {v.Sku} — {v.SellingPrice:F2} {Localizer["Common_CurrencyEGP"].Value} ({Localizer["Sales_OnHand"].Value}: {v.QuantityOnHand:F3})"
+                                    : $"{v.ProductName} ({details}) — {v.Sku} — {v.SellingPrice:F2} {Localizer["Common_CurrencyEGP"].Value} ({Localizer["Sales_OnHand"].Value}: {v.QuantityOnHand:F3})";
+                                <option value="@v.ProductVariantId"
+                                        data-name="@v.ProductName"
+                                        data-sku="@v.Sku"
+                                        data-price="@v.SellingPrice.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
+                                        data-stock="@v.QuantityOnHand.ToString("F3", System.Globalization.CultureInfo.InvariantCulture)">@display</option>
+                            }
+                        </select>
+                    }
+                </div>
+            </div>
+
+            <div class="card erp-card">
+                <div class="card-header"><strong>@Localizer["Sales_Lines"]</strong></div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0" id="posLinesTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="min-width: 180px;">SKU</th>
+                                <th class="text-end text-nowrap" style="width: 100px;">@Localizer["Sales_OnHand"]</th>
+                                <th class="text-end text-nowrap" style="width: 105px;">@Localizer["Sales_UnitPrice"]</th>
+                                <th class="text-end text-nowrap" style="width: 110px;">@Localizer["Sales_Quantity"]</th>
+                                <th class="text-nowrap" style="width: 165px;">@Localizer["Sales_LineDiscountType"]</th>
+                                <th class="text-end text-nowrap" style="width: 145px;">@Localizer["Sales_LineDiscountValue"]</th>
+                                <th class="text-end text-nowrap" style="width: 110px;">@Localizer["Sales_LineTotal"]</th>
+                                <th class="text-center" style="width: 48px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="posLinesBody">
+                            @if (Model.Lines.Count == 0)
+                            {
+                                <tr id="posEmptyRow"><td colspan="8" class="text-center text-muted py-4">@Localizer["Sales_NoItems"]</td></tr>
+                            }
+                            else
+                            {
+                                @for (var i = 0; i < Model.Lines.Count; i++)
+                                {
+                                    var line = Model.Lines[i];
+                                    <tr data-variant-id="@line.ProductVariantId" data-price="@line.UnitPrice.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)">
+                                        <td>
+                                            <input type="hidden" name="Lines[@i].ProductVariantId" value="@line.ProductVariantId" data-field="ProductVariantId" />
+                                            <input type="hidden" name="Lines[@i].Sku" value="@line.Sku" data-field="Sku" />
+                                            <input type="hidden" name="Lines[@i].ProductName" value="@line.ProductName" data-field="ProductName" />
+                                            <input type="hidden" name="Lines[@i].UnitPrice" value="@line.UnitPrice.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" data-field="UnitPrice" />
+                                            <input type="hidden" name="Lines[@i].QuantityOnHand" value="@line.QuantityOnHand.ToString("F3", System.Globalization.CultureInfo.InvariantCulture)" data-field="QuantityOnHand" />
+                                            <div class="fw-semibold" dir="ltr">@line.Sku</div>
+                                            <div class="small text-muted">@line.ProductName</div>
+                                        </td>
+                                        <td class="text-end text-nowrap" dir="ltr">@line.QuantityOnHand.ToString("F3")</td>
+                                        <td class="text-end text-nowrap" dir="ltr">@line.UnitPrice.ToString("F2")</td>
+                                        <td><input type="number" step="0.001" min="0.001" name="Lines[@i].Quantity" value="@line.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-field="Quantity" class="form-control form-control-sm text-end" dir="ltr" /></td>
+                                        <td>
+                                            <select name="Lines[@i].LineDiscountType" data-field="LineDiscountType" class="form-select form-select-sm">
+                                                <option value="0" selected="@(line.LineDiscountType == DiscountType.None)">@Localizer["Sales_DiscountType_None"]</option>
+                                                <option value="1" selected="@(line.LineDiscountType == DiscountType.FixedAmount)">@Localizer["Sales_DiscountType_FixedAmount"]</option>
+                                                <option value="2" selected="@(line.LineDiscountType == DiscountType.Percentage)">@Localizer["Sales_DiscountType_Percentage"]</option>
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <div class="input-group input-group-sm">
+                                                <input type="number" step="0.01" min="0" name="Lines[@i].LineDiscountValue" value="@line.LineDiscountValue.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" data-field="LineDiscountValue" class="form-control" dir="ltr" />
+                                                <span class="input-group-text pos-line-disc-unit">—</span>
+                                            </div>
+                                        </td>
+                                        <td class="text-end pos-line-net" dir="ltr">0.00</td>
+                                        <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger pos-remove-line">&times;</button></td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card erp-card mb-3">
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label asp-for="CustomerId" class="form-label">@Localizer["Sales_Customer"]</label>
+                        <select asp-for="CustomerId" id="posCustomerSelect" class="form-select">
+                            <option value="">@Localizer["Sales_WalkInCustomer"]</option>
+                            @foreach (var c in Model.Customers)
+                            {
+                                <option value="@c.Id"
+                                        data-limit="@c.CreditLimit.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
+                                        data-outstanding="@c.CurrentOutstanding.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
+                                        data-available="@c.AvailableCredit.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
+                                        data-creditbalance="@c.CustomerCreditBalance.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)">
+                                    @c.Name
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div id="posWalkInHint" class="alert alert-warning small py-2 mb-3">@Localizer["Sales_WalkInPaymentHint"]</div>
+                    <div id="posCustomerCreditCard" class="alert alert-info small py-2 mb-3 d-none">
+                        <div class="d-flex justify-content-between"><span>@Localizer["Sales_CreditLimit"]:</span><strong id="posCustLimit" dir="ltr">0.00</strong></div>
+                        <div class="d-flex justify-content-between"><span>@Localizer["Sales_CurrentOutstanding"]:</span><strong id="posCustOutstanding" dir="ltr">0.00</strong></div>
+                        <div class="d-flex justify-content-between"><span>@Localizer["Sales_AvailableCredit"]:</span><strong id="posCustAvailable" dir="ltr">0.00</strong></div>
+                        <div class="d-flex justify-content-between"><span>@Localizer["Sales_CustomerCreditBalance"]:</span><strong id="posCustCreditBal" class="text-success" dir="ltr">0.00</strong></div>
+                        <div class="mt-1 text-muted">@Localizer["Sales_CreditGuidance"]</div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label asp-for="SaleType" class="form-label">@Localizer["Sales_SaleType"]</label>
+                            <select asp-for="SaleType" id="posSaleTypeSelect" class="form-select">
+                                <option value="@((int)SaleType.Cash)">@Localizer["Sales_SaleType_Cash"]</option>
+                                <option value="@((int)SaleType.Credit)">@Localizer["Sales_SaleType_Credit"]</option>
+                            </select>
+                        </div>
+                        <div class="col-6">
+                            <label asp-for="InvoiceDate" class="form-label">@Localizer["Sales_InvoiceDate"]</label>
+                            <input asp-for="InvoiceDate" type="date" class="form-control" dir="ltr" />
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-7">
+                            <label asp-for="DiscountType" class="form-label">@Localizer["Sales_InvoiceDiscountType"]</label>
+                            <select asp-for="DiscountType" id="posDiscountType" class="form-select">
+                                <option value="@((int)DiscountType.None)">@Localizer["Sales_DiscountType_None"]</option>
+                                <option value="@((int)DiscountType.FixedAmount)">@Localizer["Sales_DiscountType_FixedAmount"]</option>
+                                <option value="@((int)DiscountType.Percentage)">@Localizer["Sales_DiscountType_Percentage"]</option>
+                            </select>
+                        </div>
+                        <div class="col-5">
+                            <label asp-for="DiscountValue" class="form-label">@Localizer["Sales_InvoiceDiscountValue"]</label>
+                            <div class="input-group">
+                                <input asp-for="DiscountValue" id="posDiscountValue" type="number" step="0.01" min="0" class="form-control" dir="ltr" />
+                                <span class="input-group-text" id="posDiscountUnit">—</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr />
+                    <div class="d-flex justify-content-between small mb-1"><span>@Localizer["Sales_Subtotal"]</span><span id="posSubtotal" dir="ltr">0.00</span></div>
+                    <div class="d-flex justify-content-between small mb-1"><span>@Localizer["Sales_TotalDiscounts"]</span><span id="posDiscounts" dir="ltr">0.00</span></div>
+                    <div class="d-flex justify-content-between h5 mb-2"><span>@Localizer["Sales_FinalTotal"]</span><span id="posFinalTotal" dir="ltr">0.00</span></div>
+                    <div class="d-flex justify-content-between small mb-1"><span>@Localizer["Sales_PaidAmount"]</span><span id="posPaidTotal" dir="ltr">0.00</span></div>
+                    <div class="d-flex justify-content-between fw-semibold text-primary mb-3"><span>@Localizer["Sales_RemainingBalance"]</span><span id="posRemaining" dir="ltr">0.00</span></div>
+
+                    <div class="mb-2 d-flex justify-content-between align-items-center">
+                        <strong class="small">@Localizer["Sales_Payments"]</strong>
+                        <button type="button" id="posAddPaymentBtn" class="btn btn-sm btn-outline-primary">@Localizer["Sales_AddPaymentLine"]</button>
+                    </div>
+                    <div id="posPaymentsContainer" class="mb-3"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Notes" class="form-label small">@Localizer["Sales_Notes"]</label>
+                        <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-success btn-lg w-100">@Localizer["Sales_CompleteSale"]</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/sales-pos.js" asp-append-version="true"></script>
+}

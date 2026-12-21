@@ -1182,6 +1182,12 @@
   <data name="Inventory_MovementType_PurchaseReturn" xml:space="preserve">
     <value>مرتجع مشتريات</value>
   </data>
+  <data name="Inventory_MovementType_SalesIssue" xml:space="preserve">
+    <value>صرف مبيعات</value>
+  </data>
+  <data name="Inventory_MovementType_SalesReturn" xml:space="preserve">
+    <value>مرتجع مبيعات</value>
+  </data>
   <data name="Inventory_Source_OpeningBalance" xml:space="preserve">
     <value>رصيد افتتاحي</value>
   </data>
@@ -1196,6 +1202,12 @@
   </data>
   <data name="Inventory_Source_PurchaseReturn" xml:space="preserve">
     <value>مرتجع مشتريات</value>
+  </data>
+  <data name="Inventory_Source_SalesInvoice" xml:space="preserve">
+    <value>فاتورة مبيعات</value>
+  </data>
+  <data name="Inventory_Source_SalesReturn" xml:space="preserve">
+    <value>مرتجع مبيعات</value>
   </data>
   <data name="Inventory_StocktakeStatus_Draft" xml:space="preserve">
     <value>مسودة</value>
@@ -1928,5 +1940,731 @@
   </data>
   <data name="Purchasing_Error_DuplicateInitialPayment" xml:space="preserve">
     <value>تم تسجيل دفعة لهذه الفاتورة بالفعل.</value>
+  </data>
+  <data name="Sales_Title" xml:space="preserve">
+    <value>المبيعات ونقطة البيع</value>
+  </data>
+  <data name="Sales_PosTitle" xml:space="preserve">
+    <value>نقطة البيع (POS)</value>
+  </data>
+  <data name="Sales_InvoicesTitle" xml:space="preserve">
+    <value>فواتير المبيعات</value>
+  </data>
+  <data name="Sales_CustomersTitle" xml:space="preserve">
+    <value>العملاء</value>
+  </data>
+  <data name="Sales_CreateCustomer" xml:space="preserve">
+    <value>عميل جديد</value>
+  </data>
+  <data name="Sales_EditCustomer" xml:space="preserve">
+    <value>تعديل العميل</value>
+  </data>
+  <data name="Sales_CustomerDetails" xml:space="preserve">
+    <value>تفاصيل العميل</value>
+  </data>
+  <data name="Sales_Customer" xml:space="preserve">
+    <value>العميل</value>
+  </data>
+  <data name="Sales_WalkInCustomer" xml:space="preserve">
+    <value>عميل نقدي (عابر)</value>
+  </data>
+  <data name="Sales_CustomerName" xml:space="preserve">
+    <value>اسم العميل</value>
+  </data>
+  <data name="Sales_Phone" xml:space="preserve">
+    <value>الهاتف</value>
+  </data>
+  <data name="Sales_Email" xml:space="preserve">
+    <value>البريد الإلكتروني</value>
+  </data>
+  <data name="Sales_Address" xml:space="preserve">
+    <value>العنوان</value>
+  </data>
+  <data name="Sales_Notes" xml:space="preserve">
+    <value>ملاحظات</value>
+  </data>
+  <data name="Sales_CreditLimit" xml:space="preserve">
+    <value>حد الائتمان</value>
+  </data>
+  <data name="Sales_UpdateCreditLimit" xml:space="preserve">
+    <value>تحديث حد الائتمان</value>
+  </data>
+  <data name="Sales_CurrentOutstanding" xml:space="preserve">
+    <value>الرصيد المستحق الحالي</value>
+  </data>
+  <data name="Sales_AvailableCredit" xml:space="preserve">
+    <value>الائتمان المتاح</value>
+  </data>
+  <data name="Sales_CustomerCreditBalance" xml:space="preserve">
+    <value>رصيد العميل الدائن</value>
+  </data>
+  <data name="Sales_CreditGuidance" xml:space="preserve">
+    <value>المبيعات النقدية المدفوعة بالكامل مسموح بها دائماً بغض النظر عن حد الائتمان. أي رصيد غير مدفوع على عميل مسجل يصبح مديونية خاضعة للائتمان المتاح.</value>
+  </data>
+  <data name="Sales_WalkInPaymentHint" xml:space="preserve">
+    <value>يجب على العميل العابر دفع قيمة الفاتورة بالكامل عند إتمام البيع. لا يُسمح بالبيع الآجل أو استخدام رصيد العميل للعملاء العابرين.</value>
+  </data>
+  <data name="Sales_CreateInvoice" xml:space="preserve">
+    <value>مسودة فاتورة مبيعات</value>
+  </data>
+  <data name="Sales_EditInvoice" xml:space="preserve">
+    <value>تعديل مسودة الفاتورة</value>
+  </data>
+  <data name="Sales_InvoiceDetails" xml:space="preserve">
+    <value>تفاصيل الفاتورة</value>
+  </data>
+  <data name="Sales_InvoiceNumber" xml:space="preserve">
+    <value>رقم الفاتورة</value>
+  </data>
+  <data name="Sales_InvoiceDate" xml:space="preserve">
+    <value>تاريخ الفاتورة</value>
+  </data>
+  <data name="Sales_SaleType" xml:space="preserve">
+    <value>نوع البيع</value>
+  </data>
+  <data name="Sales_SaleType_Cash" xml:space="preserve">
+    <value>نقدي</value>
+  </data>
+  <data name="Sales_SaleType_Credit" xml:space="preserve">
+    <value>آجل</value>
+  </data>
+  <data name="Sales_Status_Draft" xml:space="preserve">
+    <value>مسودة</value>
+  </data>
+  <data name="Sales_Status_Approved" xml:space="preserve">
+    <value>معتمدة</value>
+  </data>
+  <data name="Sales_Status_Cancelled" xml:space="preserve">
+    <value>ملغاة</value>
+  </data>
+  <data name="Sales_PaymentState" xml:space="preserve">
+    <value>حالة الدفع</value>
+  </data>
+  <data name="Sales_PaymentState_Unpaid" xml:space="preserve">
+    <value>غير مدفوعة</value>
+  </data>
+  <data name="Sales_PaymentState_PartiallyPaid" xml:space="preserve">
+    <value>مدفوعة جزئياً</value>
+  </data>
+  <data name="Sales_PaymentState_Paid" xml:space="preserve">
+    <value>مدفوعة بالكامل</value>
+  </data>
+  <data name="Sales_PaymentMethod" xml:space="preserve">
+    <value>طريقة الدفع</value>
+  </data>
+  <data name="Sales_PaymentMethod_Cash" xml:space="preserve">
+    <value>نقدي</value>
+  </data>
+  <data name="Sales_PaymentMethod_BankTransfer" xml:space="preserve">
+    <value>تحويل بنكي</value>
+  </data>
+  <data name="Sales_PaymentMethod_VodafoneCash" xml:space="preserve">
+    <value>فودافون كاش</value>
+  </data>
+  <data name="Sales_PaymentMethod_CustomerCredit" xml:space="preserve">
+    <value>رصيد العميل</value>
+  </data>
+  <data name="Sales_DiscountType" xml:space="preserve">
+    <value>نوع الخصم</value>
+  </data>
+  <data name="Sales_DiscountType_None" xml:space="preserve">
+    <value>بدون خصم</value>
+  </data>
+  <data name="Sales_DiscountType_FixedAmount" xml:space="preserve">
+    <value>مبلغ ثابت (ج.م)</value>
+  </data>
+  <data name="Sales_DiscountType_Percentage" xml:space="preserve">
+    <value>نسبة مئوية (%)</value>
+  </data>
+  <data name="Sales_Subtotal" xml:space="preserve">
+    <value>الإجمالي الفرعي</value>
+  </data>
+  <data name="Sales_LineDiscounts" xml:space="preserve">
+    <value>خصومات الأصناف</value>
+  </data>
+  <data name="Sales_InvoiceDiscount" xml:space="preserve">
+    <value>خصم الفاتورة</value>
+  </data>
+  <data name="Sales_TotalDiscounts" xml:space="preserve">
+    <value>إجمالي الخصومات</value>
+  </data>
+  <data name="Sales_FinalTotal" xml:space="preserve">
+    <value>الإجمالي النهائي</value>
+  </data>
+  <data name="Sales_PaidAmount" xml:space="preserve">
+    <value>المبلغ المدفوع</value>
+  </data>
+  <data name="Sales_RemainingBalance" xml:space="preserve">
+    <value>المبلغ المتبقي</value>
+  </data>
+  <data name="Sales_TotalReturned" xml:space="preserve">
+    <value>إجمالي المرتجعات</value>
+  </data>
+  <data name="Sales_TotalCashRefunded" xml:space="preserve">
+    <value>إجمالي المردود نقداً</value>
+  </data>
+  <data name="Sales_SearchProductPlaceholder" xml:space="preserve">
+    <value>امسح الباركود أو أدخل كود الصنف (SKU)...</value>
+  </data>
+  <data name="Sales_AddProduct" xml:space="preserve">
+    <value>إضافة</value>
+  </data>
+  <data name="Sales_AddPaymentLine" xml:space="preserve">
+    <value>إضافة طريقة دفع</value>
+  </data>
+  <data name="Sales_Payments" xml:space="preserve">
+    <value>المدفوعات</value>
+  </data>
+  <data name="Sales_Returns" xml:space="preserve">
+    <value>المرتجعات</value>
+  </data>
+  <data name="Sales_ExchangeReturnLink" xml:space="preserve">
+    <value>فاتورة استبدال لمرتجع</value>
+  </data>
+  <data name="Sales_CompleteSale" xml:space="preserve">
+    <value>إتمام البيع</value>
+  </data>
+  <data name="Sales_ApproveInvoice" xml:space="preserve">
+    <value>اعتماد الفاتورة</value>
+  </data>
+  <data name="Sales_CancelInvoice" xml:space="preserve">
+    <value>إلغاء المسودة</value>
+  </data>
+  <data name="Sales_PrintInvoice" xml:space="preserve">
+    <value>طباعة الفاتورة</value>
+  </data>
+  <data name="Sales_ReferenceNumber" xml:space="preserve">
+    <value>رقم المرجع</value>
+  </data>
+  <data name="Sales_UnitPrice" xml:space="preserve">
+    <value>سعر الوحدة</value>
+  </data>
+  <data name="Sales_Quantity" xml:space="preserve">
+    <value>الكمية</value>
+  </data>
+  <data name="Sales_OnHand" xml:space="preserve">
+    <value>المتاح</value>
+  </data>
+  <data name="Sales_LineTotal" xml:space="preserve">
+    <value>إجمالي الصنف</value>
+  </data>
+  <data name="Sales_Lines" xml:space="preserve">
+    <value>أصناف الفاتورة</value>
+  </data>
+  <data name="Sales_NoItems" xml:space="preserve">
+    <value>لم تتم إضافة أصناف بعد. امسح باركود أو أدخل كود الصنف للبدء.</value>
+  </data>
+  <data name="Sales_NoCustomers" xml:space="preserve">
+    <value>لا يوجد عملاء.</value>
+  </data>
+  <data name="Sales_NoInvoices" xml:space="preserve">
+    <value>لا توجد فواتير مبيعات.</value>
+  </data>
+  <data name="Sales_NoPayments" xml:space="preserve">
+    <value>لا توجد مدفوعات مسجلة لهذه الفاتورة.</value>
+  </data>
+  <data name="Sales_NoReturns" xml:space="preserve">
+    <value>لا توجد مرتجعات مسجلة لهذه الفاتورة.</value>
+  </data>
+  <data name="Sales_Error_DuplicateSkuInInvoice" xml:space="preserve">
+    <value>تمت إضافة هذا الصنف بالفعل إلى الفاتورة.</value>
+  </data>
+  <data name="Sales_Error_VariantNotFound" xml:space="preserve">
+    <value>لم يتم العثور على صنف مطابق لكود الصنف أو الباركود.</value>
+  </data>
+  <data name="Sales_Error_VariantInactive" xml:space="preserve">
+    <value>هذا الصنف غير نشط ولا يمكن بيعه.</value>
+  </data>
+  <data name="Sales_Error_WalkInRequiresFullPayment" xml:space="preserve">
+    <value>يجب على العميل العابر دفع قيمة الفاتورة بالكامل.</value>
+  </data>
+  <data name="Sales_Error_CreditSaleRequiresCustomer" xml:space="preserve">
+    <value>البيع الآجل يتطلب اختيار عميل مسجل.</value>
+  </data>
+  <data name="Sales_Error_CustomerCreditRequiresCustomer" xml:space="preserve">
+    <value>طريقة الدفع برصيد العميل متاحة للعملاء المسجلين فقط.</value>
+  </data>
+  <data name="Sales_Error_CustomerNameRequired" xml:space="preserve">
+    <value>اسم العميل مطلوب.</value>
+  </data>
+  <data name="Sales_Error_CustomerNameTooLong" xml:space="preserve">
+    <value>اسم العميل طويل جداً.</value>
+  </data>
+  <data name="Sales_Error_InvalidEmail" xml:space="preserve">
+    <value>يرجى إدخال بريد إلكتروني صحيح.</value>
+  </data>
+  <data name="Sales_Error_InvalidCreditLimit" xml:space="preserve">
+    <value>يجب أن يكون حد الائتمان صفراً أو أكبر.</value>
+  </data>
+  <data name="Sales_Error_InvalidQuantity" xml:space="preserve">
+    <value>يجب أن تكون الكمية أكبر من صفر.</value>
+  </data>
+  <data name="Sales_Error_InvalidDiscountValue" xml:space="preserve">
+    <value>قيمة الخصم غير صالحة.</value>
+  </data>
+  <data name="Sales_Error_InvalidPaymentAmount" xml:space="preserve">
+    <value>يجب أن يكون مبلغ الدفع أكبر من صفر.</value>
+  </data>
+  <data name="Sales_Success_CustomerCreated" xml:space="preserve">
+    <value>تم إنشاء العميل بنجاح.</value>
+  </data>
+  <data name="Sales_Success_CustomerUpdated" xml:space="preserve">
+    <value>تم تحديث بيانات العميل بنجاح.</value>
+  </data>
+  <data name="Sales_Success_CreditLimitUpdated" xml:space="preserve">
+    <value>تم تحديث حد الائتمان بنجاح.</value>
+  </data>
+  <data name="Sales_Success_InvoiceCreated" xml:space="preserve">
+    <value>تم إنشاء مسودة فاتورة المبيعات بنجاح.</value>
+  </data>
+  <data name="Sales_Success_InvoiceUpdated" xml:space="preserve">
+    <value>تم تحديث مسودة فاتورة المبيعات بنجاح.</value>
+  </data>
+  <data name="Sales_Success_InvoiceApproved" xml:space="preserve">
+    <value>تم اعتماد فاتورة المبيعات بنجاح.</value>
+  </data>
+  <data name="Sales_Success_InvoiceCancelled" xml:space="preserve">
+    <value>تم إلغاء مسودة فاتورة المبيعات.</value>
+  </data>
+  <data name="Sales_Success_PosCompleted" xml:space="preserve">
+    <value>تم إتمام البيع بنجاح.</value>
+  </data>
+  <data name="Sales_ConfirmApproveInvoice" xml:space="preserve">
+    <value>هل تريد اعتماد مسودة الفاتورة؟ سيتم خصم المخزون وتصبح الفاتورة غير قابلة للتعديل.</value>
+  </data>
+  <data name="Sales_ConfirmCancelInvoice" xml:space="preserve">
+    <value>هل تريد إلغاء مسودة الفاتورة؟</value>
+  </data>
+  <data name="Sales_PaymentsDeferredNote" xml:space="preserve">
+    <value>سيتم تفعيل تسجيل المدفوعات وإلغائها وكشف حساب العميل في المرحلة القادمة.</value>
+  </data>
+  <data name="Sales_ReturnsDeferredNote" xml:space="preserve">
+    <value>سيتم تفعيل إدارة المرتجعات والاستبدال في المرحلة القادمة.</value>
+  </data>
+  <data name="Sales_PaymentsTitle" xml:space="preserve">
+    <value>مدفوعات العملاء</value>
+  </data>
+  <data name="Sales_PaymentsSubtitle" xml:space="preserve">
+    <value>عرض وتسجيل وإلغاء مدفوعات العملاء بالجنيه المصري المرتبطة بفواتير المبيعات المعتمدة.</value>
+  </data>
+  <data name="Sales_CreatePayment" xml:space="preserve">
+    <value>تسجيل دفعة</value>
+  </data>
+  <data name="Sales_PaymentNumber" xml:space="preserve">
+    <value>رقم الدفعة</value>
+  </data>
+  <data name="Sales_PaymentDate" xml:space="preserve">
+    <value>تاريخ الدفعة</value>
+  </data>
+  <data name="Sales_PaymentAmount" xml:space="preserve">
+    <value>مبلغ الدفعة</value>
+  </data>
+  <data name="Sales_PaymentStatus" xml:space="preserve">
+    <value>حالة الدفعة</value>
+  </data>
+  <data name="Sales_PaymentStatus_Active" xml:space="preserve">
+    <value>نشطة</value>
+  </data>
+  <data name="Sales_PaymentStatus_Voided" xml:space="preserve">
+    <value>ملغاة</value>
+  </data>
+  <data name="Sales_VoidPayment" xml:space="preserve">
+    <value>إلغاء الدفعة</value>
+  </data>
+  <data name="Sales_VoidReason" xml:space="preserve">
+    <value>سبب الإلغاء</value>
+  </data>
+  <data name="Sales_VoidReasonPlaceholder" xml:space="preserve">
+    <value>أدخل سبب الإلغاء الإلزامي...</value>
+  </data>
+  <data name="Sales_VoidedAt" xml:space="preserve">
+    <value>تاريخ الإلغاء</value>
+  </data>
+  <data name="Sales_VoidPaymentWarning" xml:space="preserve">
+    <value>لا يتم حذف المدفوعات الملغاة نهائياً. يبقى السجل ظاهراً في سجل المدفوعات وكشف حساب العميل بدون أي تأثير على الأرصدة. يتم استرداد أي مبلغ مستخدم من رصيد العميل تلقائياً عبر دفتر الرصيد.</value>
+  </data>
+  <data name="Sales_ConfirmVoidPayment" xml:space="preserve">
+    <value>هل تريد إلغاء هذه الدفعة؟ سيتم الاحتفاظ بالسجل بحالة ملغاة واستبعاده من إجمالي المدفوعات ومديونية العميل.</value>
+  </data>
+  <data name="Sales_SelectCustomer" xml:space="preserve">
+    <value>اختر عميلاً مسجلاً</value>
+  </data>
+  <data name="Sales_SelectInvoice" xml:space="preserve">
+    <value>اختر فاتورة معتمدة</value>
+  </data>
+  <data name="Sales_NoEligibleInvoices" xml:space="preserve">
+    <value>لا توجد فواتير معتمدة ذات رصيد متبقٍ لهذا العميل.</value>
+  </data>
+  <data name="Sales_InvoiceSearchLimitNote" xml:space="preserve">
+    <value>يتم عرض أحدث 100 فاتورة معتمدة مطابقة للعميل المحدد.</value>
+  </data>
+  <data name="Sales_SplitPaymentHint" xml:space="preserve">
+    <value>يمكن تقسيم الدفعة بين النقدي والتحويل البنكي وفودافون كاش ورصيد العميل (للعملاء المسجلين فقط). رقم المرجع اختياري للتحويل البنكي وفودافون كاش فقط.</value>
+  </data>
+  <data name="Sales_TotalAllocated" xml:space="preserve">
+    <value>إجمالي المبلغ الموزع</value>
+  </data>
+  <data name="Sales_RemainingAfterPayment" xml:space="preserve">
+    <value>المتبقي بعد الدفعة</value>
+  </data>
+  <data name="Sales_InvoiceFullyPaidNote" xml:space="preserve">
+    <value>لا يوجد رصيد متبقٍ على هذه الفاتورة.</value>
+  </data>
+  <data name="Sales_CustomerStatementTitle" xml:space="preserve">
+    <value>كشف حساب العميل</value>
+  </data>
+  <data name="Sales_CustomerStatementSubtitle" xml:space="preserve">
+    <value>كشف حساب تشغيلي يعتمد على الفواتير المعتمدة والمدفوعات النشطة والملغاة (المستبعدة من الرصيد) والمرتجعات المعتمدة.</value>
+  </data>
+  <data name="Sales_OpeningBalance" xml:space="preserve">
+    <value>الرصيد الافتتاحي</value>
+  </data>
+  <data name="Sales_TransactionDate" xml:space="preserve">
+    <value>التاريخ</value>
+  </data>
+  <data name="Sales_DocumentNumber" xml:space="preserve">
+    <value>رقم المستند</value>
+  </data>
+  <data name="Sales_TransactionType" xml:space="preserve">
+    <value>النوع</value>
+  </data>
+  <data name="Sales_Debit" xml:space="preserve">
+    <value>مدين</value>
+  </data>
+  <data name="Sales_Credit" xml:space="preserve">
+    <value>دائن</value>
+  </data>
+  <data name="Sales_RunningBalance" xml:space="preserve">
+    <value>الرصيد التراكمي</value>
+  </data>
+  <data name="Sales_NoStatementRows" xml:space="preserve">
+    <value>لا توجد حركات في الفترة المحددة.</value>
+  </data>
+  <data name="Sales_StatementVoidedNote" xml:space="preserve">
+    <value>تظهر المدفوعات الملغاة لأغراض المراجعة فقط ولا تؤثر على الرصيد الافتتاحي أو الرصيد التراكمي.</value>
+  </data>
+  <data name="Sales_StatementEntry_SalesInvoice" xml:space="preserve">
+    <value>فاتورة مبيعات</value>
+  </data>
+  <data name="Sales_StatementEntry_CustomerPayment" xml:space="preserve">
+    <value>دفعة عميل</value>
+  </data>
+  <data name="Sales_StatementEntry_SalesReturn" xml:space="preserve">
+    <value>مرتجع مبيعات</value>
+  </data>
+  <data name="Sales_StatementEntry_CustomerCreditIssued" xml:space="preserve">
+    <value>إضافة رصيد عميل</value>
+  </data>
+  <data name="Sales_StatementEntry_CustomerCreditUsed" xml:space="preserve">
+    <value>استخدام رصيد عميل</value>
+  </data>
+  <data name="Sales_StatementEntry_CustomerCreditVoidReversal" xml:space="preserve">
+    <value>عكس إلغاء دفعة رصيد</value>
+  </data>
+  <data name="Sales_StatementEntry_ExchangeOffset" xml:space="preserve">
+    <value>مقاصة استبدال</value>
+  </data>
+  <data name="Sales_StatementStatus_Approved" xml:space="preserve">
+    <value>معتمدة</value>
+  </data>
+  <data name="Sales_StatementStatus_Active" xml:space="preserve">
+    <value>نشطة</value>
+  </data>
+  <data name="Sales_StatementStatus_Voided" xml:space="preserve">
+    <value>ملغاة</value>
+  </data>
+  <data name="Sales_StatementStatus_Applied" xml:space="preserve">
+    <value>مطبقة</value>
+  </data>
+  <data name="Sales_CreditLedgerTitle" xml:space="preserve">
+    <value>دفتر رصيد العميل (للقراءة فقط)</value>
+  </data>
+  <data name="Sales_CreditLedgerSubtitle" xml:space="preserve">
+    <value>سجل غير قابل للتعديل لكل عميل يوضح جميع إضافات واستخدامات وعكوسات رصيد العميل.</value>
+  </data>
+  <data name="Sales_NoCreditEntries" xml:space="preserve">
+    <value>لا توجد قيود في دفتر رصيد العميل حتى الآن.</value>
+  </data>
+  <data name="Sales_CreditEntryType_ReturnCredit" xml:space="preserve">
+    <value>رصيد مرتجع</value>
+  </data>
+  <data name="Sales_CreditEntryType_ExchangeCredit" xml:space="preserve">
+    <value>رصيد استبدال</value>
+  </data>
+  <data name="Sales_CreditEntryType_PaymentUsage" xml:space="preserve">
+    <value>استخدام في دفعة</value>
+  </data>
+  <data name="Sales_CreditEntryType_PaymentVoidReversal" xml:space="preserve">
+    <value>عكس إلغاء دفعة</value>
+  </data>
+  <data name="Sales_CreditDirection_Credit" xml:space="preserve">
+    <value>إضافة (+)</value>
+  </data>
+  <data name="Sales_CreditDirection_Debit" xml:space="preserve">
+    <value>خصم (-)</value>
+  </data>
+  <data name="Sales_Success_PaymentRecorded" xml:space="preserve">
+    <value>تم تسجيل دفعة العميل بنجاح.</value>
+  </data>
+  <data name="Sales_Success_PaymentVoided" xml:space="preserve">
+    <value>تم إلغاء دفعة العميل بنجاح.</value>
+  </data>
+  <data name="Sales_Error_OverpaymentNotAllowed" xml:space="preserve">
+    <value>مبلغ الدفعة يتجاوز الرصيد المتبقي على الفاتورة.</value>
+  </data>
+  <data name="Sales_Error_InsufficientCustomerCredit" xml:space="preserve">
+    <value>رصيد العميل غير كافٍ للمبلغ المطلوب.</value>
+  </data>
+  <data name="Sales_Error_PaymentMethodsRequired" xml:space="preserve">
+    <value>يجب إضافة طريقة دفع واحدة على الأقل.</value>
+  </data>
+  <data name="Sales_Error_PaymentNotFound" xml:space="preserve">
+    <value>دفعة العميل غير موجودة.</value>
+  </data>
+  <data name="Sales_Error_PaymentAlreadyVoided" xml:space="preserve">
+    <value>تم إلغاء هذه الدفعة بالفعل.</value>
+  </data>
+  <data name="Sales_Error_VoidReasonRequired" xml:space="preserve">
+    <value>سبب الإلغاء مطلوب لإلغاء الدفعة.</value>
+  </data>
+  <data name="Sales_Error_VoidReasonTooLong" xml:space="preserve">
+    <value>لا يمكن أن يتجاوز سبب الإلغاء 500 حرف.</value>
+  </data>
+  <data name="Sales_ReturnsTitle" xml:space="preserve">
+    <value>مرتجعات المبيعات والاستبدال</value>
+  </data>
+  <data name="Sales_ReturnsSubtitle" xml:space="preserve">
+    <value>إدارة المرتجعات الكلية والجزئية وعمليات الاستبدال المرتبطة بفواتير المبيعات المعتمدة.</value>
+  </data>
+  <data name="Sales_CreateReturn" xml:space="preserve">
+    <value>إنشاء مرتجع / استبدال</value>
+  </data>
+  <data name="Sales_ReturnDetails" xml:space="preserve">
+    <value>تفاصيل المرتجع</value>
+  </data>
+  <data name="Sales_ReturnNumber" xml:space="preserve">
+    <value>رقم المرتجع</value>
+  </data>
+  <data name="Sales_ReturnDate" xml:space="preserve">
+    <value>تاريخ المرتجع</value>
+  </data>
+  <data name="Sales_ReturnType" xml:space="preserve">
+    <value>نوع المرتجع</value>
+  </data>
+  <data name="Sales_ReturnType_RefundOnly" xml:space="preserve">
+    <value>استرداد فقط</value>
+  </data>
+  <data name="Sales_ReturnType_Exchange" xml:space="preserve">
+    <value>استبدال</value>
+  </data>
+  <data name="Sales_ReturnStatus" xml:space="preserve">
+    <value>حالة المرتجع</value>
+  </data>
+  <data name="Sales_ReturnReason" xml:space="preserve">
+    <value>سبب الإرجاع</value>
+  </data>
+  <data name="Sales_ReturnReasonPlaceholder" xml:space="preserve">
+    <value>أدخل سبب الإرجاع أو الاستبدال الإلزامي...</value>
+  </data>
+  <data name="Sales_ReturnLines" xml:space="preserve">
+    <value>الأصناف المرتجعة</value>
+  </data>
+  <data name="Sales_AlreadyReturnedQty" xml:space="preserve">
+    <value>تم إرجاعه مسبقاً</value>
+  </data>
+  <data name="Sales_ReturnableQty" xml:space="preserve">
+    <value>الكمية المتاحة للإرجاع</value>
+  </data>
+  <data name="Sales_ReturnQty" xml:space="preserve">
+    <value>كمية الإرجاع</value>
+  </data>
+  <data name="Sales_EffectiveNetTotal" xml:space="preserve">
+    <value>صافي البند (بعد الخصومات)</value>
+  </data>
+  <data name="Sales_UnitRefundAmount" xml:space="preserve">
+    <value>صافي استرداد الوحدة</value>
+  </data>
+  <data name="Sales_ReturnAmount" xml:space="preserve">
+    <value>قيمة المرتجع</value>
+  </data>
+  <data name="Sales_TotalReturnAmount" xml:space="preserve">
+    <value>إجمالي قيمة المرتجع</value>
+  </data>
+  <data name="Sales_CashRefundAmount" xml:space="preserve">
+    <value>المبلغ المردود نقداً</value>
+  </data>
+  <data name="Sales_CustomerCreditAmount" xml:space="preserve">
+    <value>مبلغ رصيد العميل</value>
+  </data>
+  <data name="Sales_BalanceReductionAmount" xml:space="preserve">
+    <value>مبلغ خصم المديونية</value>
+  </data>
+  <data name="Sales_RefundablePaidAmount" xml:space="preserve">
+    <value>الحد الأقصى للاسترداد النقدي</value>
+  </data>
+  <data name="Sales_SettlementTitle" xml:space="preserve">
+    <value>توزيع التسوية</value>
+  </data>
+  <data name="Sales_SettlementHint" xml:space="preserve">
+    <value>يجب أن يساوي مجموع المردود نقداً ورصيد العميل وخصم المديونية المبلغ الصافي المحسوب من الخادم بعد خصومات الأصناف والفاتورة. المعاينة تقديرية عند تكرار المرتجعات الجزئية.</value>
+  </data>
+  <data name="Sales_WalkInReturnHint" xml:space="preserve">
+    <value>لا يمكن منح رصيد عميل للعملاء العابرين. يتم رد أي فرق أو مبلغ مستحق نقداً فقط (بحد أقصى المبلغ المدفوع فعلياً).</value>
+  </data>
+  <data name="Sales_ExchangeSectionTitle" xml:space="preserve">
+    <value>أصناف البديل (استبدال)</value>
+  </data>
+  <data name="Sales_ReplacementInvoice" xml:space="preserve">
+    <value>فاتورة البديل</value>
+  </data>
+  <data name="Sales_OriginalInvoice" xml:space="preserve">
+    <value>الفاتورة الأصلية</value>
+  </data>
+  <data name="Sales_ReplacementTotal" xml:space="preserve">
+    <value>إجمالي البديل</value>
+  </data>
+  <data name="Sales_ExchangeOffset" xml:space="preserve">
+    <value>مقاصة الاستبدال</value>
+  </data>
+  <data name="Sales_ExchangeDifferenceDue" xml:space="preserve">
+    <value>الفرق المستحق على العميل</value>
+  </data>
+  <data name="Sales_ExchangeExcessReturn" xml:space="preserve">
+    <value>فائض قيمة المرتجع</value>
+  </data>
+  <data name="Sales_ReplacementPaymentsTitle" xml:space="preserve">
+    <value>سداد فرق الاستبدال</value>
+  </data>
+  <data name="Sales_ExchangeWalkInFullPayHint" xml:space="preserve">
+    <value>يجب على العميل العابر دفع فرق الاستبدال بالكامل. لا يُسمح باستخدام رصيد العميل للعملاء العابرين.</value>
+  </data>
+  <data name="Sales_ApproveReturn" xml:space="preserve">
+    <value>إنشاء واعتماد المرتجع</value>
+  </data>
+  <data name="Sales_ConfirmApproveReturn" xml:space="preserve">
+    <value>هل تريد إنشاء واعتماد هذا المرتجع؟ سيتم إعادة الكميات إلى المخزون فوراً ولا يمكن تعديل أو حذف المرتجعات المعتمدة.</value>
+  </data>
+  <data name="Sales_NoReturnableLines" xml:space="preserve">
+    <value>لا توجد أصناف متبقية قابلة للإرجاع في هذه الفاتورة.</value>
+  </data>
+  <data name="Sales_SelectReturnInvoice" xml:space="preserve">
+    <value>اختر فاتورة مبيعات معتمدة</value>
+  </data>
+  <data name="Sales_InvoiceSearchLimitReturnNote" xml:space="preserve">
+    <value>يتم عرض أحدث 100 فاتورة معتمدة. يمكنك أيضاً بدء المرتجع مباشرةً من صفحة تفاصيل أي فاتورة معتمدة.</value>
+  </data>
+  <data name="Sales_Success_ReturnApproved" xml:space="preserve">
+    <value>تم اعتماد مرتجع المبيعات وتحديث المخزون بنجاح.</value>
+  </data>
+  <data name="Sales_Error_ReturnReasonRequired" xml:space="preserve">
+    <value>سبب الإرجاع مطلوب.</value>
+  </data>
+  <data name="Sales_Error_ReturnReasonTooLong" xml:space="preserve">
+    <value>لا يمكن أن يتجاوز سبب الإرجاع 500 حرف.</value>
+  </data>
+  <data name="Sales_Error_ReturnLinesRequired" xml:space="preserve">
+    <value>أدخل كمية إرجاع أكبر من صفر لصنف واحد على الأقل.</value>
+  </data>
+  <data name="Sales_Error_ReturnSettlementMismatch" xml:space="preserve">
+    <value>يجب أن يطابق مجموع المردود نقداً ورصيد العميل وخصم المديونية المبلغ الصافي المحسوب من الخادم بدقة. في حال وجود فرق تقريب في مرتجع جزئي مكرر، راجع القيمة المتبقية وعدّل بمقدار 0.01 عند الحاجة.</value>
+  </data>
+  <data name="Sales_Error_CashRefundExceedsPaidAmount" xml:space="preserve">
+    <value>المبلغ المردود نقداً يتجاوز الحد الأقصى المدفوع فعلياً لهذه الفاتورة.</value>
+  </data>
+  <data name="Sales_Error_BalanceReductionExceedsRemaining" xml:space="preserve">
+    <value>مبلغ خصم المديونية يتجاوز الرصيد المتبقي غير المدفوع على الفاتورة.</value>
+  </data>
+  <data name="Sales_Error_WalkInNoCustomerCredit" xml:space="preserve">
+    <value>لا يمكن منح أو الاحتفاظ برصيد عميل للعملاء العابرين. يجب رد المبلغ المستحق نقداً فقط.</value>
+  </data>
+  <data name="Sales_Error_ReplacementLinesRequired" xml:space="preserve">
+    <value>عمليات الاستبدال تتطلب إضافة صنف بديل واحد على الأقل.</value>
+  </data>
+  <data name="Sales_Error_PaymentExceedsDifference" xml:space="preserve">
+    <value>لا يمكن أن يتجاوز سداد الاستبدال الفرق المستحق على العميل.</value>
+  </data>
+  <data name="Sales_Error_ReturnNotFound" xml:space="preserve">
+    <value>مرتجع المبيعات غير موجود.</value>
+  </data>
+  <data name="Sales_Error_InvalidSettlementAmount" xml:space="preserve">
+    <value>يجب أن يكون مبلغ التسوية صفراً أو أكبر.</value>
+  </data>
+  <data name="Sales_Error_InvalidReturnQuantity" xml:space="preserve">
+    <value>يجب أن تكون كمية الإرجاع صفراً أو أكبر.</value>
+  </data>
+  <data name="Common_Status" xml:space="preserve">
+    <value>الحالة</value>
+  </data>
+  <data name="Common_Reset" xml:space="preserve">
+    <value>إعادة ضبط</value>
+  </data>
+  <data name="Common_Details" xml:space="preserve">
+    <value>التفاصيل</value>
+  </data>
+  <data name="Common_FromDate" xml:space="preserve">
+    <value>من تاريخ</value>
+  </data>
+  <data name="Common_ToDate" xml:space="preserve">
+    <value>إلى تاريخ</value>
+  </data>
+  <data name="Sales_ContactInfo" xml:space="preserve">
+    <value>بيانات التواصل</value>
+  </data>
+  <data name="Sales_CreditLimitManagement" xml:space="preserve">
+    <value>إدارة حد الائتمان</value>
+  </data>
+  <data name="Sales_ActivityAndLinks" xml:space="preserve">
+    <value>النشاط والروابط السريعة</value>
+  </data>
+  <data name="Sales_CustomerCreditLedgerHint" xml:space="preserve">
+    <value>رصيد العميل الدائن المدفوع مقدماً (منفصل عن حد الائتمان).</value>
+  </data>
+  <data name="Sales_ViewInvoices" xml:space="preserve">
+    <value>عرض فواتير المبيعات</value>
+  </data>
+  <data name="Sales_ViewPayments" xml:space="preserve">
+    <value>عرض المدفوعات والسجل</value>
+  </data>
+  <data name="Sales_ViewReturns" xml:space="preserve">
+    <value>عرض المرتجعات والاستبدال</value>
+  </data>
+  <data name="Sales_LineDiscountType" xml:space="preserve">
+    <value>نوع خصم الصنف</value>
+  </data>
+  <data name="Sales_LineDiscountValue" xml:space="preserve">
+    <value>قيمة خصم الصنف</value>
+  </data>
+  <data name="Sales_InvoiceDiscountType" xml:space="preserve">
+    <value>نوع خصم الفاتورة</value>
+  </data>
+  <data name="Sales_InvoiceDiscountValue" xml:space="preserve">
+    <value>قيمة خصم الفاتورة</value>
+  </data>
+  <data name="Sales_SelectProductPlaceholder" xml:space="preserve">
+    <value>ابحث باسم المنتج أو كود الصنف أو الباركود أو المقاس أو اللون...</value>
+  </data>
+  <data name="Sales_PickProduct" xml:space="preserve">
+    <value>اختر منتجاً</value>
+  </data>
+  <data name="Sales_NoMatchingProducts" xml:space="preserve">
+    <value>لا توجد منتجات نشطة مطابقة للبحث.</value>
+  </data>
+  <data name="Sales_CatalogPreloadFallbackNote" xml:space="preserve">
+    <value>يتم استخدام البحث المباشر نظراً لكبر حجم الكتالوج. اكتب للبحث بالاسم أو الكود أو الباركود أو المقاس أو اللون.</value>
+  </data>
+  <data name="Sales_InitialPaymentTitle" xml:space="preserve">
+    <value>الدفعة الأولى عند الاعتماد</value>
+  </data>
+  <data name="Sales_InitialPaymentHint" xml:space="preserve">
+    <value>أدخل دفعة كاملة أو جزئية عند اعتماد الفاتورة، أو اتركها 0.00 للبيع الآجل للعميل المسجل.</value>
+  </data>
+  <data name="Sales_AmountPaid" xml:space="preserve">
+    <value>المبلغ المدفوع</value>
+  </data>
+  <data name="Sales_OptionalReferenceHint" xml:space="preserve">
+    <value>رقم المرجع (اختياري)</value>
+  </data>
+  <data name="Sales_ApprovalPaymentNotes" xml:space="preserve">
+    <value>ملاحظات الدفع (اختياري)</value>
   </data>
 </root>

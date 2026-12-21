@@ -1,0 +1,119 @@
+@model SalesReturnDetailsViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    var r = Model.SalesReturn!;
+    ViewData["Title"] = $"{Localizer["Sales_ReturnDetails"]} — {r.ReturnNumber}";
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-action="Returns">@Localizer["Sales_ReturnsTitle"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location" dir="ltr">@r.ReturnNumber</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">
+                <span dir="ltr">@r.ReturnNumber</span>
+                <span class="badge bg-success-subtle text-success fs-6 align-middle ms-2">@Localizer[$"Sales_Status_{r.Status}"]</span>
+                <span class="badge @(r.ReturnType == SalesReturnType.Exchange ? "bg-info-subtle text-info-emphasis" : "bg-secondary-subtle text-secondary") fs-6 align-middle ms-1">
+                    @Localizer[$"Sales_ReturnType_{r.ReturnType}"]
+                </span>
+            </h1>
+            <p class="erp-page-subtitle mb-0">
+                @Localizer["Sales_OriginalInvoice"]: <a asp-action="InvoiceDetails" asp-route-id="@r.SalesInvoiceId" dir="ltr">@r.InvoiceNumber</a>
+                <span class="mx-2">|</span>
+                @Localizer["Sales_Customer"]:
+                @if (r.CustomerId.HasValue)
+                {
+                    <a asp-action="CustomerDetails" asp-route-id="@r.CustomerId.Value"><strong>@r.CustomerName</strong></a>
+                }
+                else
+                {
+                    <strong>@Localizer["Sales_WalkInCustomer"]</strong>
+                }
+                <span class="mx-2">|</span>
+                @Localizer["Sales_ReturnDate"]: <strong dir="ltr">@DateDisplayFormat.FormatDate(r.ReturnDate)</strong>
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-primary" asp-action="InvoiceDetails" asp-route-id="@r.SalesInvoiceId">@Localizer["Sales_OriginalInvoice"]</a>
+            @if (r.ExchangeSalesInvoiceId.HasValue)
+            {
+                <a class="btn btn-outline-info" asp-action="InvoiceDetails" asp-route-id="@r.ExchangeSalesInvoiceId.Value">@Localizer["Sales_ReplacementInvoice"]</a>
+            }
+            <a class="btn btn-outline-secondary" asp-action="Returns">@Localizer["Common_Back"]</a>
+        </div>
+    </div>
+</header>
+
+<partial name="_SalesAlerts" />
+
+@if (r.ExchangeSalesInvoiceId.HasValue)
+{
+    <div class="alert alert-info erp-alert mb-4">
+        <strong>@Localizer["Sales_ReplacementInvoice"]:</strong>
+        <a asp-action="InvoiceDetails" asp-route-id="@r.ExchangeSalesInvoiceId.Value" class="alert-link" dir="ltr">
+            @(r.ExchangeSalesInvoiceNumber ?? r.ExchangeSalesInvoiceId.Value.ToString())
+        </a>
+    </div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3 col-6"><div class="card erp-card h-100"><div class="card-body">
+        <div class="small text-muted">@Localizer["Sales_TotalReturnAmount"]</div>
+        <div class="h5 mb-0" dir="ltr">@r.TotalReturnAmount.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+    </div></div></div>
+    <div class="col-md-3 col-6"><div class="card erp-card h-100"><div class="card-body">
+        <div class="small text-muted">@Localizer["Sales_CashRefundAmount"]</div>
+        <div class="h6 mb-0 text-success" dir="ltr">@r.CashRefundAmount.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+    </div></div></div>
+    <div class="col-md-3 col-6"><div class="card erp-card h-100"><div class="card-body">
+        <div class="small text-muted">@Localizer["Sales_CustomerCreditAmount"]</div>
+        <div class="h6 mb-0 text-primary" dir="ltr">@r.CustomerCreditAmount.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+    </div></div></div>
+    <div class="col-md-3 col-6"><div class="card erp-card h-100"><div class="card-body">
+        <div class="small text-muted">@Localizer["Sales_BalanceReductionAmount"]</div>
+        <div class="h6 mb-0" dir="ltr">@r.BalanceReductionAmount.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+    </div></div></div>
+</div>
+
+<div class="card erp-card mb-4">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">@Localizer["Sales_ReturnReason"]</dt><dd class="col-sm-9">@r.Reason</dd>
+            <dt class="col-sm-3">@Localizer["Sales_Notes"]</dt><dd class="col-sm-9">@(r.Notes ?? "—")</dd>
+        </dl>
+    </div>
+</div>
+
+<div class="card erp-card">
+    <div class="card-header"><strong>@Localizer["Sales_ReturnLines"]</strong></div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>SKU</th>
+                    <th class="text-end">@Localizer["Sales_Quantity"]</th>
+                    <th class="text-end">@Localizer["Sales_UnitRefundAmount"]</th>
+                    <th class="text-end">@Localizer["Sales_ReturnAmount"]</th>
+                    <th>@Localizer["Sales_Notes"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var line in r.Lines)
+                {
+                    <tr>
+                        <td class="fw-semibold" dir="ltr">@line.SkuSnapshot</td>
+                        <td class="text-end" dir="ltr">@line.Quantity.ToString("F3")</td>
+                        <td class="text-end" dir="ltr">@line.UnitRefundAmount.ToString("F2")</td>
+                        <td class="text-end fw-semibold" dir="ltr">@line.ReturnAmount.ToString("F2")</td>
+                        <td class="small">@(line.Notes ?? "—")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

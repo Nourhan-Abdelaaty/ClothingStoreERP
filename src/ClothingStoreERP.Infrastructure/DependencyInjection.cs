@@ -2,11 +2,13 @@ using ClothingStoreERP.Application.Authentication;
 using ClothingStoreERP.Application.Catalog;
 using ClothingStoreERP.Application.Inventory;
 using ClothingStoreERP.Application.Purchasing;
+using ClothingStoreERP.Application.Sales;
 using ClothingStoreERP.Infrastructure.Catalog;
 using ClothingStoreERP.Infrastructure.Identity;
 using ClothingStoreERP.Infrastructure.Inventory;
 using ClothingStoreERP.Infrastructure.Persistence;
 using ClothingStoreERP.Infrastructure.Purchasing;
+using ClothingStoreERP.Infrastructure.Sales;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -50,6 +52,8 @@ public static class DependencyInjection
         services.AddScoped<IDefaultWarehouseSetupWorkflow, DefaultWarehouseProvisioner>();
         services.AddScoped<IPurchasingStore, PurchasingStore>();
         services.AddScoped<IPurchasingUseCases, PurchasingUseCases>();
+        services.AddScoped<ISalesStore, SalesStore>();
+        services.AddScoped<ISalesUseCases, SalesUseCases>();
 
         return services;
     }

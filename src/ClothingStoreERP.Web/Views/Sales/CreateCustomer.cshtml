@@ -1,0 +1,50 @@
+@model CustomerFormViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Sales_CreateCustomer"];
+}
+
+<header class="erp-page-header">
+    <h1 class="erp-page-title">@Localizer["Sales_CreateCustomer"]</h1>
+</header>
+
+<partial name="_SalesAlerts" />
+
+<div class="card erp-card">
+    <div class="card-body">
+        <form method="post" asp-action="CreateCustomer" class="row g-3">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div class="col-md-6">
+                <label asp-for="Name" class="form-label">@Localizer["Sales_CustomerName"]</label>
+                <input asp-for="Name" class="form-control" required />
+                <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="CreditLimit" class="form-label">@Localizer["Sales_CreditLimit"] (@Localizer["Common_CurrencyEGP"])</label>
+                <input asp-for="CreditLimit" type="number" step="0.01" min="0" class="form-control" dir="ltr" />
+                <span asp-validation-for="CreditLimit" class="text-danger small"></span>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Phone" class="form-label">@Localizer["Sales_Phone"]</label>
+                <input asp-for="Phone" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="Email" class="form-label">@Localizer["Sales_Email"]</label>
+                <input asp-for="Email" type="email" class="form-control" dir="ltr" />
+                <span asp-validation-for="Email" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Address" class="form-label">@Localizer["Sales_Address"]</label>
+                <input asp-for="Address" class="form-control" />
+            </div>
+            <div class="col-12">
+                <label asp-for="Notes" class="form-label">@Localizer["Sales_Notes"]</label>
+                <textarea asp-for="Notes" class="form-control" rows="2"></textarea>
+            </div>
+            <div class="col-12 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">@Localizer["Common_Save"]</button>
+                <a asp-action="Customers" class="btn btn-outline-secondary">@Localizer["Common_Cancel"]</a>
+            </div>
+        </form>
+    </div>
+</div>

@@ -1,0 +1,175 @@
+@model CustomerDetailsViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    var c = Model.Customer!;
+    ViewData["Title"] = $"{Localizer["Sales_CustomerDetails"]} — {c.Name}";
+    var hasDebt = c.CurrentOutstanding > 0m;
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-action="Customers">@Localizer["Sales_CustomersTitle"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@c.Name</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title mb-1">
+                @c.Name
+                <span class="badge @(c.IsActive ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary") fs-6 align-middle ms-2">
+                    @Localizer[c.IsActive ? "Common_Active" : "Common_Inactive"]
+                </span>
+            </h1>
+            @if (!string.IsNullOrWhiteSpace(c.Phone) || !string.IsNullOrWhiteSpace(c.Email))
+            {
+                <p class="erp-page-subtitle mb-0">
+                    @if (!string.IsNullOrWhiteSpace(c.Phone))
+                    {
+                        <span dir="ltr">@c.Phone</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(c.Phone) && !string.IsNullOrWhiteSpace(c.Email))
+                    {
+                        <span class="mx-2">|</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(c.Email))
+                    {
+                        <span dir="ltr">@c.Email</span>
+                    }
+                </p>
+            }
+        </div>
+        <div class="erp-page-actions d-flex flex-wrap gap-2">
+            <a class="btn btn-primary" asp-action="CustomerStatement" asp-route-id="@c.Id">@Localizer["Sales_CustomerStatementTitle"]</a>
+            <a class="btn btn-outline-success" asp-action="CreatePayment" asp-route-customerId="@c.Id">@Localizer["Sales_CreatePayment"]</a>
+            <a class="btn btn-outline-primary" asp-action="EditCustomer" asp-route-id="@c.Id">@Localizer["Common_Edit"]</a>
+            <form asp-action="ToggleCustomerActive" method="post" class="d-inline">
+                <input type="hidden" name="id" value="@c.Id" />
+                <input type="hidden" name="isActive" value="@(!c.IsActive)" />
+                <button type="submit" class="btn btn-outline-secondary">
+                    @Localizer[c.IsActive ? "Common_Deactivate" : "Common_Activate"]
+                </button>
+            </form>
+            <a class="btn btn-outline-secondary" asp-action="Customers">@Localizer["Common_Back"]</a>
+        </div>
+    </div>
+</header>
+
+<partial name="_SalesAlerts" />
+
+<section class="row g-3 mb-4" aria-label="@Localizer["Sales_CreditLimitManagement"]">
+    <div class="col-md-3 col-6">
+        <div class="card erp-card h-100">
+            <div class="card-body">
+                <div class="small text-muted mb-1">@Localizer["Sales_CreditLimit"]</div>
+                <div class="h5 mb-0 fw-semibold" dir="ltr">@c.CreditLimit.ToString("F2") <span class="fs-6 fw-normal text-muted">@Localizer["Common_CurrencyEGP"]</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card erp-card h-100">
+            <div class="card-body">
+                <div class="small text-muted mb-1">@Localizer["Sales_CurrentOutstanding"]</div>
+                <div class="h5 mb-0 fw-semibold @(hasDebt ? "text-danger" : "text-muted")" dir="ltr">@c.CurrentOutstanding.ToString("F2") <span class="fs-6 fw-normal text-muted">@Localizer["Common_CurrencyEGP"]</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card erp-card h-100">
+            <div class="card-body">
+                <div class="small text-muted mb-1">@Localizer["Sales_AvailableCredit"]</div>
+                <div class="h5 mb-0 fw-semibold text-primary" dir="ltr">@c.AvailableCredit.ToString("F2") <span class="fs-6 fw-normal text-muted">@Localizer["Common_CurrencyEGP"]</span></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card erp-card border-success-subtle h-100">
+            <div class="card-body">
+                <div class="small text-muted mb-1">@Localizer["Sales_CustomerCreditBalance"]</div>
+                <div class="h5 mb-0 fw-semibold text-success" dir="ltr">@c.CustomerCreditBalance.ToString("F2") <span class="fs-6 fw-normal text-muted">@Localizer["Common_CurrencyEGP"]</span></div>
+                <div class="small text-muted mt-1">@Localizer["Sales_CustomerCreditLedgerHint"]</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card erp-card mb-4">
+            <div class="card-header"><strong>@Localizer["Sales_ContactInfo"]</strong></div>
+            <div class="card-body">
+                <dl class="row mb-0 gy-2">
+                    <dt class="col-sm-4 text-muted fw-normal">@Localizer["Sales_Phone"]</dt>
+                    <dd class="col-sm-8 mb-0 fw-medium" dir="ltr">@(c.Phone ?? "—")</dd>
+
+                    <dt class="col-sm-4 text-muted fw-normal">@Localizer["Sales_Email"]</dt>
+                    <dd class="col-sm-8 mb-0 fw-medium" dir="ltr">@(c.Email ?? "—")</dd>
+
+                    <dt class="col-sm-4 text-muted fw-normal">@Localizer["Sales_Address"]</dt>
+                    <dd class="col-sm-8 mb-0">@(c.Address ?? "—")</dd>
+
+                    <dt class="col-sm-4 text-muted fw-normal">@Localizer["Sales_Notes"]</dt>
+                    <dd class="col-sm-8 mb-0">@(c.Notes ?? "—")</dd>
+                </dl>
+            </div>
+        </div>
+
+        <div class="card erp-card">
+            <div class="card-header"><strong>@Localizer["Sales_CreditLimitManagement"]</strong></div>
+            <div class="card-body">
+                <p class="small text-muted mb-3">@Localizer["Sales_CreditGuidance"]</p>
+                <form asp-action="UpdateCreditLimit" method="post" class="row g-2 align-items-end">
+                    <input type="hidden" name="CustomerId" value="@c.Id" />
+                    <div class="col-sm-7">
+                        <label for="newCreditLimitInput" class="form-label small mb-1">@Localizer["Sales_CreditLimit"] (@Localizer["Common_CurrencyEGP"])</label>
+                        <input id="newCreditLimitInput" type="number" step="0.01" min="0" name="NewCreditLimit" value="@c.CreditLimit.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" class="form-control" dir="ltr" required />
+                    </div>
+                    <div class="col-sm-5">
+                        <button type="submit" class="btn btn-primary w-100">@Localizer["Sales_UpdateCreditLimit"]</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card erp-card h-100">
+            <div class="card-header"><strong>@Localizer["Sales_ActivityAndLinks"]</strong></div>
+            <div class="list-group list-group-flush">
+                <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3"
+                   asp-action="CustomerStatement" asp-route-id="@c.Id">
+                    <div>
+                        <div class="fw-semibold">@Localizer["Sales_CustomerStatementTitle"]</div>
+                        <div class="small text-muted">@Localizer["Sales_CustomerCreditLedgerHint"]</div>
+                    </div>
+                    <span class="badge bg-primary-subtle text-primary rounded-pill">@Localizer["Common_Details"]</span>
+                </a>
+                <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3"
+                   asp-action="Invoices" asp-route-CustomerName="@c.Name">
+                    <div>
+                        <div class="fw-semibold">@Localizer["Sales_ViewInvoices"]</div>
+                        <div class="small text-muted">@Localizer["Sales_InvoicesTitle"]</div>
+                    </div>
+                    <span class="badge bg-secondary-subtle text-secondary rounded-pill">@Localizer["Common_Details"]</span>
+                </a>
+                <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3"
+                   asp-action="Payments" asp-route-CustomerId="@c.Id">
+                    <div>
+                        <div class="fw-semibold">@Localizer["Sales_ViewPayments"]</div>
+                        <div class="small text-muted">@Localizer["Sales_PaymentsTitle"]</div>
+                    </div>
+                    <span class="badge bg-success-subtle text-success rounded-pill">@Localizer["Common_Details"]</span>
+                </a>
+                <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center py-3"
+                   asp-action="Returns" asp-route-CustomerId="@c.Id">
+                    <div>
+                        <div class="fw-semibold">@Localizer["Sales_ViewReturns"]</div>
+                        <div class="small text-muted">@Localizer["Sales_ReturnsTitle"]</div>
+                    </div>
+                    <span class="badge bg-info-subtle text-info-emphasis rounded-pill">@Localizer["Common_Details"]</span>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

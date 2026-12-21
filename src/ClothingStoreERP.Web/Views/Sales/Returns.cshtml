@@ -1,0 +1,155 @@
+@model SalesReturnSearchViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Sales_ReturnsTitle"];
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Sales_ReturnsTitle"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Sales_ReturnsTitle"]</h1>
+            <p class="erp-page-subtitle mb-0">@Localizer["Sales_ReturnsSubtitle"]</p>
+        </div>
+        <div class="erp-page-actions">
+            <a class="btn btn-primary" asp-controller="Sales" asp-action="CreateReturn">@Localizer["Sales_CreateReturn"]</a>
+        </div>
+    </div>
+</header>
+
+<partial name="_SalesAlerts" />
+
+<form asp-controller="Sales" asp-action="Returns" method="get" class="erp-filter-panel mb-4">
+    <div class="erp-filter-primary">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label asp-for="CustomerId" class="form-label">@Localizer["Sales_Customer"]</label>
+                <select asp-for="CustomerId" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    @foreach (var customer in Model.Customers)
+                    {
+                        <option value="@customer.Id">@customer.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="ReturnType" class="form-label">@Localizer["Sales_ReturnType"]</label>
+                <select asp-for="ReturnType" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    <option value="@SalesReturnType.RefundOnly">@Localizer["Sales_ReturnType_RefundOnly"]</option>
+                    <option value="@SalesReturnType.Exchange">@Localizer["Sales_ReturnType_Exchange"]</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="FromDate" class="form-label">@Localizer["Purchasing_FromDate"]</label>
+                <input asp-for="FromDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-2">
+                <label asp-for="ToDate" class="form-label">@Localizer["Purchasing_ToDate"]</label>
+                <input asp-for="ToDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
+                <a class="btn btn-outline-secondary" asp-controller="Sales" asp-action="Returns">@Localizer["Common_Clear"]</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="card erp-card">
+    <div class="table-responsive">
+        <table class="table erp-table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col" class="erp-col-code">@Localizer["Sales_ReturnNumber"]</th>
+                    <th scope="col" class="erp-col-code">@Localizer["Sales_OriginalInvoice"]</th>
+                    <th scope="col">@Localizer["Sales_Customer"]</th>
+                    <th scope="col" class="erp-col-date">@Localizer["Sales_ReturnDate"]</th>
+                    <th scope="col">@Localizer["Sales_ReturnType"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Sales_TotalReturnAmount"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Sales_CashRefundAmount"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Sales_CustomerCreditAmount"]</th>
+                    <th scope="col" class="erp-col-status">@Localizer["Sales_ReturnStatus"]</th>
+                    <th scope="col" class="erp-col-actions">@Localizer["Common_Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Results is null || Model.Results.Items.Count == 0)
+                {
+                    <tr><td colspan="10" class="text-center text-muted py-4">@Localizer["Sales_NoReturns"]</td></tr>
+                }
+                else
+                {
+                    foreach (var item in Model.Results.Items)
+                    {
+                        <tr>
+                            <td class="erp-col-code fw-semibold" dir="ltr">
+                                <a asp-action="ReturnDetails" asp-route-id="@item.Id">@item.ReturnNumber</a>
+                            </td>
+                            <td class="erp-col-code" dir="ltr">
+                                <a asp-action="InvoiceDetails" asp-route-id="@item.SalesInvoiceId">@item.InvoiceNumber</a>
+                            </td>
+                            <td>
+                                @if (item.CustomerId.HasValue)
+                                {
+                                    <a asp-action="CustomerDetails" asp-route-id="@item.CustomerId.Value">@item.CustomerName</a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">@Localizer["Sales_WalkInCustomer"]</span>
+                                }
+                            </td>
+                            <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(item.ReturnDate)</td>
+                            <td>
+                                <span class="badge @(item.ReturnType == SalesReturnType.Exchange ? "bg-info-subtle text-info-emphasis" : "bg-secondary-subtle text-secondary")">
+                                    @Localizer[$"Sales_ReturnType_{item.ReturnType}"]
+                                </span>
+                            </td>
+                            <td class="erp-col-num fw-semibold" dir="ltr">@item.TotalReturnAmount.ToString("F2")</td>
+                            <td class="erp-col-num" dir="ltr">@item.CashRefundAmount.ToString("F2")</td>
+                            <td class="erp-col-num" dir="ltr">@item.CustomerCreditAmount.ToString("F2")</td>
+                            <td class="erp-col-status">
+                                <span class="badge bg-success-subtle text-success">@Localizer[$"Sales_Status_{item.Status}"]</span>
+                            </td>
+                            <td class="erp-col-actions">
+                                <a class="btn btn-sm btn-outline-primary" asp-action="ReturnDetails" asp-route-id="@item.Id">@Localizer["Common_Details"]</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (Model.Results is not null && Model.Results.PageSize > 0)
+{
+    var totalPages = (int)Math.Ceiling(Model.Results.TotalCount / (double)Model.Results.PageSize);
+    if (totalPages > 1)
+    {
+        <nav class="mt-3" aria-label="Pagination">
+            <ul class="pagination justify-content-center mb-0">
+                @for (var p = 1; p <= totalPages; p++)
+                {
+                    <li class="page-item @(p == Model.Results.PageNumber ? "active" : "")">
+                        <a class="page-link"
+                           asp-action="Returns"
+                           asp-route-CustomerId="@Model.CustomerId"
+                           asp-route-SalesInvoiceId="@Model.SalesInvoiceId"
+                           asp-route-Status="@Model.Status"
+                           asp-route-ReturnType="@Model.ReturnType"
+                           asp-route-FromDate="@Model.FromDate?.ToString("yyyy-MM-dd")"
+                           asp-route-ToDate="@Model.ToDate?.ToString("yyyy-MM-dd")"
+                           asp-route-PageNumber="@p"
+                           asp-route-PageSize="@Model.PageSize">@p</a>
+                    </li>
+                }
+            </ul>
+        </nav>
+    }
+}

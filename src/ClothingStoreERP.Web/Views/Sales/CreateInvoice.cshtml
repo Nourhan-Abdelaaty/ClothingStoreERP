@@ -1,0 +1,281 @@
+@model SalesInvoiceFormViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    var isEdit = Model.Id.HasValue;
+    ViewData["Title"] = isEdit ? Localizer["Sales_EditInvoice"] : Localizer["Sales_CreateInvoice"];
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-action="Invoices">@Localizer["Sales_InvoicesTitle"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@ViewData["Title"]</li>
+        </ol>
+    </nav>
+    <h1 class="erp-page-title mb-0">@ViewData["Title"]</h1>
+</header>
+
+<partial name="_SalesAlerts" />
+
+<div id="invErrorAlert" class="alert alert-danger erp-alert d-none mb-3" role="alert"></div>
+
+<form method="post" asp-action="@(isEdit ? "EditInvoice" : "CreateInvoice")" id="draftInvoiceForm"
+      data-lookup-url="@Url.Action("LookupVariant", "Sales")"
+      data-search-url="@Url.Action("SearchVariants", "Sales")"
+      data-uses-live-search="@(Model.VariantPickerUsesLiveSearch ? "true" : "false")"
+      data-msg-duplicate="@Localizer["Sales_Error_DuplicateSkuInInvoice"]"
+      data-msg-notfound="@Localizer["Sales_Error_VariantNotFound"]"
+      data-msg-nomatches="@Localizer["Sales_NoMatchingProducts"]"
+      data-lbl-none="@Localizer["Sales_DiscountType_None"]"
+      data-lbl-fixed="@Localizer["Sales_DiscountType_FixedAmount"]"
+      data-lbl-pct="@Localizer["Sales_DiscountType_Percentage"]"
+      data-lbl-egp="@Localizer["Common_CurrencyEGP"]"
+      data-lbl-cash="@Localizer["Sales_PaymentMethod_Cash"]"
+      data-lbl-bank="@Localizer["Sales_PaymentMethod_BankTransfer"]"
+      data-lbl-vf="@Localizer["Sales_PaymentMethod_VodafoneCash"]"
+      data-lbl-credit="@Localizer["Sales_PaymentMethod_CustomerCredit"]"
+      data-lbl-ref="@Localizer["Sales_OptionalReferenceHint"]"
+      novalidate>
+    @if (isEdit)
+    {
+        <input type="hidden" asp-for="Id" />
+    }
+    <div asp-validation-summary="All" class="alert alert-danger erp-alert mb-3" role="alert"></div>
+
+    <div class="card erp-card mb-4">
+        <div class="card-body row g-3">
+            <div class="col-md-4">
+                <label asp-for="CustomerId" class="form-label">@Localizer["Sales_Customer"]</label>
+                <select asp-for="CustomerId" class="form-select">
+                    <option value="">@Localizer["Sales_WalkInCustomer"]</option>
+                    @foreach (var c in Model.Customers)
+                    {
+                        <option value="@c.Id">@c.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="SaleType" class="form-label">@Localizer["Sales_SaleType"]</label>
+                <select asp-for="SaleType" class="form-select">
+                    <option value="@((int)SaleType.Cash)">@Localizer["Sales_SaleType_Cash"]</option>
+                    <option value="@((int)SaleType.Credit)">@Localizer["Sales_SaleType_Credit"]</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="InvoiceDate" class="form-label">@Localizer["Sales_InvoiceDate"]</label>
+                <input asp-for="InvoiceDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-2">
+                <label asp-for="DiscountType" class="form-label">@Localizer["Sales_InvoiceDiscountType"]</label>
+                <select asp-for="DiscountType" id="DiscountType" class="form-select">
+                    <option value="@((int)DiscountType.None)">@Localizer["Sales_DiscountType_None"]</option>
+                    <option value="@((int)DiscountType.FixedAmount)">@Localizer["Sales_DiscountType_FixedAmount"]</option>
+                    <option value="@((int)DiscountType.Percentage)">@Localizer["Sales_DiscountType_Percentage"]</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="DiscountValue" class="form-label">@Localizer["Sales_InvoiceDiscountValue"]</label>
+                <div class="input-group">
+                    <input asp-for="DiscountValue" id="DiscountValue" type="number" step="0.01" min="0" class="form-control" dir="ltr" />
+                    <span class="input-group-text" id="invDiscountUnit">—</span>
+                </div>
+            </div>
+            <div class="col-12">
+                <label asp-for="Notes" class="form-label">@Localizer["Sales_Notes"]</label>
+                <input asp-for="Notes" class="form-control" />
+            </div>
+        </div>
+    </div>
+
+    <div class="card erp-card mb-4">
+        <div class="card-header"><strong>@Localizer["Sales_Lines"]</strong></div>
+        <div class="card-body">
+            @if (Model.VariantPickerUsesLiveSearch)
+            {
+                <div class="alert alert-info erp-alert small py-2 mb-3">@Localizer["Sales_CatalogPreloadFallbackNote"]</div>
+            }
+            <div class="row g-2 align-items-end mb-3">
+                <div class="@(Model.VariantPickerUsesLiveSearch ? "col-md-10" : "col-md-5") position-relative">
+                    <label for="draftSearchInput" class="form-label small mb-1">@Localizer["Sales_PickProduct"]</label>
+                    <div class="input-group">
+                        <input type="text" id="draftSearchInput" class="form-control" autocomplete="off"
+                               placeholder="@Localizer["Sales_SelectProductPlaceholder"]" />
+                        <button type="button" id="draftAddBtn" class="btn btn-outline-primary">@Localizer["Sales_AddProduct"]</button>
+                    </div>
+                    @if (Model.VariantPickerUsesLiveSearch)
+                    {
+                        <div id="draftPickerResults" class="list-group position-absolute w-100 shadow-sm d-none" style="z-index: 1050; max-height: 280px; overflow-y: auto;"></div>
+                    }
+                </div>
+                @if (!Model.VariantPickerUsesLiveSearch)
+                {
+                    <div class="col-md-7">
+                        <label for="draftVariantSelect" class="form-label small mb-1">@Localizer["Sales_Lines"]</label>
+                        <select id="draftVariantSelect" class="form-select">
+                            <option value="">@Localizer["Sales_PickProduct"]</option>
+                            @foreach (var v in Model.VariantOptions)
+                            {
+                                var details = string.Join(" / ", new[] { v.Size, v.Color }.Where(s => !string.IsNullOrWhiteSpace(s)));
+                                var display = string.IsNullOrEmpty(details)
+                                    ? $"{v.ProductName} — {v.Sku} — {v.SellingPrice:F2} {Localizer["Common_CurrencyEGP"].Value} ({Localizer["Sales_OnHand"].Value}: {v.QuantityOnHand:F3})"
+                                    : $"{v.ProductName} ({details}) — {v.Sku} — {v.SellingPrice:F2} {Localizer["Common_CurrencyEGP"].Value} ({Localizer["Sales_OnHand"].Value}: {v.QuantityOnHand:F3})";
+                                var searchKey = $"{v.ProductName} {v.Sku} {v.Barcode} {v.Size} {v.Color}";
+                                <option value="@v.ProductVariantId"
+                                        data-name="@v.ProductName"
+                                        data-sku="@v.Sku"
+                                        data-price="@v.SellingPrice.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
+                                        data-stock="@v.QuantityOnHand.ToString("F3", System.Globalization.CultureInfo.InvariantCulture)"
+                                        data-search="@searchKey">@display</option>
+                            }
+                        </select>
+                    </div>
+                }
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="min-width: 200px;">SKU</th>
+                            <th class="text-end text-nowrap" style="width: 110px;">@Localizer["Sales_OnHand"]</th>
+                            <th class="text-end text-nowrap" style="width: 115px;">@Localizer["Sales_UnitPrice"]</th>
+                            <th class="text-end text-nowrap" style="width: 120px;">@Localizer["Sales_Quantity"]</th>
+                            <th class="text-nowrap" style="width: 185px;">@Localizer["Sales_LineDiscountType"]</th>
+                            <th class="text-end text-nowrap" style="width: 160px;">@Localizer["Sales_LineDiscountValue"]</th>
+                            <th class="text-end text-nowrap" style="width: 120px;">@Localizer["Sales_LineTotal"]</th>
+                            <th class="text-center" style="width: 52px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="draftLinesBody">
+                        @for (var i = 0; i < Model.Lines.Count; i++)
+                        {
+                            var line = Model.Lines[i];
+                            <tr data-variant-id="@line.ProductVariantId" data-price="@line.UnitPrice.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)">
+                                <td>
+                                    <input type="hidden" name="Lines[@i].ProductVariantId" value="@line.ProductVariantId" data-field="ProductVariantId" />
+                                    <input type="hidden" name="Lines[@i].Sku" value="@line.Sku" data-field="Sku" />
+                                    <input type="hidden" name="Lines[@i].ProductName" value="@line.ProductName" data-field="ProductName" />
+                                    <input type="hidden" name="Lines[@i].UnitPrice" value="@line.UnitPrice.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" data-field="UnitPrice" />
+                                    <div class="fw-semibold" dir="ltr">@line.Sku</div>
+                                    <div class="small text-muted">@line.ProductName</div>
+                                </td>
+                                <td class="text-end text-nowrap" dir="ltr">@line.QuantityOnHand.ToString("F3")</td>
+                                <td class="text-end text-nowrap" dir="ltr">@line.UnitPrice.ToString("F2")</td>
+                                <td><input type="number" step="0.001" min="0.001" name="Lines[@i].Quantity" value="@line.Quantity.ToString(System.Globalization.CultureInfo.InvariantCulture)" data-field="Quantity" class="form-control form-control-sm text-end" dir="ltr" /></td>
+                                <td>
+                                    <select name="Lines[@i].LineDiscountType" data-field="LineDiscountType" class="form-select form-select-sm">
+                                        <option value="0" selected="@(line.LineDiscountType == DiscountType.None)">@Localizer["Sales_DiscountType_None"]</option>
+                                        <option value="1" selected="@(line.LineDiscountType == DiscountType.FixedAmount)">@Localizer["Sales_DiscountType_FixedAmount"]</option>
+                                        <option value="2" selected="@(line.LineDiscountType == DiscountType.Percentage)">@Localizer["Sales_DiscountType_Percentage"]</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <div class="input-group input-group-sm">
+                                        <input type="number" step="0.01" min="0" name="Lines[@i].LineDiscountValue" value="@line.LineDiscountValue.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" data-field="LineDiscountValue" class="form-control text-end" dir="ltr" />
+                                        <span class="input-group-text draft-line-disc-unit">—</span>
+                                    </div>
+                                </td>
+                                <td class="text-end text-nowrap fw-semibold draft-line-net" dir="ltr">0.00</td>
+                                <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger draft-remove">&times;</button></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card-footer d-flex flex-wrap justify-content-end gap-4">
+            <div><span class="text-muted">@Localizer["Sales_Subtotal"]:</span> <strong id="draftSubtotal" dir="ltr">0.00</strong> @Localizer["Common_CurrencyEGP"]</div>
+            <div><span class="text-muted">@Localizer["Sales_LineDiscounts"]:</span> <strong id="draftLineDiscounts" dir="ltr">0.00</strong> @Localizer["Common_CurrencyEGP"]</div>
+            <div><span class="text-muted">@Localizer["Sales_InvoiceDiscount"]:</span> <strong id="draftInvoiceDiscount" dir="ltr">0.00</strong> @Localizer["Common_CurrencyEGP"]</div>
+            <div class="fs-6"><span class="text-muted">@Localizer["Sales_FinalTotal"]:</span> <strong class="text-primary" id="draftFinalTotal" dir="ltr">0.00</strong> @Localizer["Common_CurrencyEGP"]</div>
+        </div>
+    </div>
+
+    @if (!isEdit)
+    {
+        <div class="card erp-card mb-4">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <strong>@Localizer["Sales_InitialPaymentTitle"]</strong>
+                <button type="button" class="btn btn-sm btn-outline-primary" id="draftAddPaymentBtn">@Localizer["Sales_AddPaymentLine"]</button>
+            </div>
+            <div class="card-body">
+                <p class="small text-muted mb-3">@Localizer["Sales_InitialPaymentHint"]</p>
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 30%;">@Localizer["Sales_PaymentMethod"]</th>
+                                <th class="text-end" style="width: 25%;">@Localizer["Sales_AmountPaid"] (@Localizer["Common_CurrencyEGP"])</th>
+                                <th style="width: 35%;">@Localizer["Sales_ReferenceNumber"]</th>
+                                <th class="text-center" style="width: 10%;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="draftPaymentLinesBody">
+                            @for (var p = 0; p < Model.InitialPayments.Count; p++)
+                            {
+                                var pay = Model.InitialPayments[p];
+                                <tr class="js-draft-pay-row">
+                                    <td>
+                                        <select name="InitialPayments[@p].PaymentMethod" class="form-select form-select-sm js-dp-method">
+                                            <option value="@SalesPaymentMethod.Cash" selected="@(pay.PaymentMethod == SalesPaymentMethod.Cash)">@Localizer["Sales_PaymentMethod_Cash"]</option>
+                                            <option value="@SalesPaymentMethod.BankTransfer" selected="@(pay.PaymentMethod == SalesPaymentMethod.BankTransfer)">@Localizer["Sales_PaymentMethod_BankTransfer"]</option>
+                                            <option value="@SalesPaymentMethod.VodafoneCash" selected="@(pay.PaymentMethod == SalesPaymentMethod.VodafoneCash)">@Localizer["Sales_PaymentMethod_VodafoneCash"]</option>
+                                            <option value="@SalesPaymentMethod.CustomerCredit" selected="@(pay.PaymentMethod == SalesPaymentMethod.CustomerCredit)">@Localizer["Sales_PaymentMethod_CustomerCredit"]</option>
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input type="number" step="0.01" min="0" name="InitialPayments[@p].Amount"
+                                               value="@pay.Amount.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)"
+                                               class="form-control form-control-sm text-end js-dp-amount" dir="ltr" />
+                                    </td>
+                                    <td>
+                                        <input type="text" name="InitialPayments[@p].ReferenceNumber"
+                                               value="@pay.ReferenceNumber"
+                                               class="form-control form-control-sm js-dp-ref d-none"
+                                               maxlength="@SalesPaymentMethodLine.ReferenceNumberMaxLength"
+                                               placeholder="@Localizer["Sales_OptionalReferenceHint"]" dir="ltr" />
+                                        <span class="small text-muted js-dp-ref-na">—</span>
+                                    </td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-sm btn-outline-danger js-dp-remove">&times;</button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-md-4 col-6">
+                        <div class="p-2 bg-light rounded border">
+                            <div class="small text-muted">@Localizer["Sales_FinalTotal"]</div>
+                            <div class="h6 mb-0" dir="ltr" id="draftPayTotalDisplay">0.00</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 col-6">
+                        <div class="p-2 bg-light rounded border">
+                            <div class="small text-muted">@Localizer["Sales_AmountPaid"]</div>
+                            <div class="h6 mb-0 text-success" dir="ltr" id="draftPayPaidDisplay">0.00</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 col-12">
+                        <div class="p-2 bg-light rounded border">
+                            <div class="small text-muted">@Localizer["Sales_RemainingBalance"]</div>
+                            <div class="h6 mb-0 text-primary" dir="ltr" id="draftPayRemainingDisplay">0.00</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">@Localizer["Common_Save"]</button>
+        <a asp-action="Invoices" class="btn btn-outline-secondary">@Localizer["Common_Cancel"]</a>
+    </div>
+</form>
+
+@section Scripts {
+    <script src="~/js/sales-invoice.js" asp-append-version="true"></script>
+}

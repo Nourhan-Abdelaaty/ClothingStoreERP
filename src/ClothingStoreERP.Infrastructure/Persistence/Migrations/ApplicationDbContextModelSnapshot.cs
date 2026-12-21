@@ -322,6 +322,12 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<Guid?>("SalesInvoiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("SalesReturnId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("SkuSnapshot")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -352,6 +358,10 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("PurchaseReturnId");
 
+                    b.HasIndex("SalesInvoiceId");
+
+                    b.HasIndex("SalesReturnId");
+
                     b.HasIndex("StocktakeSessionId")
                         .HasDatabaseName("IX_StockMovements_StocktakeSessionId")
                         .HasFilter("[StocktakeSessionId] IS NOT NULL");
@@ -378,6 +388,16 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_StockMovements_PurchaseReturn_Warehouse_Variant")
                         .HasFilter("[PurchaseReturnId] IS NOT NULL AND [MovementType] = 4");
+
+                    b.HasIndex("WarehouseId", "SalesInvoiceId", "ProductVariantId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_StockMovements_SalesInvoice_Warehouse_Variant")
+                        .HasFilter("[SalesInvoiceId] IS NOT NULL AND [MovementType] = 5");
+
+                    b.HasIndex("WarehouseId", "SalesReturnId", "ProductVariantId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_StockMovements_SalesReturn_Warehouse_Variant")
+                        .HasFilter("[SalesReturnId] IS NOT NULL AND [MovementType] = 6");
 
                     b.ToTable("StockMovements", null, t =>
                         {
@@ -1058,6 +1078,657 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClothingStoreERP.Domain.Sales.Customer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Address")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<decimal>("CreditLimit")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0m);
+
+                    b.Property<string>("Email")
+                        .HasMaxLength(254)
+                        .HasColumnType("nvarchar(254)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("UpdatedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Customers_NormalizedName");
+
+                    b.HasIndex("UpdatedByUserId");
+
+                    b.ToTable("Customers", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Customers_CreditLimit_NonNegative", "[CreditLimit] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClothingStoreERP.Domain.Sales.CustomerCreditEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("CustomerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Direction")
+                        .HasColumnType("int");
+
+                    b.Property<int>("EntryType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("PerformedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<Guid?>("SalesInvoiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("SalesPaymentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("SalesReturnId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PerformedByUserId");
+
+                    b.HasIndex("SalesInvoiceId");
+
+                    b.HasIndex("CustomerId", "OccurredAtUtc")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_CustomerCreditEntries_CustomerId_OccurredAtUtc");
+
+                    b.HasIndex("SalesPaymentId", "EntryType")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CustomerCreditEntries_SalesPaymentId_EntryType")
+                        .HasFilter("[SalesPaymentId] IS NOT NULL");
+
+                    b.HasIndex("SalesReturnId", "EntryType")
+                        .IsUnique()
+                        .HasDatabaseName("UX_CustomerCreditEntries_SalesReturnId_EntryType")
+                        .HasFilter("[SalesReturnId] IS NOT NULL");
+
+                    b.ToTable("CustomerCreditEntries", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CustomerCreditEntries_Amount_Positive", "[Amount] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClothingStoreERP.Domain.Sales.SalesInvoice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("ApprovedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ApprovedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset?>("CancelledAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CancelledByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<Guid?>("CustomerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("DiscountAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("DiscountType")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("DiscountValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid?>("ExchangeForReturnId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("FinalTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateOnly>("InvoiceDate")
+                        .HasColumnType("date");
+
+                    b.Property<decimal>("InvoiceDiscountAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("InvoiceNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("LineDiscountTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<int>("SaleType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("UpdatedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApprovedByUserId");
+
+                    b.HasIndex("CancelledByUserId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("ExchangeForReturnId")
+                        .HasDatabaseName("IX_SalesInvoices_ExchangeForReturnId")
+                        .HasFilter("[ExchangeForReturnId] IS NOT NULL");
+
+                    b.HasIndex("InvoiceNumber")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SalesInvoices_InvoiceNumber");
+
+                    b.HasIndex("UpdatedByUserId");
+
+                    b.HasIndex("CustomerId", "InvoiceDate")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_SalesInvoices_CustomerId_InvoiceDate");
+
+                    b.HasIndex("Status", "InvoiceDate")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_SalesInvoices_Status_InvoiceDate");
+
+                    b.ToTable("SalesInvoices", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SalesInvoices_CreditRequiresCustomer", "[SaleType] <> 2 OR [CustomerId] IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_SalesInvoices_DiscountAmount_NonNegative", "[DiscountAmount] >= 0");
+
+                            t.HasCheckConstraint("CK_SalesInvoices_DiscountAmount_WithinSubtotal", "[DiscountAmount] <= [Subtotal]");
+
+                            t.HasCheckConstraint("CK_SalesInvoices_FinalTotal_NonNegative", "[FinalTotal] >= 0");
+
+                            t.HasCheckConstraint("CK_SalesInvoices_Subtotal_NonNegative", "[Subtotal] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClothingStoreERP.Domain.Sales.SalesInvoiceLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("GrossLineTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("LineDiscountAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("LineDiscountType")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("LineDiscountValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("NetLineTotal")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ProductNameSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid>("ProductVariantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<Guid>("SalesInvoiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SkuSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("UnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("ProductVariantId");
+
+                    b.HasIndex("SalesInvoiceId", "ProductVariantId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SalesInvoiceLines_SalesInvoiceId_ProductVariantId");
+
+                    b.ToTable("SalesInvoiceLines", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SalesInvoiceLines_LineDiscountAmount_NonNegative", "[LineDiscountAmount] >= 0");
+
+                            t.HasCheckConstraint("CK_SalesInvoiceLines_LineDiscountAmount_WithinGross", "[LineDiscountAmount] <= [GrossLineTotal]");
+
+                            t.HasCheckConstraint("CK_SalesInvoiceLines_NetLineTotal_NonNegative", "[NetLineTotal] >= 0");
+
+                            t.HasCheckConstraint("CK_SalesInvoiceLines_Quantity_Positive", "[Quantity] > 0");
+
+                            t.HasCheckConstraint("CK_SalesInvoiceLines_UnitPrice_NonNegative", "[UnitPrice] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClothingStoreERP.Domain.Sales.SalesPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<Guid?>("CustomerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateOnly>("PaymentDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("PaymentNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("SalesInvoiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset?>("VoidedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("VoidedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("PaymentNumber")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SalesPayments_PaymentNumber");
+
+                    b.HasIndex("VoidedByUserId");
+
+                    b.HasIndex("CustomerId", "PaymentDate")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_SalesPayments_CustomerId_PaymentDate");
+
+                    b.HasIndex("SalesInvoiceId", "Status")
+                        .HasDatabaseName("IX_SalesPayments_SalesInvoiceId_Status");
+
+                    b.ToTable("SalesPayments", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SalesPayments_TotalAmount_Positive", "[TotalAmount] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClothingStoreERP.Domain.Sales.SalesPaymentMethodLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int>("PaymentMethod")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ReferenceNumber")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid>("SalesPaymentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SalesPaymentId");
+
+                    b.ToTable("SalesPaymentMethodLines", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SalesPaymentMethodLines_Amount_Positive", "[Amount] > 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClothingStoreERP.Domain.Sales.SalesReturn", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("ApprovedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("ApprovedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<decimal>("BalanceReductionAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0m);
+
+                    b.Property<DateTimeOffset?>("CancelledAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CancelledByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<decimal>("CashRefundAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0m);
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("CreatedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<decimal>("CustomerCreditAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0m);
+
+                    b.Property<Guid?>("CustomerId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("ExchangeSalesInvoiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateOnly>("ReturnDate")
+                        .HasColumnType("date");
+
+                    b.Property<string>("ReturnNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("ReturnType")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<Guid>("SalesInvoiceId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("TotalReturnAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTimeOffset?>("UpdatedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("UpdatedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApprovedByUserId");
+
+                    b.HasIndex("CancelledByUserId");
+
+                    b.HasIndex("CreatedByUserId");
+
+                    b.HasIndex("CustomerId");
+
+                    b.HasIndex("ExchangeSalesInvoiceId")
+                        .HasDatabaseName("IX_SalesReturns_ExchangeSalesInvoiceId")
+                        .HasFilter("[ExchangeSalesInvoiceId] IS NOT NULL");
+
+                    b.HasIndex("ReturnNumber")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SalesReturns_ReturnNumber");
+
+                    b.HasIndex("UpdatedByUserId");
+
+                    b.HasIndex("SalesInvoiceId", "ReturnDate")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("IX_SalesReturns_SalesInvoiceId_ReturnDate");
+
+                    b.ToTable("SalesReturns", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SalesReturns_BalanceReductionAmount_NonNegative", "[BalanceReductionAmount] >= 0");
+
+                            t.HasCheckConstraint("CK_SalesReturns_CashRefundAmount_NonNegative", "[CashRefundAmount] >= 0");
+
+                            t.HasCheckConstraint("CK_SalesReturns_CustomerCreditAmount_NonNegative", "[CustomerCreditAmount] >= 0");
+
+                            t.HasCheckConstraint("CK_SalesReturns_TotalReturnAmount_NonNegative", "[TotalReturnAmount] >= 0");
+
+                            t.HasCheckConstraint("CK_SalesReturns_WalkInNoCustomerCredit", "[CustomerId] IS NOT NULL OR [CustomerCreditAmount] = 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClothingStoreERP.Domain.Sales.SalesReturnLine", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<Guid>("ProductId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("ProductVariantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("ReturnAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("SalesInvoiceLineId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("SalesReturnId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("SkuSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("UnitRefundAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("ProductVariantId");
+
+                    b.HasIndex("SalesInvoiceLineId");
+
+                    b.HasIndex("SalesReturnId", "SalesInvoiceLineId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_SalesReturnLines_SalesReturnId_SalesInvoiceLineId");
+
+                    b.ToTable("SalesReturnLines", (string)null);
+                });
+
             modelBuilder.Entity("ClothingStoreERP.Infrastructure.Identity.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
@@ -1369,6 +2040,16 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("PurchaseReturnId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("ClothingStoreERP.Domain.Sales.SalesInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("SalesInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ClothingStoreERP.Domain.Sales.SalesReturn", null)
+                        .WithMany()
+                        .HasForeignKey("SalesReturnId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("ClothingStoreERP.Domain.Inventory.StocktakeSession", null)
                         .WithMany()
                         .HasForeignKey("StocktakeSessionId")
@@ -1586,6 +2267,206 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 
+            modelBuilder.Entity("ClothingStoreERP.Domain.Sales.Customer", b =>
+                {
+                    b.HasOne("ClothingStoreERP.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClothingStoreERP.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("ClothingStoreERP.Domain.Sales.CustomerCreditEntry", b =>
+                {
+                    b.HasOne("ClothingStoreERP.Domain.Sales.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClothingStoreERP.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("PerformedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClothingStoreERP.Domain.Sales.SalesInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("SalesInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ClothingStoreERP.Domain.Sales.SalesPayment", null)
+                        .WithMany()
+                        .HasForeignKey("SalesPaymentId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ClothingStoreERP.Domain.Sales.SalesReturn", null)
+                        .WithMany()
+                        .HasForeignKey("SalesReturnId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("ClothingStoreERP.Domain.Sales.SalesInvoice", b =>
+                {
+                    b.HasOne("ClothingStoreERP.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ApprovedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ClothingStoreERP.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CancelledByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ClothingStoreERP.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClothingStoreERP.Domain.Sales.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ClothingStoreERP.Domain.Sales.SalesReturn", null)
+                        .WithMany()
+                        .HasForeignKey("ExchangeForReturnId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ClothingStoreERP.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("ClothingStoreERP.Domain.Sales.SalesInvoiceLine", b =>
+                {
+                    b.HasOne("ClothingStoreERP.Domain.Catalog.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClothingStoreERP.Domain.Catalog.ProductVariant", null)
+                        .WithMany()
+                        .HasForeignKey("ProductVariantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClothingStoreERP.Domain.Sales.SalesInvoice", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("SalesInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClothingStoreERP.Domain.Sales.SalesPayment", b =>
+                {
+                    b.HasOne("ClothingStoreERP.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClothingStoreERP.Domain.Sales.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ClothingStoreERP.Domain.Sales.SalesInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("SalesInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClothingStoreERP.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("VoidedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("ClothingStoreERP.Domain.Sales.SalesPaymentMethodLine", b =>
+                {
+                    b.HasOne("ClothingStoreERP.Domain.Sales.SalesPayment", null)
+                        .WithMany("MethodLines")
+                        .HasForeignKey("SalesPaymentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClothingStoreERP.Domain.Sales.SalesReturn", b =>
+                {
+                    b.HasOne("ClothingStoreERP.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("ApprovedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ClothingStoreERP.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CancelledByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ClothingStoreERP.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClothingStoreERP.Domain.Sales.Customer", null)
+                        .WithMany()
+                        .HasForeignKey("CustomerId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ClothingStoreERP.Domain.Sales.SalesInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("ExchangeSalesInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ClothingStoreERP.Domain.Sales.SalesInvoice", null)
+                        .WithMany()
+                        .HasForeignKey("SalesInvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClothingStoreERP.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("ClothingStoreERP.Domain.Sales.SalesReturnLine", b =>
+                {
+                    b.HasOne("ClothingStoreERP.Domain.Catalog.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClothingStoreERP.Domain.Catalog.ProductVariant", null)
+                        .WithMany()
+                        .HasForeignKey("ProductVariantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClothingStoreERP.Domain.Sales.SalesInvoiceLine", null)
+                        .WithMany()
+                        .HasForeignKey("SalesInvoiceLineId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClothingStoreERP.Domain.Sales.SalesReturn", null)
+                        .WithMany("Lines")
+                        .HasForeignKey("SalesReturnId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -1670,6 +2551,21 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("ClothingStoreERP.Domain.Purchasing.PurchaseReturn", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("ClothingStoreERP.Domain.Sales.SalesInvoice", b =>
+                {
+                    b.Navigation("Lines");
+                });
+
+            modelBuilder.Entity("ClothingStoreERP.Domain.Sales.SalesPayment", b =>
+                {
+                    b.Navigation("MethodLines");
+                });
+
+            modelBuilder.Entity("ClothingStoreERP.Domain.Sales.SalesReturn", b =>
                 {
                     b.Navigation("Lines");
                 });

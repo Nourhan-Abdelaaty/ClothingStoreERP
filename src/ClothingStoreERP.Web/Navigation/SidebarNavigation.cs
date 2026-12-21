@@ -96,6 +96,41 @@ public static class SidebarNavigation
         "ReturnDetails"
     ];
 
+    private static readonly string[] SalesPosActions =
+    [
+        "Pos"
+    ];
+
+    private static readonly string[] SalesInvoiceActions =
+    [
+        "Invoices",
+        "CreateInvoice",
+        "EditInvoice",
+        "InvoiceDetails"
+    ];
+
+    private static readonly string[] SalesCustomerActions =
+    [
+        "Customers",
+        "CreateCustomer",
+        "EditCustomer",
+        "CustomerDetails",
+        "CustomerStatement"
+    ];
+
+    private static readonly string[] SalesPaymentActions =
+    [
+        "Payments",
+        "CreatePayment"
+    ];
+
+    private static readonly string[] SalesReturnActions =
+    [
+        "Returns",
+        "CreateReturn",
+        "ReturnDetails"
+    ];
+
     public static IReadOnlyList<SidebarNavigationGroup> Build(
         ClaimsPrincipal? user,
         string? controller,
@@ -203,6 +238,40 @@ public static class SidebarNavigation
                 "Purchasing_Title",
                 purchasingItems,
                 purchasingItems.Any(item => item.IsActive)));
+
+            var salesItems = new List<SidebarNavigationItem>
+            {
+                new(
+                    "Sales_PosTitle",
+                    "Sales",
+                    "Pos",
+                    IsSalesAction(controllerName, actionName, SalesPosActions)),
+                new(
+                    "Sales_InvoicesTitle",
+                    "Sales",
+                    "Invoices",
+                    IsSalesAction(controllerName, actionName, SalesInvoiceActions)),
+                new(
+                    "Sales_CustomersTitle",
+                    "Sales",
+                    "Customers",
+                    IsSalesAction(controllerName, actionName, SalesCustomerActions)),
+                new(
+                    "Sales_PaymentsTitle",
+                    "Sales",
+                    "Payments",
+                    IsSalesAction(controllerName, actionName, SalesPaymentActions)),
+                new(
+                    "Sales_ReturnsTitle",
+                    "Sales",
+                    "Returns",
+                    IsSalesAction(controllerName, actionName, SalesReturnActions))
+            };
+
+            groups.Add(new SidebarNavigationGroup(
+                "Sales_Title",
+                salesItems,
+                salesItems.Any(item => item.IsActive)));
         }
 
         return groups;
@@ -224,6 +293,11 @@ public static class SidebarNavigation
             ("Purchasing", "Invoices") => "purchasing-invoices",
             ("Purchasing", "Payments") => "purchasing-payments",
             ("Purchasing", "Returns") => "purchasing-returns",
+            ("Sales", "Pos") => "sales-pos",
+            ("Sales", "Invoices") => "purchasing-invoices",
+            ("Sales", "Customers") => "purchasing-suppliers",
+            ("Sales", "Payments") => "purchasing-payments",
+            ("Sales", "Returns") => "purchasing-returns",
             _ => "dot"
         };
     }
@@ -248,6 +322,12 @@ public static class SidebarNavigation
     private static bool IsPurchasingAction(string controller, string action, string[] allowedActions)
     {
         return string.Equals(controller, "Purchasing", StringComparison.OrdinalIgnoreCase)
+            && allowedActions.Contains(action, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static bool IsSalesAction(string controller, string action, string[] allowedActions)
+    {
+        return string.Equals(controller, "Sales", StringComparison.OrdinalIgnoreCase)
             && allowedActions.Contains(action, StringComparer.OrdinalIgnoreCase);
     }
 

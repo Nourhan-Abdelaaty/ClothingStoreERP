@@ -1,10 +1,12 @@
 using ClothingStoreERP.Domain.Catalog;
 using ClothingStoreERP.Domain.Inventory;
 using ClothingStoreERP.Domain.Purchasing;
+using ClothingStoreERP.Domain.Sales;
 using ClothingStoreERP.Infrastructure.Identity;
 using ClothingStoreERP.Infrastructure.Persistence.Configurations.Catalog;
 using ClothingStoreERP.Infrastructure.Persistence.Configurations.Inventory;
 using ClothingStoreERP.Infrastructure.Persistence.Configurations.Purchasing;
+using ClothingStoreERP.Infrastructure.Persistence.Configurations.Sales;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -50,12 +52,30 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Id
 
     public DbSet<PurchaseReturnLine> PurchaseReturnLines => Set<PurchaseReturnLine>();
 
+    public DbSet<Customer> Customers => Set<Customer>();
+
+    public DbSet<SalesInvoice> SalesInvoices => Set<SalesInvoice>();
+
+    public DbSet<SalesInvoiceLine> SalesInvoiceLines => Set<SalesInvoiceLine>();
+
+    public DbSet<SalesPayment> SalesPayments => Set<SalesPayment>();
+
+    public DbSet<SalesPaymentMethodLine> SalesPaymentMethodLines => Set<SalesPaymentMethodLine>();
+
+    public DbSet<SalesReturn> SalesReturns => Set<SalesReturn>();
+
+    public DbSet<SalesReturnLine> SalesReturnLines => Set<SalesReturnLine>();
+
+    public DbSet<CustomerCreditEntry> CustomerCreditEntries => Set<CustomerCreditEntry>();
+
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         ApplyCatalogNormalizedKeys();
         ApplyInventoryNormalizedKeys();
         ApplyPurchasingNormalizedKeys();
+        ApplySalesNormalizedKeys();
         GuardStockMovementImmutability();
+        GuardCustomerCreditEntryImmutability();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
@@ -66,7 +86,9 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Id
         ApplyCatalogNormalizedKeys();
         ApplyInventoryNormalizedKeys();
         ApplyPurchasingNormalizedKeys();
+        ApplySalesNormalizedKeys();
         GuardStockMovementImmutability();
+        GuardCustomerCreditEntryImmutability();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
@@ -148,6 +170,23 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Id
         }
     }
 
+    internal void ApplySalesNormalizedKeys()
+    {
+        if (ChangeTracker.AutoDetectChangesEnabled)
+        {
+            ChangeTracker.DetectChanges();
+        }
+
+        foreach (var entry in ChangeTracker.Entries<Customer>())
+        {
+            if (entry.State is EntityState.Added or EntityState.Modified)
+            {
+                entry.Property<string>(SalesModelConstants.NormalizedNameColumn).CurrentValue =
+                    entry.Entity.GetNameComparisonKey();
+            }
+        }
+    }
+
     internal void GuardStockMovementImmutability()
     {
         if (ChangeTracker.AutoDetectChangesEnabled)
@@ -160,6 +199,22 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Id
             if (entry.State is EntityState.Modified or EntityState.Deleted)
             {
                 throw new InvalidOperationException("Posted StockMovement records are immutable and cannot be modified or deleted.");
+            }
+        }
+    }
+
+    internal void GuardCustomerCreditEntryImmutability()
+    {
+        if (ChangeTracker.AutoDetectChangesEnabled)
+        {
+            ChangeTracker.DetectChanges();
+        }
+
+        foreach (var entry in ChangeTracker.Entries<CustomerCreditEntry>())
+        {
+            if (entry.State is EntityState.Modified or EntityState.Deleted)
+            {
+                throw new InvalidOperationException("CustomerCreditEntry ledger records are immutable and cannot be modified or deleted.");
             }
         }
     }

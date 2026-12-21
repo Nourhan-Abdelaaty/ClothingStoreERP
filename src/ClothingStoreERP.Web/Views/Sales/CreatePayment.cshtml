@@ -1,0 +1,323 @@
+@model CreateSalesPaymentViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Sales_CreatePayment"];
+    var hasSelectedInvoice = Model.SelectedInvoice is not null;
+    var isRegisteredCustomer = Model.SelectedInvoice is not null
+        ? Model.SelectedInvoice.CustomerId.HasValue
+        : Model.CustomerId.HasValue;
+    var remainingBalance = Model.SelectedInvoice?.RemainingBalance ?? 0m;
+    var customerCreditBalance = Model.SelectedCustomer?.CustomerCreditBalance ?? 0m;
+    var showForm = hasSelectedInvoice || Model.EligibleInvoices.Count > 0;
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Sales" asp-action="Payments">@Localizer["Sales_PaymentsTitle"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Sales_CreatePayment"]</li>
+        </ol>
+    </nav>
+    <h1 class="erp-page-title">@Localizer["Sales_CreatePayment"]</h1>
+</header>
+
+<partial name="_SalesAlerts" />
+
+@if (!hasSelectedInvoice)
+{
+    <form asp-controller="Sales" asp-action="CreatePayment" method="get" class="card erp-card mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-md-6">
+                    <label for="customer-filter" class="form-label">@Localizer["Sales_Customer"] <span class="text-danger">*</span></label>
+                    <select id="customer-filter" name="customerId" class="form-select" onchange="this.form.submit()">
+                        <option value="">@Localizer["Sales_SelectCustomer"]</option>
+                        @foreach (var customer in Model.Customers)
+                        {
+                            <option value="@customer.Id" selected="@(Model.CustomerId == customer.Id)">@customer.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-outline-secondary w-100">@Localizer["Common_Filter"]</button>
+                </div>
+            </div>
+        </div>
+    </form>
+}
+
+@if (Model.SelectedCustomer is not null)
+{
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-6"><div class="card erp-card h-100"><div class="card-body">
+            <div class="small text-muted">@Localizer["Sales_CreditLimit"]</div>
+            <div class="h6 mb-0" dir="ltr">@Model.SelectedCustomer.CreditLimit.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+        </div></div></div>
+        <div class="col-md-3 col-6"><div class="card erp-card h-100"><div class="card-body">
+            <div class="small text-muted">@Localizer["Sales_CurrentOutstanding"]</div>
+            <div class="h6 mb-0 text-danger" dir="ltr">@Model.SelectedCustomer.CurrentOutstanding.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+        </div></div></div>
+        <div class="col-md-3 col-6"><div class="card erp-card h-100"><div class="card-body">
+            <div class="small text-muted">@Localizer["Sales_AvailableCredit"]</div>
+            <div class="h6 mb-0 text-primary" dir="ltr">@Model.SelectedCustomer.AvailableCredit.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+        </div></div></div>
+        <div class="col-md-3 col-6"><div class="card erp-card h-100"><div class="card-body">
+            <div class="small text-muted">@Localizer["Sales_CustomerCreditBalance"]</div>
+            <div class="h6 mb-0 text-success" dir="ltr">@Model.SelectedCustomer.CustomerCreditBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+        </div></div></div>
+    </div>
+}
+
+@if (Model.InvoiceListTruncated)
+{
+    <div class="alert alert-warning erp-alert mb-3" role="status">@Localizer["Sales_InvoiceSearchLimitNote"]</div>
+}
+
+@if (hasSelectedInvoice && Model.SelectedInvoice!.RemainingBalance <= 0m)
+{
+    <div class="alert alert-info erp-alert" role="status">
+        @Localizer["Sales_InvoiceFullyPaidNote"]
+        <a asp-action="InvoiceDetails" asp-route-id="@Model.SelectedInvoice.Id" class="alert-link ms-2">@Model.SelectedInvoice.InvoiceNumber</a>
+    </div>
+}
+else if (Model.CustomerId.HasValue && !hasSelectedInvoice && Model.EligibleInvoices.Count == 0)
+{
+    <div class="alert alert-info erp-alert" role="status">@Localizer["Sales_NoEligibleInvoices"]</div>
+}
+else if (showForm)
+{
+    <div class="card erp-card">
+        <div class="card-body">
+            <div class="alert alert-light border small mb-3">@Localizer["Sales_SplitPaymentHint"]</div>
+
+            <form asp-controller="Sales" asp-action="CreatePayment" method="post" id="salesPaymentForm" novalidate>
+                <input type="hidden" asp-for="CustomerId" />
+                <div asp-validation-summary="All" class="alert alert-danger erp-alert mb-3" role="alert"></div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-6">
+                        <label asp-for="SalesInvoiceId" class="form-label">@Localizer["Sales_SelectInvoice"] <span class="text-danger">*</span></label>
+                        @if (hasSelectedInvoice)
+                        {
+                            <input type="hidden" asp-for="SalesInvoiceId" />
+                            <div class="form-control bg-light" dir="ltr">
+                                @Model.SelectedInvoice!.InvoiceNumber —
+                                @(Model.SelectedInvoice.CustomerName ?? Localizer["Sales_WalkInCustomer"].Value) —
+                                @Localizer["Sales_RemainingBalance"]: @Model.SelectedInvoice.RemainingBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]
+                            </div>
+                        }
+                        else
+                        {
+                            <select asp-for="SalesInvoiceId" class="form-select" id="salesInvoiceSelect" required>
+                                <option value="" data-remaining="0">@Localizer["Sales_SelectInvoice"]</option>
+                                @foreach (var inv in Model.EligibleInvoices)
+                                {
+                                    <option value="@inv.Id" data-remaining="@inv.RemainingBalance.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)">
+                                        @inv.InvoiceNumber — @Localizer["Sales_RemainingBalance"]: @inv.RemainingBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]
+                                    </option>
+                                }
+                            </select>
+                        }
+                        <span asp-validation-for="SalesInvoiceId" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="PaymentDate" class="form-label">@Localizer["Sales_PaymentDate"] <span class="text-danger">*</span></label>
+                        <input asp-for="PaymentDate" type="date" class="form-control" dir="ltr" required />
+                        <span asp-validation-for="PaymentDate" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Notes" class="form-label">@Localizer["Sales_Notes"]</label>
+                        <input asp-for="Notes" class="form-control" maxlength="@SalesPayment.NotesMaxLength" />
+                        <span asp-validation-for="Notes" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="mb-0">@Localizer["Sales_PaymentMethod"]</h6>
+                    <button type="button" class="btn btn-sm btn-outline-primary" id="addPaymentLineBtn">@Localizer["Sales_AddPaymentLine"]</button>
+                </div>
+
+                <div class="table-responsive mb-3">
+                    <table class="table align-middle mb-0" id="paymentLinesTable">
+                        <thead>
+                            <tr>
+                                <th style="width: 30%;">@Localizer["Sales_PaymentMethod"]</th>
+                                <th style="width: 25%;">@Localizer["Sales_PaymentAmount"] (@Localizer["Common_CurrencyEGP"])</th>
+                                <th style="width: 35%;">@Localizer["Sales_ReferenceNumber"]</th>
+                                <th style="width: 10%;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="paymentLinesBody">
+                            @for (var i = 0; i < Model.MethodLines.Count; i++)
+                            {
+                                var line = Model.MethodLines[i];
+                                var refAllowed = line.PaymentMethod is SalesPaymentMethod.BankTransfer or SalesPaymentMethod.VodafoneCash;
+                                <tr class="js-payment-line">
+                                    <td>
+                                        <select name="MethodLines[@i].PaymentMethod" class="form-select js-method-select">
+                                            <option value="@SalesPaymentMethod.Cash" selected="@(line.PaymentMethod == SalesPaymentMethod.Cash)">@Localizer["Sales_PaymentMethod_Cash"]</option>
+                                            <option value="@SalesPaymentMethod.BankTransfer" selected="@(line.PaymentMethod == SalesPaymentMethod.BankTransfer)">@Localizer["Sales_PaymentMethod_BankTransfer"]</option>
+                                            <option value="@SalesPaymentMethod.VodafoneCash" selected="@(line.PaymentMethod == SalesPaymentMethod.VodafoneCash)">@Localizer["Sales_PaymentMethod_VodafoneCash"]</option>
+                                            @if (isRegisteredCustomer)
+                                            {
+                                                <option value="@SalesPaymentMethod.CustomerCredit" selected="@(line.PaymentMethod == SalesPaymentMethod.CustomerCredit)">@Localizer["Sales_PaymentMethod_CustomerCredit"]</option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td>
+                                        <input type="number" step="0.01" min="0.01" name="MethodLines[@i].Amount" value="@(line.Amount > 0 ? line.Amount.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) : "")" class="form-control js-amount-input" dir="ltr" required />
+                                    </td>
+                                    <td>
+                                        <input type="text" name="MethodLines[@i].ReferenceNumber" value="@(refAllowed ? line.ReferenceNumber : "")" class="form-control js-ref-input @(refAllowed ? "" : "d-none")" maxlength="@SalesPaymentMethodLine.ReferenceNumberMaxLength" dir="ltr" />
+                                        <span class="small text-muted js-ref-na @(refAllowed ? "d-none" : "")">—</span>
+                                    </td>
+                                    <td class="text-end">
+                                        <button type="button" class="btn btn-sm btn-outline-danger js-remove-line">&times;</button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="p-3 bg-light rounded border">
+                            <div class="small text-muted">@Localizer["Sales_RemainingBalance"]</div>
+                            <div class="h5 mb-0" dir="ltr" id="displayRemainingBalance">@remainingBalance.ToString("F2")</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 bg-light rounded border">
+                            <div class="small text-muted">@Localizer["Sales_TotalAllocated"]</div>
+                            <div class="h5 mb-0 text-success" dir="ltr" id="displayTotalAllocated">0.00</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 bg-light rounded border">
+                            <div class="small text-muted">@Localizer["Sales_RemainingAfterPayment"]</div>
+                            <div class="h5 mb-0 text-primary" dir="ltr" id="displayRemainingAfter">@remainingBalance.ToString("F2")</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">@Localizer["Sales_CreatePayment"]</button>
+                    <a class="btn btn-outline-secondary" asp-controller="Sales" asp-action="Payments">@Localizer["Common_Cancel"]</a>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const body = document.getElementById('paymentLinesBody');
+            const addBtn = document.getElementById('addPaymentLineBtn');
+            const invoiceSelect = document.getElementById('salesInvoiceSelect');
+            if (!body || !addBtn) return;
+
+            const isRegistered = @(isRegisteredCustomer ? "true" : "false");
+            let remainingBase = @remainingBalance.ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
+            const creditBalance = @customerCreditBalance.ToString("F2", System.Globalization.CultureInfo.InvariantCulture);
+
+            const methodOptionsHtml = [
+                `<option value="@SalesPaymentMethod.Cash">@Localizer["Sales_PaymentMethod_Cash"]</option>`,
+                `<option value="@SalesPaymentMethod.BankTransfer">@Localizer["Sales_PaymentMethod_BankTransfer"]</option>`,
+                `<option value="@SalesPaymentMethod.VodafoneCash">@Localizer["Sales_PaymentMethod_VodafoneCash"]</option>`,
+                isRegistered ? `<option value="@SalesPaymentMethod.CustomerCredit">@Localizer["Sales_PaymentMethod_CustomerCredit"]</option>` : ''
+            ].join('');
+
+            function toggleRef(row) {
+                const method = row.querySelector('.js-method-select').value;
+                const refAllowed = method === 'BankTransfer' || method === 'VodafoneCash';
+                const refInput = row.querySelector('.js-ref-input');
+                const refNa = row.querySelector('.js-ref-na');
+                if (refAllowed) {
+                    refInput.classList.remove('d-none');
+                    refNa.classList.add('d-none');
+                } else {
+                    refInput.value = '';
+                    refInput.classList.add('d-none');
+                    refNa.classList.remove('d-none');
+                }
+            }
+
+            function reindex() {
+                const rows = body.querySelectorAll('.js-payment-line');
+                rows.forEach((row, idx) => {
+                    row.querySelector('.js-method-select').name = `MethodLines[${idx}].PaymentMethod`;
+                    row.querySelector('.js-amount-input').name = `MethodLines[${idx}].Amount`;
+                    row.querySelector('.js-ref-input').name = `MethodLines[${idx}].ReferenceNumber`;
+                });
+            }
+
+            function updateTotals() {
+                if (invoiceSelect) {
+                    const selectedOpt = invoiceSelect.options[invoiceSelect.selectedIndex];
+                    remainingBase = parseFloat(selectedOpt?.getAttribute('data-remaining') || '0') || 0;
+                }
+                let total = 0;
+                let creditUsed = 0;
+                body.querySelectorAll('.js-payment-line').forEach(row => {
+                    const val = parseFloat(row.querySelector('.js-amount-input').value) || 0;
+                    total += val;
+                    if (row.querySelector('.js-method-select').value === 'CustomerCredit') {
+                        creditUsed += val;
+                    }
+                });
+                const after = remainingBase - total;
+                document.getElementById('displayRemainingBalance').textContent = remainingBase.toFixed(2);
+                document.getElementById('displayTotalAllocated').textContent = total.toFixed(2);
+                const afterEl = document.getElementById('displayRemainingAfter');
+                afterEl.textContent = after.toFixed(2);
+                afterEl.classList.toggle('text-danger', after < -0.001 || (isRegistered && creditUsed > creditBalance + 0.001));
+                afterEl.classList.toggle('text-primary', !(after < -0.001));
+            }
+
+            addBtn.addEventListener('click', function () {
+                const tr = document.createElement('tr');
+                tr.className = 'js-payment-line';
+                tr.innerHTML = `
+                    <td><select class="form-select js-method-select">${methodOptionsHtml}</select></td>
+                    <td><input type="number" step="0.01" min="0.01" class="form-control js-amount-input" dir="ltr" required /></td>
+                    <td>
+                        <input type="text" class="form-control js-ref-input d-none" maxlength="@SalesPaymentMethodLine.ReferenceNumberMaxLength" dir="ltr" />
+                        <span class="small text-muted js-ref-na">—</span>
+                    </td>
+                    <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger js-remove-line">&times;</button></td>`;
+                body.appendChild(tr);
+                reindex();
+                toggleRef(tr);
+                updateTotals();
+            });
+
+            body.addEventListener('change', function (e) {
+                const row = e.target.closest('.js-payment-line');
+                if (!row) return;
+                if (e.target.classList.contains('js-method-select')) toggleRef(row);
+                updateTotals();
+            });
+
+            body.addEventListener('input', updateTotals);
+
+            body.addEventListener('click', function (e) {
+                if (!e.target.classList.contains('js-remove-line')) return;
+                if (body.querySelectorAll('.js-payment-line').length <= 1) return;
+                e.target.closest('.js-payment-line').remove();
+                reindex();
+                updateTotals();
+            });
+
+            if (invoiceSelect) {
+                invoiceSelect.addEventListener('change', updateTotals);
+            }
+
+            body.querySelectorAll('.js-payment-line').forEach(toggleRef);
+            updateTotals();
+        })();
+    </script>
+}

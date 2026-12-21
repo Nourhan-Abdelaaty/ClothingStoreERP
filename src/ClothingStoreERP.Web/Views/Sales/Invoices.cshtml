@@ -1,0 +1,95 @@
+@model SalesInvoiceSearchViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Sales_InvoicesTitle"];
+}
+
+<header class="erp-page-header">
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <h1 class="erp-page-title mb-0">@Localizer["Sales_InvoicesTitle"]</h1>
+        <div class="d-flex gap-2">
+            <a class="btn btn-success" asp-action="Pos">@Localizer["Sales_PosTitle"]</a>
+            <a class="btn btn-primary" asp-action="CreateInvoice">@Localizer["Sales_CreateInvoice"]</a>
+        </div>
+    </div>
+</header>
+
+<partial name="_SalesAlerts" />
+
+<div class="card erp-card mb-4">
+    <div class="card-body">
+        <form method="get" asp-action="Invoices" class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label asp-for="InvoiceNumber" class="form-label">@Localizer["Sales_InvoiceNumber"]</label>
+                <input asp-for="InvoiceNumber" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="CustomerName" class="form-label">@Localizer["Sales_CustomerName"]</label>
+                <input asp-for="CustomerName" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label asp-for="FromDate" class="form-label">@Localizer["Common_FromDate"]</label>
+                <input asp-for="FromDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-2">
+                <label asp-for="ToDate" class="form-label">@Localizer["Common_ToDate"]</label>
+                <input asp-for="ToDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-outline-primary">@Localizer["Common_Search"]</button>
+                <a asp-action="Invoices" class="btn btn-outline-secondary">@Localizer["Common_Reset"]</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card erp-card">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>@Localizer["Sales_InvoiceNumber"]</th>
+                    <th>@Localizer["Sales_InvoiceDate"]</th>
+                    <th>@Localizer["Sales_Customer"]</th>
+                    <th>@Localizer["Sales_SaleType"]</th>
+                    <th>@Localizer["Common_Status"]</th>
+                    <th class="text-end">@Localizer["Sales_FinalTotal"]</th>
+                    <th class="text-end">@Localizer["Sales_PaidAmount"]</th>
+                    <th class="text-end">@Localizer["Sales_RemainingBalance"]</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Results is null || Model.Results.Items.Count == 0)
+                {
+                    <tr><td colspan="9" class="text-center text-muted py-4">@Localizer["Sales_NoInvoices"]</td></tr>
+                }
+                else
+                {
+                    @foreach (var inv in Model.Results.Items)
+                    {
+                        var badge = inv.Status switch
+                        {
+                            SalesInvoiceStatus.Approved => "bg-success-subtle text-success",
+                            SalesInvoiceStatus.Cancelled => "bg-secondary-subtle text-secondary",
+                            _ => "bg-warning-subtle text-warning-emphasis"
+                        };
+                        <tr>
+                            <td dir="ltr" class="fw-semibold">@inv.InvoiceNumber</td>
+                            <td dir="ltr">@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
+                            <td>@(inv.CustomerName ?? Localizer["Sales_WalkInCustomer"].Value)</td>
+                            <td>@Localizer[$"Sales_SaleType_{inv.SaleType}"]</td>
+                            <td><span class="badge @badge">@Localizer[$"Sales_Status_{inv.Status}"]</span></td>
+                            <td class="text-end" dir="ltr">@inv.FinalTotal.ToString("F2")</td>
+                            <td class="text-end" dir="ltr">@inv.TotalPaid.ToString("F2")</td>
+                            <td class="text-end fw-semibold" dir="ltr">@inv.RemainingBalance.ToString("F2")</td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-primary" asp-action="InvoiceDetails" asp-route-id="@inv.Id">@Localizer["Common_Details"]</a>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

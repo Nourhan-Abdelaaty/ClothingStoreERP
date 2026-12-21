@@ -18,7 +18,9 @@ public sealed class InventoryDomainTests
                 StockMovementType.OpeningBalance,
                 StockMovementType.ManualAdjustment,
                 StockMovementType.PurchaseReceipt,
-                StockMovementType.PurchaseReturn
+                StockMovementType.PurchaseReturn,
+                StockMovementType.SalesIssue,
+                StockMovementType.SalesReturn
             ],
             Enum.GetValues<StockMovementType>());
         Assert.Equal([StockMovementDirection.Increase, StockMovementDirection.Decrease], Enum.GetValues<StockMovementDirection>());
@@ -28,7 +30,9 @@ public sealed class InventoryDomainTests
                 StockMovementSource.ManualAdjustment,
                 StockMovementSource.Stocktake,
                 StockMovementSource.PurchaseInvoice,
-                StockMovementSource.PurchaseReturn
+                StockMovementSource.PurchaseReturn,
+                StockMovementSource.SalesInvoice,
+                StockMovementSource.SalesReturn
             ],
             Enum.GetValues<StockMovementSource>());
         Assert.Equal([StocktakeStatus.Draft, StocktakeStatus.Posted, StocktakeStatus.Cancelled], Enum.GetValues<StocktakeStatus>());

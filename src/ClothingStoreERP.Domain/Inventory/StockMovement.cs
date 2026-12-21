@@ -11,6 +11,8 @@ public sealed class StockMovement
     public const string DefaultStocktakeVarianceReason = "Stocktake variance";
     public const string DefaultPurchaseReceiptReason = "Purchase invoice receipt";
     public const string DefaultPurchaseReturnReason = "Purchase return";
+    public const string DefaultSalesIssueReason = "Sales invoice issue";
+    public const string DefaultSalesReturnReason = "Sales return";
 
     private StockMovement()
     {
@@ -36,6 +38,8 @@ public sealed class StockMovement
         Guid? stocktakeSessionId,
         Guid? purchaseInvoiceId,
         Guid? purchaseReturnId,
+        Guid? salesInvoiceId,
+        Guid? salesReturnId,
         DateTimeOffset occurredAtUtc,
         string performedByUserId)
     {
@@ -55,6 +59,8 @@ public sealed class StockMovement
         StocktakeSessionId = stocktakeSessionId;
         PurchaseInvoiceId = purchaseInvoiceId;
         PurchaseReturnId = purchaseReturnId;
+        SalesInvoiceId = salesInvoiceId;
+        SalesReturnId = salesReturnId;
         OccurredAtUtc = occurredAtUtc;
         PerformedByUserId = performedByUserId;
     }
@@ -90,6 +96,10 @@ public sealed class StockMovement
     public Guid? PurchaseInvoiceId { get; private set; }
 
     public Guid? PurchaseReturnId { get; private set; }
+
+    public Guid? SalesInvoiceId { get; private set; }
+
+    public Guid? SalesReturnId { get; private set; }
 
     public DateTimeOffset OccurredAtUtc { get; private set; }
 
@@ -134,6 +144,8 @@ public sealed class StockMovement
             stocktakeSessionId: null,
             purchaseInvoiceId: null,
             purchaseReturnId: null,
+            salesInvoiceId: null,
+            salesReturnId: null,
             occurredAtUtc,
             performedByUserId);
     }
@@ -169,6 +181,8 @@ public sealed class StockMovement
             stocktakeSessionId: null,
             purchaseInvoiceId: null,
             purchaseReturnId: null,
+            salesInvoiceId: null,
+            salesReturnId: null,
             occurredAtUtc,
             performedByUserId);
     }
@@ -210,6 +224,8 @@ public sealed class StockMovement
             stocktakeSessionId,
             purchaseInvoiceId: null,
             purchaseReturnId: null,
+            salesInvoiceId: null,
+            salesReturnId: null,
             occurredAtUtc,
             performedByUserId);
     }
@@ -250,6 +266,8 @@ public sealed class StockMovement
             stocktakeSessionId: null,
             purchaseInvoiceId,
             purchaseReturnId: null,
+            salesInvoiceId: null,
+            salesReturnId: null,
             occurredAtUtc,
             performedByUserId);
     }
@@ -290,6 +308,92 @@ public sealed class StockMovement
             stocktakeSessionId: null,
             purchaseInvoiceId: null,
             purchaseReturnId,
+            salesInvoiceId: null,
+            salesReturnId: null,
+            occurredAtUtc,
+            performedByUserId);
+    }
+
+    public static StockMovement CreateSalesIssue(
+        Guid warehouseId,
+        Guid productId,
+        Guid productVariantId,
+        string skuSnapshot,
+        decimal quantity,
+        decimal balanceAfter,
+        Guid salesInvoiceId,
+        DateTimeOffset occurredAtUtc,
+        string performedByUserId,
+        string? reason = null,
+        string? notes = null)
+    {
+        if (salesInvoiceId == Guid.Empty)
+        {
+            throw new ArgumentException("Sales Invoice ID cannot be empty.", nameof(salesInvoiceId));
+        }
+
+        var resolvedReason = string.IsNullOrWhiteSpace(reason) ? DefaultSalesIssueReason : reason;
+
+        return CreateInternal(
+            warehouseId,
+            productId,
+            productVariantId,
+            skuSnapshot,
+            StockMovementType.SalesIssue,
+            StockMovementDirection.Decrease,
+            quantity,
+            balanceAfter,
+            StockMovementSource.SalesInvoice,
+            resolvedReason,
+            notes,
+            openingBalanceBatchId: null,
+            stocktakeSessionId: null,
+            purchaseInvoiceId: null,
+            purchaseReturnId: null,
+            salesInvoiceId,
+            salesReturnId: null,
+            occurredAtUtc,
+            performedByUserId);
+    }
+
+    public static StockMovement CreateSalesReturn(
+        Guid warehouseId,
+        Guid productId,
+        Guid productVariantId,
+        string skuSnapshot,
+        decimal quantity,
+        decimal balanceAfter,
+        Guid salesReturnId,
+        DateTimeOffset occurredAtUtc,
+        string performedByUserId,
+        string? reason = null,
+        string? notes = null)
+    {
+        if (salesReturnId == Guid.Empty)
+        {
+            throw new ArgumentException("Sales Return ID cannot be empty.", nameof(salesReturnId));
+        }
+
+        var resolvedReason = string.IsNullOrWhiteSpace(reason) ? DefaultSalesReturnReason : reason;
+
+        return CreateInternal(
+            warehouseId,
+            productId,
+            productVariantId,
+            skuSnapshot,
+            StockMovementType.SalesReturn,
+            StockMovementDirection.Increase,
+            quantity,
+            balanceAfter,
+            StockMovementSource.SalesReturn,
+            resolvedReason,
+            notes,
+            openingBalanceBatchId: null,
+            stocktakeSessionId: null,
+            purchaseInvoiceId: null,
+            purchaseReturnId: null,
+            salesInvoiceId: null,
+            salesReturnId,
             occurredAtUtc,
             performedByUserId);
     }
@@ -310,6 +414,8 @@ public sealed class StockMovement
         Guid? stocktakeSessionId,
         Guid? purchaseInvoiceId,
         Guid? purchaseReturnId,
+        Guid? salesInvoiceId,
+        Guid? salesReturnId,
         DateTimeOffset occurredAtUtc,
         string performedByUserId)
     {
@@ -384,6 +490,8 @@ public sealed class StockMovement
             stocktakeSessionId,
             purchaseInvoiceId,
             purchaseReturnId,
+            salesInvoiceId,
+            salesReturnId,
             occurredAtUtc,
             trimmedUserId);
     }

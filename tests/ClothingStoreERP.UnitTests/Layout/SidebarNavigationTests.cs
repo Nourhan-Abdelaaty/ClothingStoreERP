@@ -50,14 +50,16 @@ public sealed class SidebarNavigationTests
 
         var groups = SidebarNavigation.Build(user, "Home", "Index");
 
-        Assert.Equal(4, groups.Count);
+        Assert.Equal(5, groups.Count);
         Assert.Equal("Navigation_MainGroup", groups[0].LabelResourceKey);
         Assert.Equal("Catalog_Title", groups[1].LabelResourceKey);
         Assert.Equal("Inventory_Title", groups[2].LabelResourceKey);
         Assert.Equal("Purchasing_Title", groups[3].LabelResourceKey);
+        Assert.Equal("Sales_Title", groups[4].LabelResourceKey);
         Assert.False(groups[1].IsCurrent);
         Assert.False(groups[2].IsCurrent);
         Assert.False(groups[3].IsCurrent);
+        Assert.False(groups[4].IsCurrent);
         Assert.Collection(
             groups[1].Items,
             item =>
@@ -241,6 +243,44 @@ public sealed class SidebarNavigationTests
 
         Assert.Equal(
             ["purchasing-suppliers", "purchasing-invoices", "purchasing-payments", "purchasing-returns"],
+            icons);
+    }
+
+    [Theory]
+    [InlineData("Pos", "Sales_PosTitle")]
+    [InlineData("Invoices", "Sales_InvoicesTitle")]
+    [InlineData("CreateInvoice", "Sales_InvoicesTitle")]
+    [InlineData("EditInvoice", "Sales_InvoicesTitle")]
+    [InlineData("InvoiceDetails", "Sales_InvoicesTitle")]
+    [InlineData("Customers", "Sales_CustomersTitle")]
+    [InlineData("CreateCustomer", "Sales_CustomersTitle")]
+    [InlineData("EditCustomer", "Sales_CustomersTitle")]
+    [InlineData("CustomerDetails", "Sales_CustomersTitle")]
+    [InlineData("CustomerStatement", "Sales_CustomersTitle")]
+    [InlineData("Payments", "Sales_PaymentsTitle")]
+    [InlineData("CreatePayment", "Sales_PaymentsTitle")]
+    [InlineData("Returns", "Sales_ReturnsTitle")]
+    [InlineData("CreateReturn", "Sales_ReturnsTitle")]
+    [InlineData("ReturnDetails", "Sales_ReturnsTitle")]
+    public void SalesSubPagesActivateTheirOwnEntry(string action, string expectedLabelKey)
+    {
+        var groups = SidebarNavigation.Build(CreateUser(admin: true), "Sales", action);
+
+        var salesGroup = groups[4];
+        Assert.True(salesGroup.IsCurrent);
+        var active = Assert.Single(salesGroup.Items, item => item.IsActive);
+        Assert.Equal(expectedLabelKey, active.LabelResourceKey);
+        Assert.Single(groups.SelectMany(group => group.Items), item => item.IsActive);
+    }
+
+    [Fact]
+    public void SalesItemsIncludePaymentsAndHaveDedicatedIcons()
+    {
+        var groups = SidebarNavigation.Build(CreateUser(admin: true), "Sales", "Payments");
+        var icons = groups[4].Items.Select(SidebarNavigation.GetIconName).ToArray();
+
+        Assert.Equal(
+            ["sales-pos", "purchasing-invoices", "purchasing-suppliers", "purchasing-payments", "purchasing-returns"],
             icons);
     }
 

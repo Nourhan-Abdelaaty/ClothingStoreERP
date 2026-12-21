@@ -1,0 +1,230 @@
+@model SalesPaymentSearchViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Sales_PaymentsTitle"];
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Sales_PaymentsTitle"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Sales_PaymentsTitle"]</h1>
+            <p class="erp-page-subtitle mb-0">@Localizer["Sales_PaymentsSubtitle"]</p>
+        </div>
+        <div class="erp-page-actions">
+            <a class="btn btn-primary" asp-controller="Sales" asp-action="CreatePayment">@Localizer["Sales_CreatePayment"]</a>
+        </div>
+    </div>
+</header>
+
+<partial name="_SalesAlerts" />
+
+<form asp-controller="Sales" asp-action="Payments" method="get" class="erp-filter-panel mb-4">
+    <div class="erp-filter-primary">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label asp-for="CustomerId" class="form-label">@Localizer["Sales_Customer"]</label>
+                <select asp-for="CustomerId" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    @foreach (var customer in Model.Customers)
+                    {
+                        <option value="@customer.Id">@customer.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="Status" class="form-label">@Localizer["Sales_PaymentStatus"]</label>
+                <select asp-for="Status" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    <option value="@SalesPaymentStatus.Active">@Localizer["Sales_PaymentStatus_Active"]</option>
+                    <option value="@SalesPaymentStatus.Voided">@Localizer["Sales_PaymentStatus_Voided"]</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="FromDate" class="form-label">@Localizer["Purchasing_FromDate"]</label>
+                <input asp-for="FromDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-2">
+                <label asp-for="ToDate" class="form-label">@Localizer["Purchasing_ToDate"]</label>
+                <input asp-for="ToDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
+                <a class="btn btn-outline-secondary" asp-controller="Sales" asp-action="Payments">@Localizer["Common_Clear"]</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="card erp-card">
+    <div class="table-responsive">
+        <table class="table erp-table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col" class="erp-col-code">@Localizer["Sales_PaymentNumber"]</th>
+                    <th scope="col" class="erp-col-code">@Localizer["Sales_InvoiceNumber"]</th>
+                    <th scope="col">@Localizer["Sales_Customer"]</th>
+                    <th scope="col" class="erp-col-date">@Localizer["Sales_PaymentDate"]</th>
+                    <th scope="col">@Localizer["Sales_PaymentMethod"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Sales_PaymentAmount"]</th>
+                    <th scope="col" class="erp-col-status">@Localizer["Sales_PaymentStatus"]</th>
+                    <th scope="col" class="erp-col-actions">@Localizer["Common_Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Results is null || Model.Results.Items.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center text-muted py-4">@Localizer["Sales_NoPayments"]</td></tr>
+                }
+                else
+                {
+                    foreach (var payment in Model.Results.Items)
+                    {
+                        var isVoided = payment.Status == SalesPaymentStatus.Voided;
+                        <tr class="@(isVoided ? "table-light text-muted" : "")">
+                            <td class="erp-col-code fw-semibold" dir="ltr">@payment.PaymentNumber</td>
+                            <td class="erp-col-code" dir="ltr">
+                                <a asp-controller="Sales" asp-action="InvoiceDetails" asp-route-id="@payment.SalesInvoiceId">@payment.InvoiceNumber</a>
+                            </td>
+                            <td>
+                                @if (payment.CustomerId.HasValue)
+                                {
+                                    <a asp-controller="Sales" asp-action="CustomerDetails" asp-route-id="@payment.CustomerId.Value">@payment.CustomerName</a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">@Localizer["Sales_WalkInCustomer"]</span>
+                                }
+                            </td>
+                            <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(payment.PaymentDate)</td>
+                            <td>
+                                @foreach (var line in payment.MethodLines)
+                                {
+                                    <div class="small">
+                                        <span>@Localizer[$"Sales_PaymentMethod_{line.PaymentMethod}"]</span>:
+                                        <strong dir="ltr">@line.Amount.ToString("F2")</strong>
+                                        @if (!string.IsNullOrWhiteSpace(line.ReferenceNumber))
+                                        {
+                                            <span class="text-muted" dir="ltr">(@Localizer["Sales_ReferenceNumber"]: @line.ReferenceNumber)</span>
+                                        }
+                                    </div>
+                                }
+                            </td>
+                            <td class="erp-col-num @(isVoided ? "text-decoration-line-through" : "fw-semibold")" dir="ltr">
+                                @payment.TotalAmount.ToString("F2") @Localizer["Common_CurrencyEGP"]
+                            </td>
+                            <td class="erp-col-status">
+                                @if (isVoided)
+                                {
+                                    <span class="badge bg-danger-subtle text-danger">@Localizer["Sales_PaymentStatus_Voided"]</span>
+                                    @if (!string.IsNullOrWhiteSpace(payment.VoidReason))
+                                    {
+                                        <div class="small text-muted mt-1">@payment.VoidReason</div>
+                                    }
+                                    @if (payment.VoidedAtUtc.HasValue)
+                                    {
+                                        <div class="small text-muted" dir="ltr">@payment.VoidedAtUtc.Value.ToString("yyyy-MM-dd HH:mm")</div>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success-subtle text-success">@Localizer["Sales_PaymentStatus_Active"]</span>
+                                }
+                            </td>
+                            <td class="erp-col-actions">
+                                @if (!isVoided)
+                                {
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#voidPaymentModal"
+                                            data-payment-id="@payment.Id"
+                                            data-payment-number="@payment.PaymentNumber">
+                                        @Localizer["Sales_VoidPayment"]
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="small text-muted">—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (Model.Results is not null && Model.Results.PageSize > 0)
+{
+    var totalPages = (int)Math.Ceiling(Model.Results.TotalCount / (double)Model.Results.PageSize);
+    if (totalPages > 1)
+    {
+        <nav class="mt-3" aria-label="Pagination">
+            <ul class="pagination justify-content-center mb-0">
+                @for (var p = 1; p <= totalPages; p++)
+                {
+                    <li class="page-item @(p == Model.Results.PageNumber ? "active" : "")">
+                        <a class="page-link"
+                           asp-action="Payments"
+                           asp-route-CustomerId="@Model.CustomerId"
+                           asp-route-Status="@Model.Status"
+                           asp-route-FromDate="@Model.FromDate?.ToString("yyyy-MM-dd")"
+                           asp-route-ToDate="@Model.ToDate?.ToString("yyyy-MM-dd")"
+                           asp-route-PageNumber="@p"
+                           asp-route-PageSize="@Model.PageSize">@p</a>
+                    </li>
+                }
+            </ul>
+        </nav>
+    }
+}
+
+<div class="modal fade" id="voidPaymentModal" tabindex="-1" aria-labelledby="voidPaymentModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-controller="Sales" asp-action="VoidPayment" method="post">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="voidPaymentModalLabel">
+                        @Localizer["Sales_VoidPayment"] — <span id="voidPaymentNumber" dir="ltr"></span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Localizer["Common_Cancel"]"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning erp-alert small mb-3">@Localizer["Sales_VoidPaymentWarning"]</div>
+                    <input type="hidden" name="PaymentId" id="voidPaymentId" value="" />
+                    <div class="mb-3">
+                        <label for="voidReasonInput" class="form-label">@Localizer["Sales_VoidReason"] <span class="text-danger">*</span></label>
+                        <textarea name="Reason" id="voidReasonInput" class="form-control" rows="3" maxlength="@SalesPayment.VoidReasonMaxLength" placeholder="@Localizer["Sales_VoidReasonPlaceholder"]" required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@Localizer["Common_Cancel"]</button>
+                    <button type="submit" class="btn btn-danger" onclick="return confirm('@Localizer["Sales_ConfirmVoidPayment"]');">@Localizer["Sales_VoidPayment"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            const modal = document.getElementById('voidPaymentModal');
+            if (!modal) return;
+            modal.addEventListener('show.bs.modal', function (event) {
+                const trigger = event.relatedTarget;
+                if (!trigger) return;
+                document.getElementById('voidPaymentId').value = trigger.getAttribute('data-payment-id') || '';
+                document.getElementById('voidPaymentNumber').textContent = trigger.getAttribute('data-payment-number') || '';
+                document.getElementById('voidReasonInput').value = '';
+            });
+        })();
+    </script>
+}

@@ -1,0 +1,33 @@
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 12mm;
+    }
+
+    .app-sidebar,
+    .app-header,
+    .app-footer,
+    .app-skip-link,
+    .no-print,
+    .erp-page-actions,
+    .erp-breadcrumb,
+    .alert {
+        display: none !important;
+    }
+
+    .app-shell,
+    .app-shell-main,
+    .app-main,
+    .app-content-container {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+    }
+
+    .card {
+        border: 1px solid #dee2e6 !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+}
