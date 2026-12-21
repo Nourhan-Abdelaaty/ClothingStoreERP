@@ -56,7 +56,7 @@
         <div class="row g-3">
             <div class="col-md-3">
                 <div class="small text-muted">@Localizer["Purchasing_ReturnDate"]</div>
-                <div dir="ltr">@ret.ReturnDate.ToString("yyyy-MM-dd")</div>
+                <div dir="ltr">@DateDisplayFormat.FormatDate(ret.ReturnDate)</div>
             </div>
             <div class="col-md-4">
                 <div class="small text-muted">@Localizer["Purchasing_ReturnReason"]</div>
@@ -76,15 +76,15 @@
 
 <div class="card erp-card">
     <div class="table-responsive">
-        <table class="table align-middle mb-0">
+        <table class="table erp-table align-middle mb-0">
             <thead>
                 <tr>
-                    <th>@Localizer["Catalog_Product"]</th>
-                    <th>@Localizer["Catalog_Sku"]</th>
-                    <th>@Localizer["Purchasing_ReturnQuantity"]</th>
-                    <th>@Localizer["Purchasing_UnitPurchasePrice"]</th>
-                    <th>@Localizer["Purchasing_ReturnAmount"]</th>
-                    <th>@Localizer["Purchasing_Notes"]</th>
+                    <th scope="col">@Localizer["Catalog_Product"]</th>
+                    <th scope="col" class="erp-col-code">@Localizer["Catalog_Sku"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Purchasing_ReturnQuantity"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Purchasing_UnitPurchasePrice"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Purchasing_ReturnAmount"]</th>
+                    <th scope="col">@Localizer["Purchasing_Notes"]</th>
                 </tr>
             </thead>
             <tbody>
@@ -92,10 +92,10 @@
                 {
                     <tr>
                         <td>@line.ProductName</td>
-                        <td dir="ltr">@line.SkuSnapshot</td>
-                        <td dir="ltr">@line.ReturnQuantity.ToString("0.###")</td>
-                        <td dir="ltr">@line.UnitPurchasePrice.ToString("F2")</td>
-                        <td class="fw-semibold" dir="ltr">@line.ReturnAmount.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
+                        <td class="erp-col-code" dir="ltr">@line.SkuSnapshot</td>
+                        <td class="erp-col-num" dir="ltr">@line.ReturnQuantity.ToString("0.###")</td>
+                        <td class="erp-col-num" dir="ltr">@line.UnitPurchasePrice.ToString("F2")</td>
+                        <td class="erp-col-num fw-semibold" dir="ltr">@line.ReturnAmount.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
                         <td>@(line.Notes ?? "-")</td>
                     </tr>
                 }

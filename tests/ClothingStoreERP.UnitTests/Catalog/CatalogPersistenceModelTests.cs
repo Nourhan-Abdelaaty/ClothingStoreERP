@@ -67,6 +67,11 @@ public sealed class CatalogPersistenceModelTests
         Assert.Equal(ValueGenerated.Never, categoryEntity.FindProperty(nameof(Category.Id))!.ValueGenerated);
         var categoryName = categoryEntity.FindProperty(nameof(Category.Name))!;
         Assert.False(categoryName.IsNullable);
+        var categoryIsDeleted = categoryEntity.FindProperty(nameof(Category.IsDeleted))!;
+        Assert.False(categoryIsDeleted.IsNullable);
+        Assert.Equal(false, categoryIsDeleted.GetDefaultValue());
+        var categoryDeletedAt = categoryEntity.FindProperty(nameof(Category.DeletedAtUtc))!;
+        Assert.True(categoryDeletedAt.IsNullable);
         var categoryNormalizedName = categoryEntity.FindProperty(CatalogModelConstants.NormalizedNameColumn)!;
         Assert.False(categoryNormalizedName.IsNullable);
         Assert.Null(categoryNormalizedName.GetComputedColumnSql());
@@ -74,6 +79,7 @@ public sealed class CatalogPersistenceModelTests
         Assert.Contains(categoryEntity.GetIndexes(), index =>
             index.IsUnique
             && index.GetDatabaseName() == CatalogModelConstants.CategoryNameUniqueIndex
+            && index.GetFilter() == "[IsDeleted] = 0"
             && index.Properties.Single().Name == CatalogModelConstants.NormalizedNameColumn);
         var parentFk = Assert.Single(categoryEntity.GetForeignKeys());
         Assert.True(!parentFk.IsRequired);
@@ -84,6 +90,11 @@ public sealed class CatalogPersistenceModelTests
         Assert.Equal("Brands", brandEntity.GetTableName());
         Assert.Equal(ValueGenerated.Never, brandEntity.FindProperty(nameof(Brand.Id))!.ValueGenerated);
         Assert.False(brandEntity.FindProperty(nameof(Brand.Name))!.IsNullable);
+        var brandIsDeleted = brandEntity.FindProperty(nameof(Brand.IsDeleted))!;
+        Assert.False(brandIsDeleted.IsNullable);
+        Assert.Equal(false, brandIsDeleted.GetDefaultValue());
+        var brandDeletedAt = brandEntity.FindProperty(nameof(Brand.DeletedAtUtc))!;
+        Assert.True(brandDeletedAt.IsNullable);
         var brandNormalizedName = brandEntity.FindProperty(CatalogModelConstants.NormalizedNameColumn)!;
         Assert.False(brandNormalizedName.IsNullable);
         Assert.Null(brandNormalizedName.GetComputedColumnSql());
@@ -91,6 +102,7 @@ public sealed class CatalogPersistenceModelTests
         Assert.Contains(brandEntity.GetIndexes(), index =>
             index.IsUnique
             && index.GetDatabaseName() == CatalogModelConstants.BrandNameUniqueIndex
+            && index.GetFilter() == "[IsDeleted] = 0"
             && index.Properties.Single().Name == CatalogModelConstants.NormalizedNameColumn);
 
         var productEntity = model.FindEntityType(typeof(Product));

@@ -24,6 +24,10 @@ public sealed class Category
 
     public Category? Parent { get; private set; }
 
+    public bool IsDeleted { get; private set; }
+
+    public DateTimeOffset? DeletedAtUtc { get; private set; }
+
     public IReadOnlyCollection<Category> Children => _children.AsReadOnly();
 
     public IReadOnlyCollection<Product> Products => _products.AsReadOnly();
@@ -38,6 +42,17 @@ public sealed class Category
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         Name = name.Trim();
+    }
+
+    public void SoftDelete(DateTimeOffset deletedAtUtc)
+    {
+        if (IsDeleted)
+        {
+            return;
+        }
+
+        IsDeleted = true;
+        DeletedAtUtc = deletedAtUtc;
     }
 
     public string GetNameComparisonKey()

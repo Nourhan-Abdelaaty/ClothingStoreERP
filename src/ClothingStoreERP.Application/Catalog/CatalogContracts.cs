@@ -144,6 +144,9 @@ public interface ICatalogStore
     Task<bool> BarcodeExistsAsync(string barcode, Guid? excludingVariantId, CancellationToken cancellationToken);
     Task<bool> CategoryNameExistsAsync(string name, Guid? excludingCategoryId, CancellationToken cancellationToken);
     Task<bool> BrandNameExistsAsync(string name, Guid? excludingBrandId, CancellationToken cancellationToken);
+    Task<bool> CategoryHasProductsAsync(Guid categoryId, CancellationToken cancellationToken);
+    Task<bool> CategoryHasSubcategoriesAsync(Guid categoryId, CancellationToken cancellationToken);
+    Task<bool> BrandHasProductsAsync(Guid brandId, CancellationToken cancellationToken);
 
     Task<Category?> GetCategoryAsync(Guid categoryId, CancellationToken cancellationToken);
     Task<Brand?> GetBrandAsync(Guid brandId, CancellationToken cancellationToken);
@@ -178,9 +181,11 @@ public interface ICatalogUseCases
 
     Task<CatalogResult<Guid>> CreateCategoryAsync(string name, Guid? parentCategoryId = null, CancellationToken cancellationToken = default);
     Task<CatalogResult> UpdateCategoryNameAsync(Guid categoryId, string name, CancellationToken cancellationToken = default);
+    Task<CatalogResult> DeleteCategoryAsync(Guid categoryId, CancellationToken cancellationToken = default);
     Task<CatalogResult<IReadOnlyList<CatalogCategoryResult>>> ListCategoriesAsync(CancellationToken cancellationToken = default);
     Task<CatalogResult<Guid>> CreateBrandAsync(string name, CancellationToken cancellationToken = default);
     Task<CatalogResult> UpdateBrandNameAsync(Guid brandId, string name, CancellationToken cancellationToken = default);
+    Task<CatalogResult> DeleteBrandAsync(Guid brandId, CancellationToken cancellationToken = default);
     Task<CatalogResult<IReadOnlyList<CatalogBrandResult>>> ListBrandsAsync(CancellationToken cancellationToken = default);
 
     Task<CatalogResult<IReadOnlyList<CatalogProductResult>>> SearchAsync(CatalogSearchCriteria criteria, CancellationToken cancellationToken = default);

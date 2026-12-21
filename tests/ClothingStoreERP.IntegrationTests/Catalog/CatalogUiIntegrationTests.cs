@@ -694,8 +694,10 @@ public sealed class RecordingCatalogUseCases : ICatalogUseCases
     public List<UpdateVariantInput> UpdateVariantCalls { get; } = [];
     public List<(string Name, Guid? ParentId)> CreateCategoryCalls { get; } = [];
     public List<(Guid CategoryId, string Name)> RenameCategoryCalls { get; } = [];
+    public List<Guid> DeleteCategoryCalls { get; } = [];
     public List<string> CreateBrandCalls { get; } = [];
     public List<(Guid BrandId, string Name)> RenameBrandCalls { get; } = [];
+    public List<Guid> DeleteBrandCalls { get; } = [];
     public List<Guid> ActivatedProductIds { get; } = [];
     public List<Guid> DeactivatedProductIds { get; } = [];
     public List<Guid> ActivatedVariantIds { get; } = [];
@@ -714,8 +716,10 @@ public sealed class RecordingCatalogUseCases : ICatalogUseCases
         UpdateVariantCalls.Clear();
         CreateCategoryCalls.Clear();
         RenameCategoryCalls.Clear();
+        DeleteCategoryCalls.Clear();
         CreateBrandCalls.Clear();
         RenameBrandCalls.Clear();
+        DeleteBrandCalls.Clear();
         ActivatedProductIds.Clear();
         DeactivatedProductIds.Clear();
         ActivatedVariantIds.Clear();
@@ -918,6 +922,35 @@ public sealed class RecordingCatalogUseCases : ICatalogUseCases
         return Task.FromResult(CatalogResult.Success());
     }
 
+    public Task<CatalogResult> DeleteCategoryAsync(Guid categoryId, CancellationToken cancellationToken = default)
+    {
+        DeleteCategoryCalls.Add(categoryId);
+        var index = Categories.FindIndex(category => category.Id == categoryId);
+        if (index < 0)
+        {
+            return Task.FromResult(CatalogResult.NotFound("CategoryNotFound"));
+        }
+
+        if (Products.Any(product => product.CategoryId == categoryId))
+        {
+            return Task.FromResult(CatalogResult.Conflict(
+                "CategoryInUse",
+                nameof(categoryId),
+                "This Category cannot be deleted because it is referenced by one or more products."));
+        }
+
+        if (Categories.Any(category => category.ParentCategoryId == categoryId))
+        {
+            return Task.FromResult(CatalogResult.Conflict(
+                "CategoryHasSubcategories",
+                nameof(categoryId),
+                "This Category cannot be deleted because it has existing subcategories."));
+        }
+
+        Categories.RemoveAt(index);
+        return Task.FromResult(CatalogResult.Success());
+    }
+
     public Task<CatalogResult<IReadOnlyList<CatalogCategoryResult>>> ListCategoriesAsync(CancellationToken cancellationToken = default)
         => Task.FromResult(CatalogResult<IReadOnlyList<CatalogCategoryResult>>.Success(Categories.ToList()));
 
@@ -947,6 +980,27 @@ public sealed class RecordingCatalogUseCases : ICatalogUseCases
         }
 
         Brands[index] = Brands[index] with { Name = trimmed };
+        return Task.FromResult(CatalogResult.Success());
+    }
+
+    public Task<CatalogResult> DeleteBrandAsync(Guid brandId, CancellationToken cancellationToken = default)
+    {
+        DeleteBrandCalls.Add(brandId);
+        var index = Brands.FindIndex(brand => brand.Id == brandId);
+        if (index < 0)
+        {
+            return Task.FromResult(CatalogResult.NotFound("BrandNotFound"));
+        }
+
+        if (Products.Any(product => product.BrandId == brandId))
+        {
+            return Task.FromResult(CatalogResult.Conflict(
+                "BrandInUse",
+                nameof(brandId),
+                "This Brand cannot be deleted because it is referenced by one or more products."));
+        }
+
+        Brands.RemoveAt(index);
         return Task.FromResult(CatalogResult.Success());
     }
 

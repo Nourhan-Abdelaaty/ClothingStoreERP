@@ -170,9 +170,9 @@
                 <thead>
                     <tr>
                         <th scope="col">@Localizer["Catalog_CategoryName"]</th>
-                        <th scope="col">@Localizer["Catalog_CategoryLevel"]</th>
+                        <th scope="col" class="erp-col-status">@Localizer["Catalog_CategoryLevel"]</th>
                         <th scope="col">@Localizer["Catalog_ParentCategory"]</th>
-                        <th scope="col" class="text-end">@Localizer["Common_Actions"]</th>
+                        <th scope="col" class="erp-col-actions">@Localizer["Common_Actions"]</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -208,7 +208,7 @@
                                     </div>
                                 </div>
                             </td>
-                            <td>
+                            <td class="erp-col-status">
                                 <span class="erp-level-badge @(isRoot ? "is-root" : "is-child")">
                                     @(isRoot ? Localizer["Catalog_RootCategory"] : Localizer["Catalog_Subcategory"])
                                 </span>
@@ -223,10 +223,19 @@
                                     <span class="small fw-medium text-dark">@category.ParentCategoryName</span>
                                 }
                             </td>
-                            <td class="text-end">
+                            <td class="erp-col-actions">
                                 <div class="erp-row-actions">
                                     <a class="btn btn-sm btn-outline-secondary" asp-controller="Catalog" asp-action="CreateCategory" asp-route-parentCategoryId="@category.Id">@Localizer["Catalog_AddSubcategory"]</a>
                                     <a class="btn btn-sm btn-outline-secondary" asp-controller="Catalog" asp-action="EditCategory" asp-route-id="@category.Id">@Localizer["Common_Edit"]</a>
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#catalog-delete-modal"
+                                            data-delete-trigger
+                                            data-delete-id="@category.Id"
+                                            data-delete-name="@category.Name">
+                                        @Localizer["Common_Delete"]
+                                    </button>
                                 </div>
                             </td>
                         </tr>
@@ -239,6 +248,33 @@
         </div>
     }
 </section>
+
+<div class="modal fade"
+     id="catalog-delete-modal"
+     tabindex="-1"
+     aria-labelledby="catalog-delete-modal-label"
+     aria-hidden="true"
+     data-delete-message-pattern="@Localizer["Catalog_DeleteCategoryConfirmMessage"]">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5 mb-0" id="catalog-delete-modal-label">@Localizer["Catalog_DeleteCategoryConfirmTitle"]</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Localizer["Common_Close"]"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0" data-delete-message></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@Localizer["Common_Cancel"]</button>
+                <form asp-controller="Catalog" asp-action="DeleteCategory" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="" data-delete-id-input />
+                    <button type="submit" class="btn btn-danger">@Localizer["Common_Delete"]</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
 
 <!-- Quick-add antiforgery-protected form reference preserved via partial/hidden token form -->
 <form asp-controller="Catalog" asp-action="CreateCategory" method="post" class="d-none" aria-hidden="true">

@@ -27,6 +27,14 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<DateTimeOffset?>("DeletedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -42,7 +50,8 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("NormalizedName")
                         .IsUnique()
-                        .HasDatabaseName("IX_Brands_NormalizedName");
+                        .HasDatabaseName("IX_Brands_NormalizedName")
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.ToTable("Brands", (string)null);
                 });
@@ -51,6 +60,14 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset?>("DeletedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -70,7 +87,8 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("NormalizedName")
                         .IsUnique()
-                        .HasDatabaseName("IX_Categories_NormalizedName");
+                        .HasDatabaseName("IX_Categories_NormalizedName")
+                        .HasFilter("[IsDeleted] = 0");
 
                     b.HasIndex("ParentCategoryId");
 

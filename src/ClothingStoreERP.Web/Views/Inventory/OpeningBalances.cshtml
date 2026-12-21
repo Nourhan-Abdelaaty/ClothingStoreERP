@@ -60,7 +60,7 @@
                             <td><a class="erp-product-link" asp-controller="Inventory" asp-action="OpeningBalanceDetails" asp-route-id="@batch.Id">@batch.BatchNumber</a></td>
                             <td>@batch.LineCount</td>
                             <td class="fw-semibold">@batch.TotalUnits.ToString("0.000")</td>
-                            <td class="text-nowrap">@batch.PostedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDateTime(batch.PostedAtUtc)</td>
                             <td>@(batch.PerformedByUserName ?? batch.PerformedByUserId)</td>
                             <td>@(batch.Notes ?? "-")</td>
                             <td class="text-end">

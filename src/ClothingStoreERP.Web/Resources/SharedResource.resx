@@ -621,6 +621,36 @@
   <data name="Catalog_Error_BrandNotFound" xml:space="preserve">
     <value>The selected brand was not found.</value>
   </data>
+  <data name="Catalog_Error_BrandInUse" xml:space="preserve">
+    <value>This brand cannot be deleted because it is referenced by one or more active or inactive products.</value>
+  </data>
+  <data name="Catalog_Error_CategoryInUse" xml:space="preserve">
+    <value>This category cannot be deleted because it is referenced by one or more active or inactive products.</value>
+  </data>
+  <data name="Catalog_Error_CategoryHasSubcategories" xml:space="preserve">
+    <value>This category cannot be deleted because it has existing subcategories. Remove or handle its subcategories first.</value>
+  </data>
+  <data name="Catalog_BrandDeleted" xml:space="preserve">
+    <value>Brand deleted.</value>
+  </data>
+  <data name="Catalog_CategoryDeleted" xml:space="preserve">
+    <value>Category deleted.</value>
+  </data>
+  <data name="Common_Delete" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Catalog_DeleteBrandConfirmTitle" xml:space="preserve">
+    <value>Delete brand</value>
+  </data>
+  <data name="Catalog_DeleteBrandConfirmMessage" xml:space="preserve">
+    <value>Are you sure you want to delete the brand "{0}"? Historical records will be preserved, and deletion is blocked if any product references it.</value>
+  </data>
+  <data name="Catalog_DeleteCategoryConfirmTitle" xml:space="preserve">
+    <value>Delete category</value>
+  </data>
+  <data name="Catalog_DeleteCategoryConfirmMessage" xml:space="preserve">
+    <value>Are you sure you want to delete the category "{0}"? Historical records will be preserved, and deletion is blocked if any product or subcategory exists under it.</value>
+  </data>
   <data name="Catalog_Error_Conflict" xml:space="preserve">
     <value>A catalog conflict occurred. Check the SKU, barcode, and names.</value>
   </data>
@@ -928,7 +958,7 @@
     <value>Total brands</value>
   </data>
   <data name="Catalog_BrandReadOnlyNote" xml:space="preserve">
-    <value>Brand records are preserved and cannot be permanently deleted. Deactivation is not currently enabled.</value>
+    <value>Brands referenced by any active or inactive product cannot be deleted. Deleted brands are soft-deleted to preserve historical records.</value>
   </data>
   <data name="Catalog_EditBrand" xml:space="preserve">
     <value>Edit brand</value>

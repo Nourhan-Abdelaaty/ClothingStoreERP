@@ -145,7 +145,7 @@
                 <thead>
                     <tr>
                         <th scope="col">@Localizer["Catalog_BrandName"]</th>
-                        <th scope="col" class="text-end">@Localizer["Common_Actions"]</th>
+                        <th scope="col" class="erp-col-actions">@Localizer["Common_Actions"]</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -161,9 +161,18 @@
                                     <span class="fw-semibold text-dark">@brand.Name</span>
                                 </div>
                             </td>
-                            <td class="text-end">
+                            <td class="erp-col-actions">
                                 <div class="erp-row-actions">
                                     <a class="btn btn-sm btn-outline-secondary" asp-controller="Catalog" asp-action="EditBrand" asp-route-id="@brand.Id">@Localizer["Common_Edit"]</a>
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#catalog-delete-modal"
+                                            data-delete-trigger
+                                            data-delete-id="@brand.Id"
+                                            data-delete-name="@brand.Name">
+                                        @Localizer["Common_Delete"]
+                                    </button>
                                 </div>
                             </td>
                         </tr>
@@ -176,6 +185,33 @@
         </div>
     }
 </section>
+
+<div class="modal fade"
+     id="catalog-delete-modal"
+     tabindex="-1"
+     aria-labelledby="catalog-delete-modal-label"
+     aria-hidden="true"
+     data-delete-message-pattern="@Localizer["Catalog_DeleteBrandConfirmMessage"]">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5 mb-0" id="catalog-delete-modal-label">@Localizer["Catalog_DeleteBrandConfirmTitle"]</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Localizer["Common_Close"]"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-0" data-delete-message></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@Localizer["Common_Cancel"]</button>
+                <form asp-controller="Catalog" asp-action="DeleteBrand" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="" data-delete-id-input />
+                    <button type="submit" class="btn btn-danger">@Localizer["Common_Delete"]</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
 
 <!-- Quick-add antiforgery-protected token preserved for existing POST endpoints -->
 <form asp-controller="Catalog" asp-action="CreateBrand" method="post" class="d-none" aria-hidden="true">

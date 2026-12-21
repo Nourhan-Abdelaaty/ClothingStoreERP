@@ -126,12 +126,12 @@
                 <thead>
                     <tr>
                         <th scope="col">@Localizer["Catalog_Product"]</th>
-                        <th scope="col">@Localizer["Catalog_Sku"]</th>
+                        <th scope="col" class="erp-col-code">@Localizer["Catalog_Sku"]</th>
                         <th scope="col">@Localizer["Catalog_Size"] / @Localizer["Catalog_Color"]</th>
-                        <th scope="col">@Localizer["Inventory_QuantityOnHand"]</th>
-                        <th scope="col">@Localizer["Inventory_TotalProductStock"]</th>
-                        <th scope="col">@Localizer["Inventory_Status"]</th>
-                        <th scope="col" class="text-end">@Localizer["Common_Actions"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Inventory_QuantityOnHand"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Inventory_TotalProductStock"]</th>
+                        <th scope="col" class="erp-col-status">@Localizer["Inventory_Status"]</th>
+                        <th scope="col" class="erp-col-actions">@Localizer["Common_Actions"]</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -143,22 +143,22 @@
                                 <a class="erp-product-link" asp-controller="Inventory" asp-action="Product" asp-route-id="@item.ProductId">@item.ProductName</a>
                                 <div class="small text-muted">@item.CategoryName@(string.IsNullOrWhiteSpace(item.BrandName) ? string.Empty : $" · {item.BrandName}")</div>
                             </td>
-                            <td>
+                            <td class="erp-col-code">
                                 <span class="erp-code">@item.Sku</span>
                                 @if (!string.IsNullOrWhiteSpace(item.Barcode))
                                 {
                                     <div class="small text-muted">@item.Barcode</div>
                                 }
                             </td>
-                            <td>@(item.Size ?? "-") / @(item.Color ?? "-")</td>
-                            <td class="fw-semibold">@item.QuantityOnHand.ToString("0.000")</td>
-                            <td>@productTotals[item.ProductId].ToString("0.000")</td>
-                            <td>
+                            <td class="text-nowrap">@(item.Size ?? "-") / @(item.Color ?? "-")</td>
+                            <td class="erp-col-num fw-semibold" dir="ltr">@item.QuantityOnHand.ToString("0.000")</td>
+                            <td class="erp-col-num" dir="ltr">@productTotals[item.ProductId].ToString("0.000")</td>
+                            <td class="erp-col-status">
                                 <span class="erp-status-badge @(isActive ? "is-active" : "is-inactive")">
                                     @(isActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])
                                 </span>
                             </td>
-                            <td class="text-end">
+                            <td class="erp-col-actions">
                                 <div class="erp-row-actions">
                                     <a class="btn btn-sm btn-outline-secondary" asp-controller="Inventory" asp-action="Adjust" asp-route-variantId="@item.ProductVariantId">@Localizer["Inventory_AdjustStock"]</a>
                                     <a class="btn btn-sm btn-outline-secondary" asp-controller="Inventory" asp-action="Movements" asp-route-productVariantId="@item.ProductVariantId">@Localizer["Inventory_ViewHistory"]</a>

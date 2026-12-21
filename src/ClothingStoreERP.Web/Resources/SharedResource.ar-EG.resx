@@ -621,6 +621,36 @@
   <data name="Catalog_Error_BrandNotFound" xml:space="preserve">
     <value>لم يتم العثور على العلامة التجارية المختارة.</value>
   </data>
+  <data name="Catalog_Error_BrandInUse" xml:space="preserve">
+    <value>لا يمكن حذف هذه العلامة التجارية لأنها مرتبطة بمنتج واحد أو أكثر (نشط أو غير نشط).</value>
+  </data>
+  <data name="Catalog_Error_CategoryInUse" xml:space="preserve">
+    <value>لا يمكن حذف هذه الفئة لأنها مرتبطة بمنتج واحد أو أكثر (نشط أو غير نشط).</value>
+  </data>
+  <data name="Catalog_Error_CategoryHasSubcategories" xml:space="preserve">
+    <value>لا يمكن حذف هذه الفئة لأنها تحتوي على فئات فرعية حالية. يرجى حذف الفئات الفرعية أولاً.</value>
+  </data>
+  <data name="Catalog_BrandDeleted" xml:space="preserve">
+    <value>تم حذف العلامة التجارية.</value>
+  </data>
+  <data name="Catalog_CategoryDeleted" xml:space="preserve">
+    <value>تم حذف الفئة.</value>
+  </data>
+  <data name="Common_Delete" xml:space="preserve">
+    <value>حذف</value>
+  </data>
+  <data name="Catalog_DeleteBrandConfirmTitle" xml:space="preserve">
+    <value>حذف العلامة التجارية</value>
+  </data>
+  <data name="Catalog_DeleteBrandConfirmMessage" xml:space="preserve">
+    <value>هل أنت متأكد من حذف العلامة التجارية "{0}"؟ سيتم الاحتفاظ بالسجلات التاريخية، وسيُمنع الحذف إذا كان هناك أي منتج مرتبط بها.</value>
+  </data>
+  <data name="Catalog_DeleteCategoryConfirmTitle" xml:space="preserve">
+    <value>حذف الفئة</value>
+  </data>
+  <data name="Catalog_DeleteCategoryConfirmMessage" xml:space="preserve">
+    <value>هل أنت متأكد من حذف الفئة "{0}"؟ سيتم الاحتفاظ بالسجلات التاريخية، وسيُمنع الحذف إذا كانت مرتبطة بأي منتج أو تحتوي على فئات فرعية.</value>
+  </data>
   <data name="Catalog_Error_Conflict" xml:space="preserve">
     <value>حدث تعارض في الكتالوج. تحقق من رمز المنتج والباركود والأسماء.</value>
   </data>
@@ -928,7 +958,7 @@
     <value>إجمالي العلامات التجارية</value>
   </data>
   <data name="Catalog_BrandReadOnlyNote" xml:space="preserve">
-    <value>يتم الاحتفاظ بسجلات العلامات التجارية ولا يمكن حذفها نهائيًا. إلغاء التنشيط غير متاح حاليًا.</value>
+    <value>لا يمكن حذف العلامات التجارية المرتبطة بأي منتج نشط أو غير نشط. يتم الحذف بشكل منطقي للحفاظ على السجلات التاريخية.</value>
   </data>
   <data name="Catalog_EditBrand" xml:space="preserve">
     <value>تعديل العلامة التجارية</value>

@@ -62,7 +62,9 @@ internal sealed class CatalogStore : ICatalogStore
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
         var normalizedKey = name.Trim().ToUpperInvariant();
-        var query = _dbContext.Categories.AsNoTracking();
+        var query = _dbContext.Categories
+            .AsNoTracking()
+            .Where(category => !category.IsDeleted);
         if (excludingCategoryId.HasValue)
         {
             var excludedId = excludingCategoryId.Value;
@@ -79,7 +81,9 @@ internal sealed class CatalogStore : ICatalogStore
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
         var normalizedKey = name.Trim().ToUpperInvariant();
-        var query = _dbContext.Brands.AsNoTracking();
+        var query = _dbContext.Brands
+            .AsNoTracking()
+            .Where(brand => !brand.IsDeleted);
         if (excludingBrandId.HasValue)
         {
             var excludedId = excludingBrandId.Value;
@@ -91,17 +95,45 @@ internal sealed class CatalogStore : ICatalogStore
             cancellationToken);
     }
 
+    public async Task<bool> CategoryHasProductsAsync(Guid categoryId, CancellationToken cancellationToken)
+    {
+        return await _dbContext.Products
+            .AsNoTracking()
+            .AnyAsync(
+                product => EF.Property<Guid>(product, CatalogModelConstants.CategoryIdProperty) == categoryId,
+                cancellationToken);
+    }
+
+    public async Task<bool> CategoryHasSubcategoriesAsync(Guid categoryId, CancellationToken cancellationToken)
+    {
+        return await _dbContext.Categories
+            .AsNoTracking()
+            .AnyAsync(
+                category => !category.IsDeleted
+                    && EF.Property<Guid?>(category, CatalogModelConstants.ParentCategoryIdColumn) == categoryId,
+                cancellationToken);
+    }
+
+    public async Task<bool> BrandHasProductsAsync(Guid brandId, CancellationToken cancellationToken)
+    {
+        return await _dbContext.Products
+            .AsNoTracking()
+            .AnyAsync(
+                product => EF.Property<Guid?>(product, CatalogModelConstants.BrandIdProperty) == brandId,
+                cancellationToken);
+    }
+
     public async Task<Category?> GetCategoryAsync(Guid categoryId, CancellationToken cancellationToken)
     {
         return await _dbContext.Categories
             .Include(category => category.Parent)
-            .SingleOrDefaultAsync(category => category.Id == categoryId, cancellationToken);
+            .SingleOrDefaultAsync(category => category.Id == categoryId && !category.IsDeleted, cancellationToken);
     }
 
     public async Task<Brand?> GetBrandAsync(Guid brandId, CancellationToken cancellationToken)
     {
         return await _dbContext.Brands
-            .SingleOrDefaultAsync(brand => brand.Id == brandId, cancellationToken);
+            .SingleOrDefaultAsync(brand => brand.Id == brandId && !brand.IsDeleted, cancellationToken);
     }
 
     public async Task<Product?> GetProductAsync(Guid productId, CancellationToken cancellationToken)
@@ -213,6 +245,7 @@ internal sealed class CatalogStore : ICatalogStore
         {
             var categories = await _dbContext.Categories
                 .AsNoTracking()
+                .Where(category => !category.IsDeleted)
                 .OrderBy(category => category.Name)
                 .Select(category => new CatalogCategoryResult(
                     category.Id,
@@ -240,6 +273,7 @@ internal sealed class CatalogStore : ICatalogStore
         {
             var brands = await _dbContext.Brands
                 .AsNoTracking()
+                .Where(brand => !brand.IsDeleted)
                 .OrderBy(brand => brand.Name)
                 .Select(brand => new CatalogBrandResult(brand.Id, brand.Name))
                 .ToListAsync(cancellationToken);

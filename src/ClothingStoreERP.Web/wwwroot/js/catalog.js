@@ -138,4 +138,28 @@
 
         input.addEventListener("input", applyFilter);
     });
+
+    // Confirmation modal binding for Brand and Category soft delete
+    const deleteModal = document.getElementById("catalog-delete-modal");
+    if (deleteModal instanceof HTMLElement) {
+        const messageEl = deleteModal.querySelector("[data-delete-message]");
+        const idInput = deleteModal.querySelector("[data-delete-id-input]");
+        const messagePattern = deleteModal.dataset.deleteMessagePattern || 'Are you sure you want to delete "{0}"?';
+
+        deleteModal.addEventListener("show.bs.modal", (event) => {
+            const trigger = event.relatedTarget;
+            if (!(trigger instanceof Element)) {
+                return;
+            }
+            const id = trigger.getAttribute("data-delete-id") || "";
+            const name = trigger.getAttribute("data-delete-name") || "";
+
+            if (idInput instanceof HTMLInputElement) {
+                idInput.value = id;
+            }
+            if (messageEl) {
+                messageEl.textContent = messagePattern.replace("{0}", name);
+            }
+        });
+    }
 })();

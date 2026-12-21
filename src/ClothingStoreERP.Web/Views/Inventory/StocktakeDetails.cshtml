@@ -67,7 +67,7 @@
             <div class="erp-kpi-card">
                 <div>
                     <span class="erp-kpi-label">@Localizer["Inventory_OccurredAt"]</span>
-                    <span class="erp-kpi-value fs-6">@session.StartedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</span>
+                    <span class="erp-kpi-value fs-6" dir="ltr">@DateDisplayFormat.FormatDateTime(session.StartedAtUtc)</span>
                 </div>
             </div>
         </div>

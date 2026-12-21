@@ -106,13 +106,13 @@
             <table class="table erp-table align-middle mb-0">
                 <thead>
                     <tr>
-                        <th scope="col">@Localizer["Inventory_OccurredAt"]</th>
+                        <th scope="col" class="erp-col-date">@Localizer["Inventory_OccurredAt"]</th>
                         <th scope="col">@Localizer["Catalog_Product"]</th>
-                        <th scope="col">@Localizer["Inventory_SkuSnapshot"]</th>
+                        <th scope="col" class="erp-col-code">@Localizer["Inventory_SkuSnapshot"]</th>
                         <th scope="col">@Localizer["Inventory_MovementType"]</th>
-                        <th scope="col">@Localizer["Inventory_Direction"]</th>
-                        <th scope="col">@Localizer["Inventory_Quantity"]</th>
-                        <th scope="col">@Localizer["Inventory_BalanceAfter"]</th>
+                        <th scope="col" class="erp-col-status">@Localizer["Inventory_Direction"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Inventory_Quantity"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Inventory_BalanceAfter"]</th>
                         <th scope="col">@Localizer["Inventory_SourceType"]</th>
                         <th scope="col">@Localizer["Inventory_Reason"]</th>
                         <th scope="col">@Localizer["Inventory_PerformedBy"]</th>
@@ -123,27 +123,27 @@
                     {
                         var isIncrease = movement.Direction == StockMovementDirection.Increase;
                         <tr>
-                            <td class="text-nowrap">@movement.OccurredAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDateTime(movement.OccurredAtUtc)</td>
                             <td>
                                 <a class="erp-product-link" asp-controller="Inventory" asp-action="Product" asp-route-id="@movement.ProductId">@movement.ProductName</a>
                             </td>
-                            <td>
+                            <td class="erp-col-code">
                                 <span class="erp-code">@movement.SkuSnapshot</span>
                                 @if (!string.Equals(movement.SkuSnapshot, movement.CurrentSku, StringComparison.Ordinal))
                                 {
                                     <div class="small text-muted">@Localizer["Inventory_CurrentSku"]: @movement.CurrentSku</div>
                                 }
                             </td>
-                            <td>@Localizer[$"Inventory_MovementType_{movement.MovementType}"]</td>
-                            <td>
+                            <td class="text-nowrap">@Localizer[$"Inventory_MovementType_{movement.MovementType}"]</td>
+                            <td class="erp-col-status">
                                 <span class="badge @(isIncrease ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger")">
                                     @Localizer[$"Inventory_Direction_{movement.Direction}"]
                                 </span>
                             </td>
-                            <td class="fw-semibold @(isIncrease ? "text-success" : "text-danger")" dir="ltr">
+                            <td class="erp-col-num fw-semibold @(isIncrease ? "text-success" : "text-danger")" dir="ltr">
                                 @(isIncrease ? "+" : "-")@movement.Quantity.ToString("0.000")
                             </td>
-                            <td dir="ltr">@movement.BalanceAfter.ToString("0.000")</td>
+                            <td class="erp-col-num" dir="ltr">@movement.BalanceAfter.ToString("0.000")</td>
                             <td>
                                 @if (movement.OpeningBalanceBatchId.HasValue)
                                 {

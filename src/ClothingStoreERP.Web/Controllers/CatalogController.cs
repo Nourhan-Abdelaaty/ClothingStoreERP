@@ -510,6 +510,27 @@ public sealed class CatalogController : Controller
         return RedirectToAction(nameof(Categories));
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteCategory(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _catalog.DeleteCategoryAsync(id, cancellationToken);
+        if (result.Outcome == CatalogOutcome.Succeeded)
+        {
+            TempData["Success"] = _localizer["Catalog_CategoryDeleted"].Value;
+        }
+        else if (result.Outcome == CatalogOutcome.NotFound)
+        {
+            TempData["Error"] = _localizer["Catalog_Error_CategoryNotFound"].Value;
+        }
+        else
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+        }
+
+        return RedirectToAction(nameof(Categories));
+    }
+
     [HttpGet]
     public async Task<IActionResult> Brands(CancellationToken cancellationToken)
     {
@@ -592,6 +613,27 @@ public sealed class CatalogController : Controller
 
         AddMappedErrors(result.Errors, string.Empty, EditBrandFieldMap);
         return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteBrand(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _catalog.DeleteBrandAsync(id, cancellationToken);
+        if (result.Outcome == CatalogOutcome.Succeeded)
+        {
+            TempData["Success"] = _localizer["Catalog_BrandDeleted"].Value;
+        }
+        else if (result.Outcome == CatalogOutcome.NotFound)
+        {
+            TempData["Error"] = _localizer["Catalog_Error_BrandNotFound"].Value;
+        }
+        else
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+        }
+
+        return RedirectToAction(nameof(Brands));
     }
 
     private async Task PopulateProductLookupsAsync(CreateProductViewModel model, CancellationToken cancellationToken)
@@ -772,6 +814,9 @@ public sealed class CatalogController : Controller
             "DuplicateBarcode" => _localizer["Catalog_Error_DuplicateBarcode"].Value,
             "CategoryNameConflict" => _localizer["Catalog_Error_CategoryNameConflict"].Value,
             "BrandNameConflict" => _localizer["Catalog_Error_BrandNameConflict"].Value,
+            "CategoryInUse" => _localizer["Catalog_Error_CategoryInUse"].Value,
+            "CategoryHasSubcategories" => _localizer["Catalog_Error_CategoryHasSubcategories"].Value,
+            "BrandInUse" => _localizer["Catalog_Error_BrandInUse"].Value,
             "InvalidBarcode" => _localizer["Catalog_Error_InvalidBarcode"].Value,
             "InvalidSellingPrice" => _localizer["Catalog_PriceNonNegative"].Value,
             "InvalidVariant" => LocalizeVariantError(error.Message),

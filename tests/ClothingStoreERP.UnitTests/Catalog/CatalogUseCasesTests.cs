@@ -656,22 +656,33 @@ public sealed class CatalogUseCasesTests
         public Task<bool> CategoryNameExistsAsync(string name, Guid? excludingCategoryId, CancellationToken cancellationToken)
         {
             var key = name.Trim();
-            return Task.FromResult(Categories.Any(category => category.Id != excludingCategoryId
+            return Task.FromResult(Categories.Any(category => !category.IsDeleted
+                && category.Id != excludingCategoryId
                 && category.Name.Trim().Equals(key, StringComparison.OrdinalIgnoreCase)));
         }
 
         public Task<bool> BrandNameExistsAsync(string name, Guid? excludingBrandId, CancellationToken cancellationToken)
         {
             var key = name.Trim();
-            return Task.FromResult(Brands.Any(brand => brand.Id != excludingBrandId
+            return Task.FromResult(Brands.Any(brand => !brand.IsDeleted
+                && brand.Id != excludingBrandId
                 && brand.Name.Trim().Equals(key, StringComparison.OrdinalIgnoreCase)));
         }
 
+        public Task<bool> CategoryHasProductsAsync(Guid categoryId, CancellationToken cancellationToken) =>
+            Task.FromResult(Products.Any(product => product.CategoryId == categoryId));
+
+        public Task<bool> CategoryHasSubcategoriesAsync(Guid categoryId, CancellationToken cancellationToken) =>
+            Task.FromResult(Categories.Any(category => !category.IsDeleted && category.Parent?.Id == categoryId));
+
+        public Task<bool> BrandHasProductsAsync(Guid brandId, CancellationToken cancellationToken) =>
+            Task.FromResult(Products.Any(product => product.BrandId == brandId));
+
         public Task<Category?> GetCategoryAsync(Guid categoryId, CancellationToken cancellationToken) =>
-            Task.FromResult(Categories.SingleOrDefault(category => category.Id == categoryId));
+            Task.FromResult(Categories.SingleOrDefault(category => category.Id == categoryId && !category.IsDeleted));
 
         public Task<Brand?> GetBrandAsync(Guid brandId, CancellationToken cancellationToken) =>
-            Task.FromResult(Brands.SingleOrDefault(brand => brand.Id == brandId));
+            Task.FromResult(Brands.SingleOrDefault(brand => brand.Id == brandId && !brand.IsDeleted));
 
         public Task<Product?> GetProductAsync(Guid productId, CancellationToken cancellationToken) =>
             Task.FromResult(Products.SingleOrDefault(product => product.Id == productId));
@@ -724,6 +735,7 @@ public sealed class CatalogUseCasesTests
         {
             cancellationToken.ThrowIfCancellationRequested();
             IReadOnlyList<CatalogCategoryResult> results = Categories
+                .Where(category => !category.IsDeleted)
                 .Select(category => new CatalogCategoryResult(
                     category.Id,
                     category.Name,
@@ -737,6 +749,7 @@ public sealed class CatalogUseCasesTests
         {
             cancellationToken.ThrowIfCancellationRequested();
             IReadOnlyList<CatalogBrandResult> results = Brands
+                .Where(brand => !brand.IsDeleted)
                 .Select(brand => new CatalogBrandResult(brand.Id, brand.Name))
                 .ToList();
             return Task.FromResult(CatalogResult<IReadOnlyList<CatalogBrandResult>>.Success(results));

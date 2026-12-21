@@ -19,6 +19,10 @@ public sealed class Brand
 
     public string Name { get; private set; }
 
+    public bool IsDeleted { get; private set; }
+
+    public DateTimeOffset? DeletedAtUtc { get; private set; }
+
     public IReadOnlyCollection<Product> Products => _products.AsReadOnly();
 
     public static Brand Create(string name)
@@ -31,6 +35,17 @@ public sealed class Brand
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         Name = name.Trim();
+    }
+
+    public void SoftDelete(DateTimeOffset deletedAtUtc)
+    {
+        if (IsDeleted)
+        {
+            return;
+        }
+
+        IsDeleted = true;
+        DeletedAtUtc = deletedAtUtc;
     }
 
     public string GetNameComparisonKey()

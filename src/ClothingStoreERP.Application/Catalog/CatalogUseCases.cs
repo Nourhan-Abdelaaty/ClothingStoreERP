@@ -504,6 +504,41 @@ public sealed class CatalogUseCases : ICatalogUseCases
         }
     }
 
+    public async Task<CatalogResult> DeleteCategoryAsync(Guid categoryId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var category = await _store.GetCategoryAsync(categoryId, cancellationToken);
+            if (category is null || category.IsDeleted)
+            {
+                return CatalogResult.NotFound("CategoryNotFound");
+            }
+
+            if (await _store.CategoryHasProductsAsync(categoryId, cancellationToken))
+            {
+                return CatalogResult.Conflict(
+                    "CategoryInUse",
+                    nameof(categoryId),
+                    "This Category cannot be deleted because it is referenced by one or more products.");
+            }
+
+            if (await _store.CategoryHasSubcategoriesAsync(categoryId, cancellationToken))
+            {
+                return CatalogResult.Conflict(
+                    "CategoryHasSubcategories",
+                    nameof(categoryId),
+                    "This Category cannot be deleted because it has existing subcategories.");
+            }
+
+            category.SoftDelete(DateTimeOffset.UtcNow);
+            return await _store.SaveCategoryAsync(category, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult(CatalogOutcome.Cancelled);
+        }
+    }
+
     public async Task<CatalogResult<IReadOnlyList<CatalogCategoryResult>>> ListCategoriesAsync(CancellationToken cancellationToken = default)
     {
         try
@@ -582,6 +617,33 @@ public sealed class CatalogUseCases : ICatalogUseCases
             {
                 return CatalogResult.Validation(new CatalogError("InvalidBrand", null, exception.Message));
             }
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult(CatalogOutcome.Cancelled);
+        }
+    }
+
+    public async Task<CatalogResult> DeleteBrandAsync(Guid brandId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var brand = await _store.GetBrandAsync(brandId, cancellationToken);
+            if (brand is null || brand.IsDeleted)
+            {
+                return CatalogResult.NotFound("BrandNotFound");
+            }
+
+            if (await _store.BrandHasProductsAsync(brandId, cancellationToken))
+            {
+                return CatalogResult.Conflict(
+                    "BrandInUse",
+                    nameof(brandId),
+                    "This Brand cannot be deleted because it is referenced by one or more products.");
+            }
+
+            brand.SoftDelete(DateTimeOffset.UtcNow);
+            return await _store.SaveBrandAsync(brand, cancellationToken);
         }
         catch (OperationCanceledException)
         {

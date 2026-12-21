@@ -88,7 +88,7 @@
                                 <span class="erp-status-badge @badgeClass">@Localizer[$"Inventory_StocktakeStatus_{session.Status}"]</span>
                             </td>
                             <td>@session.CountedLineCount / @session.LineCount</td>
-                            <td class="text-nowrap">@session.StartedAtUtc.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDateTime(session.StartedAtUtc)</td>
                             <td>@(session.StartedByUserName ?? session.StartedByUserId)</td>
                             <td class="text-end">
                                 <a class="btn btn-sm btn-outline-secondary" asp-controller="Inventory" asp-action="StocktakeDetails" asp-route-id="@session.Id">@Localizer["Common_ViewDetails"]</a>

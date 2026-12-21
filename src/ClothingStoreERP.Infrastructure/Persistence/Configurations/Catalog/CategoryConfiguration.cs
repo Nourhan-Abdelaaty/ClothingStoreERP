@@ -17,6 +17,13 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
             .IsRequired()
             .HasMaxLength(200);
 
+        builder.Property(category => category.IsDeleted)
+            .IsRequired()
+            .HasDefaultValue(false);
+
+        builder.Property(category => category.DeletedAtUtc)
+            .IsRequired(false);
+
         builder.Property<string>(CatalogModelConstants.NormalizedNameColumn)
             .UseCollation(CatalogModelConstants.NormalizedComparisonCollation)
             .HasMaxLength(200)
@@ -24,7 +31,8 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
 
         builder.HasIndex(CatalogModelConstants.NormalizedNameColumn)
             .IsUnique()
-            .HasDatabaseName(CatalogModelConstants.CategoryNameUniqueIndex);
+            .HasDatabaseName(CatalogModelConstants.CategoryNameUniqueIndex)
+            .HasFilter("[IsDeleted] = 0");
 
         builder.HasOne(category => category.Parent)
             .WithMany(category => category.Children)

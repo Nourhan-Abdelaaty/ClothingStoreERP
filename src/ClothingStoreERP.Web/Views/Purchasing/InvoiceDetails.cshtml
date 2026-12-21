@@ -103,18 +103,18 @@
 <div class="card erp-card mb-4">
     <div class="card-header"><h2 class="h6 mb-0">@Localizer["Purchasing_InvoiceLines"]</h2></div>
     <div class="table-responsive">
-        <table class="table align-middle mb-0">
+        <table class="table erp-table align-middle mb-0">
             <thead>
                 <tr>
-                    <th>@Localizer["Catalog_Product"]</th>
-                    <th>@Localizer["Catalog_Sku"]</th>
-                    <th>@Localizer["Purchasing_Quantity"]</th>
-                    <th>@Localizer["Purchasing_AcceptedQuantity"]</th>
-                    <th>@Localizer["Purchasing_RejectedQuantity"]</th>
-                    <th>@Localizer["Purchasing_UnitPurchasePrice"]</th>
-                    <th>@Localizer["Purchasing_LineTotal"]</th>
-                    <th>@Localizer["Purchasing_AlreadyReturned"]</th>
-                    <th>@Localizer["Purchasing_RejectionReason"]</th>
+                    <th scope="col">@Localizer["Catalog_Product"]</th>
+                    <th scope="col" class="erp-col-code">@Localizer["Catalog_Sku"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Purchasing_Quantity"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Purchasing_AcceptedQuantity"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Purchasing_RejectedQuantity"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Purchasing_UnitPurchasePrice"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Purchasing_LineTotal"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Purchasing_AlreadyReturned"]</th>
+                    <th scope="col">@Localizer["Purchasing_RejectionReason"]</th>
                 </tr>
             </thead>
             <tbody>
@@ -122,13 +122,13 @@
                 {
                     <tr>
                         <td>@line.ProductName</td>
-                        <td dir="ltr">@line.SkuSnapshot</td>
-                        <td dir="ltr">@line.Quantity.ToString("0.###")</td>
-                        <td dir="ltr">@line.AcceptedQuantity.ToString("0.###")</td>
-                        <td dir="ltr">@line.RejectedQuantity.ToString("0.###")</td>
-                        <td dir="ltr">@line.UnitPurchasePrice.ToString("F2")</td>
-                        <td class="fw-semibold" dir="ltr">@line.LineTotal.ToString("F2")</td>
-                        <td dir="ltr">@line.AlreadyReturnedQuantity.ToString("0.###")</td>
+                        <td class="erp-col-code" dir="ltr">@line.SkuSnapshot</td>
+                        <td class="erp-col-num" dir="ltr">@line.Quantity.ToString("0.###")</td>
+                        <td class="erp-col-num" dir="ltr">@line.AcceptedQuantity.ToString("0.###")</td>
+                        <td class="erp-col-num" dir="ltr">@line.RejectedQuantity.ToString("0.###")</td>
+                        <td class="erp-col-num" dir="ltr">@line.UnitPurchasePrice.ToString("F2")</td>
+                        <td class="erp-col-num fw-semibold" dir="ltr">@line.LineTotal.ToString("F2")</td>
+                        <td class="erp-col-num" dir="ltr">@line.AlreadyReturnedQuantity.ToString("0.###")</td>
                         <td>@(line.RejectionReason ?? "-")</td>
                     </tr>
                 }
@@ -183,16 +183,16 @@
             </div>
         }
         <div class="table-responsive">
-            <table class="table align-middle mb-0">
+            <table class="table erp-table align-middle mb-0">
                 <thead>
                     <tr>
-                        <th>@Localizer["Purchasing_PaymentNumber"]</th>
-                        <th>@Localizer["Purchasing_PaymentDate"]</th>
-                        <th>@Localizer["Purchasing_PaymentMethod"]</th>
-                        <th>@Localizer["Purchasing_PaymentAmount"]</th>
-                        <th>@Localizer["Purchasing_Status"]</th>
-                        <th>@Localizer["Purchasing_ReferenceNumber"]</th>
-                        <th>@Localizer["Common_Actions"]</th>
+                        <th scope="col" class="erp-col-code">@Localizer["Purchasing_PaymentNumber"]</th>
+                        <th scope="col" class="erp-col-date">@Localizer["Purchasing_PaymentDate"]</th>
+                        <th scope="col">@Localizer["Purchasing_PaymentMethod"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Purchasing_PaymentAmount"]</th>
+                        <th scope="col" class="erp-col-status">@Localizer["Purchasing_Status"]</th>
+                        <th scope="col" class="erp-col-code">@Localizer["Purchasing_ReferenceNumber"]</th>
+                        <th scope="col" class="erp-col-actions">@Localizer["Common_Actions"]</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -205,11 +205,11 @@
                         foreach (var payment in invoice.Payments)
                         {
                             <tr>
-                                <td dir="ltr">@payment.PaymentNumber</td>
-                                <td dir="ltr">@payment.PaymentDate.ToString("yyyy-MM-dd")</td>
-                                <td>@Localizer[$"Purchasing_PaymentMethod_{payment.PaymentMethod}"]</td>
-                                <td dir="ltr">@payment.Amount.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
-                                <td>
+                                <td class="erp-col-code" dir="ltr">@payment.PaymentNumber</td>
+                                <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(payment.PaymentDate)</td>
+                                <td class="text-nowrap">@Localizer[$"Purchasing_PaymentMethod_{payment.PaymentMethod}"]</td>
+                                <td class="erp-col-num" dir="ltr">@payment.Amount.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
+                                <td class="erp-col-status">
                                     @if (payment.Status == SupplierPaymentStatus.Active)
                                     {
                                         <span class="badge bg-success-subtle text-success">@Localizer["Purchasing_PaymentStatus_Active"]</span>
@@ -220,8 +220,8 @@
                                         <div class="small text-muted">@payment.VoidReason</div>
                                     }
                                 </td>
-                                <td dir="ltr">@(payment.ReferenceNumber ?? "-")</td>
-                                <td>
+                                <td class="erp-col-code" dir="ltr">@(payment.ReferenceNumber ?? "-")</td>
+                                <td class="erp-col-actions">
                                     @if (payment.Status == SupplierPaymentStatus.Active)
                                     {
                                         <form asp-controller="Purchasing" asp-action="VoidPayment" method="post" class="d-flex gap-1">
@@ -246,15 +246,15 @@
             <a class="btn btn-sm btn-outline-primary" asp-controller="Purchasing" asp-action="CreateReturn" asp-route-invoiceId="@invoice.Id">@Localizer["Purchasing_CreateReturn"]</a>
         </div>
         <div class="table-responsive">
-            <table class="table align-middle mb-0">
+            <table class="table erp-table align-middle mb-0">
                 <thead>
                     <tr>
-                        <th>@Localizer["Purchasing_ReturnNumber"]</th>
-                        <th>@Localizer["Purchasing_ReturnDate"]</th>
-                        <th>@Localizer["Purchasing_Status"]</th>
-                        <th>@Localizer["Purchasing_ReturnReason"]</th>
-                        <th>@Localizer["Purchasing_ReturnAmount"]</th>
-                        <th class="text-end">@Localizer["Common_Actions"]</th>
+                        <th scope="col" class="erp-col-code">@Localizer["Purchasing_ReturnNumber"]</th>
+                        <th scope="col" class="erp-col-date">@Localizer["Purchasing_ReturnDate"]</th>
+                        <th scope="col" class="erp-col-status">@Localizer["Purchasing_Status"]</th>
+                        <th scope="col">@Localizer["Purchasing_ReturnReason"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Purchasing_ReturnAmount"]</th>
+                        <th scope="col" class="erp-col-actions">@Localizer["Common_Actions"]</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -267,13 +267,15 @@
                         foreach (var ret in invoice.Returns)
                         {
                             <tr>
-                                <td dir="ltr">@ret.ReturnNumber</td>
-                                <td dir="ltr">@ret.ReturnDate.ToString("yyyy-MM-dd")</td>
-                                <td>@Localizer[$"Purchasing_Status_{ret.Status}"]</td>
+                                <td class="erp-col-code" dir="ltr">@ret.ReturnNumber</td>
+                                <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(ret.ReturnDate)</td>
+                                <td class="erp-col-status">@Localizer[$"Purchasing_Status_{ret.Status}"]</td>
                                 <td>@ret.Reason</td>
-                                <td dir="ltr">@ret.TotalReturnAmount.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
-                                <td class="text-end">
-                                    <a class="btn btn-sm btn-outline-primary" asp-controller="Purchasing" asp-action="ReturnDetails" asp-route-id="@ret.Id">@Localizer["Common_ViewDetails"]</a>
+                                <td class="erp-col-num" dir="ltr">@ret.TotalReturnAmount.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
+                                <td class="erp-col-actions">
+                                    <div class="erp-row-actions">
+                                        <a class="btn btn-sm btn-outline-primary" asp-controller="Purchasing" asp-action="ReturnDetails" asp-route-id="@ret.Id">@Localizer["Common_ViewDetails"]</a>
+                                    </div>
                                 </td>
                             </tr>
                         }

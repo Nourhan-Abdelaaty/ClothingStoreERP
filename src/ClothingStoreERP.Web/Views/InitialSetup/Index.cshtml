@@ -5,97 +5,86 @@
     ViewData["MinimalShell"] = true;
 }
 
-<div class="auth-layout row g-0 min-vh-100">
-    <aside class="auth-brand-panel col-lg-6 d-none d-lg-flex" aria-label="@Localizer["InitialSetup_AdminPortalAccessibleName"]">
-        <div class="brand-panel-content">
-            <span class="brand-lockup">
-                <span class="brand-monogram" aria-hidden="true">CS</span>
-                <span>Clothing Store ERP</span>
-            </span>
-            <div class="brand-message">
-                <p class="brand-kicker">@Localizer["InitialSetup_BrandKicker"]</p>
-                <h2>@Localizer["InitialSetup_Title"]</h2>
-                <p>@Localizer["InitialSetup_BrandText"]</p>
+<div class="auth-page container-fluid min-vh-100 d-flex align-items-center justify-content-center">
+    <div class="login-card seed-card card border-0 shadow-sm">
+        <div class="card-body">
+            <div class="text-center mb-3">
+                <span class="brand-monogram app-sidebar-logo mb-2" aria-hidden="true">NE</span>
+                <p class="login-brand-name mb-1">@Localizer["NourERP"]</p>
+                <p class="seed-eyebrow mb-0">@Localizer["InitialSetup_BrandKicker"]</p>
             </div>
-            <div class="brand-stitch" aria-hidden="true">
-                <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-            </div>
-            <p class="brand-footer mb-0">@Localizer["Login_BrandFooter"]</p>
-        </div>
-    </aside>
 
-    <section class="auth-form-panel col-12 col-lg-6 d-flex align-items-start align-items-lg-center justify-content-center" aria-labelledby="setup-heading">
-        <div class="login-card card border-0 shadow-lg">
-            <div class="card-body">
-                <div class="mobile-brand d-lg-none mb-4">
-                    <span class="brand-monogram" aria-hidden="true">CS</span>
-                    <span class="fw-semibold">Clothing Store ERP</span>
+            <div class="text-center mb-3">
+                <h1 id="setup-heading" class="seed-heading mb-1">@Localizer["InitialSetup_Title"]</h1>
+                <p class="seed-supporting-text mb-0">@Localizer["InitialSetup_BrandText"]</p>
+            </div>
+
+            @if (!string.IsNullOrEmpty(Model.StatusMessage))
+            {
+                <div class="alert @(Model.CanCreateAdmin ? "alert-danger" : "alert-info") py-2 px-3 small mb-3" role="status" aria-live="polite">
+                    @Model.StatusMessage
                 </div>
+            }
 
-                <p class="form-eyebrow mb-2">@Localizer["InitialSetup_BrandKicker"]</p>
-                <h1 id="setup-heading" class="login-heading">@Localizer["InitialSetup_Title"]</h1>
+            @if (Model.CanCreateAdmin)
+            {
+                <form asp-controller="InitialSetup" asp-action="Create" method="post" class="login-form seed-form">
+                    <div asp-validation-summary="All" class="alert alert-danger auth-validation-summary py-2 px-3 mb-3" role="alert" aria-live="assertive"></div>
 
-                @if (!string.IsNullOrEmpty(Model.StatusMessage))
+                    <div class="mb-3">
+                        <label asp-for="Username" class="form-label"></label>
+                        <input asp-for="Username" class="form-control" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="Username-error" />
+                        <span asp-validation-for="Username" id="Username-error" class="field-validation-error small" aria-live="polite"></span>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-12 col-sm-6">
+                            <label asp-for="Password" class="form-label"></label>
+                            <input asp-for="Password" type="password" class="form-control" autocomplete="new-password" aria-describedby="Password-error" />
+                            <span asp-validation-for="Password" id="Password-error" class="field-validation-error small" aria-live="polite"></span>
+                        </div>
+                        <div class="col-12 col-sm-6">
+                            <label asp-for="ConfirmPassword" class="form-label"></label>
+                            <input asp-for="ConfirmPassword" type="password" class="form-control" autocomplete="new-password" aria-describedby="ConfirmPassword-error" />
+                            <span asp-validation-for="ConfirmPassword" id="ConfirmPassword-error" class="field-validation-error small" aria-live="polite"></span>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 login-submit">@Localizer["InitialSetup_Submit"]</button>
+                </form>
+            }
+
+            <hr class="seed-divider my-3" />
+
+            <section aria-labelledby="warehouse-setup-heading">
+                <h2 id="warehouse-setup-heading" class="h6 fw-semibold text-center seed-section-title mb-2">@Localizer["InitialSetup_DefaultWarehouseTitle"]</h2>
+
+                @if (!string.IsNullOrEmpty(Model.DefaultWarehouseStatusMessage))
                 {
-                    <div class="alert @(Model.CanCreateAdmin ? "alert-danger" : "alert-info")" role="status" aria-live="polite">
-                        @Model.StatusMessage
+                    var alertClass = Model.DefaultWarehouseIsError
+                        ? "alert-danger"
+                        : Model.DefaultWarehouseIsSuccess
+                            ? "alert-success"
+                            : "alert-info";
+                    <div class="alert @alertClass py-2 px-3 small mb-3" role="status" aria-live="polite">
+                        @Model.DefaultWarehouseStatusMessage
                     </div>
                 }
 
-                @if (Model.CanCreateAdmin)
+                @if (Model.CanProvisionDefaultWarehouse)
                 {
-                    <form asp-controller="InitialSetup" asp-action="Create" method="post" class="login-form">
-                        <div asp-validation-summary="All" class="alert alert-danger auth-validation-summary" role="alert" aria-live="assertive"></div>
-
-                        <div class="mb-4">
-                            <label asp-for="Username" class="form-label"></label>
-                            <input asp-for="Username" class="form-control form-control-lg" autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="Username-error" />
-                            <span asp-validation-for="Username" id="Username-error" class="field-validation-error small" aria-live="polite"></span>
-                        </div>
-
-                        <div class="mb-4">
-                            <label asp-for="Password" class="form-label"></label>
-                            <input asp-for="Password" type="password" class="form-control form-control-lg" autocomplete="new-password" aria-describedby="Password-error" />
-                            <span asp-validation-for="Password" id="Password-error" class="field-validation-error small" aria-live="polite"></span>
-                        </div>
-
-                        <div class="mb-4">
-                            <label asp-for="ConfirmPassword" class="form-label"></label>
-                            <input asp-for="ConfirmPassword" type="password" class="form-control form-control-lg" autocomplete="new-password" aria-describedby="ConfirmPassword-error" />
-                            <span asp-validation-for="ConfirmPassword" id="ConfirmPassword-error" class="field-validation-error small" aria-live="polite"></span>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary btn-lg w-100 login-submit">@Localizer["InitialSetup_Submit"]</button>
+                    <form asp-controller="InitialSetup" asp-action="ProvisionDefaultWarehouse" method="post">
+                        <button type="submit" class="btn btn-outline-primary w-100 seed-secondary-btn">@Localizer["InitialSetup_DefaultWarehouseSubmit"]</button>
                     </form>
                 }
+            </section>
 
-                <hr class="my-4" />
-
-                <section aria-labelledby="warehouse-setup-heading">
-                    <h2 id="warehouse-setup-heading" class="h5 fw-semibold mb-3">@Localizer["InitialSetup_DefaultWarehouseTitle"]</h2>
-
-                    @if (!string.IsNullOrEmpty(Model.DefaultWarehouseStatusMessage))
-                    {
-                        var alertClass = Model.DefaultWarehouseIsError
-                            ? "alert-danger"
-                            : Model.DefaultWarehouseIsSuccess
-                                ? "alert-success"
-                                : "alert-info";
-                        <div class="alert @alertClass" role="status" aria-live="polite">
-                            @Model.DefaultWarehouseStatusMessage
-                        </div>
-                    }
-
-                    @if (Model.CanProvisionDefaultWarehouse)
-                    {
-                        <form asp-controller="InitialSetup" asp-action="ProvisionDefaultWarehouse" method="post">
-                            <button type="submit" class="btn btn-outline-primary btn-lg w-100">@Localizer["InitialSetup_DefaultWarehouseSubmit"]</button>
-                        </form>
-                    }
-                </section>
+            <div class="login-security-note mt-3">
+                <span class="security-indicator" aria-hidden="true"></span>
+                <span>@Localizer["Login_BrandFooter"]</span>
             </div>
         </div>
-    </section>
+    </div>
 </div>
 
 @section Scripts {

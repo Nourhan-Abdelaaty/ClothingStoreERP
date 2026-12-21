@@ -71,17 +71,17 @@
 
 <div class="card erp-card">
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table erp-table table-hover align-middle mb-0">
             <thead>
                 <tr>
-                    <th>@Localizer["Purchasing_SystemInvoiceNumber"]</th>
-                    <th>@Localizer["Purchasing_SupplierInvoiceNumber"]</th>
-                    <th>@Localizer["Purchasing_Supplier"]</th>
-                    <th>@Localizer["Purchasing_InvoiceDate"]</th>
-                    <th>@Localizer["Purchasing_Status"]</th>
-                    <th>@Localizer["Purchasing_FinalTotal"]</th>
-                    <th>@Localizer["Purchasing_RemainingBalance"]</th>
-                    <th class="text-end">@Localizer["Common_Actions"]</th>
+                    <th scope="col" class="erp-col-code">@Localizer["Purchasing_SystemInvoiceNumber"]</th>
+                    <th scope="col" class="erp-col-code">@Localizer["Purchasing_SupplierInvoiceNumber"]</th>
+                    <th scope="col">@Localizer["Purchasing_Supplier"]</th>
+                    <th scope="col" class="erp-col-date">@Localizer["Purchasing_InvoiceDate"]</th>
+                    <th scope="col" class="erp-col-status">@Localizer["Purchasing_Status"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Purchasing_FinalTotal"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Purchasing_RemainingBalance"]</th>
+                    <th scope="col" class="erp-col-actions">@Localizer["Common_Actions"]</th>
                 </tr>
             </thead>
             <tbody>
@@ -102,15 +102,17 @@
                             _ => "bg-warning-subtle text-warning-emphasis"
                         };
                         <tr>
-                            <td class="fw-semibold" dir="ltr">@invoice.InvoiceNumber</td>
-                            <td dir="ltr">@(invoice.SupplierInvoiceNumber ?? "-")</td>
+                            <td class="erp-col-code fw-semibold" dir="ltr">@invoice.InvoiceNumber</td>
+                            <td class="erp-col-code" dir="ltr">@(invoice.SupplierInvoiceNumber ?? "-")</td>
                             <td>@invoice.SupplierName</td>
-                            <td dir="ltr">@invoice.InvoiceDate.ToString("yyyy-MM-dd")</td>
-                            <td><span class="badge @statusBadge">@Localizer[$"Purchasing_Status_{invoice.Status}"]</span></td>
-                            <td dir="ltr">@invoice.FinalTotal.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
-                            <td dir="ltr">@invoice.RemainingBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
-                            <td class="text-end">
-                                <a class="btn btn-sm btn-outline-primary" asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@invoice.Id">@Localizer["Common_ViewDetails"]</a>
+                            <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(invoice.InvoiceDate)</td>
+                            <td class="erp-col-status"><span class="badge @statusBadge">@Localizer[$"Purchasing_Status_{invoice.Status}"]</span></td>
+                            <td class="erp-col-num" dir="ltr">@invoice.FinalTotal.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
+                            <td class="erp-col-num" dir="ltr">@invoice.RemainingBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
+                            <td class="erp-col-actions">
+                                <div class="erp-row-actions">
+                                    <a class="btn btn-sm btn-outline-primary" asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@invoice.Id">@Localizer["Common_ViewDetails"]</a>
+                                </div>
                             </td>
                         </tr>
                     }

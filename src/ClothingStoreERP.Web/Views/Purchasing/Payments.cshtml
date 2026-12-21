@@ -75,17 +75,17 @@
 
 <div class="card erp-card">
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table erp-table table-hover align-middle mb-0">
             <thead>
                 <tr>
-                    <th>@Localizer["Purchasing_PaymentNumber"]</th>
-                    <th>@Localizer["Purchasing_SystemInvoiceNumber"]</th>
-                    <th>@Localizer["Purchasing_Supplier"]</th>
-                    <th>@Localizer["Purchasing_PaymentDate"]</th>
-                    <th>@Localizer["Purchasing_PaymentMethod"]</th>
-                    <th>@Localizer["Purchasing_PaymentAmount"]</th>
-                    <th>@Localizer["Purchasing_Status"]</th>
-                    <th>@Localizer["Common_Actions"]</th>
+                    <th scope="col" class="erp-col-code">@Localizer["Purchasing_PaymentNumber"]</th>
+                    <th scope="col" class="erp-col-code">@Localizer["Purchasing_SystemInvoiceNumber"]</th>
+                    <th scope="col">@Localizer["Purchasing_Supplier"]</th>
+                    <th scope="col" class="erp-col-date">@Localizer["Purchasing_PaymentDate"]</th>
+                    <th scope="col">@Localizer["Purchasing_PaymentMethod"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Purchasing_PaymentAmount"]</th>
+                    <th scope="col" class="erp-col-status">@Localizer["Purchasing_Status"]</th>
+                    <th scope="col" class="erp-col-actions">@Localizer["Common_Actions"]</th>
                 </tr>
             </thead>
             <tbody>
@@ -98,15 +98,15 @@
                     foreach (var payment in Model.Results.Items)
                     {
                         <tr>
-                            <td class="fw-semibold" dir="ltr">@payment.PaymentNumber</td>
-                            <td dir="ltr">
+                            <td class="erp-col-code fw-semibold" dir="ltr">@payment.PaymentNumber</td>
+                            <td class="erp-col-code" dir="ltr">
                                 <a asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@payment.PurchaseInvoiceId">@payment.InvoiceNumber</a>
                             </td>
                             <td>@payment.SupplierName</td>
-                            <td dir="ltr">@payment.PaymentDate.ToString("yyyy-MM-dd")</td>
-                            <td>@Localizer[$"Purchasing_PaymentMethod_{payment.PaymentMethod}"]</td>
-                            <td dir="ltr">@payment.Amount.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
-                            <td>
+                            <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(payment.PaymentDate)</td>
+                            <td class="text-nowrap">@Localizer[$"Purchasing_PaymentMethod_{payment.PaymentMethod}"]</td>
+                            <td class="erp-col-num" dir="ltr">@payment.Amount.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
+                            <td class="erp-col-status">
                                 @if (payment.Status == SupplierPaymentStatus.Active)
                                 {
                                     <span class="badge bg-success-subtle text-success">@Localizer["Purchasing_PaymentStatus_Active"]</span>
@@ -117,12 +117,12 @@
                                     <div class="small text-muted">@payment.VoidReason</div>
                                 }
                             </td>
-                            <td>
+                            <td class="erp-col-actions">
                                 @if (payment.Status == SupplierPaymentStatus.Active)
                                 {
-                                    <form asp-controller="Purchasing" asp-action="VoidPayment" method="post" class="d-flex gap-1">
+                                    <form asp-controller="Purchasing" asp-action="VoidPayment" method="post" class="d-flex gap-1 justify-content-end">
                                         <input type="hidden" name="PaymentId" value="@payment.Id" />
-                                        <input name="Reason" class="form-control form-control-sm" placeholder="@Localizer["Purchasing_VoidReason"]" maxlength="500" required />
+                                        <input name="Reason" class="form-control form-control-sm" style="min-width: 9rem;" placeholder="@Localizer["Purchasing_VoidReason"]" maxlength="500" required />
                                         <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap">@Localizer["Purchasing_VoidPayment"]</button>
                                     </form>
                                 }

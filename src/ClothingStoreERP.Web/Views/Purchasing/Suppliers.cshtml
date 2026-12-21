@@ -56,14 +56,14 @@
 
 <div class="card erp-card">
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table erp-table table-hover align-middle mb-0">
             <thead>
                 <tr>
-                    <th>@Localizer["Purchasing_SupplierName"]</th>
-                    <th>@Localizer["Purchasing_Phone"]</th>
-                    <th>@Localizer["Purchasing_Email"]</th>
-                    <th>@Localizer["Purchasing_Status"]</th>
-                    <th class="text-end">@Localizer["Common_Actions"]</th>
+                    <th scope="col">@Localizer["Purchasing_SupplierName"]</th>
+                    <th scope="col" class="erp-col-code">@Localizer["Purchasing_Phone"]</th>
+                    <th scope="col">@Localizer["Purchasing_Email"]</th>
+                    <th scope="col" class="erp-col-status">@Localizer["Purchasing_Status"]</th>
+                    <th scope="col" class="erp-col-actions">@Localizer["Common_Actions"]</th>
                 </tr>
             </thead>
             <tbody>
@@ -79,9 +79,9 @@
                     {
                         <tr>
                             <td class="fw-semibold">@supplier.Name</td>
-                            <td dir="ltr">@(supplier.Phone ?? "-")</td>
+                            <td class="erp-col-code" dir="ltr">@(supplier.Phone ?? "-")</td>
                             <td dir="ltr">@(supplier.Email ?? "-")</td>
-                            <td>
+                            <td class="erp-col-status">
                                 @if (supplier.IsActive)
                                 {
                                     <span class="badge bg-success-subtle text-success">@Localizer["Common_Active"]</span>
@@ -91,8 +91,8 @@
                                     <span class="badge bg-secondary-subtle text-secondary">@Localizer["Common_Inactive"]</span>
                                 }
                             </td>
-                            <td class="text-end">
-                                <div class="d-inline-flex gap-2">
+                            <td class="erp-col-actions">
+                                <div class="erp-row-actions">
                                     <a class="btn btn-sm btn-outline-primary" asp-controller="Purchasing" asp-action="EditSupplier" asp-route-id="@supplier.Id">@Localizer["Common_Edit"]</a>
                                     @if (supplier.IsActive)
                                     {
