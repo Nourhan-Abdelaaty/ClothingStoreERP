@@ -1,0 +1,123 @@
+@using System.Globalization
+@model TrialBalanceViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Accounting_TrialBalanceTitle"];
+    ViewData["AccountingActiveTab"] = "TrialBalance";
+    var isArabic = CultureInfo.CurrentUICulture.Name == "ar-EG";
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Accounting_TrialBalanceTitle"]</li>
+        </ol>
+    </nav>
+    <h1 class="erp-page-title">@Localizer["Accounting_TrialBalanceTitle"]</h1>
+    <p class="erp-page-subtitle">@Localizer["Accounting_TrialBalanceSubtitle"]</p>
+</header>
+
+<partial name="_AccountingTabs" />
+<partial name="_AccountingAlerts" />
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert mb-4" role="alert"></div>
+
+<form asp-controller="Accounting" asp-action="TrialBalance" method="get" class="erp-filter-panel mb-4">
+    <div class="erp-filter-primary">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label asp-for="FromDate" class="form-label">@Localizer["Common_FromDate"]</label>
+                <input asp-for="FromDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="ToDate" class="form-label">@Localizer["Common_ToDate"]</label>
+                <input asp-for="ToDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-3">
+                <div class="form-check form-switch mb-2">
+                    <input asp-for="IncludeZeroBalances" class="form-check-input" type="checkbox" role="switch" />
+                    <label asp-for="IncludeZeroBalances" class="form-check-label">@Localizer["Accounting_IncludeZeroBalances"]</label>
+                </div>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
+                <a class="btn btn-outline-secondary" asp-controller="Accounting" asp-action="TrialBalance">@Localizer["Common_Clear"]</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (Model.Result is not null)
+{
+    var tb = Model.Result;
+    <div class="alert @(tb.IsBalanced ? "alert-success" : "alert-danger") erp-alert mb-4" role="status">
+        @(tb.IsBalanced ? Localizer["Accounting_TrialBalanceBalanced"] : Localizer["Accounting_TrialBalanceUnbalanced"])
+    </div>
+
+    <div class="card erp-card">
+        <div class="table-responsive">
+            <table class="table erp-table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col" class="erp-col-code" rowspan="2">@Localizer["Accounting_AccountCode"]</th>
+                        <th scope="col" rowspan="2">@Localizer["Accounting_AccountName"]</th>
+                        <th scope="col" rowspan="2">@Localizer["Accounting_AccountType"]</th>
+                        <th scope="col" class="text-center" colspan="2">@Localizer["Accounting_OpeningBalance"]</th>
+                        <th scope="col" class="text-center" colspan="2">@Localizer["Accounting_PeriodMovement"]</th>
+                        <th scope="col" class="text-center" colspan="2">@Localizer["Accounting_ClosingBalance"]</th>
+                    </tr>
+                    <tr>
+                        <th scope="col" class="erp-col-num">@Localizer["Accounting_Debit"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Accounting_Credit"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Accounting_Debit"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Accounting_Credit"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Accounting_Debit"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Accounting_Credit"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (tb.Lines.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="9" class="text-center text-muted py-4">@Localizer["Accounting_NoTrialBalanceData"]</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var line in tb.Lines)
+                        {
+                            <tr>
+                                <td class="erp-col-code fw-semibold" dir="ltr">
+                                    <a asp-controller="Accounting" asp-action="AccountLedger"
+                                       asp-route-AccountId="@line.AccountId"
+                                       asp-route-FromDate="@tb.FromDate"
+                                       asp-route-ToDate="@tb.ToDate">@line.Code</a>
+                                </td>
+                                <td>@(isArabic ? line.NameAr : line.NameEn)</td>
+                                <td>@Localizer[$"Accounting_AccountType_{line.AccountType}"]</td>
+                                <td class="erp-col-num" dir="ltr">@line.OpeningDebit.ToString("F2")</td>
+                                <td class="erp-col-num" dir="ltr">@line.OpeningCredit.ToString("F2")</td>
+                                <td class="erp-col-num" dir="ltr">@line.PeriodDebit.ToString("F2")</td>
+                                <td class="erp-col-num" dir="ltr">@line.PeriodCredit.ToString("F2")</td>
+                                <td class="erp-col-num fw-semibold" dir="ltr">@line.ClosingDebit.ToString("F2")</td>
+                                <td class="erp-col-num fw-semibold" dir="ltr">@line.ClosingCredit.ToString("F2")</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+                <tfoot>
+                    <tr class="table-light fw-semibold">
+                        <td colspan="3" class="text-end">@Localizer["Accounting_Totals"]</td>
+                        <td class="erp-col-num" dir="ltr">@tb.TotalOpeningDebit.ToString("F2")</td>
+                        <td class="erp-col-num" dir="ltr">@tb.TotalOpeningCredit.ToString("F2")</td>
+                        <td class="erp-col-num" dir="ltr">@tb.TotalPeriodDebit.ToString("F2")</td>
+                        <td class="erp-col-num" dir="ltr">@tb.TotalPeriodCredit.ToString("F2")</td>
+                        <td class="erp-col-num" dir="ltr">@tb.TotalClosingDebit.ToString("F2")</td>
+                        <td class="erp-col-num" dir="ltr">@tb.TotalClosingCredit.ToString("F2")</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+}

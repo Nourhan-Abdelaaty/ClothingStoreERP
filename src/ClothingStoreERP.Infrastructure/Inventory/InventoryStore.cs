@@ -1,5 +1,7 @@
 using System.Data.Common;
+using ClothingStoreERP.Application.Accounting;
 using ClothingStoreERP.Application.Inventory;
+using ClothingStoreERP.Domain.Accounting;
 using ClothingStoreERP.Domain.Inventory;
 using ClothingStoreERP.Infrastructure.Persistence;
 using ClothingStoreERP.Infrastructure.Persistence.Configurations.Catalog;
@@ -16,14 +18,20 @@ internal sealed class InventoryStore : IInventoryStore
     private const int AppLockTimeoutMs = 30000;
 
     private readonly ApplicationDbContext _dbContext;
+    private readonly IAccountingPostingEngine _postingEngine;
     private readonly ILogger<InventoryStore> _logger;
 
-    public InventoryStore(ApplicationDbContext dbContext, ILogger<InventoryStore> logger)
+    public InventoryStore(
+        ApplicationDbContext dbContext,
+        IAccountingPostingEngine postingEngine,
+        ILogger<InventoryStore> logger)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentNullException.ThrowIfNull(postingEngine);
         ArgumentNullException.ThrowIfNull(logger);
 
         _dbContext = dbContext;
+        _postingEngine = postingEngine;
         _logger = logger;
     }
 
@@ -881,10 +889,45 @@ internal sealed class InventoryStore : IInventoryStore
                     variant.VariantId,
                     operationTimestampUtc);
 
-                decimal balanceAfter;
+                var isInventoryAccountingActive = false;
+                var accountingSettings = await GetInventoryAccountingSettingsAsync(cancellationToken);
+                isInventoryAccountingActive = accountingSettings?.IsInventoryIntegrationActive == true;
+
+                StockMovementCostResult costResult;
+                AdjustmentCategory? resolvedCategory = null;
                 try
                 {
-                    balanceAfter = balance.ApplyMovement(input.Direction, input.Quantity, operationTimestampUtc);
+                    if (input.Direction == StockMovementDirection.Increase)
+                    {
+                        if (!input.TotalValue.HasValue)
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            _dbContext.ChangeTracker.Clear();
+                            return InventoryResult<Guid>.Validation(new InventoryError(
+                                "CostBasisRequired",
+                                nameof(input.TotalValue),
+                                "Total value is required for manual stock increases."));
+                        }
+
+                        var valueError = ValidatePositiveTotalValueWhenActive(
+                            isInventoryAccountingActive,
+                            input.TotalValue.Value,
+                            nameof(input.TotalValue),
+                            variant.Sku);
+                        if (valueError is not null)
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            _dbContext.ChangeTracker.Clear();
+                            return MapNonSuccessResult<Guid>(valueError);
+                        }
+
+                        costResult = balance.ApplyIncreaseWithValue(input.Quantity, input.TotalValue.Value, operationTimestampUtc);
+                    }
+                    else
+                    {
+                        resolvedCategory = input.AdjustmentCategory ?? AdjustmentCategory.Shortage;
+                        costResult = balance.ApplyDecreaseAtCurrentMwac(input.Quantity, operationTimestampUtc);
+                    }
                 }
                 catch (InsufficientStockException insufficient)
                 {
@@ -895,6 +938,18 @@ internal sealed class InventoryStore : IInventoryStore
                         insufficient.RequestedQuantity,
                         insufficient.AvailableQuantity,
                         nameof(input.Quantity));
+                }
+                catch (InvalidInventoryCostStateException costStateEx)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return InventoryResult<Guid>.Conflict("InvalidInventoryCostState", nameof(input.Quantity), costStateEx.Message);
+                }
+                catch (NegativeInventoryValueException negValEx)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return InventoryResult<Guid>.Conflict("InventoryValueWouldBecomeNegative", nameof(input.Quantity), negValEx.Message);
                 }
                 catch (Exception exception) when (exception is ArgumentException or ArgumentOutOfRangeException)
                 {
@@ -910,11 +965,13 @@ internal sealed class InventoryStore : IInventoryStore
                     variant.Sku,
                     input.Direction,
                     input.Quantity,
-                    balanceAfter,
+                    costResult.BalanceAfter,
                     input.Reason,
                     operationTimestampUtc,
                     performedByUserId,
-                    input.Notes);
+                    input.Notes,
+                    costResult,
+                    resolvedCategory);
 
                 if (isNewBalance)
                 {
@@ -923,6 +980,37 @@ internal sealed class InventoryStore : IInventoryStore
 
                 _dbContext.StockMovements.Add(movement);
                 await _dbContext.SaveChangesAsync(cancellationToken);
+
+                // Phase 9 (Task 9.1b): Centralized GL posting (gated by AccountingSettings.IsInventoryIntegrationActive).
+                if (isInventoryAccountingActive)
+                {
+                    JournalPostingRequest? postingRequest;
+                    try
+                    {
+                        postingRequest = InventoryPostingBuilder.BuildManualAdjustmentRequest(
+                            movement,
+                            operationTimestampUtc,
+                            performedByUserId);
+                    }
+                    catch (InvalidInventoryCostStateException costStateEx)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return InventoryResult<Guid>.Conflict("InvalidInventoryCostState", nameof(input.Quantity), costStateEx.Message);
+                    }
+
+                    if (postingRequest is not null)
+                    {
+                        var postResult = await _postingEngine.PostAsync(postingRequest, cancellationToken);
+                        if (!postResult.Succeeded)
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            _dbContext.ChangeTracker.Clear();
+                            return MapPostingFailure<Guid>(postResult);
+                        }
+                    }
+                }
+
                 await transaction.CommitAsync(cancellationToken);
 
                 return InventoryResult<Guid>.Success(movement.Id);
@@ -1055,6 +1143,25 @@ internal sealed class InventoryStore : IInventoryStore
                     return new InventoryResult<Guid>(InventoryOutcome.Conflict, default, conflicts);
                 }
 
+                // Phase 9 (Task 9.1b / DEC-09-01 Option A + Option 1): Enforce opening-balance date ownership before any writes.
+                // Flag-off preserves existing behavior. When active:
+                // - entryDate < CutoverDate: operational OpeningBalanceBatch only (zero GL posting; skips builder & posting engine).
+                // - entryDate == CutoverDate: rejected (OpeningBalanceOwnedByAccounting).
+                // - entryDate > CutoverDate: always rejected (OpeningBalanceNotAllowedAfterCutover).
+                var accountingSettings = await GetInventoryAccountingSettingsAsync(cancellationToken);
+                var isInventoryAccountingActive = accountingSettings?.IsInventoryIntegrationActive == true;
+                if (isInventoryAccountingActive)
+                {
+                    var entryDate = DateOnly.FromDateTime(operationTimestampUtc.UtcDateTime);
+                    var ownershipGuardError = ValidateInventoryOpeningBalanceOwnership(entryDate, accountingSettings!);
+                    if (ownershipGuardError is not null)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return MapNonSuccessResult<Guid>(ownershipGuardError);
+                    }
+                }
+
                 var existingBalances = await _dbContext.StockBalances
                     .Where(b => b.WarehouseId == warehouseId.Value && variantIds.Contains(b.ProductVariantId))
                     .ToDictionaryAsync(b => b.ProductVariantId, cancellationToken);
@@ -1077,22 +1184,59 @@ internal sealed class InventoryStore : IInventoryStore
                         existingBalances[variant.VariantId] = balance;
                     }
 
-                    var balanceAfter = balance.ApplyMovement(
-                        StockMovementDirection.Increase,
-                        line.Quantity,
-                        operationTimestampUtc);
+                    if (!line.TotalValue.HasValue)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return InventoryResult<Guid>.Validation(new InventoryError(
+                            "CostBasisRequired",
+                            nameof(line.TotalValue),
+                            $"Total value is required for opening balance SKU '{variant.Sku}'."));
+                    }
 
-                    movements.Add(StockMovement.CreateOpeningBalance(
+                    if (line.Quantity > 0m)
+                    {
+                        var valueError = ValidatePositiveTotalValueWhenActive(
+                            isInventoryAccountingActive,
+                            line.TotalValue.Value,
+                            nameof(line.TotalValue),
+                            variant.Sku);
+                        if (valueError is not null)
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            _dbContext.ChangeTracker.Clear();
+                            return MapNonSuccessResult<Guid>(valueError);
+                        }
+                    }
+
+                    StockMovementCostResult costResult;
+                    try
+                    {
+                        costResult = balance.ApplyIncreaseWithValue(
+                            line.Quantity,
+                            line.TotalValue.Value,
+                            operationTimestampUtc);
+                    }
+                    catch (InvalidInventoryCostStateException costStateEx)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return InventoryResult<Guid>.Conflict("InvalidInventoryCostState", nameof(line.TotalValue), costStateEx.Message);
+                    }
+
+                    var movement = StockMovement.CreateOpeningBalance(
                         warehouseId.Value,
                         variant.ProductId,
                         variant.VariantId,
                         variant.Sku,
                         line.Quantity,
-                        balanceAfter,
+                        costResult.BalanceAfter,
                         batchId,
                         operationTimestampUtc,
                         performedByUserId,
-                        notes: input.Notes));
+                        notes: input.Notes,
+                        cost: costResult);
+                    movements.Add(movement);
                 }
 
                 var batch = OpeningBalanceBatch.Create(
@@ -1106,6 +1250,9 @@ internal sealed class InventoryStore : IInventoryStore
 
                 _dbContext.OpeningBalanceBatches.Add(batch);
                 await _dbContext.SaveChangesAsync(cancellationToken);
+                // Note: Under DEC-09-01 Option A + Option 1, the only permitted active-flag path here is pre-cutover
+                // (entryDate < CutoverDate), which creates operational inventory records only with zero GL posting.
+                // InventoryPostingBuilder.BuildOpeningBalanceBatchRequest and IAccountingPostingEngine.PostAsync are NOT invoked.
                 await transaction.CommitAsync(cancellationToken);
 
                 return InventoryResult<Guid>.Success(batch.Id);
@@ -1292,6 +1439,18 @@ internal sealed class InventoryStore : IInventoryStore
                     return InventoryResult.Failure("DefaultWarehouseMissing");
                 }
 
+                // Phase 9 (Task 9.1c / DEC-09-03): Acquire Stocktake Session Lock BEFORE loading/checking session status.
+                var sessionLockResult = await AcquireStocktakeSessionLockAsync(
+                    transaction,
+                    input.SessionId,
+                    cancellationToken);
+                if (sessionLockResult.Outcome != InventoryOutcome.Succeeded)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return sessionLockResult;
+                }
+
                 var session = await _dbContext.StocktakeSessions
                     .Include(s => s.Lines)
                     .SingleOrDefaultAsync(s => s.Id == input.SessionId && s.WarehouseId == warehouseId.Value, cancellationToken);
@@ -1299,12 +1458,14 @@ internal sealed class InventoryStore : IInventoryStore
                 if (session is null)
                 {
                     await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
                     return InventoryResult.NotFound("StocktakeNotFound");
                 }
 
                 if (session.Status != StocktakeStatus.Draft)
                 {
                     await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
                     return InventoryResult.Conflict("StocktakeNotDraft", null, "Only Draft stocktake sessions can be updated.");
                 }
 
@@ -1344,7 +1505,8 @@ internal sealed class InventoryStore : IInventoryStore
                         lineInput.ProductVariantId,
                         currentSystemQty,
                         lineInput.PhysicalQuantity,
-                        lineInput.Notes);
+                        lineInput.Notes,
+                        lineInput.TotalValue);
                 }
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
@@ -1395,6 +1557,18 @@ internal sealed class InventoryStore : IInventoryStore
                     return InventoryResult.Failure("DefaultWarehouseMissing");
                 }
 
+                // Phase 9 (Task 9.1c / DEC-09-03): Acquire Stocktake Session Lock BEFORE loading/checking session status.
+                var sessionLockResult = await AcquireStocktakeSessionLockAsync(
+                    transaction,
+                    sessionId,
+                    cancellationToken);
+                if (sessionLockResult.Outcome != InventoryOutcome.Succeeded)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return sessionLockResult;
+                }
+
                 var session = await _dbContext.StocktakeSessions
                     .Include(s => s.Lines)
                     .SingleOrDefaultAsync(s => s.Id == sessionId && s.WarehouseId == warehouseId.Value, cancellationToken);
@@ -1402,12 +1576,14 @@ internal sealed class InventoryStore : IInventoryStore
                 if (session is null)
                 {
                     await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
                     return InventoryResult.NotFound("StocktakeNotFound");
                 }
 
                 if (session.Status != StocktakeStatus.Draft)
                 {
                     await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
                     return InventoryResult.Conflict("StocktakeNotDraft", null, "Only Draft stocktake sessions can be refreshed.");
                 }
 
@@ -1485,6 +1661,18 @@ internal sealed class InventoryStore : IInventoryStore
                     return InventoryResult.Failure("DefaultWarehouseMissing");
                 }
 
+                // Phase 9 (Task 9.1c / DEC-09-03): Acquire Stocktake Session Lock BEFORE loading/checking session status.
+                var sessionLockResult = await AcquireStocktakeSessionLockAsync(
+                    transaction,
+                    sessionId,
+                    cancellationToken);
+                if (sessionLockResult.Outcome != InventoryOutcome.Succeeded)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return sessionLockResult;
+                }
+
                 var session = await _dbContext.StocktakeSessions
                     .Include(s => s.Lines)
                     .SingleOrDefaultAsync(s => s.Id == sessionId && s.WarehouseId == warehouseId.Value, cancellationToken);
@@ -1492,18 +1680,21 @@ internal sealed class InventoryStore : IInventoryStore
                 if (session is null)
                 {
                     await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
                     return InventoryResult.NotFound("StocktakeNotFound");
                 }
 
                 if (session.Status != StocktakeStatus.Draft)
                 {
                     await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
                     return InventoryResult.Conflict("StocktakeNotDraft", null, "Only Draft stocktake sessions can be posted.");
                 }
 
                 if (session.Lines.Any(line => !line.PhysicalQuantity.HasValue))
                 {
                     await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
                     return InventoryResult.Validation(new InventoryError(
                         "PhysicalQuantityRequiredForPost",
                         null,
@@ -1560,7 +1751,11 @@ internal sealed class InventoryStore : IInventoryStore
                     return new InventoryResult(InventoryOutcome.Conflict, driftErrors);
                 }
 
+                var accountingSettings = await GetInventoryAccountingSettingsAsync(cancellationToken);
+                var isInventoryAccountingActive = accountingSettings?.IsInventoryIntegrationActive == true;
+
                 var movementIdsByVariant = new Dictionary<Guid, Guid>();
+                var varianceMovements = new List<StockMovement>();
                 foreach (var line in session.Lines)
                 {
                     var variance = line.VarianceQuantity!.Value;
@@ -1584,10 +1779,48 @@ internal sealed class InventoryStore : IInventoryStore
                         existingBalances[variant.VariantId] = balance;
                     }
 
-                    decimal balanceAfter;
+                    StockMovementCostResult costResult;
                     try
                     {
-                        balanceAfter = balance.ApplyMovement(direction, delta, operationTimestampUtc);
+                        if (direction == StockMovementDirection.Increase)
+                        {
+                            if (balance.QuantityOnHand == 0m)
+                            {
+                                if (!line.TotalValue.HasValue)
+                                {
+                                    await RollbackSafelyAsync(transaction);
+                                    _dbContext.ChangeTracker.Clear();
+                                    return InventoryResult.Validation(new InventoryError(
+                                        "CostBasisRequired",
+                                        nameof(line.TotalValue),
+                                        $"Total value is required for zero-stock surplus on SKU '{variant.Sku}'.",
+                                        variant.Sku));
+                                }
+
+                                // Drift check guarantees SystemQuantitySnapshot == balance.QuantityOnHand (== 0m).
+                                var valueError = ValidatePositiveTotalValueWhenActive(
+                                    isInventoryAccountingActive,
+                                    line.TotalValue.Value,
+                                    nameof(line.TotalValue),
+                                    variant.Sku);
+                                if (valueError is not null)
+                                {
+                                    await RollbackSafelyAsync(transaction);
+                                    _dbContext.ChangeTracker.Clear();
+                                    return valueError;
+                                }
+
+                                costResult = balance.ApplyIncreaseWithValue(delta, line.TotalValue.Value, operationTimestampUtc);
+                            }
+                            else
+                            {
+                                costResult = balance.ApplyIncreaseAtCurrentMwac(delta, operationTimestampUtc);
+                            }
+                        }
+                        else
+                        {
+                            costResult = balance.ApplyDecreaseAtCurrentMwac(delta, operationTimestampUtc);
+                        }
                     }
                     catch (InsufficientStockException insufficient)
                     {
@@ -1598,6 +1831,18 @@ internal sealed class InventoryStore : IInventoryStore
                             insufficient.RequestedQuantity,
                             insufficient.AvailableQuantity);
                     }
+                    catch (InvalidInventoryCostStateException costStateEx)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return InventoryResult.Conflict("InvalidInventoryCostState", null, costStateEx.Message);
+                    }
+                    catch (NegativeInventoryValueException negValEx)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return InventoryResult.Conflict("InventoryValueWouldBecomeNegative", null, negValEx.Message);
+                    }
 
                     var movement = StockMovement.CreateStocktakeVariance(
                         warehouseId.Value,
@@ -1606,19 +1851,53 @@ internal sealed class InventoryStore : IInventoryStore
                         variant.Sku,
                         direction,
                         delta,
-                        balanceAfter,
+                        costResult.BalanceAfter,
                         session.Id,
                         operationTimestampUtc,
                         postedByUserId,
-                        notes: line.Notes ?? session.Notes);
+                        notes: line.Notes ?? session.Notes,
+                        cost: costResult);
 
                     _dbContext.StockMovements.Add(movement);
                     movementIdsByVariant[variant.VariantId] = movement.Id;
+                    varianceMovements.Add(movement);
                 }
 
                 session.Post(operationTimestampUtc, postedByUserId, movementIdsByVariant);
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
+
+                // Phase 9 (Task 9.1b): Centralized GL posting (0, 1, or 2 Stocktake JEs; zero-variance is a no-op).
+                if (varianceMovements.Count > 0 && isInventoryAccountingActive)
+                {
+                    IReadOnlyList<JournalPostingRequest> postingRequests;
+                    try
+                    {
+                        postingRequests = InventoryPostingBuilder.BuildStocktakeRequests(
+                            session,
+                            varianceMovements,
+                            operationTimestampUtc,
+                            postedByUserId);
+                    }
+                    catch (InvalidInventoryCostStateException costStateEx)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return InventoryResult.Conflict("InvalidInventoryCostState", null, costStateEx.Message);
+                    }
+
+                    foreach (var postingRequest in postingRequests)
+                    {
+                        var postResult = await _postingEngine.PostAsync(postingRequest, cancellationToken);
+                        if (!postResult.Succeeded)
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            _dbContext.ChangeTracker.Clear();
+                            return MapPostingFailure(postResult);
+                        }
+                    }
+                }
+
                 await transaction.CommitAsync(cancellationToken);
 
                 return InventoryResult.Success();
@@ -1657,47 +1936,83 @@ internal sealed class InventoryStore : IInventoryStore
         DateTimeOffset operationTimestampUtc,
         CancellationToken cancellationToken)
     {
-        try
+        var transaction = await TryBeginTransactionAsync("CancelStocktake", cancellationToken);
+        if (transaction is null)
         {
-            var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
-            if (!warehouseId.HasValue)
-            {
-                return InventoryResult.Failure("DefaultWarehouseMissing");
-            }
-
-            var session = await _dbContext.StocktakeSessions
-                .SingleOrDefaultAsync(s => s.Id == sessionId && s.WarehouseId == warehouseId.Value, cancellationToken);
-
-            if (session is null)
-            {
-                return InventoryResult.NotFound("StocktakeNotFound");
-            }
-
-            if (session.Status != StocktakeStatus.Draft)
-            {
-                return InventoryResult.Conflict("StocktakeNotDraft", null, "Only Draft stocktake sessions can be cancelled.");
-            }
-
-            session.Cancel(operationTimestampUtc, cancelledByUserId);
-            await _dbContext.SaveChangesAsync(cancellationToken);
-
-            return InventoryResult.Success();
-        }
-        catch (OperationCanceledException)
-        {
-            _dbContext.ChangeTracker.Clear();
-            return InventoryResult.Cancelled();
-        }
-        catch (DbUpdateException exception)
-        {
-            _dbContext.ChangeTracker.Clear();
-            return MapDbUpdateException("CancelStocktake", exception);
-        }
-        catch (Exception exception) when (exception is DbException or InvalidOperationException)
-        {
-            _dbContext.ChangeTracker.Clear();
-            LogPersistenceFailure("CancelStocktake", exception);
             return InventoryResult.Failure("InventoryPersistenceFailure");
+        }
+
+        await using (transaction)
+        {
+            try
+            {
+                var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
+                if (!warehouseId.HasValue)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return InventoryResult.Failure("DefaultWarehouseMissing");
+                }
+
+                // Phase 9 (Task 9.1c / DEC-09-03): Acquire Stocktake Session Lock BEFORE loading/checking session status.
+                var sessionLockResult = await AcquireStocktakeSessionLockAsync(
+                    transaction,
+                    sessionId,
+                    cancellationToken);
+                if (sessionLockResult.Outcome != InventoryOutcome.Succeeded)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return sessionLockResult;
+                }
+
+                var session = await _dbContext.StocktakeSessions
+                    .SingleOrDefaultAsync(s => s.Id == sessionId && s.WarehouseId == warehouseId.Value, cancellationToken);
+
+                if (session is null)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return InventoryResult.NotFound("StocktakeNotFound");
+                }
+
+                if (session.Status != StocktakeStatus.Draft)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return InventoryResult.Conflict("StocktakeNotDraft", null, "Only Draft stocktake sessions can be cancelled.");
+                }
+
+                session.Cancel(operationTimestampUtc, cancelledByUserId);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+
+                return InventoryResult.Success();
+            }
+            catch (OperationCanceledException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return InventoryResult.Cancelled();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return InventoryResult.Conflict("ConcurrencyConflict", null, "The stocktake session changed concurrently. Please retry.");
+            }
+            catch (DbUpdateException exception)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return MapDbUpdateException("CancelStocktake", exception);
+            }
+            catch (Exception exception) when (exception is DbException or InvalidOperationException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                LogPersistenceFailure("CancelStocktake", exception);
+                return InventoryResult.Failure("InventoryPersistenceFailure");
+            }
         }
     }
 
@@ -1787,6 +2102,53 @@ internal sealed class InventoryStore : IInventoryStore
             .SingleOrDefaultAsync(cancellationToken);
     }
 
+    internal static string BuildStocktakeSessionLockResource(Guid sessionId) =>
+        $"ClothingStoreERP:Inventory:Stocktake:{sessionId:N}";
+
+    internal static string BuildVariantBalanceLockResource(Guid warehouseId, Guid variantId) =>
+        $"ClothingStoreERP:Inventory:Balance:{warehouseId:N}:{variantId:N}";
+
+    internal static IReadOnlyList<Guid> OrderVariantLockIds(IEnumerable<Guid> variantIds) =>
+        variantIds.Distinct().OrderBy(id => id).ToList();
+
+    private async Task<InventoryResult> AcquireStocktakeSessionLockAsync(
+        IDbContextTransaction transaction,
+        Guid sessionId,
+        CancellationToken cancellationToken)
+    {
+        if (_dbContext.Database.GetDbConnection() is not SqlConnection sqlConnection
+            || transaction.GetDbTransaction() is not SqlTransaction sqlTransaction)
+        {
+            return InventoryResult.Failure("LockFailed", "SQL Server transaction is required for stocktake session locking.");
+        }
+
+        await using var command = sqlConnection.CreateCommand();
+        command.Transaction = sqlTransaction;
+        command.CommandText = """
+            DECLARE @result int;
+            EXEC @result = sp_getapplock
+                @Resource = @resource,
+                @LockMode = 'Exclusive',
+                @LockOwner = 'Transaction',
+                @LockTimeout = @lockTimeout;
+            SELECT @result;
+            """;
+        command.Parameters.Add(new SqlParameter("@resource", BuildStocktakeSessionLockResource(sessionId)));
+        command.Parameters.Add(new SqlParameter("@lockTimeout", AppLockTimeoutMs));
+
+        var rawResult = await command.ExecuteScalarAsync(cancellationToken);
+        var mapped = MapAppLockResult(rawResult);
+        if (mapped.Outcome != InventoryOutcome.Succeeded)
+        {
+            _logger.LogWarning(
+                "Stocktake session lock acquisition failed for session {SessionId} with outcome {Outcome}.",
+                sessionId,
+                mapped.Outcome);
+        }
+
+        return mapped;
+    }
+
     private async Task<InventoryResult> AcquireVariantLocksAsync(
         IDbContextTransaction transaction,
         Guid warehouseId,
@@ -1799,7 +2161,7 @@ internal sealed class InventoryStore : IInventoryStore
             return InventoryResult.Failure("LockFailed", "SQL Server transaction is required for inventory locking.");
         }
 
-        var orderedIds = variantIds.Distinct().OrderBy(id => id).ToList();
+        var orderedIds = OrderVariantLockIds(variantIds);
         foreach (var variantId in orderedIds)
         {
             await using var command = sqlConnection.CreateCommand();
@@ -1813,7 +2175,7 @@ internal sealed class InventoryStore : IInventoryStore
                     @LockTimeout = @lockTimeout;
                 SELECT @result;
                 """;
-            command.Parameters.Add(new SqlParameter("@resource", $"ClothingStoreERP:Inventory:Balance:{warehouseId:N}:{variantId:N}"));
+            command.Parameters.Add(new SqlParameter("@resource", BuildVariantBalanceLockResource(warehouseId, variantId)));
             command.Parameters.Add(new SqlParameter("@lockTimeout", AppLockTimeoutMs));
 
             var rawResult = await command.ExecuteScalarAsync(cancellationToken);
@@ -1952,6 +2314,110 @@ internal sealed class InventoryStore : IInventoryStore
         catch (InvalidOperationException)
         {
         }
+    }
+
+    private async Task<AccountingSettings?> GetInventoryAccountingSettingsAsync(CancellationToken cancellationToken)
+    {
+        return await _dbContext.AccountingSettings
+            .AsNoTracking()
+            .Where(s => s.Id == AccountingSettings.SingletonId)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    internal static InventoryResult? ValidatePositiveTotalValueWhenActive(
+        bool isInventoryIntegrationActive,
+        decimal totalValue,
+        string fieldName,
+        string? sku = null)
+    {
+        if (totalValue < 0m)
+        {
+            return InventoryResult.Validation(new InventoryError(
+                "InvalidTotalValue",
+                fieldName,
+                "Total value cannot be negative.",
+                sku));
+        }
+
+        // DEC-09-02 (Option B): When Inventory GL integration is active, positive-quantity additions must have TotalValue > 0.
+        if (isInventoryIntegrationActive && totalValue <= 0m)
+        {
+            return InventoryResult.Validation(new InventoryError(
+                "TotalValueMustBePositive",
+                fieldName,
+                string.IsNullOrWhiteSpace(sku)
+                    ? "Total value must be greater than zero when Inventory accounting integration is active."
+                    : $"Total value must be greater than zero for SKU '{sku}' when Inventory accounting integration is active.",
+                sku));
+        }
+
+        return null;
+    }
+
+    internal static InventoryResult? ValidateInventoryOpeningBalanceOwnership(
+        DateOnly entryDate,
+        AccountingSettings settings)
+    {
+        if (!settings.CutoverDate.HasValue)
+        {
+            return InventoryResult.Conflict(
+                "CutoverDateNotConfigured",
+                null,
+                "Accounting cutover date must be configured before processing inventory opening balances.");
+        }
+
+        // Pre-cutover: allow operational inventory batch creation only; zero GL posting.
+        if (entryDate < settings.CutoverDate.Value)
+        {
+            return null;
+        }
+
+        // At cutover: AccountingStore.PostOpeningBalancesAsync exclusively owns cutover GL posting.
+        if (entryDate == settings.CutoverDate.Value)
+        {
+            return InventoryResult.Conflict(
+                "OpeningBalanceOwnedByAccounting",
+                null,
+                "Cutover opening balances are owned exclusively by Accounting Opening Balances.");
+        }
+
+        // Post-cutover (Option 1): always reject OpeningBalanceBatch even if no Accounting Inventory opening balance exists.
+        return InventoryResult.Conflict(
+            "OpeningBalanceNotAllowedAfterCutover",
+            null,
+            "Inventory opening balance batches are not allowed after the accounting cutover date. Use Manual Adjustment Increase or Purchase Invoice.");
+    }
+
+    internal static InventoryResult MapPostingFailure(PostingResult postingResult)
+    {
+        if (postingResult.Outcome == PostingOutcome.Cancelled)
+        {
+            return InventoryResult.Cancelled();
+        }
+
+        var errors = (postingResult.Errors ?? [])
+            .Select(e => new InventoryError(e.Code, e.Field, e.Message))
+            .ToArray();
+
+        return postingResult.Outcome switch
+        {
+            PostingOutcome.ValidationFailed => InventoryResult.Validation(errors),
+            PostingOutcome.NotFound => new InventoryResult(InventoryOutcome.NotFound, errors),
+            PostingOutcome.PeriodClosed or
+            PostingOutcome.BeforeCutoverDate or
+            PostingOutcome.DuplicatePosting or
+            PostingOutcome.AccountMappingMissing or
+            PostingOutcome.AccountInactiveOrNonPostable or
+            PostingOutcome.AlreadyReversed or
+            PostingOutcome.Conflict => new InventoryResult(InventoryOutcome.Conflict, errors),
+            _ => new InventoryResult(InventoryOutcome.Failure, errors)
+        };
+    }
+
+    private static InventoryResult<T> MapPostingFailure<T>(PostingResult postingResult)
+    {
+        var nonGeneric = MapPostingFailure(postingResult);
+        return MapNonSuccessResult<T>(nonGeneric);
     }
 
     private void LogPersistenceFailure(string operation, Exception exception)

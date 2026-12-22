@@ -33,3 +33,13 @@ public enum StocktakeStatus
     Posted = 2,
     Cancelled = 3
 }
+
+/// <summary>
+/// Optional classification for ManualAdjustment Decrease movements (ACC-OQ-10).
+/// Routes Shortage (default) to 5210 and WriteOff to 5200 in Phase 9 without a separate Write-Off workflow.
+/// </summary>
+public enum AdjustmentCategory
+{
+    Shortage = 1,
+    WriteOff = 2
+}

@@ -127,12 +127,15 @@ public sealed record ManualAdjustmentInput(
     decimal Quantity,
     string Reason,
     string? Notes = null,
-    Guid? ProductId = null);
+    Guid? ProductId = null,
+    decimal? TotalValue = null,
+    AdjustmentCategory? AdjustmentCategory = null);
 
 public sealed record OpeningBalanceLineInput(
     Guid ProductVariantId,
     decimal Quantity,
-    Guid? ProductId = null);
+    Guid? ProductId = null,
+    decimal? TotalValue = null);
 
 public sealed record CreateOpeningBalanceBatchInput(
     IReadOnlyList<OpeningBalanceLineInput> Lines,
@@ -149,7 +152,8 @@ public sealed record CreateStocktakeInput(
 public sealed record StocktakeCountLineInput(
     Guid ProductVariantId,
     decimal PhysicalQuantity,
-    string? Notes = null);
+    string? Notes = null,
+    decimal? TotalValue = null);
 
 public sealed record SaveStocktakeCountsInput(
     Guid SessionId,
@@ -197,7 +201,9 @@ public sealed record VariantStockResult(
     bool ProductIsActive,
     bool VariantIsActive,
     decimal QuantityOnHand,
-    DateTimeOffset? UpdatedAtUtc);
+    DateTimeOffset? UpdatedAtUtc,
+    decimal RemainingValue = 0m,
+    decimal? AverageUnitCost = null);
 
 public sealed record ProductStockResult(
     Guid ProductId,
@@ -230,7 +236,11 @@ public sealed record StockMovementResult(
     string PerformedByUserId,
     string? PerformedByUserName,
     Guid? PurchaseInvoiceId = null,
-    Guid? PurchaseReturnId = null);
+    Guid? PurchaseReturnId = null,
+    decimal? UnitCostSnapshot = null,
+    decimal? TotalCost = null,
+    decimal? ValueBalanceAfter = null,
+    AdjustmentCategory? AdjustmentCategory = null);
 
 public sealed record OpeningBalanceBatchSummaryResult(
     Guid Id,
@@ -285,7 +295,8 @@ public sealed record StocktakeLineResult(
     decimal? PhysicalQuantity,
     decimal? VarianceQuantity,
     Guid? AdjustmentMovementId,
-    string? Notes);
+    string? Notes,
+    decimal? TotalValue = null);
 
 public sealed record StocktakeProductTotalResult(
     Guid ProductId,

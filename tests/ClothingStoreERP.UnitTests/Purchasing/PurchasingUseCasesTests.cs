@@ -440,6 +440,21 @@ public sealed class PurchasingUseCasesTests
 
         public Task<PurchasingResult> CancelPurchaseReturnAsync(Guid returnId, DateTimeOffset timestampUtc, string performedByUserId, CancellationToken cancellationToken) =>
             Task.FromResult(PurchasingResult.Success());
+
+        public Task<PurchasingResult<decimal>> GetSupplierCreditBalanceAsync(Guid supplierId, CancellationToken cancellationToken) =>
+            Task.FromResult(PurchasingResult<decimal>.Success(0m));
+
+        public Task<PurchasingResult<IReadOnlyList<SupplierCreditEntryResult>>> GetSupplierCreditEntriesAsync(Guid supplierId, CancellationToken cancellationToken) =>
+            Task.FromResult(PurchasingResult<IReadOnlyList<SupplierCreditEntryResult>>.Success([]));
+
+        public Task<PurchasingResult<Guid>> SettleSupplierCreditAsync(SettleSupplierCreditInput input, DateTimeOffset timestampUtc, string performedByUserId, CancellationToken cancellationToken) =>
+            Task.FromResult(PurchasingResult<Guid>.Success(Guid.NewGuid()));
+
+        public Task<PurchasingResult<Guid>> RecordSupplierRefundAsync(RecordSupplierRefundInput input, DateTimeOffset timestampUtc, string performedByUserId, CancellationToken cancellationToken) =>
+            Task.FromResult(PurchasingResult<Guid>.Success(Guid.NewGuid()));
+
+        public Task<PurchasingResult<PagedResult<SupplierRefundResult>>> SearchSupplierRefundsAsync(SupplierRefundSearchCriteria criteria, CancellationToken cancellationToken) =>
+            Task.FromResult(PurchasingResult<PagedResult<SupplierRefundResult>>.Success(new PagedResult<SupplierRefundResult>([], 1, 25, 0)));
     }
 
     private static (PurchasingUseCases UseCases, FakePurchasingStore Store) CreateSut()

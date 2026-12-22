@@ -65,7 +65,7 @@ public sealed class InventoryUseCasesTests
         Assert.Equal(0, store.CallCount);
 
         var valid = await useCases.PostManualAdjustmentAsync(
-            new ManualAdjustmentInput(variantId, StockMovementDirection.Increase, 2.500m, "  Stock found  ", "  Shelf B  "),
+            new ManualAdjustmentInput(variantId, StockMovementDirection.Increase, 2.500m, "  Stock found  ", "  Shelf B  ", TotalValue: 250m),
             "  " + AdminUserId + "  ");
 
         Assert.Equal(InventoryOutcome.Succeeded, valid.Outcome);
@@ -98,7 +98,7 @@ public sealed class InventoryUseCasesTests
 
         store.AdjustmentResult = InventoryResult<Guid>.Failure("DefaultWarehouseMissing");
         var missingWarehouse = await useCases.PostManualAdjustmentAsync(
-            new ManualAdjustmentInput(variantId, StockMovementDirection.Increase, 1m, "Found"),
+            new ManualAdjustmentInput(variantId, StockMovementDirection.Increase, 1m, "Found", TotalValue: 100m),
             AdminUserId);
 
         Assert.Equal(InventoryOutcome.Failure, missingWarehouse.Outcome);
@@ -131,7 +131,7 @@ public sealed class InventoryUseCasesTests
 
         var valid = await useCases.PostOpeningBalanceBatchAsync(
             new CreateOpeningBalanceBatchInput(
-                [new OpeningBalanceLineInput(variantId, 10.125m), new OpeningBalanceLineInput(Guid.NewGuid(), 3.000m)],
+                [new OpeningBalanceLineInput(variantId, 10.125m, TotalValue: 1012.50m), new OpeningBalanceLineInput(Guid.NewGuid(), 3.000m, TotalValue: 300.00m)],
                 "   "),
             AdminUserId);
 
@@ -151,7 +151,7 @@ public sealed class InventoryUseCasesTests
         store.OpeningBalanceResult = InventoryResult<Guid>.Validation(
             new InventoryError("InactiveSkuNotAllowedForOpeningBalance", "Lines[0].ProductVariantId", Sku: "SKU-OLD"));
         var inactive = await useCases.PostOpeningBalanceBatchAsync(
-            new CreateOpeningBalanceBatchInput([new OpeningBalanceLineInput(variantId, 1m)]),
+            new CreateOpeningBalanceBatchInput([new OpeningBalanceLineInput(variantId, 1m, TotalValue: 100m)]),
             AdminUserId);
         Assert.Equal("InactiveSkuNotAllowedForOpeningBalance", Assert.Single(inactive.Errors!).Code);
 
@@ -160,7 +160,7 @@ public sealed class InventoryUseCasesTests
             default,
             [new InventoryError("OpeningBalanceExists", Sku: "SKU-DUP")]);
         var exists = await useCases.PostOpeningBalanceBatchAsync(
-            new CreateOpeningBalanceBatchInput([new OpeningBalanceLineInput(variantId, 1m)]),
+            new CreateOpeningBalanceBatchInput([new OpeningBalanceLineInput(variantId, 1m, TotalValue: 100m)]),
             AdminUserId);
         Assert.Equal(InventoryOutcome.Conflict, exists.Outcome);
         Assert.Equal("OpeningBalanceExists", Assert.Single(exists.Errors!).Code);
@@ -168,7 +168,7 @@ public sealed class InventoryUseCasesTests
         store.OpeningBalanceResult = InventoryResult<Guid>.Validation(
             new InventoryError("ProductVariantMismatch", "Lines[0].ProductId"));
         var mismatch = await useCases.PostOpeningBalanceBatchAsync(
-            new CreateOpeningBalanceBatchInput([new OpeningBalanceLineInput(variantId, 1m, Guid.NewGuid())]),
+            new CreateOpeningBalanceBatchInput([new OpeningBalanceLineInput(variantId, 1m, Guid.NewGuid(), TotalValue: 100m)]),
             AdminUserId);
         Assert.Equal("ProductVariantMismatch", Assert.Single(mismatch.Errors!).Code);
     }
@@ -246,7 +246,7 @@ public sealed class InventoryUseCasesTests
 
         // Ensure cancellation returns Cancelled outcome.
         var cancelled = await useCases.PostManualAdjustmentAsync(
-            new ManualAdjustmentInput(Guid.NewGuid(), StockMovementDirection.Increase, 1m, "Reason"),
+            new ManualAdjustmentInput(Guid.NewGuid(), StockMovementDirection.Increase, 1m, "Reason", TotalValue: 50m),
             AdminUserId);
         Assert.Equal(InventoryOutcome.Cancelled, cancelled.Outcome);
 

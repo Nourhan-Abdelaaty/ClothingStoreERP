@@ -1,3 +1,4 @@
+using ClothingStoreERP.Application.Accounting;
 using ClothingStoreERP.Application.Authentication;
 using ClothingStoreERP.Application.Inventory;
 using ClothingStoreERP.Web.Models;
@@ -15,15 +16,18 @@ public sealed class InitialSetupController : Controller
 {
     private readonly IInitialAdminSetupWorkflow _setupWorkflow;
     private readonly IDefaultWarehouseSetupWorkflow _warehouseWorkflow;
+    private readonly IAccountingSeedProvisioner _accountingSeedProvisioner;
     private readonly IStringLocalizer<SharedResource> _localizer;
 
     public InitialSetupController(
         IInitialAdminSetupWorkflow setupWorkflow,
         IDefaultWarehouseSetupWorkflow warehouseWorkflow,
+        IAccountingSeedProvisioner accountingSeedProvisioner,
         IStringLocalizer<SharedResource> localizer)
     {
         _setupWorkflow = setupWorkflow;
         _warehouseWorkflow = warehouseWorkflow;
+        _accountingSeedProvisioner = accountingSeedProvisioner;
         _localizer = localizer;
     }
 
@@ -33,7 +37,8 @@ public sealed class InitialSetupController : Controller
     {
         var availability = await _setupWorkflow.CheckAvailabilityAsync(cancellationToken);
         var warehouseAvailability = await _warehouseWorkflow.CheckAvailabilityAsync(cancellationToken);
-        return View("Index", CreateViewModel(availability, warehouseAvailability));
+        var accountingAvailability = await _accountingSeedProvisioner.CheckAvailabilityAsync(cancellationToken);
+        return View("Index", CreateViewModel(availability, warehouseAvailability, accountingAvailability));
     }
 
     [HttpPost("")]
@@ -46,8 +51,10 @@ public sealed class InitialSetupController : Controller
             ClearPasswords(model);
             var availability = await _setupWorkflow.CheckAvailabilityAsync(cancellationToken);
             var warehouseAvailability = await _warehouseWorkflow.CheckAvailabilityAsync(cancellationToken);
+            var accountingAvailability = await _accountingSeedProvisioner.CheckAvailabilityAsync(cancellationToken);
             ApplyAvailability(model, availability);
             ApplyWarehouseAvailability(model, warehouseAvailability);
+            ApplyAccountingAvailability(model, accountingAvailability);
             return View("Index", model);
         }
 
@@ -64,14 +71,18 @@ public sealed class InitialSetupController : Controller
             model.CanCreateAdmin = false;
             model.StatusMessage = _localizer["InitialSetup_ExistingUsers"].Value;
             var warehouseAvailability = await _warehouseWorkflow.CheckAvailabilityAsync(cancellationToken);
+            var accountingAvailability = await _accountingSeedProvisioner.CheckAvailabilityAsync(cancellationToken);
             ApplyWarehouseAvailability(model, warehouseAvailability);
+            ApplyAccountingAvailability(model, accountingAvailability);
             return View("Index", model);
         }
 
         model.CanCreateAdmin = result.Outcome != InitialAdminProvisioningOutcome.InvalidConfiguration;
         model.StatusMessage = _localizer["InitialSetup_ProvisioningFailure"].Value;
         var currentWarehouseAvailability = await _warehouseWorkflow.CheckAvailabilityAsync(cancellationToken);
+        var currentAccountingAvailability = await _accountingSeedProvisioner.CheckAvailabilityAsync(cancellationToken);
         ApplyWarehouseAvailability(model, currentWarehouseAvailability);
+        ApplyAccountingAvailability(model, currentAccountingAvailability);
         return View("Index", model);
     }
 
@@ -81,9 +92,11 @@ public sealed class InitialSetupController : Controller
     public async Task<IActionResult> ProvisionDefaultWarehouse(CancellationToken cancellationToken)
     {
         var adminAvailability = await _setupWorkflow.CheckAvailabilityAsync(cancellationToken);
+        var accountingAvailability = await _accountingSeedProvisioner.CheckAvailabilityAsync(cancellationToken);
         var result = await _warehouseWorkflow.ProvisionAsync(cancellationToken);
         var model = new InitialSetupViewModel();
         ApplyAvailability(model, adminAvailability);
+        ApplyAccountingAvailability(model, accountingAvailability);
 
         switch (result.Outcome)
         {
@@ -107,13 +120,53 @@ public sealed class InitialSetupController : Controller
         return View("Index", model);
     }
 
+    [HttpPost("accounting")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("InitialSetup")]
+    public async Task<IActionResult> ProvisionAccountingFoundation(CancellationToken cancellationToken)
+    {
+        var adminAvailability = await _setupWorkflow.CheckAvailabilityAsync(cancellationToken);
+        var warehouseAvailability = await _warehouseWorkflow.CheckAvailabilityAsync(cancellationToken);
+        var result = await _accountingSeedProvisioner.ProvisionAsync(performedByUserId: null, cancellationToken);
+        var model = new InitialSetupViewModel();
+        ApplyAvailability(model, adminAvailability);
+        ApplyWarehouseAvailability(model, warehouseAvailability);
+
+        switch (result.Outcome)
+        {
+            case AccountingSeedOutcome.Seeded:
+                model.CanProvisionAccountingSeed = false;
+                model.AccountingSeedIsSuccess = true;
+                model.AccountingSeedStatusMessage = _localizer["InitialSetup_AccountingSeedCreated"].Value;
+                break;
+            case AccountingSeedOutcome.NoOp:
+                model.CanProvisionAccountingSeed = false;
+                model.AccountingSeedStatusMessage = _localizer["InitialSetup_AccountingSeedExists"].Value;
+                break;
+            case AccountingSeedOutcome.Conflict:
+                model.CanProvisionAccountingSeed = true;
+                model.AccountingSeedIsError = true;
+                model.AccountingSeedStatusMessage = _localizer["InitialSetup_AccountingSeedAdminRequired"].Value;
+                break;
+            default:
+                model.CanProvisionAccountingSeed = true;
+                model.AccountingSeedIsError = true;
+                model.AccountingSeedStatusMessage = _localizer["InitialSetup_AccountingSeedFailure"].Value;
+                break;
+        }
+
+        return View("Index", model);
+    }
+
     private InitialSetupViewModel CreateViewModel(
         InitialAdminSetupAvailability availability,
-        DefaultWarehouseSetupAvailability warehouseAvailability)
+        DefaultWarehouseSetupAvailability warehouseAvailability,
+        AccountingSeedAvailability accountingAvailability)
     {
         var model = new InitialSetupViewModel();
         ApplyAvailability(model, availability);
         ApplyWarehouseAvailability(model, warehouseAvailability);
+        ApplyAccountingAvailability(model, accountingAvailability);
         return model;
     }
 
@@ -142,6 +195,22 @@ public sealed class InitialSetupController : Controller
             DefaultWarehouseSetupAvailability.Available => _localizer["InitialSetup_DefaultWarehouseAvailable"].Value,
             DefaultWarehouseSetupAvailability.Exists => _localizer["InitialSetup_DefaultWarehouseExists"].Value,
             DefaultWarehouseSetupAvailability.Failure => _localizer["InitialSetup_DefaultWarehouseStatusFailure"].Value,
+            _ => null
+        };
+    }
+
+    private void ApplyAccountingAvailability(
+        InitialSetupViewModel model,
+        AccountingSeedAvailability availability)
+    {
+        model.CanProvisionAccountingSeed = availability == AccountingSeedAvailability.Available;
+        model.AccountingSeedIsError = availability == AccountingSeedAvailability.Failure;
+        model.AccountingSeedIsSuccess = false;
+        model.AccountingSeedStatusMessage = availability switch
+        {
+            AccountingSeedAvailability.Available => _localizer["InitialSetup_AccountingSeedAvailable"].Value,
+            AccountingSeedAvailability.AlreadySeeded => _localizer["InitialSetup_AccountingSeedExists"].Value,
+            AccountingSeedAvailability.Failure => _localizer["InitialSetup_AccountingSeedFailure"].Value,
             _ => null
         };
     }

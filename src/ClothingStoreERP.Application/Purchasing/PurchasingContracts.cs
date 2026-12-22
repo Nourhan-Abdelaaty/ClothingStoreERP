@@ -524,7 +524,82 @@ public interface IPurchasingStore
         DateTimeOffset timestampUtc,
         string performedByUserId,
         CancellationToken cancellationToken);
+
+    // Supplier Credits & Refunds (Phase 4 / ACC-OQ-06)
+    Task<PurchasingResult<decimal>> GetSupplierCreditBalanceAsync(
+        Guid supplierId,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult<IReadOnlyList<SupplierCreditEntryResult>>> GetSupplierCreditEntriesAsync(
+        Guid supplierId,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult<Guid>> SettleSupplierCreditAsync(
+        SettleSupplierCreditInput input,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult<Guid>> RecordSupplierRefundAsync(
+        RecordSupplierRefundInput input,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult<PagedResult<SupplierRefundResult>>> SearchSupplierRefundsAsync(
+        SupplierRefundSearchCriteria criteria,
+        CancellationToken cancellationToken);
 }
+
+public sealed record SupplierCreditEntryResult(
+    Guid Id,
+    Guid SupplierId,
+    SupplierCreditEntryType EntryType,
+    SupplierCreditDirection Direction,
+    decimal Amount,
+    Guid? PurchaseReturnId,
+    Guid? PurchaseInvoiceId,
+    Guid? SupplierRefundId,
+    string? Notes,
+    DateTimeOffset OccurredAtUtc,
+    string PerformedByUserId);
+
+public sealed record SettleSupplierCreditInput(
+    Guid PurchaseInvoiceId,
+    decimal Amount,
+    DateOnly SettlementDate,
+    string? Notes = null);
+
+public sealed record RecordSupplierRefundInput(
+    Guid SupplierId,
+    decimal Amount,
+    DateOnly RefundDate,
+    PaymentMethod PaymentMethod,
+    Guid? PurchaseReturnId = null,
+    string? ReferenceNumber = null,
+    string? Notes = null);
+
+public sealed record SupplierRefundSearchCriteria(
+    Guid? SupplierId = null,
+    DateOnly? FromDate = null,
+    DateOnly? ToDate = null,
+    int PageNumber = 1,
+    int PageSize = PurchasingDefaults.DefaultPageSize);
+
+public sealed record SupplierRefundResult(
+    Guid Id,
+    string RefundNumber,
+    Guid SupplierId,
+    string SupplierName,
+    Guid? PurchaseReturnId,
+    decimal Amount,
+    string Currency,
+    DateOnly RefundDate,
+    PaymentMethod PaymentMethod,
+    string? ReferenceNumber,
+    string? Notes,
+    DateTimeOffset CreatedAtUtc,
+    string CreatedByUserId);
 
 public interface IPurchasingUseCases
 {
@@ -636,5 +711,28 @@ public interface IPurchasingUseCases
     Task<PurchasingResult> CancelPurchaseReturnAsync(
         Guid returnId,
         string performedByUserId,
+        CancellationToken cancellationToken = default);
+
+    // Supplier Credits & Refunds (Phase 4 / ACC-OQ-06)
+    Task<PurchasingResult<decimal>> GetSupplierCreditBalanceAsync(
+        Guid supplierId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult<IReadOnlyList<SupplierCreditEntryResult>>> GetSupplierCreditEntriesAsync(
+        Guid supplierId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult<Guid>> SettleSupplierCreditAsync(
+        SettleSupplierCreditInput input,
+        string performedByUserId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult<Guid>> RecordSupplierRefundAsync(
+        RecordSupplierRefundInput input,
+        string performedByUserId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult<PagedResult<SupplierRefundResult>>> SearchSupplierRefundsAsync(
+        SupplierRefundSearchCriteria criteria,
         CancellationToken cancellationToken = default);
 }

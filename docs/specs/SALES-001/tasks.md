@@ -189,3 +189,12 @@
   - Solution builds cleanly with zero errors.
   - All Sales unit, SQL integration, and UI integration tests pass on an isolated test DB (never `ClothingStoreERP_Dev`).
   - Existing Catalog, Inventory, and Purchasing tests remain green.
+
+---
+
+## ACC-001 Phase 8 — Sales Accounting Integration Cross-Reference ✅ CLOSED
+
+- **Status:** Formally **CLOSED** on `2026-12-22` (tracked in [`docs/specs/ACC-001-accounting/tasks.md`](../ACC-001-accounting/tasks.md)).
+- **Completed Tasks:** `8.1a` (`SalesPostingBuilder.cs`), `8.1b` (`SalesStore.cs` centralized `IAccountingPostingEngine` integration), `8.1c` (`AccountingStore.cs` AR reconciliation `ExchangeOffsetApplied` fix), `8.2a` (`SalesAccountingIntegrationTests.cs` — unit tests passing), `8.2b` (`SalesAccountingSqlTests.cs` — **4/4 passed** on isolated `ClothingStoreERP_ACC001_Test`).
+- **Verification Baseline:** `174` JournalEntries, `LastNumber = 170`, `12` legacy uncosted `StockBalances` rows unchanged, `33` `AccountingPeriodAuditLogs` (`13` Created / `10` Closed / `10` Reopened), zero unbalanced/duplicate entries, Release build `0W/0E`, non-baseline UnitTests `478/478` passed (16 known `InitialSetupWebWorkflowTests` failures unchanged).
+- **Operational Activation:** `IsSalesIntegrationActive` remains **`false`** (`0`), alongside Purchasing and Inventory flags. Review `ACC-001` known limitations `M-02` and `M-03` before enabling Sales Accounting Integration operationally.

@@ -50,16 +50,18 @@ public sealed class SidebarNavigationTests
 
         var groups = SidebarNavigation.Build(user, "Home", "Index");
 
-        Assert.Equal(5, groups.Count);
+        Assert.Equal(6, groups.Count);
         Assert.Equal("Navigation_MainGroup", groups[0].LabelResourceKey);
         Assert.Equal("Catalog_Title", groups[1].LabelResourceKey);
         Assert.Equal("Inventory_Title", groups[2].LabelResourceKey);
         Assert.Equal("Purchasing_Title", groups[3].LabelResourceKey);
         Assert.Equal("Sales_Title", groups[4].LabelResourceKey);
+        Assert.Equal("Accounting_Title", groups[5].LabelResourceKey);
         Assert.False(groups[1].IsCurrent);
         Assert.False(groups[2].IsCurrent);
         Assert.False(groups[3].IsCurrent);
         Assert.False(groups[4].IsCurrent);
+        Assert.False(groups[5].IsCurrent);
         Assert.Collection(
             groups[1].Items,
             item =>
@@ -281,6 +283,65 @@ public sealed class SidebarNavigationTests
 
         Assert.Equal(
             ["sales-pos", "purchasing-invoices", "purchasing-suppliers", "purchasing-payments", "purchasing-returns"],
+            icons);
+    }
+
+    [Theory]
+    [InlineData("Accounts", "Accounting_AccountsTitle")]
+    [InlineData("CreateAccount", "Accounting_AccountsTitle")]
+    [InlineData("EditAccount", "Accounting_AccountsTitle")]
+    [InlineData("JournalEntries", "Accounting_JournalEntriesTitle")]
+    [InlineData("CreateJournalEntry", "Accounting_JournalEntriesTitle")]
+    [InlineData("EditJournalEntry", "Accounting_JournalEntriesTitle")]
+    [InlineData("JournalEntryDetails", "Accounting_JournalEntriesTitle")]
+    [InlineData("AccountLedger", "Accounting_AccountLedgerTitle")]
+    [InlineData("TrialBalance", "Accounting_TrialBalanceTitle")]
+    [InlineData("Periods", "Accounting_PeriodsTitle")]
+    [InlineData("OpeningBalances", "Accounting_OpeningBalancesTitle")]
+    [InlineData("IncomeStatement", "Accounting_IncomeStatementTitle")]
+    [InlineData("BalanceSheet", "Accounting_BalanceSheetTitle")]
+    [InlineData("CashFlowStatement", "Accounting_CashFlowTitle")]
+    [InlineData("PurchaseDiscountReport", "Accounting_PurchaseDiscountReportTitle")]
+    public void AccountingSubPagesActivateTheirOwnEntry(string action, string expectedLabelKey)
+    {
+        var groups = SidebarNavigation.Build(CreateUser(admin: true), "Accounting", action);
+
+        var accountingGroup = groups[5];
+        Assert.True(accountingGroup.IsCurrent);
+        var active = Assert.Single(accountingGroup.Items, item => item.IsActive);
+        Assert.Equal(expectedLabelKey, active.LabelResourceKey);
+        Assert.Single(groups.SelectMany(group => group.Items), item => item.IsActive);
+    }
+
+    [Fact]
+    public void NonAdminDoesNotSeeAccountingGroupOnAccountingRoute()
+    {
+        var groups = SidebarNavigation.Build(CreateUser(admin: false), "Accounting", "Accounts");
+
+        var group = Assert.Single(groups);
+        Assert.False(group.IsCurrent);
+        Assert.False(Assert.Single(group.Items).IsActive);
+    }
+
+    [Fact]
+    public void AccountingItemsHaveDedicatedIcons()
+    {
+        var groups = SidebarNavigation.Build(CreateUser(admin: true), "Accounting", "Accounts");
+        var icons = groups[5].Items.Select(SidebarNavigation.GetIconName).ToArray();
+
+        Assert.Equal(
+            [
+                "accounting-accounts",
+                "accounting-journals",
+                "accounting-ledger",
+                "accounting-trial-balance",
+                "accounting-periods",
+                "accounting-opening",
+                "accounting-income-statement",
+                "accounting-balance-sheet",
+                "accounting-cash-flow",
+                "accounting-purchase-discounts"
+            ],
             icons);
     }
 

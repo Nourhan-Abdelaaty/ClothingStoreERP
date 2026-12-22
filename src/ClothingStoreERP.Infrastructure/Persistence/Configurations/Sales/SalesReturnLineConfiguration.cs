@@ -9,7 +9,10 @@ internal sealed class SalesReturnLineConfiguration : IEntityTypeConfiguration<Sa
 {
     public void Configure(EntityTypeBuilder<SalesReturnLine> builder)
     {
-        builder.ToTable(SalesModelConstants.SalesReturnLinesTable);
+        builder.ToTable(SalesModelConstants.SalesReturnLinesTable, tableBuilder =>
+            tableBuilder.HasCheckConstraint(
+                "CK_SalesReturnLines_ReversedCogsAmount_NonNegative",
+                "[ReversedCogsAmount] IS NULL OR [ReversedCogsAmount] >= 0"));
 
         builder.HasKey(line => line.Id);
         builder.Property(line => line.Id).ValueGeneratedNever();
@@ -23,6 +26,7 @@ internal sealed class SalesReturnLineConfiguration : IEntityTypeConfiguration<Sa
         builder.Property(line => line.Quantity).HasPrecision(18, 3).IsRequired();
         builder.Property(line => line.UnitRefundAmount).HasPrecision(18, 2).IsRequired();
         builder.Property(line => line.ReturnAmount).HasPrecision(18, 2).IsRequired();
+        builder.Property(line => line.ReversedCogsAmount).HasPrecision(18, 2).IsRequired(false);
         builder.Property(line => line.Notes).IsRequired(false).HasMaxLength(SalesReturnLine.NotesMaxLength);
 
         builder.HasIndex(line => new { line.SalesReturnId, line.SalesInvoiceLineId })

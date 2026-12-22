@@ -13,6 +13,8 @@ internal static class PurchasingModelConstants
     public const string SupplierPaymentsTable = "SupplierPayments";
     public const string PurchaseReturnsTable = "PurchaseReturns";
     public const string PurchaseReturnLinesTable = "PurchaseReturnLines";
+    public const string SupplierCreditEntriesTable = "SupplierCreditEntries";
+    public const string SupplierRefundsTable = "SupplierRefunds";
 
     public const string SupplierNameUniqueIndex = "IX_Suppliers_NormalizedName";
     public const string PurchaseInvoiceNumberUniqueIndex = "IX_PurchaseInvoices_InvoiceNumber";
@@ -49,4 +51,15 @@ internal static class PurchasingModelConstants
     public const string PurchaseReturnLineQuantityPositiveCheckConstraint = "CK_PurchaseReturnLines_ReturnQuantity_Positive";
     public const string PurchaseReturnLineUnitPriceNonNegativeCheckConstraint = "CK_PurchaseReturnLines_UnitPurchasePrice_NonNegative";
     public const string PurchaseReturnLineAmountNonNegativeCheckConstraint = "CK_PurchaseReturnLines_ReturnAmount_NonNegative";
+    public const string PurchaseReturnLineGrossNonNegativeCheckConstraint = "CK_PurchaseReturnLines_GrossReturnAmount_NonNegative";
+    public const string PurchaseReturnLineDiscountNonNegativeCheckConstraint = "CK_PurchaseReturnLines_ProratedDiscountAmount_NonNegative";
+
+    public const string SupplierCreditEntrySupplierDateIndex = "IX_SupplierCreditEntries_SupplierId_OccurredAtUtc";
+    public const string SupplierCreditEntryReturnTypeUniqueIndex = "UX_SupplierCreditEntries_PurchaseReturnId_EntryType";
+    public const string SupplierCreditEntryRefundTypeUniqueIndex = "UX_SupplierCreditEntries_SupplierRefundId_EntryType";
+    public const string SupplierCreditEntryAmountPositiveCheckConstraint = "CK_SupplierCreditEntries_Amount_Positive";
+
+    public const string SupplierRefundNumberUniqueIndex = "IX_SupplierRefunds_RefundNumber";
+    public const string SupplierRefundSupplierDateIndex = "IX_SupplierRefunds_SupplierId_RefundDate";
+    public const string SupplierRefundAmountPositiveCheckConstraint = "CK_SupplierRefunds_Amount_Positive";
 }

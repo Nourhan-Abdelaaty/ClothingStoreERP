@@ -1,0 +1,232 @@
+@model JournalEntryDetailsViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    var entry = Model.Entry;
+    ViewData["Title"] = entry.EntryNumber ?? Localizer["Accounting_JournalEntryDetailsTitle"].Value;
+    ViewData["AccountingActiveTab"] = "JournalEntries";
+    var statusBadge = entry.Status switch
+    {
+        JournalEntryStatus.Posted => "bg-success-subtle text-success",
+        JournalEntryStatus.Cancelled => "bg-secondary-subtle text-secondary",
+        _ => "bg-warning-subtle text-warning-emphasis"
+    };
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Accounting" asp-action="JournalEntries">@Localizer["Accounting_JournalEntriesTitle"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location" dir="ltr">@(entry.EntryNumber ?? Localizer["Accounting_DraftUnnumbered"].Value)</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">
+                <span dir="ltr">@(entry.EntryNumber ?? Localizer["Accounting_DraftUnnumbered"].Value)</span>
+                <span class="badge @statusBadge ms-2 fs-6 align-middle">@Localizer[$"Accounting_JournalStatus_{entry.Status}"]</span>
+                @if (entry.IsReversal)
+                {
+                    <span class="badge bg-danger-subtle text-danger ms-1 fs-6 align-middle">@Localizer["Accounting_ReversalBadge"]</span>
+                }
+            </h1>
+            <p class="erp-page-subtitle">@entry.Description</p>
+        </div>
+        <div class="erp-page-actions d-flex flex-wrap gap-2">
+            @if (Model.CanEditOrPost)
+            {
+                <a class="btn btn-outline-primary" asp-controller="Accounting" asp-action="EditJournalEntry" asp-route-id="@entry.Id">@Localizer["Common_Edit"]</a>
+                <form asp-controller="Accounting" asp-action="PostJournalEntry" asp-route-id="@entry.Id" method="post" class="d-inline" data-accounting-confirm="@Localizer["Accounting_ConfirmPostJournal"]">
+                    <button type="submit" class="btn btn-success">@Localizer["Accounting_PostJournal"]</button>
+                </form>
+                <form asp-controller="Accounting" asp-action="CancelJournalEntry" asp-route-id="@entry.Id" method="post" class="d-inline" data-accounting-confirm="@Localizer["Accounting_ConfirmCancelDraft"]">
+                    <button type="submit" class="btn btn-outline-danger">@Localizer["Accounting_CancelDraft"]</button>
+                </form>
+            }
+            <a class="btn btn-outline-secondary" asp-controller="Accounting" asp-action="JournalEntries">@Localizer["Accounting_BackToJournals"]</a>
+        </div>
+    </div>
+</header>
+
+<partial name="_AccountingTabs" />
+<partial name="_AccountingAlerts" />
+
+@if (entry.Status == JournalEntryStatus.Posted)
+{
+    <div class="alert alert-light border erp-alert mb-4 d-flex align-items-center gap-2" role="status">
+        <span>@Localizer["Accounting_ImmutablePostedNotice"]</span>
+    </div>
+}
+
+<div class="card erp-card mb-4">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <div class="small text-muted">@Localizer["Accounting_EntryDate"]</div>
+                <div class="fw-semibold" dir="ltr">@DateDisplayFormat.FormatDate(entry.EntryDate)</div>
+            </div>
+            <div class="col-md-3">
+                <div class="small text-muted">@Localizer["Accounting_EntryType"]</div>
+                <div class="fw-semibold">@Localizer[$"Accounting_EntryType_{entry.EntryType}"]</div>
+            </div>
+            <div class="col-md-3">
+                <div class="small text-muted">@Localizer["Accounting_FiscalYear"]</div>
+                <div class="fw-semibold" dir="ltr">@entry.FiscalYear</div>
+            </div>
+            <div class="col-md-3">
+                <div class="small text-muted">@Localizer["Accounting_Currency"]</div>
+                <div class="fw-semibold" dir="ltr">@entry.Currency</div>
+            </div>
+            @if (!string.IsNullOrWhiteSpace(entry.SourceModule))
+            {
+                <div class="col-md-3">
+                    <div class="small text-muted">@Localizer["Accounting_SourceModule"]</div>
+                    <div dir="ltr">@entry.SourceModule</div>
+                </div>
+                <div class="col-md-3">
+                    <div class="small text-muted">@Localizer["Accounting_SourceDocumentType"]</div>
+                    <div dir="ltr">@(entry.SourceDocumentType ?? "-")</div>
+                </div>
+                <div class="col-md-3">
+                    <div class="small text-muted">@Localizer["Accounting_SourceDocumentNumber"]</div>
+                    <div>
+                        @if (Model.SourceLink is not null)
+                        {
+                            <a asp-controller="@Model.SourceLink.Controller" asp-action="@Model.SourceLink.Action" asp-route-id="@Model.SourceLink.DocumentId" dir="ltr">@Model.SourceLink.Label</a>
+                        }
+                        else
+                        {
+                            <span dir="ltr">@(entry.SourceDocumentNumber ?? entry.SourceDocumentId?.ToString() ?? "-")</span>
+                        }
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="small text-muted">@Localizer["Accounting_DiscountPostingRole"]</div>
+                    <div>@Localizer[$"Accounting_DiscountRole_{entry.DiscountPostingRole}"]</div>
+                </div>
+            }
+            @if (entry.ReferenceJournalEntryId.HasValue)
+            {
+                <div class="col-md-4">
+                    <div class="small text-muted">@Localizer["Accounting_ReferenceJournalEntry"]</div>
+                    <a asp-controller="Accounting" asp-action="JournalEntryDetails" asp-route-id="@entry.ReferenceJournalEntryId.Value">@Localizer["Accounting_ViewReferencedEntry"]</a>
+                </div>
+            }
+            @if (entry.ReversalOfJournalEntryId.HasValue)
+            {
+                <div class="col-md-4">
+                    <div class="small text-muted">@Localizer["Accounting_ReversalOf"]</div>
+                    <a asp-controller="Accounting" asp-action="JournalEntryDetails" asp-route-id="@entry.ReversalOfJournalEntryId.Value">@Localizer["Accounting_ViewOriginalEntry"]</a>
+                </div>
+            }
+            @if (entry.ReversedByJournalEntryId.HasValue)
+            {
+                <div class="col-md-4">
+                    <div class="small text-muted">@Localizer["Accounting_ReversedBy"]</div>
+                    <a asp-controller="Accounting" asp-action="JournalEntryDetails" asp-route-id="@entry.ReversedByJournalEntryId.Value">@Localizer["Accounting_ViewReversalEntry"]</a>
+                </div>
+            }
+            @if (!string.IsNullOrWhiteSpace(entry.ReversalReason))
+            {
+                <div class="col-12">
+                    <div class="small text-muted">@Localizer["Accounting_ReversalReason"]</div>
+                    <div>@entry.ReversalReason</div>
+                </div>
+            }
+            @if (!string.IsNullOrWhiteSpace(entry.Notes))
+            {
+                <div class="col-12">
+                    <div class="small text-muted">@Localizer["Accounting_Notes"]</div>
+                    <div>@entry.Notes</div>
+                </div>
+            }
+            <div class="col-md-6 small text-muted">
+                @Localizer["Accounting_CreatedAt"]: <span dir="ltr">@DateDisplayFormat.FormatDateTime(entry.CreatedAtUtc)</span>
+            </div>
+            @if (entry.PostedAtUtc.HasValue)
+            {
+                <div class="col-md-6 small text-muted">
+                    @Localizer["Accounting_PostedAt"]: <span dir="ltr">@DateDisplayFormat.FormatDateTime(entry.PostedAtUtc.Value)</span>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="card erp-card mb-4">
+    <div class="card-header">
+        <h2 class="h6 mb-0">@Localizer["Accounting_JournalLines"]</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table erp-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col" style="width: 48px;">#</th>
+                    <th scope="col" class="erp-col-code">@Localizer["Accounting_AccountCode"]</th>
+                    <th scope="col">@Localizer["Accounting_AccountName"]</th>
+                    <th scope="col">@Localizer["Accounting_LineDescription"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Accounting_Debit"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Accounting_Credit"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var line in entry.Lines.OrderBy(l => l.LineNumber))
+                {
+                    <tr>
+                        <td class="text-muted small">@line.LineNumber</td>
+                        <td class="erp-col-code fw-semibold" dir="ltr">
+                            <a asp-controller="Accounting" asp-action="AccountLedger" asp-route-AccountId="@line.AccountId">@line.AccountCodeSnapshot</a>
+                        </td>
+                        <td>@line.AccountNameSnapshot</td>
+                        <td class="text-muted small">@(line.Description ?? "-")</td>
+                        <td class="erp-col-num" dir="ltr">@line.Debit.ToString("F2")</td>
+                        <td class="erp-col-num" dir="ltr">@line.Credit.ToString("F2")</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="table-light fw-semibold">
+                    <td colspan="4" class="text-end">@Localizer["Accounting_Totals"]</td>
+                    <td class="erp-col-num" dir="ltr">@entry.TotalDebit.ToString("F2") @entry.Currency</td>
+                    <td class="erp-col-num" dir="ltr">@entry.TotalCredit.ToString("F2") @entry.Currency</td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</div>
+
+@if (Model.CanReverse)
+{
+    <div class="card erp-card border-danger-subtle">
+        <div class="card-header bg-danger-subtle text-danger">
+            <h2 class="h6 mb-0">@Localizer["Accounting_ReverseJournalTitle"]</h2>
+        </div>
+        <form asp-controller="Accounting" asp-action="ReverseJournalEntry" method="post" data-accounting-confirm="@Localizer["Accounting_ConfirmReverseJournal"]" novalidate>
+            <input type="hidden" name="OriginalJournalEntryId" value="@entry.Id" />
+            <div class="card-body">
+                <p class="small text-muted mb-3">@Localizer["Accounting_ReverseJournalHint"]</p>
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label for="ReversalDate" class="form-label">@Localizer["Accounting_ReversalDate"] <span class="text-danger">*</span></label>
+                        <input id="ReversalDate" name="ReversalDate" type="date" value="@Model.Reversal.ReversalDate.ToString("yyyy-MM-dd")" class="form-control" dir="ltr" required />
+                    </div>
+                    <div class="col-md-5">
+                        <label for="ReversalReason" class="form-label">@Localizer["Accounting_ReversalReason"] <span class="text-danger">*</span></label>
+                        <input id="ReversalReason" name="ReversalReason" class="form-control" maxlength="500" required />
+                    </div>
+                    <div class="col-md-4">
+                        <label for="Notes" class="form-label">@Localizer["Accounting_Notes"]</label>
+                        <input id="Notes" name="Notes" class="form-control" maxlength="1000" />
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer d-flex justify-content-end">
+                <button type="submit" class="btn btn-danger">@Localizer["Accounting_CreateReversal"]</button>
+            </div>
+        </form>
+    </div>
+}
+
+@section Scripts {
+    <script src="~/js/accounting.js" asp-append-version="true"></script>
+}

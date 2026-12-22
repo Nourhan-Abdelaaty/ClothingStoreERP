@@ -1,0 +1,179 @@
+@model JournalEntrySearchViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Accounting_JournalEntriesTitle"];
+    ViewData["AccountingActiveTab"] = "JournalEntries";
+    var totalPages = Model.Results.PageSize > 0
+        ? (int)Math.Ceiling((double)Model.Results.TotalCount / Model.Results.PageSize)
+        : 1;
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Accounting_JournalEntriesTitle"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Accounting_JournalEntriesTitle"]</h1>
+            <p class="erp-page-subtitle">@Localizer["Accounting_JournalEntriesSubtitle"]</p>
+        </div>
+        <div class="erp-page-actions">
+            <a class="btn btn-primary" asp-controller="Accounting" asp-action="CreateJournalEntry">@Localizer["Accounting_CreateJournalEntry"]</a>
+        </div>
+    </div>
+</header>
+
+<partial name="_AccountingTabs" />
+<partial name="_AccountingAlerts" />
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert mb-4" role="alert"></div>
+
+<form asp-controller="Accounting" asp-action="JournalEntries" method="get" class="erp-filter-panel mb-4">
+    <div class="erp-filter-primary">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-2">
+                <label asp-for="EntryNumber" class="form-label">@Localizer["Accounting_EntryNumber"]</label>
+                <input asp-for="EntryNumber" class="form-control" dir="ltr" placeholder="JE-2026-000001" />
+            </div>
+            <div class="col-md-2">
+                <label asp-for="FromDate" class="form-label">@Localizer["Common_FromDate"]</label>
+                <input asp-for="FromDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-2">
+                <label asp-for="ToDate" class="form-label">@Localizer["Common_ToDate"]</label>
+                <input asp-for="ToDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-2">
+                <label asp-for="Status" class="form-label">@Localizer["Accounting_Status"]</label>
+                <select asp-for="Status" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    @foreach (var status in Enum.GetValues<JournalEntryStatus>())
+                    {
+                        <option value="@status">@Localizer[$"Accounting_JournalStatus_{status}"]</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="EntryType" class="form-label">@Localizer["Accounting_EntryType"]</label>
+                <select asp-for="EntryType" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    @foreach (var type in Enum.GetValues<JournalEntryType>())
+                    {
+                        <option value="@type">@Localizer[$"Accounting_EntryType_{type}"]</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="SourceModule" class="form-label">@Localizer["Accounting_SourceModule"]</label>
+                <input asp-for="SourceModule" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="SourceDocumentNumber" class="form-label">@Localizer["Accounting_SourceDocumentNumber"]</label>
+                <input asp-for="SourceDocumentNumber" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-9 d-flex justify-content-end gap-2">
+                <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
+                <a class="btn btn-outline-secondary" asp-controller="Accounting" asp-action="JournalEntries">@Localizer["Common_Clear"]</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="card erp-card">
+    <div class="table-responsive">
+        <table class="table erp-table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col" class="erp-col-code">@Localizer["Accounting_EntryNumber"]</th>
+                    <th scope="col" class="erp-col-date">@Localizer["Accounting_EntryDate"]</th>
+                    <th scope="col">@Localizer["Accounting_EntryType"]</th>
+                    <th scope="col">@Localizer["Accounting_Description"]</th>
+                    <th scope="col">@Localizer["Accounting_SourceReference"]</th>
+                    <th scope="col" class="erp-col-status">@Localizer["Accounting_Status"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Accounting_TotalDebit"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Accounting_TotalCredit"]</th>
+                    <th scope="col" class="erp-col-actions">@Localizer["Common_Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Results.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-4">@Localizer["Accounting_NoJournalEntries"]</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var entry in Model.Results.Items)
+                    {
+                        var statusBadge = entry.Status switch
+                        {
+                            JournalEntryStatus.Posted => "bg-success-subtle text-success",
+                            JournalEntryStatus.Cancelled => "bg-secondary-subtle text-secondary",
+                            _ => "bg-warning-subtle text-warning-emphasis"
+                        };
+                        <tr>
+                            <td class="erp-col-code fw-semibold" dir="ltr">@(entry.EntryNumber ?? Localizer["Accounting_DraftUnnumbered"].Value)</td>
+                            <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(entry.EntryDate)</td>
+                            <td>
+                                @Localizer[$"Accounting_EntryType_{entry.EntryType}"]
+                                @if (entry.IsReversal)
+                                {
+                                    <span class="badge bg-danger-subtle text-danger ms-1">@Localizer["Accounting_ReversalBadge"]</span>
+                                }
+                            </td>
+                            <td>@entry.Description</td>
+                            <td dir="ltr" class="small text-muted">
+                                @if (!string.IsNullOrWhiteSpace(entry.SourceModule))
+                                {
+                                    <span>@entry.SourceModule / @(entry.SourceDocumentNumber ?? entry.SourceDocumentType ?? "-")</span>
+                                }
+                                else
+                                {
+                                    <span>-</span>
+                                }
+                            </td>
+                            <td class="erp-col-status"><span class="badge @statusBadge">@Localizer[$"Accounting_JournalStatus_{entry.Status}"]</span></td>
+                            <td class="erp-col-num" dir="ltr">@entry.TotalDebit.ToString("F2")</td>
+                            <td class="erp-col-num" dir="ltr">@entry.TotalCredit.ToString("F2")</td>
+                            <td class="erp-col-actions">
+                                <div class="erp-row-actions">
+                                    <a class="btn btn-sm btn-outline-primary" asp-controller="Accounting" asp-action="JournalEntryDetails" asp-route-id="@entry.Id">@Localizer["Common_ViewDetails"]</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (totalPages > 1)
+    {
+        <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="small text-muted">@string.Format(Localizer["Accounting_PaginationSummary"].Value, Model.Results.PageNumber, totalPages, Model.Results.TotalCount)</span>
+            <nav aria-label="@Localizer["Accounting_JournalEntriesTitle"]">
+                <ul class="pagination pagination-sm mb-0">
+                    <li class="page-item @(Model.Results.PageNumber <= 1 ? "disabled" : null)">
+                        <a class="page-link" asp-controller="Accounting" asp-action="JournalEntries"
+                           asp-route-FromDate="@Model.FromDate" asp-route-ToDate="@Model.ToDate"
+                           asp-route-Status="@Model.Status" asp-route-EntryType="@Model.EntryType"
+                           asp-route-SourceModule="@Model.SourceModule" asp-route-EntryNumber="@Model.EntryNumber"
+                           asp-route-SourceDocumentNumber="@Model.SourceDocumentNumber"
+                           asp-route-PageNumber="@(Model.Results.PageNumber - 1)" asp-route-PageSize="@Model.Results.PageSize">@Localizer["Accounting_Previous"]</a>
+                    </li>
+                    <li class="page-item @(Model.Results.PageNumber >= totalPages ? "disabled" : null)">
+                        <a class="page-link" asp-controller="Accounting" asp-action="JournalEntries"
+                           asp-route-FromDate="@Model.FromDate" asp-route-ToDate="@Model.ToDate"
+                           asp-route-Status="@Model.Status" asp-route-EntryType="@Model.EntryType"
+                           asp-route-SourceModule="@Model.SourceModule" asp-route-EntryNumber="@Model.EntryNumber"
+                           asp-route-SourceDocumentNumber="@Model.SourceDocumentNumber"
+                           asp-route-PageNumber="@(Model.Results.PageNumber + 1)" asp-route-PageSize="@Model.Results.PageSize">@Localizer["Accounting_Next"]</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    }
+</div>

@@ -97,6 +97,8 @@ public sealed class SharedResource
 
     public static string Inventory_Direction => GetString(nameof(Inventory_Direction));
     public static string Inventory_Quantity => GetString(nameof(Inventory_Quantity));
+    public static string Inventory_TotalValue => GetString(nameof(Inventory_TotalValue));
+    public static string Inventory_AdjustmentCategory => GetString(nameof(Inventory_AdjustmentCategory));
     public static string Inventory_Reason => GetString(nameof(Inventory_Reason));
     public static string Inventory_Notes => GetString(nameof(Inventory_Notes));
     public static string Inventory_StocktakeScope => GetString(nameof(Inventory_StocktakeScope));
@@ -104,6 +106,11 @@ public sealed class SharedResource
     public static string Inventory_Error_VariantRequired => GetString(nameof(Inventory_Error_VariantRequired));
     public static string Inventory_Error_QuantityPositive => GetString(nameof(Inventory_Error_QuantityPositive));
     public static string Inventory_Error_QuantityScale => GetString(nameof(Inventory_Error_QuantityScale));
+    public static string Inventory_Error_CostBasisRequired => GetString(nameof(Inventory_Error_CostBasisRequired));
+    public static string Inventory_Error_InvalidTotalValue => GetString(nameof(Inventory_Error_InvalidTotalValue));
+    public static string Inventory_Error_TotalValueMustBePositive => GetString(nameof(Inventory_Error_TotalValueMustBePositive));
+    public static string Inventory_Error_TotalValueMustBePositiveForSku => GetString(nameof(Inventory_Error_TotalValueMustBePositiveForSku));
+    public static string Inventory_Error_InvalidAdjustmentCategory => GetString(nameof(Inventory_Error_InvalidAdjustmentCategory));
     public static string Inventory_Error_PhysicalQuantityNonNegative => GetString(nameof(Inventory_Error_PhysicalQuantityNonNegative));
     public static string Inventory_Error_ReasonRequired => GetString(nameof(Inventory_Error_ReasonRequired));
     public static string Inventory_Error_ReasonMaxLength => GetString(nameof(Inventory_Error_ReasonMaxLength));

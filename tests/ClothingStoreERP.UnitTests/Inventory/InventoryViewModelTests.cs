@@ -35,6 +35,7 @@ public sealed class InventoryViewModelTests
             ProductVariantId = Guid.NewGuid(),
             Direction = StockMovementDirection.Increase,
             Quantity = 0m,
+            TotalValue = 100m,
             Reason = "Recount"
         };
         Assert.Contains(Validate(zero), r => r.MemberNames.Contains(nameof(ManualAdjustmentViewModel.Quantity)));
@@ -44,6 +45,7 @@ public sealed class InventoryViewModelTests
             ProductVariantId = Guid.NewGuid(),
             Direction = StockMovementDirection.Increase,
             Quantity = 1.2345m,
+            TotalValue = 100m,
             Reason = "Recount"
         };
         Assert.Contains(Validate(tooManyDecimals), r => r.MemberNames.Contains(nameof(ManualAdjustmentViewModel.Quantity)));
@@ -86,8 +88,8 @@ public sealed class InventoryViewModelTests
         {
             Lines =
             [
-                new() { ProductVariantId = variantId, Quantity = 5m },
-                new() { ProductVariantId = variantId, Quantity = 3m }
+                new() { ProductVariantId = variantId, Quantity = 5m, TotalValue = 500m },
+                new() { ProductVariantId = variantId, Quantity = 3m, TotalValue = 300m }
             ]
         };
         Assert.NotEmpty(Validate(duplicate));
@@ -96,8 +98,8 @@ public sealed class InventoryViewModelTests
         {
             Lines =
             [
-                new() { ProductVariantId = Guid.NewGuid(), Quantity = 1.500m },
-                new() { ProductVariantId = Guid.NewGuid(), Quantity = 2.250m }
+                new() { ProductVariantId = Guid.NewGuid(), Quantity = 1.500m, TotalValue = 150.00m },
+                new() { ProductVariantId = Guid.NewGuid(), Quantity = 2.250m, TotalValue = 225.50m }
             ]
         };
         Assert.Empty(Validate(valid));

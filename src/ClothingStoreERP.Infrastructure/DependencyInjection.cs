@@ -1,8 +1,10 @@
+using ClothingStoreERP.Application.Accounting;
 using ClothingStoreERP.Application.Authentication;
 using ClothingStoreERP.Application.Catalog;
 using ClothingStoreERP.Application.Inventory;
 using ClothingStoreERP.Application.Purchasing;
 using ClothingStoreERP.Application.Sales;
+using ClothingStoreERP.Infrastructure.Accounting;
 using ClothingStoreERP.Infrastructure.Catalog;
 using ClothingStoreERP.Infrastructure.Identity;
 using ClothingStoreERP.Infrastructure.Inventory;
@@ -54,6 +56,12 @@ public static class DependencyInjection
         services.AddScoped<IPurchasingUseCases, PurchasingUseCases>();
         services.AddScoped<ISalesStore, SalesStore>();
         services.AddScoped<ISalesUseCases, SalesUseCases>();
+        services.AddScoped<AccountingPostingEngine>();
+        services.AddScoped<IAccountingPostingEngine>(provider =>
+            provider.GetRequiredService<AccountingPostingEngine>());
+        services.AddScoped<IAccountingStore, AccountingStore>();
+        services.AddScoped<IAccountingUseCases, AccountingUseCases>();
+        services.AddScoped<IAccountingSeedProvisioner, AccountingSeedProvisioner>();
 
         return services;
     }

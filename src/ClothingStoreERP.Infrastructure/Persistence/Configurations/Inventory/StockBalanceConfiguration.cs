@@ -10,9 +10,17 @@ internal sealed class StockBalanceConfiguration : IEntityTypeConfiguration<Stock
     public void Configure(EntityTypeBuilder<StockBalance> builder)
     {
         builder.ToTable(InventoryModelConstants.StockBalancesTable, tableBuilder =>
+        {
             tableBuilder.HasCheckConstraint(
                 InventoryModelConstants.StockBalanceNonNegativeCheckConstraint,
-                "[QuantityOnHand] >= 0"));
+                "[QuantityOnHand] >= 0");
+            tableBuilder.HasCheckConstraint(
+                InventoryModelConstants.StockBalanceRemainingValueNonNegativeCheckConstraint,
+                "[RemainingValue] >= 0");
+            tableBuilder.HasCheckConstraint(
+                InventoryModelConstants.StockBalanceZeroQtyZeroValueCheckConstraint,
+                "[QuantityOnHand] > 0 OR [RemainingValue] = 0");
+        });
 
         builder.HasKey(balance => balance.Id);
         builder.Property(balance => balance.Id).ValueGeneratedNever();
@@ -24,6 +32,13 @@ internal sealed class StockBalanceConfiguration : IEntityTypeConfiguration<Stock
         builder.Property(balance => balance.QuantityOnHand)
             .HasPrecision(18, 3)
             .IsRequired();
+
+        builder.Property(balance => balance.RemainingValue)
+            .HasPrecision(18, 2)
+            .HasDefaultValue(0m)
+            .IsRequired();
+
+        builder.Ignore(balance => balance.CurrentUnitCost);
 
         builder.Property(balance => balance.UpdatedAtUtc)
             .IsRequired();

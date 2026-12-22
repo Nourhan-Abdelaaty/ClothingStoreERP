@@ -1,4 +1,5 @@
 using ClothingStoreERP.Domain.Inventory;
+using ClothingStoreERP.Domain.Purchasing;
 
 namespace ClothingStoreERP.Application.Inventory;
 
@@ -274,6 +275,22 @@ public sealed class InventoryUseCases : IInventoryUseCases
 
             var normalizedNotes = ValidateOptionalNotes(input.Notes, StockMovement.NotesMaxLength, nameof(input.Notes), errors);
 
+            if (input.Direction == StockMovementDirection.Increase)
+            {
+                if (!input.TotalValue.HasValue)
+                {
+                    errors.Add(new InventoryError("CostBasisRequired", nameof(input.TotalValue), "Total value is required for manual stock increases."));
+                }
+                else if (input.TotalValue.Value < 0m || input.TotalValue.Value > MoneyValidation.MaxValue || !MoneyValidation.HasValidScale(input.TotalValue.Value))
+                {
+                    errors.Add(new InventoryError("InvalidTotalValue", nameof(input.TotalValue), "Total value must be a non-negative decimal(18,2) amount."));
+                }
+            }
+            else if (input.AdjustmentCategory.HasValue && !Enum.IsDefined(input.AdjustmentCategory.Value))
+            {
+                errors.Add(new InventoryError("InvalidAdjustmentCategory", nameof(input.AdjustmentCategory), "Invalid adjustment category."));
+            }
+
             if (errors.Count > 0)
             {
                 return InventoryResult<Guid>.Validation(errors.ToArray());
@@ -341,6 +358,15 @@ public sealed class InventoryUseCases : IInventoryUseCases
                     }
 
                     ValidatePositiveQuantity(line.Quantity, $"Lines[{index}].Quantity", errors);
+
+                    if (!line.TotalValue.HasValue)
+                    {
+                        errors.Add(new InventoryError("CostBasisRequired", $"Lines[{index}].TotalValue", "Total value is required for opening balance lines."));
+                    }
+                    else if (line.TotalValue.Value < 0m || line.TotalValue.Value > MoneyValidation.MaxValue || !MoneyValidation.HasValidScale(line.TotalValue.Value))
+                    {
+                        errors.Add(new InventoryError("InvalidTotalValue", $"Lines[{index}].TotalValue", "Total value must be a non-negative decimal(18,2) amount."));
+                    }
                 }
             }
 
@@ -467,6 +493,10 @@ public sealed class InventoryUseCases : IInventoryUseCases
                     }
 
                     ValidateNonNegativePhysicalQuantity(line.PhysicalQuantity, $"Lines[{index}].PhysicalQuantity", errors);
+                    if (line.TotalValue.HasValue && (line.TotalValue.Value < 0m || line.TotalValue.Value > MoneyValidation.MaxValue || !MoneyValidation.HasValidScale(line.TotalValue.Value)))
+                    {
+                        errors.Add(new InventoryError("InvalidTotalValue", $"Lines[{index}].TotalValue", "Total value must be a non-negative decimal(18,2) amount."));
+                    }
                     var lineNotes = ValidateOptionalNotes(line.Notes, StocktakeLine.NotesMaxLength, $"Lines[{index}].Notes", errors);
                     normalizedLines.Add(line with { Notes = lineNotes });
                 }

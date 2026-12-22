@@ -32,4 +32,12 @@ public sealed class InitialSetupViewModel
     public bool DefaultWarehouseIsError { get; set; }
 
     public bool DefaultWarehouseIsSuccess { get; set; }
+
+    public bool CanProvisionAccountingSeed { get; set; }
+
+    public string? AccountingSeedStatusMessage { get; set; }
+
+    public bool AccountingSeedIsError { get; set; }
+
+    public bool AccountingSeedIsSuccess { get; set; }
 }

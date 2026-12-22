@@ -123,14 +123,15 @@ public sealed class StocktakeSession
         Guid productVariantId,
         decimal systemQuantitySnapshot,
         decimal physicalQuantity,
-        string? notes = null)
+        string? notes = null,
+        decimal? totalValue = null)
     {
         EnsureDraft();
 
         var line = _lines.SingleOrDefault(candidate => candidate.ProductVariantId == productVariantId)
             ?? throw new InvalidOperationException("The specified Product Variant does not belong to this Stocktake session.");
 
-        line.RecordCount(systemQuantitySnapshot, physicalQuantity, notes);
+        line.RecordCount(systemQuantitySnapshot, physicalQuantity, notes, totalValue);
     }
 
     public void RefreshSystemSnapshots(IReadOnlyDictionary<Guid, decimal> currentBalancesByVariant)

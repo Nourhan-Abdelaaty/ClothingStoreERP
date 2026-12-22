@@ -17,6 +17,9 @@ internal sealed class StocktakeLineConfiguration : IEntityTypeConfiguration<Stoc
             tableBuilder.HasCheckConstraint(
                 InventoryModelConstants.StocktakeLinePhysicalQuantityNonNegativeCheckConstraint,
                 "[PhysicalQuantity] IS NULL OR [PhysicalQuantity] >= 0");
+            tableBuilder.HasCheckConstraint(
+                InventoryModelConstants.StocktakeLineTotalValueNonNegativeCheckConstraint,
+                "[TotalValue] IS NULL OR [TotalValue] >= 0");
         });
 
         builder.HasKey(line => line.Id);
@@ -35,6 +38,10 @@ internal sealed class StocktakeLineConfiguration : IEntityTypeConfiguration<Stoc
             .IsRequired(false);
 
         builder.Property(line => line.AdjustmentMovementId)
+            .IsRequired(false);
+
+        builder.Property(line => line.TotalValue)
+            .HasPrecision(18, 2)
             .IsRequired(false);
 
         builder.Property(line => line.Notes)

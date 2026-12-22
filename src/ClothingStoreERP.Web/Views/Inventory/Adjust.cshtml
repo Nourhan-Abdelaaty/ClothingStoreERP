@@ -54,7 +54,7 @@
 
             <div class="col-md-3">
                 <label asp-for="Direction" class="form-label">@Localizer["Inventory_Direction"]</label>
-                <select asp-for="Direction" class="form-select">
+                <select asp-for="Direction" class="form-select" data-adjust-direction-select>
                     <option value="@StockMovementDirection.Increase">@Localizer["Inventory_Direction_Increase"]</option>
                     <option value="@StockMovementDirection.Decrease">@Localizer["Inventory_Direction_Decrease"]</option>
                 </select>
@@ -66,6 +66,26 @@
                 <input asp-for="Quantity" type="number" step="0.001" min="0.001" class="form-control" />
                 <div class="form-text">@Localizer["Inventory_QuantityHint"]</div>
                 <span asp-validation-for="Quantity" class="field-validation-error small"></span>
+            </div>
+
+            @{
+                var isIncrease = Model.Direction == StockMovementDirection.Increase;
+            }
+            <div class="col-md-4 @(isIncrease ? "" : "d-none")" data-adjust-total-value-group>
+                <label asp-for="TotalValue" class="form-label">@Localizer["Inventory_TotalValue"]</label>
+                <input asp-for="TotalValue" type="number" step="0.01" min="0" dir="ltr" inputmode="decimal" class="form-control" data-adjust-total-value-input disabled="@(!isIncrease)" required="@isIncrease" />
+                <div class="form-text">@Localizer["Inventory_TotalValueHint"]</div>
+                <span asp-validation-for="TotalValue" class="field-validation-error small"></span>
+            </div>
+
+            <div class="col-md-4 @(!isIncrease ? "" : "d-none")" data-adjust-category-group>
+                <label asp-for="AdjustmentCategory" class="form-label">@Localizer["Inventory_AdjustmentCategory"]</label>
+                <select asp-for="AdjustmentCategory" class="form-select" data-adjust-category-select disabled="@isIncrease">
+                    <option value="@AdjustmentCategory.Shortage">@Localizer["Inventory_AdjustmentCategory_Shortage"]</option>
+                    <option value="@AdjustmentCategory.WriteOff">@Localizer["Inventory_AdjustmentCategory_WriteOff"]</option>
+                </select>
+                <div class="form-text">@Localizer["Inventory_AdjustmentCategoryHint"]</div>
+                <span asp-validation-for="AdjustmentCategory" class="field-validation-error small"></span>
             </div>
 
             <div class="col-12">

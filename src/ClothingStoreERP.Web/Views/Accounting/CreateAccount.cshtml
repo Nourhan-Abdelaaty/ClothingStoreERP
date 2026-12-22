@@ -1,0 +1,92 @@
+@using System.Globalization
+@model AccountFormViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Accounting_CreateAccount"];
+    ViewData["AccountingActiveTab"] = "Accounts";
+    var isArabic = CultureInfo.CurrentUICulture.Name == "ar-EG";
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Accounting" asp-action="Accounts">@Localizer["Accounting_AccountsTitle"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Accounting_CreateAccount"]</li>
+        </ol>
+    </nav>
+    <h1 class="erp-page-title">@Localizer["Accounting_CreateAccount"]</h1>
+    <p class="erp-page-subtitle">@Localizer["Accounting_CreateAccountSubtitle"]</p>
+</header>
+
+<partial name="_AccountingTabs" />
+<partial name="_AccountingAlerts" />
+
+<form asp-controller="Accounting" asp-action="CreateAccount" method="post" novalidate>
+    <div asp-validation-summary="All" class="alert alert-danger erp-alert mb-4" role="alert"></div>
+
+    <div class="card erp-card mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label asp-for="Code" class="form-label">@Localizer["Accounting_AccountCode"] <span class="text-danger">*</span></label>
+                    <input asp-for="Code" class="form-control" dir="ltr" maxlength="32" />
+                    <span asp-validation-for="Code" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="NameEn" class="form-label">@Localizer["Accounting_NameEn"] <span class="text-danger">*</span></label>
+                    <input asp-for="NameEn" class="form-control" dir="ltr" maxlength="150" />
+                    <span asp-validation-for="NameEn" class="text-danger small"></span>
+                </div>
+                <div class="col-md-5">
+                    <label asp-for="NameAr" class="form-label">@Localizer["Accounting_NameAr"] <span class="text-danger">*</span></label>
+                    <input asp-for="NameAr" class="form-control" dir="rtl" maxlength="150" />
+                    <span asp-validation-for="NameAr" class="text-danger small"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="ParentAccountId" class="form-label">@Localizer["Accounting_ParentAccount"]</label>
+                    <select asp-for="ParentAccountId" class="form-select">
+                        <option value="">@Localizer["Accounting_NoParentRoot"]</option>
+                        @foreach (var opt in Model.ParentOptions.Where(o => !o.IsPostable))
+                        {
+                            <option value="@opt.Id">@opt.DisplayLabel(isArabic)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="AccountType" class="form-label">@Localizer["Accounting_AccountType"] <span class="text-danger">*</span></label>
+                    <select asp-for="AccountType" class="form-select">
+                        @foreach (var type in Enum.GetValues<AccountType>())
+                        {
+                            <option value="@type">@Localizer[$"Accounting_AccountType_{type}"]</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="NormalBalance" class="form-label">@Localizer["Accounting_NormalBalance"] <span class="text-danger">*</span></label>
+                    <select asp-for="NormalBalance" class="form-select">
+                        @foreach (var bal in Enum.GetValues<NormalBalance>())
+                        {
+                            <option value="@bal">@Localizer[$"Accounting_NormalBalance_{bal}"]</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2 d-flex align-items-end">
+                    <div class="form-check form-switch mb-2">
+                        <input asp-for="IsPostable" class="form-check-input" type="checkbox" role="switch" />
+                        <label asp-for="IsPostable" class="form-check-label">@Localizer["Accounting_Postable"]</label>
+                    </div>
+                </div>
+                <div class="col-12">
+                    <label asp-for="Description" class="form-label">@Localizer["Accounting_Description"]</label>
+                    <textarea asp-for="Description" class="form-control" rows="2" maxlength="500"></textarea>
+                    <span asp-validation-for="Description" class="text-danger small"></span>
+                </div>
+            </div>
+        </div>
+        <div class="card-footer d-flex justify-content-end gap-2">
+            <a class="btn btn-outline-secondary" asp-controller="Accounting" asp-action="Accounts">@Localizer["Common_Cancel"]</a>
+            <button type="submit" class="btn btn-primary">@Localizer["Common_Save"]</button>
+        </div>
+    </div>
+</form>

@@ -1,0 +1,259 @@
+@using System.Globalization
+@model CashFlowStatementViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Accounting_CashFlowTitle"];
+    ViewData["AccountingActiveTab"] = "CashFlowStatement";
+    var isArabic = CultureInfo.CurrentUICulture.Name == "ar-EG";
+}
+
+<header class="erp-page-header d-flex flex-wrap align-items-start justify-content-between gap-3">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="erp-breadcrumb">
+                <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+                <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Accounting_CashFlowTitle"]</li>
+            </ol>
+        </nav>
+        <h1 class="erp-page-title">@Localizer["Accounting_CashFlowTitle"]</h1>
+        <p class="erp-page-subtitle">@Localizer["Accounting_CashFlowSubtitle"]</p>
+    </div>
+    <div class="d-print-none">
+        <button type="button" class="btn btn-outline-secondary" onclick="window.print()">@Localizer["Common_Print"]</button>
+    </div>
+</header>
+
+<partial name="_AccountingTabs" />
+<partial name="_AccountingAlerts" />
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert mb-4" role="alert"></div>
+
+<form asp-controller="Accounting" asp-action="CashFlowStatement" method="get" class="erp-filter-panel mb-4">
+    <div class="erp-filter-primary">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label asp-for="FromDate" class="form-label">@Localizer["Common_FromDate"]</label>
+                <input asp-for="FromDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="ToDate" class="form-label">@Localizer["Common_ToDate"]</label>
+                <input asp-for="ToDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
+                <a class="btn btn-outline-secondary" asp-controller="Accounting" asp-action="CashFlowStatement">@Localizer["Common_Clear"]</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (Model.Result is not null)
+{
+    var r = Model.Result;
+    <partial name="_ReportPeriodWarning" model="r.PeriodWarning" />
+
+    <div class="alert @(r.IsReconciled ? "alert-success" : "alert-danger") erp-alert mb-4" role="status">
+        @if (r.IsReconciled)
+        {
+            @Localizer["Accounting_CF_Reconciled"]
+        }
+        else
+        {
+            @string.Format(Localizer["Accounting_CF_Unreconciled"].Value, r.ReconciliationVariance.ToString("N2"))
+        }
+    </div>
+
+    @if (r.HasUnclassifiedItems)
+    {
+        <div class="alert alert-warning erp-alert mb-4" role="status">
+            <strong>@Localizer["Accounting_CF_UnclassifiedWarningTitle"]</strong>
+            <div class="small mt-1">@Localizer["Accounting_CF_UnclassifiedWarningHint"]</div>
+        </div>
+    }
+
+    <div class="card erp-card mb-4">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="fw-semibold">@Localizer["Accounting_CashFlowTitle"]</span>
+            <span class="small text-muted" dir="ltr">@r.FromDate.ToString("yyyy-MM-dd") — @r.ToDate.ToString("yyyy-MM-dd") (EGP)</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table erp-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">@Localizer["Accounting_CF_LineItem"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Accounting_Amount"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr class="erp-report-group-row">
+                        <td>@Localizer["Accounting_CF_OpeningCash"]</td>
+                        <td class="erp-col-num" dir="ltr">@r.OpeningCash.ToString("N2")</td>
+                    </tr>
+                    @if (r.OpeningCashEstablished != 0m)
+                    {
+                        <tr>
+                            <td>@Localizer["Accounting_CF_OpeningCashEstablished"]</td>
+                            <td class="erp-col-num" dir="ltr">@r.OpeningCashEstablished.ToString("N2")</td>
+                        </tr>
+                    }
+
+                    <tr class="table-light fw-semibold">
+                        <td colspan="2">@Localizer["Accounting_CF_OperatingSection"]</td>
+                    </tr>
+                    <tr>
+                        <td class="erp-report-depth-1">@Localizer["Accounting_IS_NetIncome"]</td>
+                        <td class="erp-col-num" dir="ltr">@r.NetIncome.ToString("N2")</td>
+                    </tr>
+                    @foreach (var item in r.OperatingActivities)
+                    {
+                        <tr>
+                            <td class="erp-report-depth-1">@Localizer[$"Accounting_CF_{item.LineKey}"]</td>
+                            <td class="erp-col-num" dir="ltr">@item.Amount.ToString("N2")</td>
+                        </tr>
+                    }
+                    <tr class="erp-report-group-row">
+                        <td>@Localizer["Accounting_CF_NetOperatingCash"]</td>
+                        <td class="erp-col-num" dir="ltr">@r.OperatingCashFlow.ToString("N2")</td>
+                    </tr>
+
+                    <tr class="table-light fw-semibold">
+                        <td colspan="2">@Localizer["Accounting_CF_InvestingSection"]</td>
+                    </tr>
+                    @if (r.InvestingActivities.Count == 0)
+                    {
+                        <tr>
+                            <td class="erp-report-depth-1 text-muted">@Localizer["Accounting_CF_NoneInPeriod"]</td>
+                            <td class="erp-col-num text-muted" dir="ltr">0.00</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var item in r.InvestingActivities)
+                        {
+                            <tr>
+                                <td class="erp-report-depth-1">@Localizer[$"Accounting_CF_{item.LineKey}"]</td>
+                                <td class="erp-col-num" dir="ltr">@item.Amount.ToString("N2")</td>
+                            </tr>
+                        }
+                    }
+                    <tr class="erp-report-group-row">
+                        <td>@Localizer["Accounting_CF_NetInvestingCash"]</td>
+                        <td class="erp-col-num" dir="ltr">@r.InvestingCashFlow.ToString("N2")</td>
+                    </tr>
+
+                    <tr class="table-light fw-semibold">
+                        <td colspan="2">@Localizer["Accounting_CF_FinancingSection"]</td>
+                    </tr>
+                    @if (r.FinancingActivities.Count == 0)
+                    {
+                        <tr>
+                            <td class="erp-report-depth-1 text-muted">@Localizer["Accounting_CF_NoneInPeriod"]</td>
+                            <td class="erp-col-num text-muted" dir="ltr">0.00</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var item in r.FinancingActivities)
+                        {
+                            <tr>
+                                <td class="erp-report-depth-1">@Localizer[$"Accounting_CF_{item.LineKey}"]</td>
+                                <td class="erp-col-num" dir="ltr">@item.Amount.ToString("N2")</td>
+                            </tr>
+                        }
+                    }
+                    <tr class="erp-report-group-row">
+                        <td>@Localizer["Accounting_CF_NetFinancingCash"]</td>
+                        <td class="erp-col-num" dir="ltr">@r.FinancingCashFlow.ToString("N2")</td>
+                    </tr>
+
+                    @if (r.HasUnclassifiedItems)
+                    {
+                        <tr class="table-warning fw-semibold">
+                            <td colspan="2">@Localizer["Accounting_CF_UnclassifiedSection"]</td>
+                        </tr>
+                        foreach (var item in r.UnclassifiedItems)
+                        {
+                            <tr>
+                                <td class="erp-report-depth-1">
+                                    @if (item.AccountId.HasValue)
+                                    {
+                                        <a asp-controller="Accounting" asp-action="AccountLedger"
+                                           asp-route-AccountId="@item.AccountId"
+                                           asp-route-FromDate="@r.FromDate"
+                                           asp-route-ToDate="@r.ToDate" dir="ltr">@item.AccountCode</a>
+                                        <span class="mx-1">—</span>
+                                    }
+                                    @(isArabic ? item.LabelAr : item.LabelEn)
+                                    @if (item.JournalEntryId.HasValue)
+                                    {
+                                        <span class="ms-2 small text-muted">
+                                            (<a asp-controller="Accounting" asp-action="JournalEntryDetails"
+                                                asp-route-id="@item.JournalEntryId" dir="ltr">@item.EntryNumber</a>,
+                                            <span dir="ltr">@item.EntryDate?.ToString("yyyy-MM-dd")</span>)
+                                        </span>
+                                    }
+                                </td>
+                                <td class="erp-col-num" dir="ltr">@item.Amount.ToString("N2")</td>
+                            </tr>
+                        }
+                        <tr class="erp-report-group-row">
+                            <td>@Localizer["Accounting_CF_NetUnclassifiedCash"]</td>
+                            <td class="erp-col-num" dir="ltr">@r.UnclassifiedCashFlow.ToString("N2")</td>
+                        </tr>
+                    }
+
+                    <tr class="table-secondary fw-semibold">
+                        <td>@Localizer["Accounting_CF_ActualNetCashChange"]</td>
+                        <td class="erp-col-num" dir="ltr">@r.ActualNetCashChange.ToString("N2")</td>
+                    </tr>
+                </tbody>
+                <tfoot>
+                    <tr class="table-dark fw-bold">
+                        <td>@Localizer["Accounting_CF_ClosingCash"]</td>
+                        <td class="erp-col-num" dir="ltr">@r.ClosingCash.ToString("N2")</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    @if (r.InternalCashTransferGrossTotal > 0m)
+    {
+        <div class="alert alert-info erp-alert mb-4" role="status">
+            @string.Format(Localizer["Accounting_CF_InternalTransfersNote"].Value, r.InternalCashTransferGrossTotal.ToString("N2"))
+        </div>
+    }
+
+    @if (r.NonCashDisclosures.Count > 0)
+    {
+        <div class="card erp-card">
+            <div class="card-header fw-semibold">@Localizer["Accounting_CF_NonCashDisclosuresTitle"]</div>
+            <div class="table-responsive">
+                <table class="table erp-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">@Localizer["Accounting_EntryNumber"]</th>
+                            <th scope="col">@Localizer["Accounting_EntryDate"]</th>
+                            <th scope="col">@Localizer["Accounting_Description"]</th>
+                            <th scope="col" class="erp-col-num">@Localizer["Accounting_Amount"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var d in r.NonCashDisclosures)
+                        {
+                            <tr>
+                                <td dir="ltr">
+                                    <a asp-controller="Accounting" asp-action="JournalEntryDetails"
+                                       asp-route-id="@d.JournalEntryId">@d.EntryNumber</a>
+                                </td>
+                                <td dir="ltr">@d.EntryDate.ToString("yyyy-MM-dd")</td>
+                                <td>@d.Description</td>
+                                <td class="erp-col-num" dir="ltr">@d.TotalDebit.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+}

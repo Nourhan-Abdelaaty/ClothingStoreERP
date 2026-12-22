@@ -164,6 +164,7 @@ public sealed class InventoryController : Controller
         }
 
         var userId = GetCurrentUserId();
+        var isIncrease = model.Direction == StockMovementDirection.Increase;
         var result = await _inventory.PostManualAdjustmentAsync(
             new ManualAdjustmentInput(
                 model.ProductVariantId!.Value,
@@ -171,7 +172,9 @@ public sealed class InventoryController : Controller
                 model.Quantity!.Value,
                 model.Reason,
                 NormalizeOptional(model.Notes),
-                model.ProductId),
+                model.ProductId,
+                isIncrease ? model.TotalValue : null,
+                isIncrease ? null : model.AdjustmentCategory),
             userId,
             cancellationToken);
 
@@ -238,7 +241,11 @@ public sealed class InventoryController : Controller
 
         var lines = model.Lines
             .Where(line => line is not null && line.ProductVariantId.HasValue && line.Quantity.HasValue)
-            .Select(line => new OpeningBalanceLineInput(line.ProductVariantId!.Value, line.Quantity!.Value, line.ProductId))
+            .Select(line => new OpeningBalanceLineInput(
+                line.ProductVariantId!.Value,
+                line.Quantity!.Value,
+                line.ProductId,
+                line.TotalValue))
             .ToList();
 
         var result = await _inventory.PostOpeningBalanceBatchAsync(
@@ -403,7 +410,8 @@ public sealed class InventoryController : Controller
             .Select(line => new StocktakeCountLineInput(
                 line.ProductVariantId,
                 line.PhysicalQuantity!.Value,
-                NormalizeOptional(line.Notes)))
+                NormalizeOptional(line.Notes),
+                line.TotalValue))
             .ToList();
 
         var result = await _inventory.SaveStocktakeCountsAsync(
@@ -635,6 +643,17 @@ public sealed class InventoryController : Controller
             "NoMatchingSkus" => _localizer["Inventory_Error_NoMatchingSkus"].Value,
             "SessionNotFound" or "StocktakeNotFound" => _localizer["Inventory_Error_SessionNotFound"].Value,
             "BatchNotFound" or "OpeningBalanceBatchNotFound" => _localizer["Inventory_Error_BatchNotFound"].Value,
+            "CostBasisRequired" => !string.IsNullOrWhiteSpace(error.Sku)
+                ? string.Format(_localizer["Inventory_Error_CostBasisRequiredForSku"].Value, error.Sku)
+                : _localizer["Inventory_Error_CostBasisRequired"].Value,
+            "InvalidTotalValue" => _localizer["Inventory_Error_InvalidTotalValue"].Value,
+            "TotalValueMustBePositive" => !string.IsNullOrWhiteSpace(error.Sku)
+                ? string.Format(_localizer["Inventory_Error_TotalValueMustBePositiveForSku"].Value, error.Sku)
+                : _localizer["Inventory_Error_TotalValueMustBePositive"].Value,
+            "InvalidAdjustmentCategory" => _localizer["Inventory_Error_InvalidAdjustmentCategory"].Value,
+            "InvalidInventoryCostState" => _localizer["Inventory_Error_InvalidInventoryCostState"].Value,
+            "InventoryValueWouldBecomeNegative" => _localizer["Inventory_Error_InventoryValueWouldBecomeNegative"].Value,
+            "OriginalCostUnavailable" => _localizer["Inventory_Error_OriginalCostUnavailable"].Value,
             "Cancelled" => _localizer["Inventory_Error_Cancelled"].Value,
             _ => !string.IsNullOrWhiteSpace(error.Message)
                 ? error.Message

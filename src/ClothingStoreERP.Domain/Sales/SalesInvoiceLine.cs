@@ -73,6 +73,23 @@ public sealed class SalesInvoiceLine
 
     public decimal NetLineTotal { get; private set; }
 
+    /// <summary>
+    /// Captured MWAC Cost of Goods Sold for this line at invoice approval (Phase 7).
+    /// Null only for historical pre-Phase-7 rows.
+    /// </summary>
+    public decimal? CogsAmount { get; private set; }
+
+    public void RecordCogsAmount(decimal cogsAmount)
+    {
+        MoneyValidation.EnsureNonNegative(cogsAmount, nameof(cogsAmount));
+        if (CogsAmount.HasValue)
+        {
+            throw new InvalidOperationException("COGS amount has already been recorded for this sales invoice line.");
+        }
+
+        CogsAmount = MoneyValidation.Round2(cogsAmount);
+    }
+
     public static SalesInvoiceLine Create(
         Guid salesInvoiceId,
         Guid productId,

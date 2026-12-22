@@ -1,0 +1,24 @@
+@model FinancialReportPeriodWarningDto
+@inject IStringLocalizer<SharedResource> Localizer
+
+@if (Model.HasAnyWarning)
+{
+    var labels = string.Join(", ", Model.AffectedPeriodLabels);
+    <div class="alert alert-warning erp-alert mb-4" role="status">
+        <strong>@Localizer["Accounting_ReportPeriodWarningTitle"]</strong>
+        <div class="small mt-1">
+            @if (Model.HasOpenPeriods && Model.HasReopenedPeriods)
+            {
+                @string.Format(Localizer["Accounting_ReportPeriodWarningBoth"].Value, labels)
+            }
+            else if (Model.HasReopenedPeriods)
+            {
+                @string.Format(Localizer["Accounting_ReportPeriodWarningReopened"].Value, labels)
+            }
+            else
+            {
+                @string.Format(Localizer["Accounting_ReportPeriodWarningOpen"].Value, labels)
+            }
+        </div>
+    </div>
+}

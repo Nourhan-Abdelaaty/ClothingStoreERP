@@ -1,0 +1,180 @@
+@using System.Globalization
+@model AccountLedgerViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Accounting_AccountLedgerTitle"];
+    ViewData["AccountingActiveTab"] = "AccountLedger";
+    var isArabic = CultureInfo.CurrentUICulture.Name == "ar-EG";
+    var totalPages = Model.Result is not null && Model.Result.Lines.PageSize > 0
+        ? (int)Math.Ceiling((double)Model.Result.Lines.TotalCount / Model.Result.Lines.PageSize)
+        : 1;
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Accounting_AccountLedgerTitle"]</li>
+        </ol>
+    </nav>
+    <h1 class="erp-page-title">@Localizer["Accounting_AccountLedgerTitle"]</h1>
+    <p class="erp-page-subtitle">@Localizer["Accounting_AccountLedgerSubtitle"]</p>
+</header>
+
+<partial name="_AccountingTabs" />
+<partial name="_AccountingAlerts" />
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert mb-4" role="alert"></div>
+
+<form asp-controller="Accounting" asp-action="AccountLedger" method="get" class="erp-filter-panel mb-4">
+    <div class="erp-filter-primary">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label asp-for="AccountId" class="form-label">@Localizer["Accounting_Account"] <span class="text-danger">*</span></label>
+                <select asp-for="AccountId" class="form-select">
+                    <option value="">@Localizer["Accounting_SelectAccount"]</option>
+                    @foreach (var opt in Model.Accounts)
+                    {
+                        <option value="@opt.Id">@opt.DisplayLabel(isArabic)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="FromDate" class="form-label">@Localizer["Common_FromDate"]</label>
+                <input asp-for="FromDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-2">
+                <label asp-for="ToDate" class="form-label">@Localizer["Common_ToDate"]</label>
+                <input asp-for="ToDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
+                <a class="btn btn-outline-secondary" asp-controller="Accounting" asp-action="AccountLedger">@Localizer["Common_Clear"]</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (Model.Result is null)
+{
+    <div class="card erp-card">
+        <div class="card-body text-center text-muted py-5">
+            @Localizer["Accounting_SelectAccountPrompt"]
+        </div>
+    </div>
+}
+else
+{
+    var r = Model.Result;
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card erp-card">
+                <div class="card-body py-3">
+                    <div class="small text-muted">@Localizer["Accounting_OpeningBalance"]</div>
+                    <div class="fs-5 fw-semibold" dir="ltr">@r.OpeningBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card erp-card">
+                <div class="card-body py-3">
+                    <div class="small text-muted">@Localizer["Accounting_PeriodDebit"]</div>
+                    <div class="fs-5 fw-semibold" dir="ltr">@r.PeriodDebitTotal.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card erp-card">
+                <div class="card-body py-3">
+                    <div class="small text-muted">@Localizer["Accounting_PeriodCredit"]</div>
+                    <div class="fs-5 fw-semibold" dir="ltr">@r.PeriodCreditTotal.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card erp-card">
+                <div class="card-body py-3">
+                    <div class="small text-muted">@Localizer["Accounting_ClosingBalance"]</div>
+                    <div class="fs-5 fw-semibold" dir="ltr">@r.ClosingBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card erp-card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <h2 class="h6 mb-0">
+                <span dir="ltr">@r.Account.Code</span> — @(isArabic ? r.Account.NameAr : r.Account.NameEn)
+            </h2>
+            <span class="small text-muted">@Localizer["Accounting_NormalBalance"]: @Localizer[$"Accounting_NormalBalance_{r.Account.NormalBalance}"]</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table erp-table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col" class="erp-col-date">@Localizer["Accounting_EntryDate"]</th>
+                        <th scope="col" class="erp-col-code">@Localizer["Accounting_EntryNumber"]</th>
+                        <th scope="col">@Localizer["Accounting_Description"]</th>
+                        <th scope="col">@Localizer["Accounting_SourceReference"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Accounting_Debit"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Accounting_Credit"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Accounting_RunningBalance"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (r.Lines.Items.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">@Localizer["Accounting_NoLedgerMovements"]</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var line in r.Lines.Items)
+                        {
+                            <tr>
+                                <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(line.EntryDate)</td>
+                                <td class="erp-col-code fw-semibold" dir="ltr">
+                                    <a asp-controller="Accounting" asp-action="JournalEntryDetails" asp-route-id="@line.JournalEntryId">@line.EntryNumber</a>
+                                </td>
+                                <td>
+                                    @line.Description
+                                    @if (!string.IsNullOrWhiteSpace(line.LineDescription))
+                                    {
+                                        <div class="small text-muted">@line.LineDescription</div>
+                                    }
+                                </td>
+                                <td class="small text-muted" dir="ltr">@(line.SourceDocumentNumber ?? line.SourceModule ?? "-")</td>
+                                <td class="erp-col-num" dir="ltr">@line.Debit.ToString("F2")</td>
+                                <td class="erp-col-num" dir="ltr">@line.Credit.ToString("F2")</td>
+                                <td class="erp-col-num fw-semibold" dir="ltr">@line.RunningBalance.ToString("F2")</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (totalPages > 1)
+        {
+            <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span class="small text-muted">@string.Format(Localizer["Accounting_PaginationSummary"].Value, r.Lines.PageNumber, totalPages, r.Lines.TotalCount)</span>
+                <nav aria-label="@Localizer["Accounting_AccountLedgerTitle"]">
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item @(r.Lines.PageNumber <= 1 ? "disabled" : null)">
+                            <a class="page-link" asp-controller="Accounting" asp-action="AccountLedger"
+                               asp-route-AccountId="@Model.AccountId" asp-route-FromDate="@Model.FromDate" asp-route-ToDate="@Model.ToDate"
+                               asp-route-CustomerId="@Model.CustomerId" asp-route-SupplierId="@Model.SupplierId"
+                               asp-route-PageNumber="@(r.Lines.PageNumber - 1)" asp-route-PageSize="@r.Lines.PageSize">@Localizer["Accounting_Previous"]</a>
+                        </li>
+                        <li class="page-item @(r.Lines.PageNumber >= totalPages ? "disabled" : null)">
+                            <a class="page-link" asp-controller="Accounting" asp-action="AccountLedger"
+                               asp-route-AccountId="@Model.AccountId" asp-route-FromDate="@Model.FromDate" asp-route-ToDate="@Model.ToDate"
+                               asp-route-CustomerId="@Model.CustomerId" asp-route-SupplierId="@Model.SupplierId"
+                               asp-route-PageNumber="@(r.Lines.PageNumber + 1)" asp-route-PageSize="@r.Lines.PageSize">@Localizer["Accounting_Next"]</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        }
+    </div>
+}

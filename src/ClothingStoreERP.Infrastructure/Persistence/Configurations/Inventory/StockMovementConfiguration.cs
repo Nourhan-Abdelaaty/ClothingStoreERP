@@ -20,6 +20,15 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
             tableBuilder.HasCheckConstraint(
                 InventoryModelConstants.StockMovementBalanceAfterNonNegativeCheckConstraint,
                 "[BalanceAfter] >= 0");
+            tableBuilder.HasCheckConstraint(
+                InventoryModelConstants.StockMovementUnitCostNonNegativeCheckConstraint,
+                "[UnitCostSnapshot] IS NULL OR [UnitCostSnapshot] >= 0");
+            tableBuilder.HasCheckConstraint(
+                InventoryModelConstants.StockMovementTotalCostNonNegativeCheckConstraint,
+                "[TotalCost] IS NULL OR [TotalCost] >= 0");
+            tableBuilder.HasCheckConstraint(
+                InventoryModelConstants.StockMovementValueBalanceAfterNonNegativeCheckConstraint,
+                "[ValueBalanceAfter] IS NULL OR [ValueBalanceAfter] >= 0");
         });
 
         builder.HasKey(movement => movement.Id);
@@ -85,6 +94,22 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
         builder.Property(movement => movement.PerformedByUserId)
             .IsRequired()
             .HasMaxLength(StockMovement.PerformedByUserIdMaxLength);
+
+        builder.Property(movement => movement.UnitCostSnapshot)
+            .HasPrecision(18, 6)
+            .IsRequired(false);
+
+        builder.Property(movement => movement.TotalCost)
+            .HasPrecision(18, 2)
+            .IsRequired(false);
+
+        builder.Property(movement => movement.ValueBalanceAfter)
+            .HasPrecision(18, 2)
+            .IsRequired(false);
+
+        builder.Property(movement => movement.AdjustmentCategory)
+            .HasConversion<int>()
+            .IsRequired(false);
 
         builder.Ignore(movement => movement.SignedQuantityDelta);
 

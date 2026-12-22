@@ -131,6 +131,61 @@ public static class SidebarNavigation
         "ReturnDetails"
     ];
 
+    private static readonly string[] AccountingAccountActions =
+    [
+        "Accounts",
+        "CreateAccount",
+        "EditAccount"
+    ];
+
+    private static readonly string[] AccountingJournalActions =
+    [
+        "JournalEntries",
+        "CreateJournalEntry",
+        "EditJournalEntry",
+        "JournalEntryDetails"
+    ];
+
+    private static readonly string[] AccountingLedgerActions =
+    [
+        "AccountLedger"
+    ];
+
+    private static readonly string[] AccountingTrialBalanceActions =
+    [
+        "TrialBalance"
+    ];
+
+    private static readonly string[] AccountingPeriodActions =
+    [
+        "Periods"
+    ];
+
+    private static readonly string[] AccountingOpeningBalanceActions =
+    [
+        "OpeningBalances"
+    ];
+
+    private static readonly string[] AccountingIncomeStatementActions =
+    [
+        "IncomeStatement"
+    ];
+
+    private static readonly string[] AccountingBalanceSheetActions =
+    [
+        "BalanceSheet"
+    ];
+
+    private static readonly string[] AccountingCashFlowActions =
+    [
+        "CashFlowStatement"
+    ];
+
+    private static readonly string[] AccountingPurchaseDiscountReportActions =
+    [
+        "PurchaseDiscountReport"
+    ];
+
     public static IReadOnlyList<SidebarNavigationGroup> Build(
         ClaimsPrincipal? user,
         string? controller,
@@ -272,6 +327,65 @@ public static class SidebarNavigation
                 "Sales_Title",
                 salesItems,
                 salesItems.Any(item => item.IsActive)));
+
+            var accountingItems = new List<SidebarNavigationItem>
+            {
+                new(
+                    "Accounting_AccountsTitle",
+                    "Accounting",
+                    "Accounts",
+                    IsAccountingAction(controllerName, actionName, AccountingAccountActions)),
+                new(
+                    "Accounting_JournalEntriesTitle",
+                    "Accounting",
+                    "JournalEntries",
+                    IsAccountingAction(controllerName, actionName, AccountingJournalActions)),
+                new(
+                    "Accounting_AccountLedgerTitle",
+                    "Accounting",
+                    "AccountLedger",
+                    IsAccountingAction(controllerName, actionName, AccountingLedgerActions)),
+                new(
+                    "Accounting_TrialBalanceTitle",
+                    "Accounting",
+                    "TrialBalance",
+                    IsAccountingAction(controllerName, actionName, AccountingTrialBalanceActions)),
+                new(
+                    "Accounting_PeriodsTitle",
+                    "Accounting",
+                    "Periods",
+                    IsAccountingAction(controllerName, actionName, AccountingPeriodActions)),
+                new(
+                    "Accounting_OpeningBalancesTitle",
+                    "Accounting",
+                    "OpeningBalances",
+                    IsAccountingAction(controllerName, actionName, AccountingOpeningBalanceActions)),
+                new(
+                    "Accounting_IncomeStatementTitle",
+                    "Accounting",
+                    "IncomeStatement",
+                    IsAccountingAction(controllerName, actionName, AccountingIncomeStatementActions)),
+                new(
+                    "Accounting_BalanceSheetTitle",
+                    "Accounting",
+                    "BalanceSheet",
+                    IsAccountingAction(controllerName, actionName, AccountingBalanceSheetActions)),
+                new(
+                    "Accounting_CashFlowTitle",
+                    "Accounting",
+                    "CashFlowStatement",
+                    IsAccountingAction(controllerName, actionName, AccountingCashFlowActions)),
+                new(
+                    "Accounting_PurchaseDiscountReportTitle",
+                    "Accounting",
+                    "PurchaseDiscountReport",
+                    IsAccountingAction(controllerName, actionName, AccountingPurchaseDiscountReportActions))
+            };
+
+            groups.Add(new SidebarNavigationGroup(
+                "Accounting_Title",
+                accountingItems,
+                accountingItems.Any(item => item.IsActive)));
         }
 
         return groups;
@@ -298,6 +412,16 @@ public static class SidebarNavigation
             ("Sales", "Customers") => "purchasing-suppliers",
             ("Sales", "Payments") => "purchasing-payments",
             ("Sales", "Returns") => "purchasing-returns",
+            ("Accounting", "Accounts") => "accounting-accounts",
+            ("Accounting", "JournalEntries") => "accounting-journals",
+            ("Accounting", "AccountLedger") => "accounting-ledger",
+            ("Accounting", "TrialBalance") => "accounting-trial-balance",
+            ("Accounting", "Periods") => "accounting-periods",
+            ("Accounting", "OpeningBalances") => "accounting-opening",
+            ("Accounting", "IncomeStatement") => "accounting-income-statement",
+            ("Accounting", "BalanceSheet") => "accounting-balance-sheet",
+            ("Accounting", "CashFlowStatement") => "accounting-cash-flow",
+            ("Accounting", "PurchaseDiscountReport") => "accounting-purchase-discounts",
             _ => "dot"
         };
     }
@@ -328,6 +452,12 @@ public static class SidebarNavigation
     private static bool IsSalesAction(string controller, string action, string[] allowedActions)
     {
         return string.Equals(controller, "Sales", StringComparison.OrdinalIgnoreCase)
+            && allowedActions.Contains(action, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static bool IsAccountingAction(string controller, string action, string[] allowedActions)
+    {
+        return string.Equals(controller, "Accounting", StringComparison.OrdinalIgnoreCase)
             && allowedActions.Contains(action, StringComparer.OrdinalIgnoreCase);
     }
 

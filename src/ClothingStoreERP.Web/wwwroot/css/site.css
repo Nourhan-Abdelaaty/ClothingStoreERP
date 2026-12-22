@@ -2420,3 +2420,65 @@ html[dir="rtl"] .erp-multiselect-chip {
         max-width: 11rem;
     }
 }
+
+/* ==========================================================================
+   Phase 10 Financial Reports — Print-Friendly Styles (OPT-10-02)
+   ========================================================================== */
+.erp-report-depth-1 { padding-inline-start: 1.5rem !important; }
+.erp-report-depth-2 { padding-inline-start: 2.75rem !important; }
+.erp-report-depth-3 { padding-inline-start: 4rem !important; }
+.erp-report-depth-4 { padding-inline-start: 5rem !important; }
+
+.erp-report-group-row td {
+    background-color: var(--erp-surface-subtle);
+    font-weight: 600;
+}
+
+@media print {
+    body {
+        background: #fff !important;
+        color: #000 !important;
+    }
+
+    .app-sidebar,
+    .app-header,
+    .app-footer,
+    .app-skip-link,
+    .erp-module-tabs,
+    .erp-filter-panel,
+    .erp-breadcrumb,
+    .d-print-none {
+        display: none !important;
+    }
+
+    .app-shell,
+    .app-shell-main,
+    .app-main,
+    .app-content-container {
+        display: block !important;
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .card,
+    .erp-card {
+        border: 1px solid #ccc !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+    }
+
+    .table-responsive {
+        overflow: visible !important;
+    }
+
+    .table {
+        font-size: 0.82rem !important;
+    }
+
+    .app-main a {
+        color: inherit !important;
+        text-decoration: none !important;
+    }
+}

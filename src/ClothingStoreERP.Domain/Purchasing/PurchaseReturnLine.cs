@@ -21,6 +21,8 @@ public sealed class PurchaseReturnLine
         string skuSnapshot,
         decimal returnQuantity,
         decimal unitPurchasePrice,
+        decimal grossReturnAmount,
+        decimal proratedDiscountAmount,
         decimal returnAmount,
         string? notes)
     {
@@ -32,6 +34,8 @@ public sealed class PurchaseReturnLine
         SkuSnapshot = skuSnapshot;
         ReturnQuantity = returnQuantity;
         UnitPurchasePrice = unitPurchasePrice;
+        GrossReturnAmount = grossReturnAmount;
+        ProratedDiscountAmount = proratedDiscountAmount;
         ReturnAmount = returnAmount;
         Notes = notes;
     }
@@ -52,6 +56,19 @@ public sealed class PurchaseReturnLine
 
     public decimal UnitPurchasePrice { get; private set; }
 
+    /// <summary>
+    /// Gross return value before invoice-level discount proration (Round2(ReturnQuantity * UnitPurchasePrice)).
+    /// </summary>
+    public decimal GrossReturnAmount { get; private set; }
+
+    /// <summary>
+    /// Prorated share of the original invoice-level discount reversed by this return line (ACC-OQ-07).
+    /// </summary>
+    public decimal ProratedDiscountAmount { get; private set; }
+
+    /// <summary>
+    /// Net discounted return amount (GrossReturnAmount - ProratedDiscountAmount) (ACC-OQ-07, ACC-OQ-09).
+    /// </summary>
     public decimal ReturnAmount { get; private set; }
 
     public string? Notes { get; private set; }
@@ -64,6 +81,29 @@ public sealed class PurchaseReturnLine
         string skuSnapshot,
         decimal returnQuantity,
         decimal originalInvoiceLineUnitPurchasePrice,
+        string? notes = null)
+    {
+        return CreateWithDiscount(
+            purchaseReturnId,
+            purchaseInvoiceLineId,
+            productId,
+            productVariantId,
+            skuSnapshot,
+            returnQuantity,
+            originalInvoiceLineUnitPurchasePrice,
+            proratedDiscountAmount: 0m,
+            notes);
+    }
+
+    public static PurchaseReturnLine CreateWithDiscount(
+        Guid purchaseReturnId,
+        Guid purchaseInvoiceLineId,
+        Guid productId,
+        Guid productVariantId,
+        string skuSnapshot,
+        decimal returnQuantity,
+        decimal originalInvoiceLineUnitPurchasePrice,
+        decimal proratedDiscountAmount,
         string? notes = null)
     {
         if (purchaseReturnId == Guid.Empty)
@@ -95,15 +135,24 @@ public sealed class PurchaseReturnLine
 
         QuantityValidation.EnsurePositive(returnQuantity, nameof(returnQuantity));
         MoneyValidation.EnsureNonNegative(originalInvoiceLineUnitPurchasePrice, nameof(originalInvoiceLineUnitPurchasePrice));
+        MoneyValidation.EnsureNonNegative(proratedDiscountAmount, nameof(proratedDiscountAmount));
 
-        // Approved OQ-03: ReturnAmount = ReturnQuantity × OriginalInvoiceLineUnitPurchasePrice.
-        var returnAmount = MoneyValidation.Round2(returnQuantity * originalInvoiceLineUnitPurchasePrice);
-        if (returnAmount > MoneyValidation.MaxValue)
+        var grossReturnAmount = MoneyValidation.Round2(returnQuantity * originalInvoiceLineUnitPurchasePrice);
+        if (grossReturnAmount > MoneyValidation.MaxValue)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(originalInvoiceLineUnitPurchasePrice),
-                "Return amount exceeds the maximum supported decimal(18,2) value.");
+                "Gross return amount exceeds the maximum supported decimal(18,2) value.");
         }
+
+        if (proratedDiscountAmount > grossReturnAmount)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(proratedDiscountAmount),
+                "Prorated discount amount cannot exceed gross return amount.");
+        }
+
+        var returnAmount = MoneyValidation.Round2(grossReturnAmount - proratedDiscountAmount);
 
         string? normalizedNotes = null;
         if (!string.IsNullOrWhiteSpace(notes))
@@ -124,7 +173,23 @@ public sealed class PurchaseReturnLine
             trimmedSku,
             returnQuantity,
             originalInvoiceLineUnitPurchasePrice,
+            grossReturnAmount,
+            proratedDiscountAmount,
             returnAmount,
             normalizedNotes);
+    }
+
+    internal void ApplyDiscountProration(decimal proratedDiscountAmount)
+    {
+        MoneyValidation.EnsureNonNegative(proratedDiscountAmount, nameof(proratedDiscountAmount));
+        if (proratedDiscountAmount > GrossReturnAmount)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(proratedDiscountAmount),
+                "Prorated discount amount cannot exceed gross return amount.");
+        }
+
+        ProratedDiscountAmount = proratedDiscountAmount;
+        ReturnAmount = MoneyValidation.Round2(GrossReturnAmount - proratedDiscountAmount);
     }
 }

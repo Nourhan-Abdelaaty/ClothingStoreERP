@@ -184,3 +184,9 @@
   - **Depends on:** T-22 (and T-24/T-25 once test target approved)
   - **Verification:** No DB (build/unit tests); DB Required (guarded SQL tests)
   - **Scope:** Run `dotnet build` and relevant xUnit suites; confirm zero regressions in Auth, Localization, Layout, and Catalog; confirm `git diff` touches only INV-001 files.
+
+---
+
+## Cross-Reference — Accounting Integration (`ACC-001` Phase 9)
+
+Inventory GL integration (`ACC-001` Phase 9, Tasks `9.0`–`9.2b` covering `DEC-09-01` Option A + Option 1, `DEC-09-02`, and `DEC-09-03`) is **formally CLOSED** (`6/6` SQL tests passed on isolated `ClothingStoreERP_ACC001_Test`; all 3 integration flags `false`). Preserved informational items: global cross-module GL reconciliation with all 3 flags active remains pending; `12` legacy uncosted `StockBalance` rows remain untouched; `16` pre-existing `InitialSetupWebWorkflowTests` failures remain baseline exclusions. Tracked in [ACC-001 `tasks.md`](../ACC-001-accounting/tasks.md).

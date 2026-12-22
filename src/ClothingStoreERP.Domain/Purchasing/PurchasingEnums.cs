@@ -33,3 +33,16 @@ public enum PurchaseReturnStatus
     Approved = 2,
     Cancelled = 3
 }
+
+public enum SupplierCreditEntryType
+{
+    ReturnOverpaymentCredit = 1,
+    InvoiceSettlement = 2,
+    RefundPayout = 3
+}
+
+public enum SupplierCreditDirection
+{
+    Credit = 1,
+    Debit = 2
+}

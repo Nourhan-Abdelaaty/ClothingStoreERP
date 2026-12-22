@@ -1,0 +1,182 @@
+@model AccountingPeriodsViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Accounting_PeriodsTitle"];
+    ViewData["AccountingActiveTab"] = "Periods";
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Accounting_PeriodsTitle"]</li>
+        </ol>
+    </nav>
+    <h1 class="erp-page-title">@Localizer["Accounting_PeriodsTitle"]</h1>
+    <p class="erp-page-subtitle">@Localizer["Accounting_PeriodsSubtitle"]</p>
+</header>
+
+<partial name="_AccountingTabs" />
+<partial name="_AccountingAlerts" />
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert mb-4" role="alert"></div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <form asp-controller="Accounting" asp-action="Periods" method="get" class="erp-filter-panel h-100">
+            <div class="row g-2 align-items-end">
+                <div class="col-sm-8">
+                    <label for="fiscalYear" class="form-label">@Localizer["Accounting_FiscalYear"]</label>
+                    <select id="fiscalYear" name="fiscalYear" class="form-select">
+                        @if (Model.AvailableFiscalYears.Count == 0)
+                        {
+                            <option value="@Model.FiscalYear" selected>@Model.FiscalYear</option>
+                        }
+                        else
+                        {
+                            foreach (var year in Model.AvailableFiscalYears)
+                            {
+                                <option value="@year" selected="@(year == Model.FiscalYear)">@year</option>
+                            }
+                        }
+                    </select>
+                </div>
+                <div class="col-sm-4">
+                    <button type="submit" class="btn btn-primary w-100">@Localizer["Common_Search"]</button>
+                </div>
+            </div>
+        </form>
+    </div>
+    <div class="col-lg-6">
+        <form asp-controller="Accounting" asp-action="CreateFiscalYearPeriods" method="post" class="erp-filter-panel h-100">
+            <div class="row g-2 align-items-end">
+                <div class="col-sm-7">
+                    <label for="newFiscalYear" class="form-label">@Localizer["Accounting_CreateFiscalYear"]</label>
+                    <input id="newFiscalYear" name="newFiscalYear" type="number" min="2000" max="2100" value="@Model.NewFiscalYear" class="form-control" dir="ltr" required />
+                </div>
+                <div class="col-sm-5">
+                    <button type="submit" class="btn btn-outline-primary w-100">@Localizer["Accounting_GeneratePeriods"]</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card erp-card mb-4">
+    <div class="table-responsive">
+        <table class="table erp-table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">@Localizer["Accounting_PeriodName"]</th>
+                    <th scope="col" class="erp-col-date">@Localizer["Accounting_StartDate"]</th>
+                    <th scope="col" class="erp-col-date">@Localizer["Accounting_EndDate"]</th>
+                    <th scope="col" class="erp-col-status">@Localizer["Accounting_Status"]</th>
+                    <th scope="col" style="min-width: 340px;">@Localizer["Common_Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Periods.Count == 0)
+                {
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">@Localizer["Accounting_NoPeriods"]</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var period in Model.Periods)
+                    {
+                        var isAnnual = !period.Month.HasValue;
+                        var isOpen = period.Status == AccountingPeriodStatus.Open;
+                        <tr class="@(isAnnual ? "table-light fw-semibold" : null)">
+                            <td>
+                                @if (isAnnual)
+                                {
+                                    @string.Format(Localizer["Accounting_AnnualPeriodLabel"].Value, period.FiscalYear)
+                                }
+                                else
+                                {
+                                    @string.Format(Localizer["Accounting_MonthlyPeriodLabel"].Value, period.FiscalYear, period.Month!.Value)
+                                }
+                            </td>
+                            <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(period.StartDate)</td>
+                            <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(period.EndDate)</td>
+                            <td class="erp-col-status">
+                                <span class="badge @(isOpen ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">
+                                    @Localizer[$"Accounting_PeriodStatus_{period.Status}"]
+                                </span>
+                            </td>
+                            <td>
+                                <div class="d-flex flex-wrap align-items-center gap-2">
+                                    @if (isOpen)
+                                    {
+                                        <form asp-controller="Accounting" asp-action="ClosePeriod" method="post" class="d-flex gap-2 align-items-center" data-accounting-confirm="@Localizer["Accounting_ConfirmClosePeriod"]">
+                                            <input type="hidden" name="PeriodId" value="@period.Id" />
+                                            <input type="hidden" name="FiscalYear" value="@period.FiscalYear" />
+                                            <button type="submit" class="btn btn-sm btn-outline-warning">@Localizer["Accounting_ClosePeriod"]</button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form asp-controller="Accounting" asp-action="ReopenPeriod" method="post" class="d-flex flex-wrap gap-2 align-items-center" data-accounting-confirm="@Localizer["Accounting_ConfirmReopenPeriod"]">
+                                            <input type="hidden" name="PeriodId" value="@period.Id" />
+                                            <input type="hidden" name="FiscalYear" value="@period.FiscalYear" />
+                                            <input type="text" name="Reason" class="form-control form-control-sm" style="width: 190px;" placeholder="@Localizer["Accounting_ReopenReasonPlaceholder"]" maxlength="500" required />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">@Localizer["Accounting_ReopenPeriod"]</button>
+                                        </form>
+                                    }
+                                    <a class="btn btn-sm btn-outline-secondary" asp-controller="Accounting" asp-action="Periods"
+                                       asp-route-fiscalYear="@period.FiscalYear" asp-route-auditPeriodId="@period.Id">@Localizer["Accounting_AuditLog"]</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@if (Model.SelectedPeriodId.HasValue)
+{
+    <div class="card erp-card">
+        <div class="card-header">
+            <h2 class="h6 mb-0">@Localizer["Accounting_PeriodAuditLogTitle"]</h2>
+        </div>
+        <div class="table-responsive">
+            <table class="table erp-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">@Localizer["Accounting_AuditAction"]</th>
+                        <th scope="col">@Localizer["Accounting_Reason"]</th>
+                        <th scope="col" class="erp-col-date">@Localizer["Accounting_PerformedAt"]</th>
+                        <th scope="col">@Localizer["Accounting_PerformedBy"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (Model.AuditLogs.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="4" class="text-center text-muted py-4">@Localizer["Accounting_NoAuditLogs"]</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        foreach (var log in Model.AuditLogs)
+                        {
+                            <tr>
+                                <td>@Localizer[$"Accounting_PeriodAuditAction_{log.Action}"]</td>
+                                <td>@(log.Reason ?? "-")</td>
+                                <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDateTime(log.PerformedAtUtc)</td>
+                                <td class="small text-muted" dir="ltr">@log.PerformedByUserId</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script src="~/js/accounting.js" asp-append-version="true"></script>
+}

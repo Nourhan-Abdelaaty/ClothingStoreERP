@@ -1,8 +1,10 @@
+using ClothingStoreERP.Domain.Accounting;
 using ClothingStoreERP.Domain.Catalog;
 using ClothingStoreERP.Domain.Inventory;
 using ClothingStoreERP.Domain.Purchasing;
 using ClothingStoreERP.Domain.Sales;
 using ClothingStoreERP.Infrastructure.Identity;
+using ClothingStoreERP.Infrastructure.Persistence.Configurations.Accounting;
 using ClothingStoreERP.Infrastructure.Persistence.Configurations.Catalog;
 using ClothingStoreERP.Infrastructure.Persistence.Configurations.Inventory;
 using ClothingStoreERP.Infrastructure.Persistence.Configurations.Purchasing;
@@ -52,6 +54,10 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Id
 
     public DbSet<PurchaseReturnLine> PurchaseReturnLines => Set<PurchaseReturnLine>();
 
+    public DbSet<SupplierCreditEntry> SupplierCreditEntries => Set<SupplierCreditEntry>();
+
+    public DbSet<SupplierRefund> SupplierRefunds => Set<SupplierRefund>();
+
     public DbSet<Customer> Customers => Set<Customer>();
 
     public DbSet<SalesInvoice> SalesInvoices => Set<SalesInvoice>();
@@ -68,14 +74,36 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Id
 
     public DbSet<CustomerCreditEntry> CustomerCreditEntries => Set<CustomerCreditEntry>();
 
+    public DbSet<Account> Accounts => Set<Account>();
+
+    public DbSet<AccountingPeriod> AccountingPeriods => Set<AccountingPeriod>();
+
+    public DbSet<AccountingPeriodAuditLog> AccountingPeriodAuditLogs => Set<AccountingPeriodAuditLog>();
+
+    public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
+
+    public DbSet<JournalEntryLine> JournalEntryLines => Set<JournalEntryLine>();
+
+    public DbSet<JournalNumberSequence> JournalNumberSequences => Set<JournalNumberSequence>();
+
+    public DbSet<AccountMapping> AccountMappings => Set<AccountMapping>();
+
+    public DbSet<AccountingSettings> AccountingSettings => Set<AccountingSettings>();
+
+    public DbSet<OpeningBalanceRecord> OpeningBalanceRecords => Set<OpeningBalanceRecord>();
+
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
         ApplyCatalogNormalizedKeys();
         ApplyInventoryNormalizedKeys();
         ApplyPurchasingNormalizedKeys();
         ApplySalesNormalizedKeys();
+        ApplyAccountingNormalizedKeys();
         GuardStockMovementImmutability();
         GuardCustomerCreditEntryImmutability();
+        GuardSupplierCreditEntryImmutability();
+        GuardJournalEntryImmutability();
+        GuardAccountingPeriodAuditLogImmutability();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
@@ -87,8 +115,12 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Id
         ApplyInventoryNormalizedKeys();
         ApplyPurchasingNormalizedKeys();
         ApplySalesNormalizedKeys();
+        ApplyAccountingNormalizedKeys();
         GuardStockMovementImmutability();
         GuardCustomerCreditEntryImmutability();
+        GuardSupplierCreditEntryImmutability();
+        GuardJournalEntryImmutability();
+        GuardAccountingPeriodAuditLogImmutability();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
@@ -215,6 +247,107 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Id
             if (entry.State is EntityState.Modified or EntityState.Deleted)
             {
                 throw new InvalidOperationException("CustomerCreditEntry ledger records are immutable and cannot be modified or deleted.");
+            }
+        }
+    }
+
+    internal void GuardSupplierCreditEntryImmutability()
+    {
+        if (ChangeTracker.AutoDetectChangesEnabled)
+        {
+            ChangeTracker.DetectChanges();
+        }
+
+        foreach (var entry in ChangeTracker.Entries<SupplierCreditEntry>())
+        {
+            if (entry.State is EntityState.Modified or EntityState.Deleted)
+            {
+                throw new InvalidOperationException("SupplierCreditEntry ledger records are immutable and cannot be modified or deleted.");
+            }
+        }
+    }
+
+    internal void ApplyAccountingNormalizedKeys()
+    {
+        if (ChangeTracker.AutoDetectChangesEnabled)
+        {
+            ChangeTracker.DetectChanges();
+        }
+
+        foreach (var entry in ChangeTracker.Entries<Account>())
+        {
+            if (entry.State is EntityState.Added or EntityState.Modified)
+            {
+                entry.Property<string>(AccountingModelConstants.NormalizedCodeColumn).CurrentValue =
+                    entry.Entity.GetCodeComparisonKey();
+            }
+        }
+
+        foreach (var entry in ChangeTracker.Entries<AccountMapping>())
+        {
+            if (entry.State is EntityState.Added or EntityState.Modified)
+            {
+                entry.Property<string>(AccountingModelConstants.NormalizedMappingKeyColumn).CurrentValue =
+                    entry.Entity.MappingKey.ToUpperInvariant();
+            }
+        }
+    }
+
+    internal void GuardJournalEntryImmutability()
+    {
+        if (ChangeTracker.AutoDetectChangesEnabled)
+        {
+            ChangeTracker.DetectChanges();
+        }
+
+        var postedEntryIds = new HashSet<Guid>();
+
+        foreach (var entry in ChangeTracker.Entries<JournalEntry>())
+        {
+            if (entry.State == EntityState.Added)
+            {
+                continue;
+            }
+
+            var originalStatus = entry.OriginalValues.GetValue<JournalEntryStatus>(nameof(JournalEntry.Status));
+            if (originalStatus == JournalEntryStatus.Posted)
+            {
+                postedEntryIds.Add(entry.Entity.Id);
+                if (entry.State is EntityState.Modified or EntityState.Deleted)
+                {
+                    throw new InvalidOperationException("Posted JournalEntry records are immutable and cannot be modified or deleted.");
+                }
+            }
+        }
+
+        foreach (var lineEntry in ChangeTracker.Entries<JournalEntryLine>())
+        {
+            if (lineEntry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted)
+            {
+                var journalEntryId = lineEntry.State == EntityState.Deleted
+                    ? lineEntry.OriginalValues.GetValue<Guid>(nameof(JournalEntryLine.JournalEntryId))
+                    : lineEntry.Entity.JournalEntryId;
+
+                if (postedEntryIds.Contains(journalEntryId))
+                {
+                    throw new InvalidOperationException("JournalEntryLine records belonging to a posted JournalEntry are immutable.");
+                }
+            }
+        }
+    }
+
+    internal void GuardAccountingPeriodAuditLogImmutability()
+    {
+        if (ChangeTracker.AutoDetectChangesEnabled)
+        {
+            ChangeTracker.DetectChanges();
+        }
+
+        foreach (var entry in ChangeTracker.Entries<AccountingPeriodAuditLog>())
+        {
+            if (entry.State is EntityState.Modified or EntityState.Deleted)
+            {
+                throw new InvalidOperationException("AccountingPeriodAuditLog records are immutable and cannot be modified or deleted.");
             }
         }
     }

@@ -487,3 +487,14 @@ All Open Questions identified in Phase 1 have been resolved and applied througho
 | **OQ-14** | Resolved | Display all active SKUs on `Inventory/Index`, including zero stock (and SKUs with no `StockBalance` row yet). Default page size: `25`. |
 
 **Remaining Open Questions / Blockers:** None. Ready for final approval to begin implementation.
+
+---
+
+## 14. Cross-Reference — Accounting Integration (`ACC-001` Phase 9)
+
+Inventory GL integration rules are owned by [ACC-001 `spec.md`](../ACC-001-accounting/spec.md) (§8.10, §8.11, §12.2) and [ACC-001 `plan.md`](../ACC-001-accounting/plan.md) §5 (`DEC-09-01`, `DEC-09-02`, `DEC-09-03`). Summary of binding cross-module constraints once Phase 9 is implemented and `IsInventoryIntegrationActive` is explicitly enabled:
+
+- **`DEC-09-01` (Opening Balance Ownership — Option A Approved, Zero Migration):** `OpeningBalanceRecord.ReferenceEntityId` for `Inventory` is standardized to `WarehouseId`. `AccountingStore.PostOpeningBalancesAsync` exclusively owns GL posting of accounting cutover opening balances; `InventoryStore.ExecuteOpeningBalanceBatchAsync` owns operational inventory balance creation. Symmetric cross-workflow checks fail closed on overlap, ambiguous ownership, or legacy records whose meaning cannot be safely established. Post-cutover additions use `ManualAdjustment` Increase or `PurchaseInvoice`.
+- **`DEC-09-02` (Zero-Cost Positive-Quantity Validation):** When `IsInventoryIntegrationActive == true`, positive-quantity Opening Balance lines, Manual Adjustment Increases, and zero-stock Stocktake Surpluses require `TotalValue > 0`. Negative values are always rejected; flag-off behavior and zero-variance Stocktake lines are preserved unchanged.
+- **`DEC-09-03` (Stocktake Session Lock):** Stocktake posting, cancellation (explicit transaction), count saving, and snapshot refresh acquire the **`Stocktake Session Lock`** (`ClothingStoreERP:Inventory:Stocktake:{sessionId:N}`) **before** checking `Draft` status, acquiring sorted `Inventory:Balance` locks, or calling `IAccountingPostingEngine`. *(Note: `StocktakeSession` has no `RowVersion` column.)*
+- **No Reversal Workflow:** R1 immutability remains preserved; corrections use compensating `ManualAdjustment` movements.

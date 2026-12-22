@@ -145,6 +145,7 @@
                             <th scope="col">@Localizer["Catalog_Sku"]</th>
                             <th scope="col">@Localizer["Inventory_SystemQuantity"]</th>
                             <th scope="col" style="width: 180px;">@Localizer["Inventory_PhysicalQuantity"]</th>
+                            <th scope="col" style="width: 170px;">@Localizer["Inventory_TotalValue"]</th>
                             <th scope="col">@Localizer["Inventory_Variance"]</th>
                             <th scope="col">@Localizer["Inventory_Notes"]</th>
                         </tr>
@@ -179,6 +180,39 @@
                                     else
                                     {
                                         @(line.PhysicalQuantity?.ToString("0.000") ?? "-")
+                                    }
+                                </td>
+                                <td data-st-total-value-cell>
+                                    @if (line.SystemQuantitySnapshot == 0m)
+                                    {
+                                        if (isDraft)
+                                        {
+                                            var showZeroStockValue = line.PhysicalQuantity.HasValue && line.PhysicalQuantity.Value > 0m;
+                                            <div class="@(showZeroStockValue ? "" : "d-none")" data-st-total-value-wrap>
+                                                <input type="number"
+                                                       name="Lines[@i].TotalValue"
+                                                       value="@(line.TotalValue?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))"
+                                                       step="0.01"
+                                                       min="0"
+                                                       dir="ltr"
+                                                       inputmode="decimal"
+                                                       class="form-control form-control-sm"
+                                                       placeholder="@Localizer["Inventory_TotalValue"]"
+                                                       data-st-total-value-input
+                                                       disabled="@(!showZeroStockValue)"
+                                                       required="@showZeroStockValue" />
+                                                <input type="hidden" name="__Invariant" value="Lines[@i].TotalValue" />
+                                            </div>
+                                            <span class="text-muted small @(showZeroStockValue ? "d-none" : "")" data-st-total-value-na>—</span>
+                                        }
+                                        else
+                                        {
+                                            <span dir="ltr">@(line.TotalValue?.ToString("0.00") ?? "—")</span>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">@(isDraft ? Localizer["Inventory_CostFromMwac"].Value : "—")</span>
                                     }
                                 </td>
                                 <td data-st-variance>

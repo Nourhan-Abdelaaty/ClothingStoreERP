@@ -1,0 +1,174 @@
+@using System.Globalization
+@model ChartOfAccountsViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Accounting_AccountsTitle"];
+    ViewData["AccountingActiveTab"] = "Accounts";
+    var isArabic = CultureInfo.CurrentUICulture.Name == "ar-EG";
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Accounting_AccountsTitle"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Accounting_AccountsTitle"]</h1>
+            <p class="erp-page-subtitle">@Localizer["Accounting_AccountsSubtitle"]</p>
+        </div>
+        <div class="erp-page-actions d-flex flex-wrap gap-2">
+            <a class="btn btn-primary" asp-controller="Accounting" asp-action="CreateAccount">@Localizer["Accounting_CreateAccount"]</a>
+        </div>
+    </div>
+</header>
+
+<partial name="_AccountingTabs" />
+<partial name="_AccountingAlerts" />
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert mb-4" role="alert"></div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card erp-card">
+            <div class="card-body py-3">
+                <div class="small text-muted">@Localizer["Accounting_TotalAccounts"]</div>
+                <div class="fs-4 fw-semibold" dir="ltr">@Model.TotalCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card erp-card">
+            <div class="card-body py-3">
+                <div class="small text-muted">@Localizer["Accounting_PostableAccounts"]</div>
+                <div class="fs-4 fw-semibold" dir="ltr">@Model.PostableCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card erp-card">
+            <div class="card-body py-3">
+                <div class="small text-muted">@Localizer["Accounting_InactiveAccounts"]</div>
+                <div class="fs-4 fw-semibold" dir="ltr">@Model.InactiveCount</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form asp-controller="Accounting" asp-action="Accounts" method="get" class="erp-filter-panel mb-4">
+    <div class="erp-filter-primary d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="form-check form-switch mb-0">
+            <input class="form-check-input" type="checkbox" role="switch" id="includeInactive" name="includeInactive" value="true" checked="@Model.IncludeInactive" />
+            <label class="form-check-label" for="includeInactive">@Localizer["Accounting_IncludeInactive"]</label>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm">@Localizer["Common_Search"]</button>
+            <a class="btn btn-outline-secondary btn-sm" asp-controller="Accounting" asp-action="Accounts">@Localizer["Common_Clear"]</a>
+        </div>
+    </div>
+</form>
+
+<div class="card erp-card">
+    <div class="table-responsive">
+        <table class="table erp-table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col" class="erp-col-code">@Localizer["Accounting_AccountCode"]</th>
+                    <th scope="col">@Localizer["Accounting_AccountName"]</th>
+                    <th scope="col">@Localizer["Accounting_AccountType"]</th>
+                    <th scope="col">@Localizer["Accounting_NormalBalance"]</th>
+                    <th scope="col" class="erp-col-status">@Localizer["Accounting_Postable"]</th>
+                    <th scope="col" class="erp-col-status">@Localizer["Accounting_Status"]</th>
+                    <th scope="col" class="erp-col-actions">@Localizer["Common_Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Rows.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">@Localizer["Accounting_NoAccounts"]</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var row in Model.Rows)
+                    {
+                        var account = row.Account;
+                        var indentPx = Math.Min(row.Depth, 6) * 20;
+                        var paddingStyle = isArabic ? $"padding-right: {indentPx}px;" : $"padding-left: {indentPx}px;";
+                        <tr>
+                            <td class="erp-col-code fw-semibold" dir="ltr">@account.Code</td>
+                            <td>
+                                <div style="@paddingStyle" class="@(!account.IsPostable ? "fw-semibold" : null)">
+                                    @if (row.Depth > 0)
+                                    {
+                                        <span class="text-muted me-1" aria-hidden="true">↳</span>
+                                    }
+                                    @(isArabic ? account.NameAr : account.NameEn)
+                                    <span class="text-muted small d-block">@(isArabic ? account.NameEn : account.NameAr)</span>
+                                </div>
+                            </td>
+                            <td>@Localizer[$"Accounting_AccountType_{account.AccountType}"]</td>
+                            <td>@Localizer[$"Accounting_NormalBalance_{account.NormalBalance}"]</td>
+                            <td class="erp-col-status">
+                                @if (account.IsPostable)
+                                {
+                                    <span class="badge bg-info-subtle text-info-emphasis">@Localizer["Accounting_Postable_Yes"]</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary-subtle text-secondary">@Localizer["Accounting_Postable_Group"]</span>
+                                }
+                                @if (account.IsSystemAccount)
+                                {
+                                    <span class="badge bg-primary-subtle text-primary ms-1">@Localizer["Accounting_SystemAccount"]</span>
+                                }
+                            </td>
+                            <td class="erp-col-status">
+                                @if (account.IsActive)
+                                {
+                                    <span class="badge bg-success-subtle text-success">@Localizer["Common_Active"]</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary-subtle text-secondary">@Localizer["Common_Inactive"]</span>
+                                }
+                            </td>
+                            <td class="erp-col-actions">
+                                <div class="erp-row-actions d-flex flex-wrap gap-1">
+                                    <a class="btn btn-sm btn-outline-primary" asp-controller="Accounting" asp-action="EditAccount" asp-route-id="@account.Id">@Localizer["Common_Edit"]</a>
+                                    @if (account.IsPostable)
+                                    {
+                                        <a class="btn btn-sm btn-outline-secondary" asp-controller="Accounting" asp-action="AccountLedger" asp-route-AccountId="@account.Id">@Localizer["Accounting_Ledger"]</a>
+                                    }
+                                    @if (!account.IsPostable)
+                                    {
+                                        <a class="btn btn-sm btn-outline-secondary" asp-controller="Accounting" asp-action="CreateAccount" asp-route-parentAccountId="@account.Id">@Localizer["Accounting_AddChild"]</a>
+                                    }
+                                    @if (account.IsActive && !account.IsSystemAccount)
+                                    {
+                                        <form asp-controller="Accounting" asp-action="DeactivateAccount" asp-route-id="@account.Id" method="post" class="d-inline" data-accounting-confirm="@Localizer["Accounting_ConfirmDeactivateAccount"]">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">@Localizer["Common_Deactivate"]</button>
+                                        </form>
+                                    }
+                                    else if (!account.IsActive)
+                                    {
+                                        <form asp-controller="Accounting" asp-action="ActivateAccount" asp-route-id="@account.Id" method="post" class="d-inline">
+                                            <button type="submit" class="btn btn-sm btn-outline-success">@Localizer["Common_Activate"]</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/accounting.js" asp-append-version="true"></script>
+}

@@ -33,8 +33,14 @@ internal static class InventoryModelConstants
     public const string StocktakeLineSessionVariantUniqueIndex = "UX_StocktakeLines_StocktakeSessionId_ProductVariantId";
 
     public const string StockBalanceNonNegativeCheckConstraint = "CK_StockBalances_QuantityOnHand_NonNegative";
+    public const string StockBalanceRemainingValueNonNegativeCheckConstraint = "CK_StockBalances_RemainingValue_NonNegative";
+    public const string StockBalanceZeroQtyZeroValueCheckConstraint = "CK_StockBalances_ZeroQuantity_ZeroValue";
     public const string StockMovementQuantityPositiveCheckConstraint = "CK_StockMovements_Quantity_Positive";
     public const string StockMovementBalanceAfterNonNegativeCheckConstraint = "CK_StockMovements_BalanceAfter_NonNegative";
+    public const string StockMovementUnitCostNonNegativeCheckConstraint = "CK_StockMovements_UnitCostSnapshot_NonNegative";
+    public const string StockMovementTotalCostNonNegativeCheckConstraint = "CK_StockMovements_TotalCost_NonNegative";
+    public const string StockMovementValueBalanceAfterNonNegativeCheckConstraint = "CK_StockMovements_ValueBalanceAfter_NonNegative";
     public const string StocktakeLineSystemSnapshotNonNegativeCheckConstraint = "CK_StocktakeLines_SystemQuantitySnapshot_NonNegative";
     public const string StocktakeLinePhysicalQuantityNonNegativeCheckConstraint = "CK_StocktakeLines_PhysicalQuantity_NonNegative";
+    public const string StocktakeLineTotalValueNonNegativeCheckConstraint = "CK_StocktakeLines_TotalValue_NonNegative";
 }

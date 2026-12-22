@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using ClothingStoreERP.Application.Catalog;
 using ClothingStoreERP.Application.Inventory;
 using ClothingStoreERP.Domain.Inventory;
+using ClothingStoreERP.Domain.Purchasing;
 using ClothingStoreERP.Web.Resources;
 
 namespace ClothingStoreERP.Web.Models;
@@ -131,7 +132,7 @@ public sealed class StockMovementSearchViewModel
         : (int)Math.Ceiling(Results.TotalCount / (double)Results.PageSize);
 }
 
-public sealed class ManualAdjustmentViewModel
+public sealed class ManualAdjustmentViewModel : IValidatableObject
 {
     [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_VariantRequired))]
     [Display(ResourceType = typeof(SharedResource), Name = nameof(SharedResource.Catalog_Sku))]
@@ -149,6 +150,14 @@ public sealed class ManualAdjustmentViewModel
     [Display(ResourceType = typeof(SharedResource), Name = nameof(SharedResource.Inventory_Quantity))]
     public decimal? Quantity { get; set; }
 
+    [NonNegativeDecimal(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_InvalidTotalValue))]
+    [MaxDecimalScale(2, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_InvalidTotalValue))]
+    [Display(ResourceType = typeof(SharedResource), Name = nameof(SharedResource.Inventory_TotalValue))]
+    public decimal? TotalValue { get; set; }
+
+    [Display(ResourceType = typeof(SharedResource), Name = nameof(SharedResource.Inventory_AdjustmentCategory))]
+    public AdjustmentCategory AdjustmentCategory { get; set; } = AdjustmentCategory.Shortage;
+
     [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_ReasonRequired))]
     [StringLength(200, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_ReasonMaxLength))]
     [Display(ResourceType = typeof(SharedResource), Name = nameof(SharedResource.Inventory_Reason))]
@@ -161,6 +170,31 @@ public sealed class ManualAdjustmentViewModel
     public bool DefaultWarehouseMissing { get; set; }
     public VariantStockResult? SelectedVariant { get; set; }
     public IReadOnlyList<VariantStockResult> AvailableVariants { get; set; } = [];
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (Direction == StockMovementDirection.Increase)
+        {
+            if (!TotalValue.HasValue)
+            {
+                yield return new ValidationResult(
+                    nameof(SharedResource.Inventory_Error_CostBasisRequired),
+                    [nameof(TotalValue)]);
+            }
+            else if (TotalValue.Value > MoneyValidation.MaxValue)
+            {
+                yield return new ValidationResult(
+                    nameof(SharedResource.Inventory_Error_InvalidTotalValue),
+                    [nameof(TotalValue)]);
+            }
+        }
+        else if (Direction == StockMovementDirection.Decrease && !Enum.IsDefined(AdjustmentCategory))
+        {
+            yield return new ValidationResult(
+                nameof(SharedResource.Inventory_Error_InvalidAdjustmentCategory),
+                [nameof(AdjustmentCategory)]);
+        }
+    }
 }
 
 public sealed class OpeningBalanceBatchListViewModel
@@ -184,6 +218,10 @@ public sealed class OpeningBalanceLineViewModel
     [PositiveDecimal(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_QuantityPositive))]
     [MaxDecimalScale(3, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_QuantityScale))]
     public decimal? Quantity { get; set; }
+
+    [NonNegativeDecimal(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_InvalidTotalValue))]
+    [MaxDecimalScale(2, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_InvalidTotalValue))]
+    public decimal? TotalValue { get; set; }
 }
 
 public sealed class CreateOpeningBalanceViewModel : IValidatableObject
@@ -200,7 +238,7 @@ public sealed class CreateOpeningBalanceViewModel : IValidatableObject
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         var populatedLines = Lines
-            .Where(line => line is not null && (line.ProductVariantId.HasValue || line.Quantity.HasValue))
+            .Where(line => line is not null && (line.ProductVariantId.HasValue || line.Quantity.HasValue || line.TotalValue.HasValue))
             .ToList();
 
         if (populatedLines.Count == 0)
@@ -215,7 +253,7 @@ public sealed class CreateOpeningBalanceViewModel : IValidatableObject
         for (var i = 0; i < Lines.Count; i++)
         {
             var line = Lines[i];
-            if (line is null || (!line.ProductVariantId.HasValue && !line.Quantity.HasValue))
+            if (line is null || (!line.ProductVariantId.HasValue && !line.Quantity.HasValue && !line.TotalValue.HasValue))
             {
                 continue;
             }
@@ -238,6 +276,21 @@ public sealed class CreateOpeningBalanceViewModel : IValidatableObject
                 yield return new ValidationResult(
                     nameof(SharedResource.Inventory_Error_QuantityPositive),
                     [$"{nameof(Lines)}[{i}].{nameof(OpeningBalanceLineViewModel.Quantity)}"]);
+            }
+
+            if (!line.TotalValue.HasValue)
+            {
+                yield return new ValidationResult(
+                    nameof(SharedResource.Inventory_Error_CostBasisRequired),
+                    [$"{nameof(Lines)}[{i}].{nameof(OpeningBalanceLineViewModel.TotalValue)}"]);
+            }
+            else if (line.TotalValue.Value < 0m
+                || line.TotalValue.Value > MoneyValidation.MaxValue
+                || !MoneyValidation.HasValidScale(line.TotalValue.Value))
+            {
+                yield return new ValidationResult(
+                    nameof(SharedResource.Inventory_Error_InvalidTotalValue),
+                    [$"{nameof(Lines)}[{i}].{nameof(OpeningBalanceLineViewModel.TotalValue)}"]);
             }
         }
     }
@@ -325,7 +378,7 @@ public sealed class CreateStocktakeViewModel : IValidatableObject
     }
 }
 
-public sealed class StocktakeCountLineViewModel
+public sealed class StocktakeCountLineViewModel : IValidatableObject
 {
     public Guid ProductVariantId { get; set; }
 
@@ -333,8 +386,22 @@ public sealed class StocktakeCountLineViewModel
     [MaxDecimalScale(3, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_QuantityScale))]
     public decimal? PhysicalQuantity { get; set; }
 
+    [NonNegativeDecimal(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_InvalidTotalValue))]
+    [MaxDecimalScale(2, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_InvalidTotalValue))]
+    public decimal? TotalValue { get; set; }
+
     [StringLength(500, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_LineNotesMaxLength))]
     public string? Notes { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (TotalValue.HasValue && TotalValue.Value > MoneyValidation.MaxValue)
+        {
+            yield return new ValidationResult(
+                nameof(SharedResource.Inventory_Error_InvalidTotalValue),
+                [nameof(TotalValue)]);
+        }
+    }
 }
 
 public sealed class SaveStocktakeCountsViewModel

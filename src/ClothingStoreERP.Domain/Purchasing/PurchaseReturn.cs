@@ -166,6 +166,88 @@ public sealed class PurchaseReturn
         _lines.AddRange(lineList);
     }
 
+    public void ApplyDiscountProration(
+        decimal originalInvoiceSubtotal,
+        decimal originalInvoiceDiscount,
+        decimal totalInvoiceAcceptedQuantity,
+        decimal alreadyReturnedQuantity,
+        decimal previouslyReversedDiscount)
+    {
+        EnsureDraft();
+
+        if (originalInvoiceDiscount < 0m)
+        {
+            throw new ArgumentOutOfRangeException(nameof(originalInvoiceDiscount), "Original invoice discount cannot be negative.");
+        }
+
+        if (originalInvoiceDiscount == 0m)
+        {
+            foreach (var line in _lines)
+            {
+                line.ApplyDiscountProration(0m);
+            }
+
+            TotalReturnAmount = CalculateTotalReturnAmount(_lines);
+            return;
+        }
+
+        if (originalInvoiceSubtotal <= 0m)
+        {
+            throw new InvalidOperationException("Original invoice subtotal must be positive when invoice discount is positive.");
+        }
+
+        var remainingDiscount = MoneyValidation.Round2(originalInvoiceDiscount - previouslyReversedDiscount);
+        if (remainingDiscount < 0m)
+        {
+            throw new InvalidOperationException("Previously reversed discount exceeds the original invoice discount.");
+        }
+
+        var currentReturnQty = _lines.Sum(l => l.ReturnQuantity);
+        var isFinalReturn = (alreadyReturnedQuantity + currentReturnQty) == totalInvoiceAcceptedQuantity;
+
+        var orderedLines = _lines.OrderBy(l => l.PurchaseInvoiceLineId).ToList();
+        decimal allocatedSoFar = 0m;
+
+        for (var i = 0; i < orderedLines.Count; i++)
+        {
+            var line = orderedLines[i];
+            var isLastLine = i == orderedLines.Count - 1;
+            decimal share;
+
+            if (isFinalReturn && isLastLine)
+            {
+                share = MoneyValidation.Round2(remainingDiscount - allocatedSoFar);
+            }
+            else
+            {
+                share = MoneyValidation.Round2(originalInvoiceDiscount * line.GrossReturnAmount / originalInvoiceSubtotal);
+                var maxRemaining = MoneyValidation.Round2(remainingDiscount - allocatedSoFar);
+                if (share > maxRemaining)
+                {
+                    share = maxRemaining;
+                }
+            }
+
+            if (share < 0m)
+            {
+                share = 0m;
+            }
+            else if (share > line.GrossReturnAmount)
+            {
+                share = line.GrossReturnAmount;
+            }
+
+            line.ApplyDiscountProration(share);
+            allocatedSoFar = MoneyValidation.Round2(allocatedSoFar + share);
+        }
+
+        TotalReturnAmount = CalculateTotalReturnAmount(_lines);
+    }
+
+    public decimal GrossTotalReturnAmount => MoneyValidation.Round2(_lines.Sum(line => line.GrossReturnAmount));
+
+    public decimal TotalProratedDiscountAmount => MoneyValidation.Round2(_lines.Sum(line => line.ProratedDiscountAmount));
+
     public void Approve(DateTimeOffset approvedAtUtc, string approvedByUserId)
     {
         EnsureDraft();

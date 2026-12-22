@@ -61,6 +61,36 @@
         });
     }
 
+    // Manual Adjustment progressive toggle (Increase -> TotalValue, Decrease -> AdjustmentCategory)
+    const adjustDirectionSelect = document.querySelector("[data-adjust-direction-select]");
+    const adjustTotalValueGroup = document.querySelector("[data-adjust-total-value-group]");
+    const adjustTotalValueInput = document.querySelector("[data-adjust-total-value-input]");
+    const adjustCategoryGroup = document.querySelector("[data-adjust-category-group]");
+    const adjustCategorySelect = document.querySelector("[data-adjust-category-select]");
+
+    if (adjustDirectionSelect instanceof HTMLSelectElement) {
+        const updateAdjustFields = () => {
+            const isIncrease = adjustDirectionSelect.value === "Increase" || adjustDirectionSelect.value === "1";
+
+            if (adjustTotalValueGroup instanceof HTMLElement) {
+                adjustTotalValueGroup.classList.toggle("d-none", !isIncrease);
+            }
+            if (adjustTotalValueInput instanceof HTMLInputElement) {
+                adjustTotalValueInput.disabled = !isIncrease;
+                adjustTotalValueInput.required = isIncrease;
+            }
+            if (adjustCategoryGroup instanceof HTMLElement) {
+                adjustCategoryGroup.classList.toggle("d-none", isIncrease);
+            }
+            if (adjustCategorySelect instanceof HTMLSelectElement) {
+                adjustCategorySelect.disabled = isIncrease;
+            }
+        };
+
+        adjustDirectionSelect.addEventListener("change", updateAdjustFields);
+        updateAdjustFields();
+    }
+
     // Create Stocktake scope toggle
     const scopeSelect = document.querySelector("[data-stocktake-scope-select]");
     const subsetPanel = document.querySelector("[data-stocktake-subset-panel]");
@@ -327,6 +357,9 @@
                 const sysQty = parseFloat(row.getAttribute("data-system-qty") || "0");
                 const input = row.querySelector("[data-st-physical-input]");
                 const varianceCell = row.querySelector("[data-st-variance]");
+                const totalValueWrap = row.querySelector("[data-st-total-value-wrap]");
+                const totalValueInput = row.querySelector("[data-st-total-value-input]");
+                const totalValueNa = row.querySelector("[data-st-total-value-na]");
 
                 if (!productAggregates.has(productId)) {
                     productAggregates.set(productId, { sys: 0, phys: 0, hasPhys: false });
@@ -334,9 +367,11 @@
                 const agg = productAggregates.get(productId);
                 agg.sys += isNaN(sysQty) ? 0 : sysQty;
 
+                let hasZeroStockSurplus = false;
                 if (input instanceof HTMLInputElement && input.value.trim() !== "") {
                     const physQty = parseFloat(input.value);
                     if (!isNaN(physQty)) {
+                        hasZeroStockSurplus = sysQty === 0 && physQty > 0;
                         const variance = physQty - sysQty;
                         if (varianceCell) {
                             const formatted = variance.toFixed(3);
@@ -344,12 +379,20 @@
                         }
                         agg.phys += physQty;
                         agg.hasPhys = true;
-                        return;
+                    } else if (varianceCell) {
+                        varianceCell.textContent = "-";
                     }
+                } else if (varianceCell && input instanceof HTMLInputElement) {
+                    varianceCell.textContent = "-";
                 }
 
-                if (varianceCell && input instanceof HTMLInputElement) {
-                    varianceCell.textContent = "-";
+                if (totalValueWrap instanceof HTMLElement && totalValueInput instanceof HTMLInputElement) {
+                    totalValueWrap.classList.toggle("d-none", !hasZeroStockSurplus);
+                    totalValueInput.disabled = !hasZeroStockSurplus;
+                    totalValueInput.required = hasZeroStockSurplus;
+                    if (totalValueNa instanceof HTMLElement) {
+                        totalValueNa.classList.toggle("d-none", hasZeroStockSurplus);
+                    }
                 }
             });
 
@@ -376,5 +419,6 @@
                 input.addEventListener("input", recalcStocktakeTotals);
             }
         });
+        recalcStocktakeTotals();
     }
 })();

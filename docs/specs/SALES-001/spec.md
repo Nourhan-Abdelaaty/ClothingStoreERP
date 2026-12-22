@@ -280,12 +280,15 @@ Verified by read-only inspection of `D:\Projects\ClothingStoreERP`:
 ## 7. Accounting Integration Boundary & Inventory Valuation Dependency
 
 ### 7.1 Accounting Integration Boundary
-Accounting will be implemented later via a centralized **Accounting Posting Engine**. `SALES-001` **must not** create or post journal entries or own GL balances. It preserves all data needed for future posting:
-- Approved sales invoices (gross subtotal, line & invoice discounts, net total, sale type, customer, date, document number).
+Accounting is implemented separately via the centralized **Accounting Posting Engine** (`ACC-001` Phase 8). `SALES-001` business rules (`UD-01`–`UD-08`, `EC-01`) remain unchanged, and `SALES-001` **must not** independently construct GL entries or own GL balances. It preserves all data needed for centralized posting:
+- Approved sales invoices (gross subtotal, line & invoice discounts combined as `DiscountAmount` for `4120` per `ACC-001` **UQ-02**, net total, sale type, customer, date, document number, and Phase 7 captured `CogsAmount`).
 - Active customer payments and split payment methods/references.
-- Payment voids (with date, reason, and audit trail).
-- Approved sales returns (returned lines, amounts, cash refunds, customer credit created).
+- Payment voids (with cancellation date, reason, and audit trail — reversal dated on cancellation date per `ACC-OQ-04`, strict `OriginalJournalEntryNotFound` blocking once Sales accounting integration is active per **UQ-04**).
+- Approved sales returns (returned lines, net discounted amounts, cash refunds always crediting `1110` `CASH_ON_HAND` in V1 per **UQ-01**, customer credit created, and Phase 7 saved `ReversedCogsAmount` with no current MWAC substitution).
+- Exchanges (bidirectional links with `ExchangeValueApplied` credited to `1120` `ACCOUNTS_RECEIVABLE` inside `SalesReturnRevenue` per `ACC-001` **C-01** — no fake payment or `CustomerCreditEntry` created for the offset; AR reconciliation subtracts verified `ExchangeOffsetApplied` per **C-02**).
 - Linked immutable `StockMovement` rows.
+
+> **Operational activation gate:** All three accounting integration flags (`IsPurchasingIntegrationActive`, `IsSalesIntegrationActive`, `IsInventoryIntegrationActive`) remain `false` until explicitly authorized. Known limitations `M-02` (temporary historical reconciliation drift for voided payments between `PaymentDate` and `VoidDate`) and `M-03` (pre-integration historical data safety and full-history reconciliation scope per **UQ-03**) must be reviewed before enabling Sales Accounting Integration operationally.
 
 ### 7.2 Inventory Valuation Dependency (Critical)
 `PUR-001` deferred FIFO / Moving Weighted Average Cost (MWAC) valuation. `ProductVariant` currently stores **only `SellingPrice`**, with no cost price field or valuation ledger.

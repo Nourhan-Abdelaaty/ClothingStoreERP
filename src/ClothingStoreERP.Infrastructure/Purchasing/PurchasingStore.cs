@@ -1,6 +1,8 @@
 using System.Data.Common;
+using ClothingStoreERP.Application.Accounting;
 using ClothingStoreERP.Application.Inventory;
 using ClothingStoreERP.Application.Purchasing;
+using ClothingStoreERP.Domain.Accounting;
 using ClothingStoreERP.Domain.Inventory;
 using ClothingStoreERP.Domain.Purchasing;
 using ClothingStoreERP.Infrastructure.Persistence;
@@ -19,14 +21,20 @@ internal sealed class PurchasingStore : IPurchasingStore
     private const int AppLockTimeoutMs = 30000;
 
     private readonly ApplicationDbContext _dbContext;
+    private readonly IAccountingPostingEngine _postingEngine;
     private readonly ILogger<PurchasingStore> _logger;
 
-    public PurchasingStore(ApplicationDbContext dbContext, ILogger<PurchasingStore> logger)
+    public PurchasingStore(
+        ApplicationDbContext dbContext,
+        IAccountingPostingEngine postingEngine,
+        ILogger<PurchasingStore> logger)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentNullException.ThrowIfNull(postingEngine);
         ArgumentNullException.ThrowIfNull(logger);
 
         _dbContext = dbContext;
+        _postingEngine = postingEngine;
         _logger = logger;
     }
 
@@ -912,6 +920,12 @@ internal sealed class PurchasingStore : IPurchasingStore
                         .Where(b => b.WarehouseId == warehouseId.Value && variantIds.Contains(b.ProductVariantId))
                         .ToDictionaryAsync(b => b.ProductVariantId, cancellationToken);
 
+                    var netLineCosts = InventoryCosting.ProratePurchaseInvoiceNetCosts(
+                        acceptedLines.Select(l => (l.Id, l.LineTotal)).ToList(),
+                        invoice.Subtotal,
+                        invoice.DiscountAmount,
+                        invoice.FinalTotal);
+
                     foreach (var line in acceptedLines)
                     {
                         if (!variants.TryGetValue(line.ProductVariantId, out var variant))
@@ -928,10 +942,20 @@ internal sealed class PurchasingStore : IPurchasingStore
                             variant.VariantId,
                             timestampUtc);
 
-                        var balanceAfter = balance.ApplyMovement(
-                            StockMovementDirection.Increase,
-                            line.AcceptedQuantity,
-                            timestampUtc);
+                        StockMovementCostResult costResult;
+                        try
+                        {
+                            costResult = balance.ApplyIncreaseWithValue(
+                                line.AcceptedQuantity,
+                                netLineCosts[line.Id],
+                                timestampUtc);
+                        }
+                        catch (InvalidInventoryCostStateException costStateEx)
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            _dbContext.ChangeTracker.Clear();
+                            return PurchasingResult.Conflict("InvalidInventoryCostState", null, costStateEx.Message);
+                        }
 
                         if (isNewBalance)
                         {
@@ -945,11 +969,12 @@ internal sealed class PurchasingStore : IPurchasingStore
                             variant.VariantId,
                             variant.Sku,
                             line.AcceptedQuantity,
-                            balanceAfter,
+                            costResult.BalanceAfter,
                             invoice.Id,
                             timestampUtc,
                             performedByUserId,
-                            reason: $"Purchase invoice {invoice.InvoiceNumber}");
+                            reason: $"Purchase invoice {invoice.InvoiceNumber}",
+                            cost: costResult);
 
                         _dbContext.StockMovements.Add(movement);
                     }
@@ -957,6 +982,7 @@ internal sealed class PurchasingStore : IPurchasingStore
 
                 invoice.Approve(timestampUtc, performedByUserId);
 
+                SupplierPayment? initialPayment = null;
                 if (invoice.InitialPaidAmount > 0m)
                 {
                     if (!invoice.InitialPaymentMethod.HasValue || !Enum.IsDefined(invoice.InitialPaymentMethod.Value))
@@ -995,7 +1021,7 @@ internal sealed class PurchasingStore : IPurchasingStore
 
                     var paymentId = Guid.NewGuid();
                     var paymentNumber = SupplierPayment.GeneratePaymentNumber(paymentId, timestampUtc);
-                    var initialPayment = SupplierPayment.Create(
+                    initialPayment = SupplierPayment.Create(
                         paymentId,
                         paymentNumber,
                         invoice.Id,
@@ -1013,6 +1039,52 @@ internal sealed class PurchasingStore : IPurchasingStore
                 }
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
+
+                // Phase 4: Centralized GL posting (gated by AccountingSettings.IsPurchasingIntegrationActive).
+                if (await IsPurchasingAccountingActiveAsync(cancellationToken))
+                {
+                    var recRequest = PurchasingPostingBuilder.BuildInvoiceRecognitionRequest(invoice, timestampUtc, performedByUserId);
+                    var recResult = await _postingEngine.PostAsync(recRequest, cancellationToken);
+                    if (!recResult.Succeeded)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return MapPostingFailure(recResult);
+                    }
+
+                    if (invoice.DiscountAmount > 0m)
+                    {
+                        var allocRequest = PurchasingPostingBuilder.BuildImmediateDiscountAllocationRequest(
+                            invoice,
+                            recResult.JournalEntryId!.Value,
+                            timestampUtc,
+                            performedByUserId);
+                        var allocResult = await _postingEngine.PostAsync(allocRequest, cancellationToken);
+                        if (!allocResult.Succeeded)
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            _dbContext.ChangeTracker.Clear();
+                            return MapPostingFailure(allocResult);
+                        }
+                    }
+
+                    if (initialPayment is not null)
+                    {
+                        var payRequest = PurchasingPostingBuilder.BuildSupplierPaymentRequest(
+                            initialPayment,
+                            invoice.InvoiceNumber,
+                            timestampUtc,
+                            performedByUserId);
+                        var payResult = await _postingEngine.PostAsync(payRequest, cancellationToken);
+                        if (!payResult.Succeeded)
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            _dbContext.ChangeTracker.Clear();
+                            return MapPostingFailure(payResult);
+                        }
+                    }
+                }
+
                 await transaction.CommitAsync(cancellationToken);
                 return PurchasingResult.Success();
             }
@@ -1288,7 +1360,12 @@ internal sealed class PurchasingStore : IPurchasingStore
                     .Where(p => p.PurchaseInvoiceId == invoice.Id && p.Status == SupplierPaymentStatus.Active)
                     .SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0m;
 
-                var balance = invoice.CalculateBalance(totalReturned, totalPaid);
+                var totalCreditSettled = await _dbContext.SupplierCreditEntries
+                    .AsNoTracking()
+                    .Where(c => c.PurchaseInvoiceId == invoice.Id && c.EntryType == SupplierCreditEntryType.InvoiceSettlement)
+                    .SumAsync(c => (decimal?)c.Amount, cancellationToken) ?? 0m;
+
+                var balance = invoice.CalculateBalance(totalReturned, totalPaid + totalCreditSettled);
                 if (input.Amount > balance.RemainingBalance)
                 {
                     await RollbackSafelyAsync(transaction);
@@ -1316,6 +1393,23 @@ internal sealed class PurchasingStore : IPurchasingStore
 
                 _dbContext.SupplierPayments.Add(payment);
                 await _dbContext.SaveChangesAsync(cancellationToken);
+
+                if (await IsPurchasingAccountingActiveAsync(cancellationToken))
+                {
+                    var payRequest = PurchasingPostingBuilder.BuildSupplierPaymentRequest(
+                        payment,
+                        invoice.InvoiceNumber,
+                        timestampUtc,
+                        performedByUserId);
+                    var payResult = await _postingEngine.PostAsync(payRequest, cancellationToken);
+                    if (!payResult.Succeeded)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return MapPostingFailure<Guid>(payResult);
+                    }
+                }
+
                 await transaction.CommitAsync(cancellationToken);
                 return PurchasingResult<Guid>.Success(payment.Id);
             }
@@ -1347,40 +1441,119 @@ internal sealed class PurchasingStore : IPurchasingStore
         string performedByUserId,
         CancellationToken cancellationToken)
     {
-        try
+        var transaction = await TryBeginTransactionAsync("VoidSupplierPayment", cancellationToken);
+        if (transaction is null)
         {
-            var payment = await _dbContext.SupplierPayments
-                .SingleOrDefaultAsync(p => p.Id == input.PaymentId, cancellationToken);
-
-            if (payment is null)
-            {
-                return PurchasingResult.NotFound("PaymentNotFound");
-            }
-
-            if (payment.Status == SupplierPaymentStatus.Voided)
-            {
-                return PurchasingResult.Conflict("PaymentAlreadyVoided", null, "This payment has already been voided.");
-            }
-
-            payment.Void(input.Reason, timestampUtc, performedByUserId);
-            await _dbContext.SaveChangesAsync(cancellationToken);
-            return PurchasingResult.Success();
-        }
-        catch (OperationCanceledException)
-        {
-            _dbContext.ChangeTracker.Clear();
-            return PurchasingResult.Cancelled();
-        }
-        catch (DbUpdateException exception)
-        {
-            _dbContext.ChangeTracker.Clear();
-            return MapDbUpdateException("VoidSupplierPayment", exception);
-        }
-        catch (Exception exception) when (exception is DbException or InvalidOperationException or ArgumentException)
-        {
-            _dbContext.ChangeTracker.Clear();
-            LogPersistenceFailure("VoidSupplierPayment", exception);
             return PurchasingResult.Failure("PurchasingPersistenceFailure");
+        }
+
+        await using (transaction)
+        {
+            try
+            {
+                var paymentHeader = await _dbContext.SupplierPayments
+                    .AsNoTracking()
+                    .Where(p => p.Id == input.PaymentId)
+                    .Select(p => new { p.Id, p.PurchaseInvoiceId })
+                    .SingleOrDefaultAsync(cancellationToken);
+
+                if (paymentHeader is null)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return PurchasingResult.NotFound("PaymentNotFound");
+                }
+
+                var invoiceLock = await AcquireAppLockAsync(
+                    transaction,
+                    $"ClothingStoreERP:Purchasing:Invoice:{paymentHeader.PurchaseInvoiceId:N}",
+                    cancellationToken);
+                if (invoiceLock.Outcome != PurchasingOutcome.Succeeded)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return invoiceLock;
+                }
+
+                var payment = await _dbContext.SupplierPayments
+                    .SingleOrDefaultAsync(p => p.Id == input.PaymentId, cancellationToken);
+
+                if (payment is null)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return PurchasingResult.NotFound("PaymentNotFound");
+                }
+
+                if (payment.Status == SupplierPaymentStatus.Voided)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return PurchasingResult.Conflict("PaymentAlreadyVoided", null, "This payment has already been voided.");
+                }
+
+                payment.Void(input.Reason, timestampUtc, performedByUserId);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+
+                if (await IsPurchasingAccountingActiveAsync(cancellationToken))
+                {
+                    var originalJeId = await _dbContext.JournalEntries
+                        .AsNoTracking()
+                        .Where(e => e.Status == JournalEntryStatus.Posted
+                                    && !e.IsReversal
+                                    && e.SourceModule == PurchasingPostingKeys.SourceModule
+                                    && e.SourceDocumentType == PurchasingPostingKeys.SupplierPaymentDocType
+                                    && e.SourceDocumentId == payment.Id
+                                    && e.PostingKey == PurchasingPostingKeys.PaymentPost)
+                        .Select(e => (Guid?)e.Id)
+                        .FirstOrDefaultAsync(cancellationToken);
+
+                    if (!originalJeId.HasValue)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return PurchasingResult.Conflict(
+                            "OriginalJournalEntryNotFound",
+                            message: "Cannot void payment because its original posted journal entry was not found.");
+                    }
+
+                    // Approved ACC-OQ-04: reversal dated on cancellation date in an open accounting period.
+                    var reversalDate = DateOnly.FromDateTime(timestampUtc.UtcDateTime);
+                    var revResult = await _postingEngine.ReverseAsync(
+                        new JournalReversalRequest(
+                            originalJeId.Value,
+                            reversalDate,
+                            input.Reason,
+                            timestampUtc,
+                            performedByUserId),
+                        cancellationToken);
+
+                    if (!revResult.Succeeded)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return MapPostingFailure(revResult);
+                    }
+                }
+
+                await transaction.CommitAsync(cancellationToken);
+                return PurchasingResult.Success();
+            }
+            catch (OperationCanceledException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return PurchasingResult.Cancelled();
+            }
+            catch (DbUpdateException exception)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return MapDbUpdateException("VoidSupplierPayment", exception);
+            }
+            catch (Exception exception) when (exception is DbException or InvalidOperationException or ArgumentException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                LogPersistenceFailure("VoidSupplierPayment", exception);
+                return PurchasingResult.Failure("PurchasingPersistenceFailure");
+            }
         }
     }
 
@@ -1951,6 +2124,37 @@ internal sealed class PurchasingStore : IPurchasingStore
                     .Where(b => b.WarehouseId == warehouseId.Value && variantIds.Contains(b.ProductVariantId))
                     .ToDictionaryAsync(b => b.ProductVariantId, cancellationToken);
 
+                // Phase 4 / ACC-OQ-07 & ACC-OQ-09: Prorate original invoice-level discount onto return lines
+                // FIRST so Phase 7 subtracts the exact original net discounted acquisition cost (never pooled MWAC, zero PPV).
+                if (invoice.DiscountAmount > 0m && invoice.Subtotal <= 0m)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return PurchasingResult.Validation(new PurchasingError(
+                        "InvalidDiscountBasis",
+                        null,
+                        "Original invoice subtotal must be positive when prorating an invoice-level discount."));
+                }
+
+                var totalInvoiceAcceptedQty = invoice.Lines.Sum(l => l.AcceptedQuantity);
+                var alreadyReturnedQty = returnedByLine.Values.Sum();
+                var previouslyReversedDiscount = await _dbContext.PurchaseReturnLines
+                    .AsNoTracking()
+                    .Join(
+                        _dbContext.PurchaseReturns.AsNoTracking()
+                            .Where(r => r.PurchaseInvoiceId == invoice.Id && r.Status == PurchaseReturnStatus.Approved),
+                        rl => rl.PurchaseReturnId,
+                        r => r.Id,
+                        (rl, _) => (decimal?)rl.ProratedDiscountAmount)
+                    .SumAsync(cancellationToken) ?? 0m;
+
+                purchaseReturn.ApplyDiscountProration(
+                    invoice.Subtotal,
+                    invoice.DiscountAmount,
+                    totalInvoiceAcceptedQty,
+                    alreadyReturnedQty,
+                    previouslyReversedDiscount);
+
                 foreach (var line in purchaseReturn.Lines)
                 {
                     if (!invoiceLinesById.TryGetValue(line.PurchaseInvoiceLineId, out var origLine) || origLine.AcceptedQuantity <= 0m)
@@ -1988,12 +2192,13 @@ internal sealed class PurchasingStore : IPurchasingStore
                         return PurchasingResult.InsufficientStock(variant.Sku, line.ReturnQuantity, 0m);
                     }
 
-                    decimal balanceAfter;
+                    // Phase 7 / ACC-OQ-09: Subtract original net invoice cost (ReturnAmount) — NEVER current pooled MWAC, zero PPV.
+                    StockMovementCostResult costResult;
                     try
                     {
-                        balanceAfter = balance.ApplyMovement(
-                            StockMovementDirection.Decrease,
+                        costResult = balance.ApplyDecreaseWithExactValue(
                             line.ReturnQuantity,
+                            line.ReturnAmount,
                             timestampUtc);
                     }
                     catch (InsufficientStockException insufficient)
@@ -2005,6 +2210,18 @@ internal sealed class PurchasingStore : IPurchasingStore
                             insufficient.RequestedQuantity,
                             insufficient.AvailableQuantity);
                     }
+                    catch (InvalidInventoryCostStateException costStateEx)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return PurchasingResult.Conflict("InvalidInventoryCostState", null, costStateEx.Message);
+                    }
+                    catch (NegativeInventoryValueException negValEx)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return PurchasingResult.Conflict("InventoryValueWouldBecomeNegative", null, negValEx.Message);
+                    }
 
                     var movement = StockMovement.CreatePurchaseReturn(
                         warehouseId.Value,
@@ -2012,17 +2229,115 @@ internal sealed class PurchasingStore : IPurchasingStore
                         variant.VariantId,
                         variant.Sku,
                         line.ReturnQuantity,
-                        balanceAfter,
+                        costResult.BalanceAfter,
                         purchaseReturn.Id,
                         timestampUtc,
                         performedByUserId,
-                        reason: purchaseReturn.Reason);
+                        reason: purchaseReturn.Reason,
+                        cost: costResult);
 
                     _dbContext.StockMovements.Add(movement);
                 }
 
+                // Compute payable reduction vs. supplier credit created BEFORE approving this return.
+                var prevApprovedReturned = await _dbContext.PurchaseReturns
+                    .AsNoTracking()
+                    .Where(r => r.PurchaseInvoiceId == invoice.Id && r.Status == PurchaseReturnStatus.Approved)
+                    .SumAsync(r => (decimal?)r.TotalReturnAmount, cancellationToken) ?? 0m;
+                var prevPaid = await _dbContext.SupplierPayments
+                    .AsNoTracking()
+                    .Where(p => p.PurchaseInvoiceId == invoice.Id && p.Status == SupplierPaymentStatus.Active)
+                    .SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0m;
+                var prevCreditSettled = await _dbContext.SupplierCreditEntries
+                    .AsNoTracking()
+                    .Where(c => c.PurchaseInvoiceId == invoice.Id && c.EntryType == SupplierCreditEntryType.InvoiceSettlement)
+                    .SumAsync(c => (decimal?)c.Amount, cancellationToken) ?? 0m;
+
+                var remainingPayableBeforeReturn = invoice.CalculateBalance(prevApprovedReturned, prevPaid + prevCreditSettled).RemainingBalance;
+                var netReturnAmount = purchaseReturn.TotalReturnAmount;
+                var payableReductionAmount = Math.Min(netReturnAmount, remainingPayableBeforeReturn);
+                var supplierCreditAmount = MoneyValidation.Round2(netReturnAmount - payableReductionAmount);
+                var grossReturnAmount = purchaseReturn.GrossTotalReturnAmount;
+                var proratedDiscountAmount = purchaseReturn.TotalProratedDiscountAmount;
+
                 purchaseReturn.Approve(timestampUtc, performedByUserId);
+
+                // Over-returned amount creates an immutable SupplierCreditEntry — NEVER assumes a cash refund.
+                if (supplierCreditAmount > 0m)
+                {
+                    _dbContext.SupplierCreditEntries.Add(SupplierCreditEntry.CreateReturnCredit(
+                        purchaseReturn.SupplierId,
+                        supplierCreditAmount,
+                        purchaseReturn.Id,
+                        timestampUtc,
+                        performedByUserId,
+                        notes: $"Credit from purchase return {purchaseReturn.ReturnNumber}"));
+                }
+
                 await _dbContext.SaveChangesAsync(cancellationToken);
+
+                // Phase 4: Centralized GL posting (JE A ReturnApproval + JE B ReturnDiscountAllocationReversal).
+                if (await IsPurchasingAccountingActiveAsync(cancellationToken))
+                {
+                    var recognitionJeId = await _dbContext.JournalEntries
+                        .AsNoTracking()
+                        .Where(e => e.Status == JournalEntryStatus.Posted
+                                    && !e.IsReversal
+                                    && e.SourceModule == PurchasingPostingKeys.SourceModule
+                                    && e.SourceDocumentType == PurchasingPostingKeys.PurchaseInvoiceDocType
+                                    && e.SourceDocumentId == invoice.Id
+                                    && e.PostingKey == PurchasingPostingKeys.InvoiceApproval)
+                        .Select(e => (Guid?)e.Id)
+                        .FirstOrDefaultAsync(cancellationToken);
+
+                    var allocationJeId = await _dbContext.JournalEntries
+                        .AsNoTracking()
+                        .Where(e => e.Status == JournalEntryStatus.Posted
+                                    && !e.IsReversal
+                                    && e.SourceModule == PurchasingPostingKeys.SourceModule
+                                    && e.SourceDocumentType == PurchasingPostingKeys.PurchaseInvoiceDocType
+                                    && e.SourceDocumentId == invoice.Id
+                                    && e.PostingKey == PurchasingPostingKeys.DiscountAllocation)
+                        .Select(e => (Guid?)e.Id)
+                        .FirstOrDefaultAsync(cancellationToken);
+
+                    var jeARequest = PurchasingPostingBuilder.BuildReturnApprovalRequest(
+                        purchaseReturn,
+                        payableReductionAmount,
+                        supplierCreditAmount,
+                        proratedDiscountAmount,
+                        grossReturnAmount,
+                        recognitionJeId,
+                        timestampUtc,
+                        performedByUserId);
+
+                    var jeAResult = await _postingEngine.PostAsync(jeARequest, cancellationToken);
+                    if (!jeAResult.Succeeded)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return MapPostingFailure(jeAResult);
+                    }
+
+                    if (proratedDiscountAmount > 0m)
+                    {
+                        var jeBRequest = PurchasingPostingBuilder.BuildReturnDiscountAllocationReversalRequest(
+                            purchaseReturn,
+                            proratedDiscountAmount,
+                            allocationJeId,
+                            timestampUtc,
+                            performedByUserId);
+
+                        var jeBResult = await _postingEngine.PostAsync(jeBRequest, cancellationToken);
+                        if (!jeBResult.Succeeded)
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            _dbContext.ChangeTracker.Clear();
+                            return MapPostingFailure(jeBResult);
+                        }
+                    }
+                }
+
                 await transaction.CommitAsync(cancellationToken);
                 return PurchasingResult.Success();
             }
@@ -2231,6 +2546,472 @@ internal sealed class PurchasingStore : IPurchasingStore
 
         LogPersistenceFailure(operation, exception);
         return PurchasingResult.Failure("PurchasingPersistenceFailure");
+    }
+
+    // --- Supplier Credits & Refunds (Phase 4 / ACC-OQ-06) ---
+
+    public async Task<PurchasingResult<decimal>> GetSupplierCreditBalanceAsync(
+        Guid supplierId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var exists = await _dbContext.Suppliers
+                .AsNoTracking()
+                .AnyAsync(s => s.Id == supplierId, cancellationToken);
+
+            if (!exists)
+            {
+                return PurchasingResult<decimal>.NotFound("SupplierNotFound", nameof(supplierId));
+            }
+
+            var balance = await CalculateSupplierCreditBalanceAsync(supplierId, cancellationToken);
+            return PurchasingResult<decimal>.Success(balance);
+        }
+        catch (OperationCanceledException)
+        {
+            return PurchasingResult<decimal>.Cancelled();
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure("GetSupplierCreditBalance", exception);
+            return PurchasingResult<decimal>.Failure("PurchasingPersistenceFailure");
+        }
+    }
+
+    public async Task<PurchasingResult<IReadOnlyList<SupplierCreditEntryResult>>> GetSupplierCreditEntriesAsync(
+        Guid supplierId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var entries = await _dbContext.SupplierCreditEntries
+                .AsNoTracking()
+                .Where(e => e.SupplierId == supplierId)
+                .OrderByDescending(e => e.OccurredAtUtc)
+                .Select(e => new SupplierCreditEntryResult(
+                    e.Id,
+                    e.SupplierId,
+                    e.EntryType,
+                    e.Direction,
+                    e.Amount,
+                    e.PurchaseReturnId,
+                    e.PurchaseInvoiceId,
+                    e.SupplierRefundId,
+                    e.Notes,
+                    e.OccurredAtUtc,
+                    e.PerformedByUserId))
+                .ToListAsync(cancellationToken);
+
+            return PurchasingResult<IReadOnlyList<SupplierCreditEntryResult>>.Success(entries);
+        }
+        catch (OperationCanceledException)
+        {
+            return PurchasingResult<IReadOnlyList<SupplierCreditEntryResult>>.Cancelled();
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure("GetSupplierCreditEntries", exception);
+            return PurchasingResult<IReadOnlyList<SupplierCreditEntryResult>>.Failure("PurchasingPersistenceFailure");
+        }
+    }
+
+    public async Task<PurchasingResult<Guid>> SettleSupplierCreditAsync(
+        SettleSupplierCreditInput input,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        CancellationToken cancellationToken)
+    {
+        var transaction = await TryBeginTransactionAsync("SettleSupplierCredit", cancellationToken);
+        if (transaction is null)
+        {
+            return PurchasingResult<Guid>.Failure("PurchasingPersistenceFailure");
+        }
+
+        await using (transaction)
+        {
+            try
+            {
+                var invoiceHeader = await _dbContext.PurchaseInvoices
+                    .AsNoTracking()
+                    .Where(i => i.Id == input.PurchaseInvoiceId)
+                    .Select(i => new { i.Id, i.SupplierId, i.Status, i.InvoiceNumber })
+                    .SingleOrDefaultAsync(cancellationToken);
+
+                if (invoiceHeader is null)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return PurchasingResult<Guid>.NotFound("InvoiceNotFound", nameof(input.PurchaseInvoiceId));
+                }
+
+                // Consistent lock order: Supplier -> Invoice -> Accounting Sequence.
+                var supplierLock = await AcquireAppLockAsync(
+                    transaction,
+                    $"ClothingStoreERP:Purchasing:Supplier:{invoiceHeader.SupplierId:N}",
+                    cancellationToken);
+                if (supplierLock.Outcome != PurchasingOutcome.Succeeded)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return MapNonSuccessResult<Guid>(supplierLock);
+                }
+
+                var invoiceLock = await AcquireAppLockAsync(
+                    transaction,
+                    $"ClothingStoreERP:Purchasing:Invoice:{invoiceHeader.Id:N}",
+                    cancellationToken);
+                if (invoiceLock.Outcome != PurchasingOutcome.Succeeded)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return MapNonSuccessResult<Guid>(invoiceLock);
+                }
+
+                var invoice = await _dbContext.PurchaseInvoices
+                    .AsNoTracking()
+                    .SingleOrDefaultAsync(i => i.Id == input.PurchaseInvoiceId, cancellationToken);
+
+                if (invoice is null || invoice.Status != PurchaseInvoiceStatus.Approved)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return PurchasingResult<Guid>.Validation(new PurchasingError("InvoiceNotApproved", nameof(input.PurchaseInvoiceId)));
+                }
+
+                var creditBalance = await CalculateSupplierCreditBalanceAsync(invoice.SupplierId, cancellationToken);
+                if (input.Amount > creditBalance)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return PurchasingResult<Guid>.Validation(new PurchasingError(
+                        "InsufficientSupplierCredit",
+                        nameof(input.Amount),
+                        $"Amount exceeds available supplier credit ({creditBalance:F2} EGP).",
+                        RemainingBalance: creditBalance));
+                }
+
+                var totalReturned = await _dbContext.PurchaseReturns
+                    .AsNoTracking()
+                    .Where(r => r.PurchaseInvoiceId == invoice.Id && r.Status == PurchaseReturnStatus.Approved)
+                    .SumAsync(r => (decimal?)r.TotalReturnAmount, cancellationToken) ?? 0m;
+                var totalPaid = await _dbContext.SupplierPayments
+                    .AsNoTracking()
+                    .Where(p => p.PurchaseInvoiceId == invoice.Id && p.Status == SupplierPaymentStatus.Active)
+                    .SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0m;
+                var totalSettled = await _dbContext.SupplierCreditEntries
+                    .AsNoTracking()
+                    .Where(c => c.PurchaseInvoiceId == invoice.Id && c.EntryType == SupplierCreditEntryType.InvoiceSettlement)
+                    .SumAsync(c => (decimal?)c.Amount, cancellationToken) ?? 0m;
+
+                var remaining = invoice.CalculateBalance(totalReturned, totalPaid + totalSettled).RemainingBalance;
+                if (input.Amount > remaining)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return PurchasingResult<Guid>.Validation(new PurchasingError(
+                        "PaymentExceedsOutstanding",
+                        nameof(input.Amount),
+                        $"Settlement exceeds remaining invoice balance ({remaining:F2} EGP).",
+                        RemainingBalance: remaining));
+                }
+
+                var entry = SupplierCreditEntry.CreateInvoiceSettlement(
+                    invoice.SupplierId,
+                    input.Amount,
+                    invoice.Id,
+                    timestampUtc,
+                    performedByUserId,
+                    input.Notes);
+
+                _dbContext.SupplierCreditEntries.Add(entry);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+
+                if (await IsPurchasingAccountingActiveAsync(cancellationToken))
+                {
+                    var req = PurchasingPostingBuilder.BuildSupplierCreditSettlementRequest(
+                        entry,
+                        invoice.InvoiceNumber,
+                        input.SettlementDate,
+                        timestampUtc,
+                        performedByUserId);
+                    var postResult = await _postingEngine.PostAsync(req, cancellationToken);
+                    if (!postResult.Succeeded)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return MapPostingFailure<Guid>(postResult);
+                    }
+                }
+
+                await transaction.CommitAsync(cancellationToken);
+                return PurchasingResult<Guid>.Success(entry.Id);
+            }
+            catch (OperationCanceledException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return PurchasingResult<Guid>.Cancelled();
+            }
+            catch (DbUpdateException exception)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return MapNonSuccessResult<Guid>(MapDbUpdateException("SettleSupplierCredit", exception));
+            }
+            catch (Exception exception) when (exception is DbException or InvalidOperationException or ArgumentException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                LogPersistenceFailure("SettleSupplierCredit", exception);
+                return PurchasingResult<Guid>.Failure("PurchasingPersistenceFailure");
+            }
+        }
+    }
+
+    public async Task<PurchasingResult<Guid>> RecordSupplierRefundAsync(
+        RecordSupplierRefundInput input,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        CancellationToken cancellationToken)
+    {
+        var transaction = await TryBeginTransactionAsync("RecordSupplierRefund", cancellationToken);
+        if (transaction is null)
+        {
+            return PurchasingResult<Guid>.Failure("PurchasingPersistenceFailure");
+        }
+
+        await using (transaction)
+        {
+            try
+            {
+                var supplierLock = await AcquireAppLockAsync(
+                    transaction,
+                    $"ClothingStoreERP:Purchasing:Supplier:{input.SupplierId:N}",
+                    cancellationToken);
+                if (supplierLock.Outcome != PurchasingOutcome.Succeeded)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return MapNonSuccessResult<Guid>(supplierLock);
+                }
+
+                var supplierExists = await _dbContext.Suppliers
+                    .AsNoTracking()
+                    .AnyAsync(s => s.Id == input.SupplierId, cancellationToken);
+
+                if (!supplierExists)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return PurchasingResult<Guid>.NotFound("SupplierNotFound", nameof(input.SupplierId));
+                }
+
+                if (input.PurchaseReturnId.HasValue)
+                {
+                    var validReturn = await _dbContext.PurchaseReturns
+                        .AsNoTracking()
+                        .AnyAsync(
+                            r => r.Id == input.PurchaseReturnId.Value
+                                 && r.SupplierId == input.SupplierId
+                                 && r.Status == PurchaseReturnStatus.Approved,
+                            cancellationToken);
+
+                    if (!validReturn)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        return PurchasingResult<Guid>.Validation(new PurchasingError(
+                            "InvalidReturnForRefund",
+                            nameof(input.PurchaseReturnId),
+                            "Referenced purchase return must be approved and belong to this supplier."));
+                    }
+                }
+
+                var creditBalance = await CalculateSupplierCreditBalanceAsync(input.SupplierId, cancellationToken);
+                if (input.Amount > creditBalance)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return PurchasingResult<Guid>.Validation(new PurchasingError(
+                        "RefundExceedsSupplierCredit",
+                        nameof(input.Amount),
+                        $"Refund exceeds available supplier credit ({creditBalance:F2} EGP).",
+                        RemainingBalance: creditBalance));
+                }
+
+                var refundId = Guid.NewGuid();
+                var refundNumber = SupplierRefund.GenerateRefundNumber(refundId, timestampUtc);
+                var refund = SupplierRefund.Create(
+                    refundId,
+                    refundNumber,
+                    input.SupplierId,
+                    input.Amount,
+                    input.RefundDate,
+                    input.PaymentMethod,
+                    timestampUtc,
+                    performedByUserId,
+                    input.PurchaseReturnId,
+                    input.ReferenceNumber,
+                    input.Notes);
+
+                var payoutEntry = SupplierCreditEntry.CreateRefundPayout(
+                    input.SupplierId,
+                    input.Amount,
+                    refund.Id,
+                    timestampUtc,
+                    performedByUserId,
+                    notes: $"Refund payout {refund.RefundNumber}");
+
+                _dbContext.SupplierRefunds.Add(refund);
+                _dbContext.SupplierCreditEntries.Add(payoutEntry);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+
+                if (await IsPurchasingAccountingActiveAsync(cancellationToken))
+                {
+                    var req = PurchasingPostingBuilder.BuildSupplierRefundRequest(
+                        refund,
+                        timestampUtc,
+                        performedByUserId);
+                    var postResult = await _postingEngine.PostAsync(req, cancellationToken);
+                    if (!postResult.Succeeded)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return MapPostingFailure<Guid>(postResult);
+                    }
+                }
+
+                await transaction.CommitAsync(cancellationToken);
+                return PurchasingResult<Guid>.Success(refund.Id);
+            }
+            catch (OperationCanceledException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return PurchasingResult<Guid>.Cancelled();
+            }
+            catch (DbUpdateException exception)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return MapNonSuccessResult<Guid>(MapDbUpdateException("RecordSupplierRefund", exception));
+            }
+            catch (Exception exception) when (exception is DbException or InvalidOperationException or ArgumentException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                LogPersistenceFailure("RecordSupplierRefund", exception);
+                return PurchasingResult<Guid>.Failure("PurchasingPersistenceFailure");
+            }
+        }
+    }
+
+    public async Task<PurchasingResult<PagedResult<SupplierRefundResult>>> SearchSupplierRefundsAsync(
+        SupplierRefundSearchCriteria criteria,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var query = _dbContext.SupplierRefunds.AsNoTracking();
+            if (criteria.SupplierId.HasValue)
+            {
+                query = query.Where(r => r.SupplierId == criteria.SupplierId.Value);
+            }
+
+            if (criteria.FromDate.HasValue)
+            {
+                query = query.Where(r => r.RefundDate >= criteria.FromDate.Value);
+            }
+
+            if (criteria.ToDate.HasValue)
+            {
+                query = query.Where(r => r.RefundDate <= criteria.ToDate.Value);
+            }
+
+            var totalCount = await query.CountAsync(cancellationToken);
+            var skip = (criteria.PageNumber - 1) * criteria.PageSize;
+
+            var items = await query
+                .Join(
+                    _dbContext.Suppliers.AsNoTracking(),
+                    r => r.SupplierId,
+                    s => s.Id,
+                    (r, s) => new SupplierRefundResult(
+                        r.Id,
+                        r.RefundNumber,
+                        r.SupplierId,
+                        s.Name,
+                        r.PurchaseReturnId,
+                        r.Amount,
+                        r.Currency,
+                        r.RefundDate,
+                        r.PaymentMethod,
+                        r.ReferenceNumber,
+                        r.Notes,
+                        r.CreatedAtUtc,
+                        r.CreatedByUserId))
+                .OrderByDescending(r => r.RefundDate)
+                .ThenByDescending(r => r.CreatedAtUtc)
+                .Skip(skip)
+                .Take(criteria.PageSize)
+                .ToListAsync(cancellationToken);
+
+            return PurchasingResult<PagedResult<SupplierRefundResult>>.Success(
+                new PagedResult<SupplierRefundResult>(items, criteria.PageNumber, criteria.PageSize, totalCount));
+        }
+        catch (OperationCanceledException)
+        {
+            return PurchasingResult<PagedResult<SupplierRefundResult>>.Cancelled();
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure("SearchSupplierRefunds", exception);
+            return PurchasingResult<PagedResult<SupplierRefundResult>>.Failure("PurchasingPersistenceFailure");
+        }
+    }
+
+    private async Task<bool> IsPurchasingAccountingActiveAsync(CancellationToken cancellationToken)
+    {
+        return await _dbContext.AccountingSettings
+            .AsNoTracking()
+            .Where(s => s.Id == AccountingSettings.SingletonId)
+            .Select(s => s.IsPurchasingIntegrationActive)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    private async Task<decimal> CalculateSupplierCreditBalanceAsync(Guid supplierId, CancellationToken cancellationToken)
+    {
+        var entries = await _dbContext.SupplierCreditEntries
+            .AsNoTracking()
+            .Where(e => e.SupplierId == supplierId)
+            .Select(e => new { e.Direction, e.Amount })
+            .ToListAsync(cancellationToken);
+
+        return MoneyValidation.Round2(
+            entries.Sum(e => e.Direction == SupplierCreditDirection.Credit ? e.Amount : -e.Amount));
+    }
+
+    private static PurchasingResult MapPostingFailure(PostingResult postingResult)
+    {
+        if (postingResult.Outcome == PostingOutcome.Cancelled)
+        {
+            return PurchasingResult.Cancelled();
+        }
+
+        var errors = (postingResult.Errors ?? [])
+            .Select(e => new PurchasingError(e.Code, e.Field, e.Message))
+            .ToArray();
+
+        return postingResult.Outcome switch
+        {
+            PostingOutcome.ValidationFailed => PurchasingResult.Validation(errors),
+            PostingOutcome.NotFound => new PurchasingResult(PurchasingOutcome.NotFound, errors),
+            PostingOutcome.PeriodClosed or
+            PostingOutcome.BeforeCutoverDate or
+            PostingOutcome.DuplicatePosting or
+            PostingOutcome.AccountMappingMissing or
+            PostingOutcome.AccountInactiveOrNonPostable or
+            PostingOutcome.AlreadyReversed or
+            PostingOutcome.Conflict => new PurchasingResult(PurchasingOutcome.Conflict, errors),
+            _ => new PurchasingResult(PurchasingOutcome.Failure, errors)
+        };
+    }
+
+    private static PurchasingResult<T> MapPostingFailure<T>(PostingResult postingResult)
+    {
+        var nonGeneric = MapPostingFailure(postingResult);
+        return MapNonSuccessResult<T>(nonGeneric);
     }
 
     private static PurchasingResult<T> MapNonSuccessResult<T>(PurchasingResult result)

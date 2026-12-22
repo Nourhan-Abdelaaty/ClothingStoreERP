@@ -105,8 +105,52 @@ public sealed class StockMovement
 
     public string PerformedByUserId { get; private set; }
 
+    public decimal? UnitCostSnapshot { get; private set; }
+
+    public decimal? TotalCost { get; private set; }
+
+    public decimal? ValueBalanceAfter { get; private set; }
+
+    public AdjustmentCategory? AdjustmentCategory { get; private set; }
+
     public decimal SignedQuantityDelta =>
         Direction == StockMovementDirection.Increase ? Quantity : -Quantity;
+
+    private static StockMovement ApplyInitialCost(
+        StockMovement movement,
+        StockMovementCostResult? cost,
+        AdjustmentCategory? adjustmentCategory = null)
+    {
+        if (adjustmentCategory.HasValue && !Enum.IsDefined(adjustmentCategory.Value))
+        {
+            throw new ArgumentOutOfRangeException(nameof(adjustmentCategory), "Invalid adjustment category.");
+        }
+
+        if (cost is not null)
+        {
+            if (cost.UnitCostSnapshot < 0m)
+            {
+                throw new ArgumentOutOfRangeException(nameof(cost), "Unit cost snapshot cannot be negative.");
+            }
+
+            if (cost.TotalCost < 0m)
+            {
+                throw new ArgumentOutOfRangeException(nameof(cost), "Total cost cannot be negative.");
+            }
+
+            if (cost.ValueBalanceAfter < 0m)
+            {
+                throw new ArgumentOutOfRangeException(nameof(cost), "Value balance after cannot be negative.");
+            }
+
+            movement.UnitCostSnapshot = Math.Round(cost.UnitCostSnapshot, 6, MidpointRounding.AwayFromZero);
+            movement.TotalCost = Math.Round(cost.TotalCost, 2, MidpointRounding.AwayFromZero);
+            movement.ValueBalanceAfter = Math.Round(cost.ValueBalanceAfter, 2, MidpointRounding.AwayFromZero);
+        }
+
+        movement.AdjustmentCategory = adjustmentCategory;
+        return movement;
+    }
 
     public static StockMovement CreateOpeningBalance(
         Guid warehouseId,
@@ -119,7 +163,8 @@ public sealed class StockMovement
         DateTimeOffset occurredAtUtc,
         string performedByUserId,
         string? reason = null,
-        string? notes = null)
+        string? notes = null,
+        StockMovementCostResult? cost = null)
     {
         if (openingBalanceBatchId == Guid.Empty)
         {
@@ -128,7 +173,7 @@ public sealed class StockMovement
 
         var resolvedReason = string.IsNullOrWhiteSpace(reason) ? DefaultOpeningBalanceReason : reason;
 
-        return CreateInternal(
+        return ApplyInitialCost(CreateInternal(
             warehouseId,
             productId,
             productVariantId,
@@ -147,7 +192,7 @@ public sealed class StockMovement
             salesInvoiceId: null,
             salesReturnId: null,
             occurredAtUtc,
-            performedByUserId);
+            performedByUserId), cost);
     }
 
     public static StockMovement CreateManualAdjustment(
@@ -161,11 +206,13 @@ public sealed class StockMovement
         string reason,
         DateTimeOffset occurredAtUtc,
         string performedByUserId,
-        string? notes = null)
+        string? notes = null,
+        StockMovementCostResult? cost = null,
+        AdjustmentCategory? adjustmentCategory = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(reason);
 
-        return CreateInternal(
+        return ApplyInitialCost(CreateInternal(
             warehouseId,
             productId,
             productVariantId,
@@ -184,7 +231,7 @@ public sealed class StockMovement
             salesInvoiceId: null,
             salesReturnId: null,
             occurredAtUtc,
-            performedByUserId);
+            performedByUserId), cost, adjustmentCategory);
     }
 
     public static StockMovement CreateStocktakeVariance(
@@ -199,7 +246,8 @@ public sealed class StockMovement
         DateTimeOffset occurredAtUtc,
         string performedByUserId,
         string? reason = null,
-        string? notes = null)
+        string? notes = null,
+        StockMovementCostResult? cost = null)
     {
         if (stocktakeSessionId == Guid.Empty)
         {
@@ -208,7 +256,7 @@ public sealed class StockMovement
 
         var resolvedReason = string.IsNullOrWhiteSpace(reason) ? DefaultStocktakeVarianceReason : reason;
 
-        return CreateInternal(
+        return ApplyInitialCost(CreateInternal(
             warehouseId,
             productId,
             productVariantId,
@@ -227,7 +275,7 @@ public sealed class StockMovement
             salesInvoiceId: null,
             salesReturnId: null,
             occurredAtUtc,
-            performedByUserId);
+            performedByUserId), cost);
     }
 
     public static StockMovement CreatePurchaseReceipt(
@@ -241,7 +289,8 @@ public sealed class StockMovement
         DateTimeOffset occurredAtUtc,
         string performedByUserId,
         string? reason = null,
-        string? notes = null)
+        string? notes = null,
+        StockMovementCostResult? cost = null)
     {
         if (purchaseInvoiceId == Guid.Empty)
         {
@@ -250,7 +299,7 @@ public sealed class StockMovement
 
         var resolvedReason = string.IsNullOrWhiteSpace(reason) ? DefaultPurchaseReceiptReason : reason;
 
-        return CreateInternal(
+        return ApplyInitialCost(CreateInternal(
             warehouseId,
             productId,
             productVariantId,
@@ -269,7 +318,7 @@ public sealed class StockMovement
             salesInvoiceId: null,
             salesReturnId: null,
             occurredAtUtc,
-            performedByUserId);
+            performedByUserId), cost);
     }
 
     public static StockMovement CreatePurchaseReturn(
@@ -283,7 +332,8 @@ public sealed class StockMovement
         DateTimeOffset occurredAtUtc,
         string performedByUserId,
         string? reason = null,
-        string? notes = null)
+        string? notes = null,
+        StockMovementCostResult? cost = null)
     {
         if (purchaseReturnId == Guid.Empty)
         {
@@ -292,7 +342,7 @@ public sealed class StockMovement
 
         var resolvedReason = string.IsNullOrWhiteSpace(reason) ? DefaultPurchaseReturnReason : reason;
 
-        return CreateInternal(
+        return ApplyInitialCost(CreateInternal(
             warehouseId,
             productId,
             productVariantId,
@@ -311,7 +361,7 @@ public sealed class StockMovement
             salesInvoiceId: null,
             salesReturnId: null,
             occurredAtUtc,
-            performedByUserId);
+            performedByUserId), cost);
     }
 
     public static StockMovement CreateSalesIssue(
@@ -325,7 +375,8 @@ public sealed class StockMovement
         DateTimeOffset occurredAtUtc,
         string performedByUserId,
         string? reason = null,
-        string? notes = null)
+        string? notes = null,
+        StockMovementCostResult? cost = null)
     {
         if (salesInvoiceId == Guid.Empty)
         {
@@ -334,7 +385,7 @@ public sealed class StockMovement
 
         var resolvedReason = string.IsNullOrWhiteSpace(reason) ? DefaultSalesIssueReason : reason;
 
-        return CreateInternal(
+        return ApplyInitialCost(CreateInternal(
             warehouseId,
             productId,
             productVariantId,
@@ -353,7 +404,7 @@ public sealed class StockMovement
             salesInvoiceId,
             salesReturnId: null,
             occurredAtUtc,
-            performedByUserId);
+            performedByUserId), cost);
     }
 
     public static StockMovement CreateSalesReturn(
@@ -367,7 +418,8 @@ public sealed class StockMovement
         DateTimeOffset occurredAtUtc,
         string performedByUserId,
         string? reason = null,
-        string? notes = null)
+        string? notes = null,
+        StockMovementCostResult? cost = null)
     {
         if (salesReturnId == Guid.Empty)
         {
@@ -376,7 +428,7 @@ public sealed class StockMovement
 
         var resolvedReason = string.IsNullOrWhiteSpace(reason) ? DefaultSalesReturnReason : reason;
 
-        return CreateInternal(
+        return ApplyInitialCost(CreateInternal(
             warehouseId,
             productId,
             productVariantId,
@@ -395,7 +447,7 @@ public sealed class StockMovement
             salesInvoiceId: null,
             salesReturnId,
             occurredAtUtc,
-            performedByUserId);
+            performedByUserId), cost);
     }
 
     private static StockMovement CreateInternal(

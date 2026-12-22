@@ -1383,6 +1383,54 @@
   <data name="Inventory_Error_Cancelled" xml:space="preserve">
     <value>تم إلغاء العملية.</value>
   </data>
+  <data name="Inventory_TotalValue" xml:space="preserve">
+    <value>إجمالي القيمة (ج.م)</value>
+  </data>
+  <data name="Inventory_TotalValueHint" xml:space="preserve">
+    <value>إجمالي قيمة الحيازة المطلوبة (حتى منزلتين عشريتين). يتم احتساب تكلفة الوحدة داخليًا.</value>
+  </data>
+  <data name="Inventory_AdjustmentCategory" xml:space="preserve">
+    <value>تصنيف التسوية</value>
+  </data>
+  <data name="Inventory_AdjustmentCategory_Shortage" xml:space="preserve">
+    <value>عجز</value>
+  </data>
+  <data name="Inventory_AdjustmentCategory_WriteOff" xml:space="preserve">
+    <value>إعدام / شطب</value>
+  </data>
+  <data name="Inventory_AdjustmentCategoryHint" xml:space="preserve">
+    <value>تصنيف اختياري لعمليات خفض المخزون (الافتراضي: عجز).</value>
+  </data>
+  <data name="Inventory_CostFromMwac" xml:space="preserve">
+    <value>متوسط التكلفة المرجح</value>
+  </data>
+  <data name="Inventory_Error_CostBasisRequired" xml:space="preserve">
+    <value>إجمالي القيمة مطلوب لهذه الحركة المخزنية.</value>
+  </data>
+  <data name="Inventory_Error_CostBasisRequiredForSku" xml:space="preserve">
+    <value>إجمالي القيمة مطلوب لفائض المخزون الصفري للصنف '{0}'.</value>
+  </data>
+  <data name="Inventory_Error_InvalidTotalValue" xml:space="preserve">
+    <value>يجب أن يكون إجمالي القيمة مبلغًا غير سالب بحد أقصى منزلتين عشريتين.</value>
+  </data>
+  <data name="Inventory_Error_TotalValueMustBePositive" xml:space="preserve">
+    <value>يجب أن يكون إجمالي القيمة أكبر من صفر عند تفعيل التكامل المحاسبي للمخزون.</value>
+  </data>
+  <data name="Inventory_Error_TotalValueMustBePositiveForSku" xml:space="preserve">
+    <value>يجب أن يكون إجمالي القيمة أكبر من صفر للصنف '{0}' عند تفعيل التكامل المحاسبي للمخزون.</value>
+  </data>
+  <data name="Inventory_Error_InvalidAdjustmentCategory" xml:space="preserve">
+    <value>تصنيف التسوية غير صالح.</value>
+  </data>
+  <data name="Inventory_Error_InvalidInventoryCostState" xml:space="preserve">
+    <value>حالة تكلفة المخزون الحالية غير صالحة أو غير مسعّرة لهذه العملية.</value>
+  </data>
+  <data name="Inventory_Error_InventoryValueWouldBecomeNegative" xml:space="preserve">
+    <value>ستؤدي هذه العملية إلى جعل قيمة المخزون سالبة.</value>
+  </data>
+  <data name="Inventory_Error_OriginalCostUnavailable" xml:space="preserve">
+    <value>مرجع التكلفة الأصلية غير متاح لهذه العملية.</value>
+  </data>
   <data name="Inventory_NoBalances" xml:space="preserve">
     <value>لا توجد أرصدة مخزون مطابقة لعوامل التصفية الحالية.</value>
   </data>
@@ -2666,5 +2714,899 @@
   </data>
   <data name="Sales_ApprovalPaymentNotes" xml:space="preserve">
     <value>ملاحظات الدفع (اختياري)</value>
+  </data>
+  <data name="InitialSetup_AccountingSeedTitle" xml:space="preserve">
+    <value>تهيئة أساس الحسابات</value>
+  </data>
+  <data name="InitialSetup_AccountingSeedAvailable" xml:space="preserve">
+    <value>جاهز لتهيئة دليل الحسابات الافتراضي، وربط الحسابات، والإعدادات (التكاملات متوقفة)، وفترات السنة المالية الأولى.</value>
+  </data>
+  <data name="InitialSetup_AccountingSeedExists" xml:space="preserve">
+    <value>تمت تهيئة أساس الحسابات بالفعل.</value>
+  </data>
+  <data name="InitialSetup_AccountingSeedCreated" xml:space="preserve">
+    <value>تمت تهيئة أساس الحسابات بنجاح. تظل تكاملات الوحدات متوقفة حتى تحديد تاريخ القطع.</value>
+  </data>
+  <data name="InitialSetup_AccountingSeedAdminRequired" xml:space="preserve">
+    <value>يجب إنشاء حساب المسؤول الأول قبل تهيئة أساس الحسابات.</value>
+  </data>
+  <data name="InitialSetup_AccountingSeedFailure" xml:space="preserve">
+    <value>تعذرت تهيئة أساس الحسابات. يرجى التحقق من الإعدادات والمحاولة مرة أخرى.</value>
+  </data>
+  <data name="InitialSetup_AccountingSeedSubmit" xml:space="preserve">
+    <value>تهيئة أساس الحسابات</value>
+  </data>
+  <data name="Accounting_Title" xml:space="preserve">
+    <value>الحسابات</value>
+  </data>
+  <data name="Accounting_AccountsTitle" xml:space="preserve">
+    <value>دليل الحسابات</value>
+  </data>
+  <data name="Accounting_AccountsSubtitle" xml:space="preserve">
+    <value>إدارة دليل حسابات الأستاذ العام الهرمي وإمكانية الترحيل وحالة الحسابات.</value>
+  </data>
+  <data name="Accounting_CreateAccount" xml:space="preserve">
+    <value>حساب جديد</value>
+  </data>
+  <data name="Accounting_CreateAccountSubtitle" xml:space="preserve">
+    <value>إضافة حساب رئيسي أو فرعي قابل للترحيل ضمن هيكل الأستاذ العام.</value>
+  </data>
+  <data name="Accounting_EditAccount" xml:space="preserve">
+    <value>تعديل الحساب</value>
+  </data>
+  <data name="Accounting_BackToAccounts" xml:space="preserve">
+    <value>العودة إلى دليل الحسابات</value>
+  </data>
+  <data name="Accounting_TotalAccounts" xml:space="preserve">
+    <value>إجمالي الحسابات</value>
+  </data>
+  <data name="Accounting_PostableAccounts" xml:space="preserve">
+    <value>الحسابات القابلة للترحيل</value>
+  </data>
+  <data name="Accounting_InactiveAccounts" xml:space="preserve">
+    <value>الحسابات غير النشطة</value>
+  </data>
+  <data name="Accounting_IncludeInactive" xml:space="preserve">
+    <value>إظهار الحسابات غير النشطة</value>
+  </data>
+  <data name="Accounting_AccountCode" xml:space="preserve">
+    <value>رمز الحساب</value>
+  </data>
+  <data name="Accounting_AccountName" xml:space="preserve">
+    <value>اسم الحساب</value>
+  </data>
+  <data name="Accounting_NameEn" xml:space="preserve">
+    <value>الاسم (بالإنجليزية)</value>
+  </data>
+  <data name="Accounting_NameAr" xml:space="preserve">
+    <value>الاسم (بالعربية)</value>
+  </data>
+  <data name="Accounting_AccountType" xml:space="preserve">
+    <value>نوع الحساب</value>
+  </data>
+  <data name="Accounting_NormalBalance" xml:space="preserve">
+    <value>الطبيعة المحاسبية</value>
+  </data>
+  <data name="Accounting_ParentAccount" xml:space="preserve">
+    <value>الحساب الرئيسي</value>
+  </data>
+  <data name="Accounting_NoParentRoot" xml:space="preserve">
+    <value>— حساب جذري —</value>
+  </data>
+  <data name="Accounting_Postable" xml:space="preserve">
+    <value>قابل للترحيل</value>
+  </data>
+  <data name="Accounting_Postable_Yes" xml:space="preserve">
+    <value>قابل للترحيل</value>
+  </data>
+  <data name="Accounting_Postable_Group" xml:space="preserve">
+    <value>تجميعي</value>
+  </data>
+  <data name="Accounting_SystemAccount" xml:space="preserve">
+    <value>نظامي</value>
+  </data>
+  <data name="Accounting_HasPostedLinesBadge" xml:space="preserve">
+    <value>يحتوي على قيود مرحّلة</value>
+  </data>
+  <data name="Accounting_Status" xml:space="preserve">
+    <value>الحالة</value>
+  </data>
+  <data name="Accounting_Description" xml:space="preserve">
+    <value>الوصف</value>
+  </data>
+  <data name="Accounting_NoAccounts" xml:space="preserve">
+    <value>لا توجد حسابات مطابقة.</value>
+  </data>
+  <data name="Accounting_Ledger" xml:space="preserve">
+    <value>الأستاذ</value>
+  </data>
+  <data name="Accounting_AddChild" xml:space="preserve">
+    <value>إضافة حساب فرعي</value>
+  </data>
+  <data name="Accounting_ConfirmDeactivateAccount" xml:space="preserve">
+    <value>هل تريد تعطيل هذا الحساب؟ لن يقبل أي ترحيلات جديدة.</value>
+  </data>
+  <data name="Accounting_AccountDetailsSection" xml:space="preserve">
+    <value>بيانات الحساب</value>
+  </data>
+  <data name="Accounting_ChangeAccountCode" xml:space="preserve">
+    <value>تغيير رمز الحساب</value>
+  </data>
+  <data name="Accounting_NewCode" xml:space="preserve">
+    <value>الرمز الجديد</value>
+  </data>
+  <data name="Accounting_UpdateCode" xml:space="preserve">
+    <value>تحديث الرمز</value>
+  </data>
+  <data name="Accounting_ReclassifyAccount" xml:space="preserve">
+    <value>إعادة تصنيف الحساب</value>
+  </data>
+  <data name="Accounting_ApplyReclassification" xml:space="preserve">
+    <value>تطبيق إعادة التصنيف</value>
+  </data>
+  <data name="Accounting_StructuralChangeLockedHint" xml:space="preserve">
+    <value>التغييرات الهيكلية مقفلة للحسابات النظامية والحسابات التي تحتوي على قيود مرحّلة.</value>
+  </data>
+  <data name="Accounting_AccountCreated" xml:space="preserve">
+    <value>تم إنشاء الحساب بنجاح.</value>
+  </data>
+  <data name="Accounting_AccountUpdated" xml:space="preserve">
+    <value>تم تحديث بيانات الحساب بنجاح.</value>
+  </data>
+  <data name="Accounting_AccountCodeChanged" xml:space="preserve">
+    <value>تم تحديث رمز الحساب بنجاح.</value>
+  </data>
+  <data name="Accounting_AccountReclassified" xml:space="preserve">
+    <value>تمت إعادة تصنيف الحساب بنجاح.</value>
+  </data>
+  <data name="Accounting_AccountDeactivated" xml:space="preserve">
+    <value>تم تعطيل الحساب بنجاح.</value>
+  </data>
+  <data name="Accounting_AccountActivated" xml:space="preserve">
+    <value>تم تفعيل الحساب بنجاح.</value>
+  </data>
+  <data name="Accounting_AccountType_Asset" xml:space="preserve">
+    <value>أصل</value>
+  </data>
+  <data name="Accounting_AccountType_Liability" xml:space="preserve">
+    <value>التزام</value>
+  </data>
+  <data name="Accounting_AccountType_Equity" xml:space="preserve">
+    <value>حقوق ملكية</value>
+  </data>
+  <data name="Accounting_AccountType_Revenue" xml:space="preserve">
+    <value>إيراد</value>
+  </data>
+  <data name="Accounting_AccountType_Expense" xml:space="preserve">
+    <value>مصروف</value>
+  </data>
+  <data name="Accounting_NormalBalance_Debit" xml:space="preserve">
+    <value>مدين</value>
+  </data>
+  <data name="Accounting_NormalBalance_Credit" xml:space="preserve">
+    <value>دائن</value>
+  </data>
+  <data name="Accounting_JournalEntriesTitle" xml:space="preserve">
+    <value>قيود اليومية</value>
+  </data>
+  <data name="Accounting_JournalEntriesSubtitle" xml:space="preserve">
+    <value>البحث في قيود الأستاذ العام واستعراضها وترحيلها وعكسها.</value>
+  </data>
+  <data name="Accounting_CreateJournalEntry" xml:space="preserve">
+    <value>قيد يومية يدوي جديد</value>
+  </data>
+  <data name="Accounting_CreateJournalEntrySubtitle" xml:space="preserve">
+    <value>تُحفظ القيود اليدوية كمسودة أولاً ويجب أن تكون متوازنة قبل الترحيل.</value>
+  </data>
+  <data name="Accounting_EditJournalEntry" xml:space="preserve">
+    <value>تعديل مسودة قيد اليومية</value>
+  </data>
+  <data name="Accounting_JournalEntryDetailsTitle" xml:space="preserve">
+    <value>تفاصيل قيد اليومية</value>
+  </data>
+  <data name="Accounting_EntryNumber" xml:space="preserve">
+    <value>رقم القيد</value>
+  </data>
+  <data name="Accounting_EntryDate" xml:space="preserve">
+    <value>تاريخ القيد</value>
+  </data>
+  <data name="Accounting_EntryType" xml:space="preserve">
+    <value>نوع القيد</value>
+  </data>
+  <data name="Accounting_SourceModule" xml:space="preserve">
+    <value>الوحدة المصدر</value>
+  </data>
+  <data name="Accounting_SourceDocumentType" xml:space="preserve">
+    <value>نوع المستند</value>
+  </data>
+  <data name="Accounting_SourceDocumentNumber" xml:space="preserve">
+    <value>المستند المصدر</value>
+  </data>
+  <data name="Accounting_SourceReference" xml:space="preserve">
+    <value>مرجع المصدر</value>
+  </data>
+  <data name="Accounting_TotalDebit" xml:space="preserve">
+    <value>إجمالي المدين</value>
+  </data>
+  <data name="Accounting_TotalCredit" xml:space="preserve">
+    <value>إجمالي الدائن</value>
+  </data>
+  <data name="Accounting_NoJournalEntries" xml:space="preserve">
+    <value>لا توجد قيود يومية مطابقة لمعايير البحث.</value>
+  </data>
+  <data name="Accounting_DraftUnnumbered" xml:space="preserve">
+    <value>مسودة (بدون رقم)</value>
+  </data>
+  <data name="Accounting_ReversalBadge" xml:space="preserve">
+    <value>قيد عكسي</value>
+  </data>
+  <data name="Accounting_JournalStatus_Draft" xml:space="preserve">
+    <value>مسودة</value>
+  </data>
+  <data name="Accounting_JournalStatus_Posted" xml:space="preserve">
+    <value>مرحّل</value>
+  </data>
+  <data name="Accounting_JournalStatus_Cancelled" xml:space="preserve">
+    <value>ملغي</value>
+  </data>
+  <data name="Accounting_EntryType_Manual" xml:space="preserve">
+    <value>يدوي</value>
+  </data>
+  <data name="Accounting_EntryType_Automatic" xml:space="preserve">
+    <value>تلقائي</value>
+  </data>
+  <data name="Accounting_EntryType_OpeningBalance" xml:space="preserve">
+    <value>رصيد افتتاحي</value>
+  </data>
+  <data name="Accounting_EntryType_Reversal" xml:space="preserve">
+    <value>عكسي</value>
+  </data>
+  <data name="Accounting_DiscountPostingRole" xml:space="preserve">
+    <value>دور الخصم</value>
+  </data>
+  <data name="Accounting_DiscountRole_None" xml:space="preserve">
+    <value>بدون</value>
+  </data>
+  <data name="Accounting_DiscountRole_Recognition" xml:space="preserve">
+    <value>إثبات</value>
+  </data>
+  <data name="Accounting_DiscountRole_Allocation" xml:space="preserve">
+    <value>تخصيص</value>
+  </data>
+  <data name="Accounting_DiscountRole_Reversal" xml:space="preserve">
+    <value>عكس</value>
+  </data>
+  <data name="Accounting_JournalLines" xml:space="preserve">
+    <value>سطور القيد</value>
+  </data>
+  <data name="Accounting_AddLine" xml:space="preserve">
+    <value>إضافة سطر</value>
+  </data>
+  <data name="Accounting_RemoveLine" xml:space="preserve">
+    <value>حذف السطر</value>
+  </data>
+  <data name="Accounting_Account" xml:space="preserve">
+    <value>الحساب</value>
+  </data>
+  <data name="Accounting_SelectAccount" xml:space="preserve">
+    <value>اختر حساباً...</value>
+  </data>
+  <data name="Accounting_Debit" xml:space="preserve">
+    <value>مدين</value>
+  </data>
+  <data name="Accounting_Credit" xml:space="preserve">
+    <value>دائن</value>
+  </data>
+  <data name="Accounting_LineDescription" xml:space="preserve">
+    <value>بيان السطر</value>
+  </data>
+  <data name="Accounting_Notes" xml:space="preserve">
+    <value>ملاحظات</value>
+  </data>
+  <data name="Accounting_Totals" xml:space="preserve">
+    <value>الإجماليات</value>
+  </data>
+  <data name="Accounting_Difference" xml:space="preserve">
+    <value>الفرق</value>
+  </data>
+  <data name="Accounting_Balanced" xml:space="preserve">
+    <value>متوازن</value>
+  </data>
+  <data name="Accounting_Unbalanced" xml:space="preserve">
+    <value>غير متوازن</value>
+  </data>
+  <data name="Accounting_EnterAmounts" xml:space="preserve">
+    <value>أدخل المبالغ</value>
+  </data>
+  <data name="Accounting_SaveDraft" xml:space="preserve">
+    <value>حفظ كمسودة</value>
+  </data>
+  <data name="Accounting_PostJournal" xml:space="preserve">
+    <value>ترحيل القيد</value>
+  </data>
+  <data name="Accounting_CancelDraft" xml:space="preserve">
+    <value>إلغاء المسودة</value>
+  </data>
+  <data name="Accounting_BackToJournals" xml:space="preserve">
+    <value>العودة إلى قيود اليومية</value>
+  </data>
+  <data name="Accounting_ConfirmPostJournal" xml:space="preserve">
+    <value>هل تريد ترحيل هذا القيد؟ القيود المرحّلة ثابتة ولا يمكن تعديلها أو حذفها.</value>
+  </data>
+  <data name="Accounting_ConfirmCancelDraft" xml:space="preserve">
+    <value>هل تريد إلغاء مسودة قيد اليومية هذه؟</value>
+  </data>
+  <data name="Accounting_ImmutablePostedNotice" xml:space="preserve">
+    <value>هذا القيد مرحّل وغير قابل للتعديل. لإجراء أي تصحيح يجب إنشاء قيد عكسي.</value>
+  </data>
+  <data name="Accounting_JournalDraftCreated" xml:space="preserve">
+    <value>تم إنشاء مسودة قيد اليومية بنجاح.</value>
+  </data>
+  <data name="Accounting_JournalDraftUpdated" xml:space="preserve">
+    <value>تم تحديث مسودة قيد اليومية بنجاح.</value>
+  </data>
+  <data name="Accounting_JournalPosted" xml:space="preserve">
+    <value>تم ترحيل قيد اليومية {0} بنجاح.</value>
+  </data>
+  <data name="Accounting_JournalDraftCancelled" xml:space="preserve">
+    <value>تم إلغاء مسودة قيد اليومية.</value>
+  </data>
+  <data name="Accounting_JournalReversed" xml:space="preserve">
+    <value>تم ترحيل القيد العكسي {0} بنجاح.</value>
+  </data>
+  <data name="Accounting_ReferenceJournalEntry" xml:space="preserve">
+    <value>القيد المرجعي</value>
+  </data>
+  <data name="Accounting_ViewReferencedEntry" xml:space="preserve">
+    <value>عرض القيد المرجعي</value>
+  </data>
+  <data name="Accounting_ReversalOf" xml:space="preserve">
+    <value>عكس للقيد</value>
+  </data>
+  <data name="Accounting_ViewOriginalEntry" xml:space="preserve">
+    <value>عرض القيد الأصلي</value>
+  </data>
+  <data name="Accounting_ReversedBy" xml:space="preserve">
+    <value>تم عكسه بالقيد</value>
+  </data>
+  <data name="Accounting_ViewReversalEntry" xml:space="preserve">
+    <value>عرض القيد العكسي</value>
+  </data>
+  <data name="Accounting_ReverseJournalTitle" xml:space="preserve">
+    <value>إنشاء قيد عكسي</value>
+  </data>
+  <data name="Accounting_ReverseJournalHint" xml:space="preserve">
+    <value>ترحيل القيد العكسي ينشئ قيداً جديداً مرتبطاً يعكس المدين والدائن ضمن فترة محاسبية مفتوحة.</value>
+  </data>
+  <data name="Accounting_ReversalDate" xml:space="preserve">
+    <value>تاريخ العكس</value>
+  </data>
+  <data name="Accounting_ReversalReason" xml:space="preserve">
+    <value>سبب العكس</value>
+  </data>
+  <data name="Accounting_CreateReversal" xml:space="preserve">
+    <value>ترحيل القيد العكسي</value>
+  </data>
+  <data name="Accounting_ConfirmReverseJournal" xml:space="preserve">
+    <value>هل تريد إنشاء وترحيل قيد عكسي لهذا القيد المرحّل؟</value>
+  </data>
+  <data name="Accounting_Currency" xml:space="preserve">
+    <value>العملة</value>
+  </data>
+  <data name="Accounting_CreatedAt" xml:space="preserve">
+    <value>تاريخ الإنشاء</value>
+  </data>
+  <data name="Accounting_PostedAt" xml:space="preserve">
+    <value>تاريخ الترحيل</value>
+  </data>
+  <data name="Accounting_AccountLedgerTitle" xml:space="preserve">
+    <value>دفتر الأستاذ للحساب</value>
+  </data>
+  <data name="Accounting_AccountLedgerSubtitle" xml:space="preserve">
+    <value>عرض حركات الأستاذ العام المرحّلة والرصيد التراكمي لحساب محدد.</value>
+  </data>
+  <data name="Accounting_SelectAccountPrompt" xml:space="preserve">
+    <value>اختر حساباً وفترة زمنية أعلاه لعرض حركات الأستاذ.</value>
+  </data>
+  <data name="Accounting_OpeningBalance" xml:space="preserve">
+    <value>الرصيد الافتتاحي</value>
+  </data>
+  <data name="Accounting_PeriodDebit" xml:space="preserve">
+    <value>مدين الفترة</value>
+  </data>
+  <data name="Accounting_PeriodCredit" xml:space="preserve">
+    <value>دائن الفترة</value>
+  </data>
+  <data name="Accounting_ClosingBalance" xml:space="preserve">
+    <value>الرصيد الختامي</value>
+  </data>
+  <data name="Accounting_RunningBalance" xml:space="preserve">
+    <value>الرصيد التراكمي</value>
+  </data>
+  <data name="Accounting_NoLedgerMovements" xml:space="preserve">
+    <value>لا توجد حركات مرحّلة للحساب والفترة المحددين.</value>
+  </data>
+  <data name="Accounting_TrialBalanceTitle" xml:space="preserve">
+    <value>ميزان المراجعة</value>
+  </data>
+  <data name="Accounting_TrialBalanceSubtitle" xml:space="preserve">
+    <value>التحقق من إجماليات المدين والدائن للأرصدة الافتتاحية وحركة الفترة والأرصدة الختامية في الأستاذ العام.</value>
+  </data>
+  <data name="Accounting_IncludeZeroBalances" xml:space="preserve">
+    <value>إظهار الحسابات ذات الرصيد الصفري</value>
+  </data>
+  <data name="Accounting_PeriodMovement" xml:space="preserve">
+    <value>حركة الفترة</value>
+  </data>
+  <data name="Accounting_TrialBalanceBalanced" xml:space="preserve">
+    <value>ميزان المراجعة متوازن: إجمالي المدين يساوي إجمالي الدائن.</value>
+  </data>
+  <data name="Accounting_TrialBalanceUnbalanced" xml:space="preserve">
+    <value>تحذير: ميزان المراجعة غير متوازن. يرجى مراجعة القيود المرحّلة.</value>
+  </data>
+  <data name="Accounting_NoTrialBalanceData" xml:space="preserve">
+    <value>لا توجد حركة مرحّلة في الأستاذ العام للفترة المحددة.</value>
+  </data>
+  <data name="Accounting_PeriodsTitle" xml:space="preserve">
+    <value>الفترات المحاسبية</value>
+  </data>
+  <data name="Accounting_PeriodsSubtitle" xml:space="preserve">
+    <value>إدارة الفترات الشهرية والسنوية (يناير – ديسمبر) ومراجعة سجل التدقيق.</value>
+  </data>
+  <data name="Accounting_FiscalYear" xml:space="preserve">
+    <value>السنة المالية</value>
+  </data>
+  <data name="Accounting_CreateFiscalYear" xml:space="preserve">
+    <value>إنشاء سنة مالية</value>
+  </data>
+  <data name="Accounting_GeneratePeriods" xml:space="preserve">
+    <value>إنشاء الفترات</value>
+  </data>
+  <data name="Accounting_FiscalYearCreated" xml:space="preserve">
+    <value>تم إنشاء فترات السنة المالية {0} بنجاح.</value>
+  </data>
+  <data name="Accounting_PeriodName" xml:space="preserve">
+    <value>الفترة</value>
+  </data>
+  <data name="Accounting_StartDate" xml:space="preserve">
+    <value>تاريخ البداية</value>
+  </data>
+  <data name="Accounting_EndDate" xml:space="preserve">
+    <value>تاريخ النهاية</value>
+  </data>
+  <data name="Accounting_NoPeriods" xml:space="preserve">
+    <value>لا توجد فترات محاسبية لهذه السنة المالية بعد.</value>
+  </data>
+  <data name="Accounting_AnnualPeriodLabel" xml:space="preserve">
+    <value>السنة المالية {0} (سنوية)</value>
+  </data>
+  <data name="Accounting_MonthlyPeriodLabel" xml:space="preserve">
+    <value>{0} — شهر {1:00}</value>
+  </data>
+  <data name="Accounting_PeriodStatus_Open" xml:space="preserve">
+    <value>مفتوحة</value>
+  </data>
+  <data name="Accounting_PeriodStatus_Closed" xml:space="preserve">
+    <value>مغلقة</value>
+  </data>
+  <data name="Accounting_ClosePeriod" xml:space="preserve">
+    <value>إغلاق الفترة</value>
+  </data>
+  <data name="Accounting_ReopenPeriod" xml:space="preserve">
+    <value>إعادة فتح</value>
+  </data>
+  <data name="Accounting_ReopenReasonPlaceholder" xml:space="preserve">
+    <value>سبب إعادة الفتح...</value>
+  </data>
+  <data name="Accounting_ConfirmClosePeriod" xml:space="preserve">
+    <value>هل تريد إغلاق هذه الفترة المحاسبية؟ لن يُسمح بأي ترحيلات جديدة فيها.</value>
+  </data>
+  <data name="Accounting_ConfirmReopenPeriod" xml:space="preserve">
+    <value>هل تريد إعادة فتح هذه الفترة المغلقة؟ سيتم تسجيل الإجراء في سجل التدقيق.</value>
+  </data>
+  <data name="Accounting_PeriodClosed" xml:space="preserve">
+    <value>تم إغلاق الفترة المحاسبية بنجاح.</value>
+  </data>
+  <data name="Accounting_PeriodReopened" xml:space="preserve">
+    <value>تمت إعادة فتح الفترة المحاسبية وتسجيلها في سجل التدقيق.</value>
+  </data>
+  <data name="Accounting_AuditLog" xml:space="preserve">
+    <value>سجل التدقيق</value>
+  </data>
+  <data name="Accounting_PeriodAuditLogTitle" xml:space="preserve">
+    <value>سجل تدقيق الفترة</value>
+  </data>
+  <data name="Accounting_AuditAction" xml:space="preserve">
+    <value>الإجراء</value>
+  </data>
+  <data name="Accounting_Reason" xml:space="preserve">
+    <value>السبب</value>
+  </data>
+  <data name="Accounting_PerformedAt" xml:space="preserve">
+    <value>وقت التنفيذ</value>
+  </data>
+  <data name="Accounting_PerformedBy" xml:space="preserve">
+    <value>بواسطة</value>
+  </data>
+  <data name="Accounting_NoAuditLogs" xml:space="preserve">
+    <value>لا توجد أحداث تدقيق مسجلة لهذه الفترة.</value>
+  </data>
+  <data name="Accounting_PeriodAuditAction_Created" xml:space="preserve">
+    <value>إنشاء</value>
+  </data>
+  <data name="Accounting_PeriodAuditAction_Closed" xml:space="preserve">
+    <value>إغلاق</value>
+  </data>
+  <data name="Accounting_PeriodAuditAction_Reopened" xml:space="preserve">
+    <value>إعادة فتح</value>
+  </data>
+  <data name="Accounting_OpeningBalancesTitle" xml:space="preserve">
+    <value>الأرصدة الافتتاحية</value>
+  </data>
+  <data name="Accounting_OpeningBalancesSubtitle" xml:space="preserve">
+    <value>تحديد تاريخ القطع المحاسبي وترحيل الأرصدة الافتتاحية ومتابعة مطابقة الدفاتر الفرعية.</value>
+  </data>
+  <data name="Accounting_CutoverConfiguration" xml:space="preserve">
+    <value>تاريخ القطع وحالة التكامل</value>
+  </data>
+  <data name="Accounting_CutoverDate" xml:space="preserve">
+    <value>تاريخ القطع</value>
+  </data>
+  <data name="Accounting_SaveCutoverDate" xml:space="preserve">
+    <value>حفظ تاريخ القطع</value>
+  </data>
+  <data name="Accounting_CutoverDateSaved" xml:space="preserve">
+    <value>تم حفظ تاريخ القطع المحاسبي بنجاح.</value>
+  </data>
+  <data name="Accounting_CutoverDateNotice" xml:space="preserve">
+    <value>تاريخ القطع المحاسبي المعتمد: {0}. تُرفض الترحيلات السابقة لهذا التاريخ.</value>
+  </data>
+  <data name="Accounting_PurchasingIntegration" xml:space="preserve">
+    <value>تكامل المشتريات</value>
+  </data>
+  <data name="Accounting_SalesIntegration" xml:space="preserve">
+    <value>تكامل المبيعات</value>
+  </data>
+  <data name="Accounting_InventoryIntegration" xml:space="preserve">
+    <value>تكامل المخزون</value>
+  </data>
+  <data name="Accounting_SubledgerReconciliation" xml:space="preserve">
+    <value>مطابقة الأستاذ العام مع الدفاتر الفرعية</value>
+  </data>
+  <data name="Accounting_GlBalance" xml:space="preserve">
+    <value>رصيد الأستاذ</value>
+  </data>
+  <data name="Accounting_SubledgerBalance" xml:space="preserve">
+    <value>رصيد الفرعي</value>
+  </data>
+  <data name="Accounting_Variance" xml:space="preserve">
+    <value>الفرق</value>
+  </data>
+  <data name="Accounting_NoReconciliationItems" xml:space="preserve">
+    <value>لا توجد بنود مطابقة متاحة بعد.</value>
+  </data>
+  <data name="Accounting_SubledgerPending" xml:space="preserve">
+    <value>قيد الانتظار</value>
+  </data>
+  <data name="Accounting_PostOpeningBalances" xml:space="preserve">
+    <value>ترحيل قيد الأرصدة الافتتاحية</value>
+  </data>
+  <data name="Accounting_PostOpeningBalancesSubmit" xml:space="preserve">
+    <value>ترحيل الأرصدة الافتتاحية</value>
+  </data>
+  <data name="Accounting_OpeningBalancesPosted" xml:space="preserve">
+    <value>تم ترحيل الأرصدة الافتتاحية بنجاح.</value>
+  </data>
+  <data name="Accounting_PostedOpeningBalances" xml:space="preserve">
+    <value>سجلات الأرصدة الافتتاحية المرحّلة</value>
+  </data>
+  <data name="Accounting_OpeningBalanceXorHint" xml:space="preserve">
+    <value>يجب تحديد الحساب أو مفتاح الربط في كل سطر (وليس كلاهما). تتطلب سطور العملاء والموردين والمخزون معرّف مرجعي بينما يجب تركه فارغاً لسطور الأستاذ العام.</value>
+  </data>
+  <data name="Accounting_MappingKey" xml:space="preserve">
+    <value>مفتاح الربط</value>
+  </data>
+  <data name="Accounting_SubledgerType" xml:space="preserve">
+    <value>نوع الدفتر الفرعي</value>
+  </data>
+  <data name="Accounting_ReferenceEntityId" xml:space="preserve">
+    <value>المعرّف المرجعي</value>
+  </data>
+  <data name="Accounting_Amount" xml:space="preserve">
+    <value>المبلغ</value>
+  </data>
+  <data name="Accounting_Subledger_GeneralLedger" xml:space="preserve">
+    <value>الأستاذ العام</value>
+  </data>
+  <data name="Accounting_Subledger_Customer" xml:space="preserve">
+    <value>عميل</value>
+  </data>
+  <data name="Accounting_Subledger_Supplier" xml:space="preserve">
+    <value>مورد</value>
+  </data>
+  <data name="Accounting_Subledger_Inventory" xml:space="preserve">
+    <value>مخزون</value>
+  </data>
+  <data name="Accounting_PaginationSummary" xml:space="preserve">
+    <value>صفحة {0} من {1} (إجمالي {2})</value>
+  </data>
+  <data name="Accounting_Previous" xml:space="preserve">
+    <value>السابق</value>
+  </data>
+  <data name="Accounting_Next" xml:space="preserve">
+    <value>التالي</value>
+  </data>
+  <data name="Accounting_Error_Generic" xml:space="preserve">
+    <value>تعذر إتمام العملية المحاسبية. يرجى مراجعة البيانات والمحاولة مرة أخرى.</value>
+  </data>
+  <data name="Accounting_Error_InvalidAccountCode" xml:space="preserve">
+    <value>يرجى إدخال رمز حساب صحيح.</value>
+  </data>
+  <data name="Accounting_Error_DuplicateAccountCode" xml:space="preserve">
+    <value>يوجد حساب آخر بنفس هذا الرمز بالفعل.</value>
+  </data>
+  <data name="Accounting_Error_UnbalancedJournalEntry" xml:space="preserve">
+    <value>يجب أن يكون القيد متوازناً: إجمالي المدين يجب أن يساوي إجمالي الدائن وأكبر من الصفر.</value>
+  </data>
+  <data name="Accounting_Error_JournalEntryNotEditableDraft" xml:space="preserve">
+    <value>يمكن تعديل أو ترحيل مسودات القيود اليدوية فقط. القيود المرحّلة غير قابلة للتعديل.</value>
+  </data>
+  <data name="Accounting_Error_ReversalReasonRequired" xml:space="preserve">
+    <value>سبب العكس مطلوب.</value>
+  </data>
+  <data name="Accounting_Error_ReopenReasonRequired" xml:space="preserve">
+    <value>سبب إعادة فتح الفترة المحاسبية المغلقة مطلوب.</value>
+  </data>
+  <data name="Accounting_Error_PeriodClosed" xml:space="preserve">
+    <value>الفترة المحاسبية المستهدفة مغلقة ولا تقبل ترحيلات جديدة.</value>
+  </data>
+  <data name="Accounting_Error_BeforeCutoverDate" xml:space="preserve">
+    <value>لا يمكن أن يكون تاريخ القيد أقدم من تاريخ القطع المحاسبي.</value>
+  </data>
+  <data name="Accounting_Error_AlreadyReversed" xml:space="preserve">
+    <value>تم عكس هذا القيد بالفعل.</value>
+  </data>
+  <data name="Accounting_Error_CannotReverseReversal" xml:space="preserve">
+    <value>لا يمكن عكس قيد عكسي.</value>
+  </data>
+  <data name="Accounting_Error_AnnualCloseRequiresClosedMonths" xml:space="preserve">
+    <value>يجب إغلاق جميع الفترات الشهرية قبل إغلاق الفترة السنوية.</value>
+  </data>
+  <data name="Accounting_Error_DuplicateOpeningBalance" xml:space="preserve">
+    <value>تم ترحيل رصيد افتتاحي لهذا المرجع بالفعل.</value>
+  </data>
+  <data name="Accounting_Error_InvalidDateRange" xml:space="preserve">
+    <value>لا يمكن أن يكون تاريخ البداية بعد تاريخ النهاية.</value>
+  </data>
+  <data name="Common_Print" xml:space="preserve">
+    <value>طباعة</value>
+  </data>
+  <data name="Accounting_AsOfDate" xml:space="preserve">
+    <value>كما في تاريخ</value>
+  </data>
+  <data name="Accounting_ReportPeriodWarningTitle" xml:space="preserve">
+    <value>تنبيه تقرير أولي</value>
+  </data>
+  <data name="Accounting_ReportPeriodWarningOpen" xml:space="preserve">
+    <value>يتضمن هذا التقرير فترات محاسبية مفتوحة ({0}). قد تتغير الأرقام قبل إغلاق الفترات.</value>
+  </data>
+  <data name="Accounting_ReportPeriodWarningReopened" xml:space="preserve">
+    <value>يتضمن هذا التقرير فترات محاسبية معاد فتحها ({0}). يرجى مراجعة القيود المعدّلة بعناية.</value>
+  </data>
+  <data name="Accounting_ReportPeriodWarningBoth" xml:space="preserve">
+    <value>يتضمن هذا التقرير فترات محاسبية مفتوحة ومعاد فتحها ({0}). قد تتغير الأرقام قبل إغلاق الفترات.</value>
+  </data>
+  <data name="Accounting_IncomeStatementTitle" xml:space="preserve">
+    <value>قائمة الدخل</value>
+  </data>
+  <data name="Accounting_IncomeStatementSubtitle" xml:space="preserve">
+    <value>قائمة أرباح وخسائر تجزئة متعددة الخطوات محسوبة حصرياً من القيود المرحّلة بدفتر الأستاذ العام.</value>
+  </data>
+  <data name="Accounting_IS_RevenueSection" xml:space="preserve">
+    <value>الإيرادات (صافي المبيعات)</value>
+  </data>
+  <data name="Accounting_IS_NetSales" xml:space="preserve">
+    <value>صافي المبيعات</value>
+  </data>
+  <data name="Accounting_IS_CogsSection" xml:space="preserve">
+    <value>تكلفة البضاعة المباعة</value>
+  </data>
+  <data name="Accounting_IS_TotalCogs" xml:space="preserve">
+    <value>إجمالي تكلفة البضاعة المباعة</value>
+  </data>
+  <data name="Accounting_IS_GrossProfit" xml:space="preserve">
+    <value>مجمل الربح</value>
+  </data>
+  <data name="Accounting_IS_InventoryAdjustmentsSection" xml:space="preserve">
+    <value>تسويات المخزون</value>
+  </data>
+  <data name="Accounting_IS_NetInventoryAdjustments" xml:space="preserve">
+    <value>صافي تسويات المخزون</value>
+  </data>
+  <data name="Accounting_IS_AdjustedGrossProfit" xml:space="preserve">
+    <value>مجمل الربح المعدّل</value>
+  </data>
+  <data name="Accounting_IS_OperatingExpensesSection" xml:space="preserve">
+    <value>المصروفات التشغيلية</value>
+  </data>
+  <data name="Accounting_IS_TotalOperatingExpenses" xml:space="preserve">
+    <value>إجمالي المصروفات التشغيلية</value>
+  </data>
+  <data name="Accounting_IS_NetIncome" xml:space="preserve">
+    <value>صافي الدخل</value>
+  </data>
+  <data name="Accounting_BalanceSheetTitle" xml:space="preserve">
+    <value>الميزانية العمومية</value>
+  </data>
+  <data name="Accounting_BalanceSheetSubtitle" xml:space="preserve">
+    <value>قائمة المركز المالي للأصول والالتزامات وحقوق الملكية شاملة الأرباح غير المغلقة ديناميكياً.</value>
+  </data>
+  <data name="Accounting_BS_Balanced" xml:space="preserve">
+    <value>الميزانية العمومية متوازنة: إجمالي الأصول يساوي إجمالي الالتزامات وحقوق الملكية.</value>
+  </data>
+  <data name="Accounting_BS_Unbalanced" xml:space="preserve">
+    <value>الميزانية العمومية غير متوازنة بفارق {0} ج.م. يرجى مراجعة القيود المرحّلة فوراً.</value>
+  </data>
+  <data name="Accounting_BS_OpeningBalanceEquityHint" xml:space="preserve">
+    <value>ملاحظة: حساب الأرصدة الافتتاحية لحقوق الملكية (3900) يحمل رصيداً غير صفري قدره {0} ج.م. يرجى مراجعة أرصدة القطع الافتتاحية.</value>
+  </data>
+  <data name="Accounting_BS_Assets" xml:space="preserve">
+    <value>الأصول</value>
+  </data>
+  <data name="Accounting_BS_CurrentAssets" xml:space="preserve">
+    <value>الأصول المتداولة</value>
+  </data>
+  <data name="Accounting_BS_TotalCurrentAssets" xml:space="preserve">
+    <value>إجمالي الأصول المتداولة</value>
+  </data>
+  <data name="Accounting_BS_OtherAssets" xml:space="preserve">
+    <value>الأصول الأخرى / غير المتداولة</value>
+  </data>
+  <data name="Accounting_BS_TotalOtherAssets" xml:space="preserve">
+    <value>إجمالي الأصول الأخرى / غير المتداولة</value>
+  </data>
+  <data name="Accounting_BS_TotalAssets" xml:space="preserve">
+    <value>إجمالي الأصول</value>
+  </data>
+  <data name="Accounting_BS_LiabilitiesAndEquity" xml:space="preserve">
+    <value>الالتزامات وحقوق الملكية</value>
+  </data>
+  <data name="Accounting_BS_CurrentLiabilities" xml:space="preserve">
+    <value>الالتزامات المتداولة</value>
+  </data>
+  <data name="Accounting_BS_TotalCurrentLiabilities" xml:space="preserve">
+    <value>إجمالي الالتزامات المتداولة</value>
+  </data>
+  <data name="Accounting_BS_OtherLiabilities" xml:space="preserve">
+    <value>الالتزامات الأخرى / غير المتداولة</value>
+  </data>
+  <data name="Accounting_BS_TotalOtherLiabilities" xml:space="preserve">
+    <value>إجمالي الالتزامات الأخرى / غير المتداولة</value>
+  </data>
+  <data name="Accounting_BS_TotalLiabilities" xml:space="preserve">
+    <value>إجمالي الالتزامات</value>
+  </data>
+  <data name="Accounting_BS_Equity" xml:space="preserve">
+    <value>حقوق الملكية</value>
+  </data>
+  <data name="Accounting_BS_PriorYearsUnclosedEarnings" xml:space="preserve">
+    <value>أرباح السنوات السابقة غير المغلقة</value>
+  </data>
+  <data name="Accounting_BS_CurrentYearEarnings" xml:space="preserve">
+    <value>صافي دخل السنة الحالية</value>
+  </data>
+  <data name="Accounting_BS_TotalEquity" xml:space="preserve">
+    <value>إجمالي حقوق الملكية</value>
+  </data>
+  <data name="Accounting_BS_TotalLiabilitiesAndEquity" xml:space="preserve">
+    <value>إجمالي الالتزامات وحقوق الملكية</value>
+  </data>
+  <data name="Accounting_CashFlowTitle" xml:space="preserve">
+    <value>قائمة التدفقات النقدية</value>
+  </data>
+  <data name="Accounting_CashFlowSubtitle" xml:space="preserve">
+    <value>تسوية التدفقات النقدية بالطريقة غير المباشرة عبر حسابات النقدية وما في حكمها.</value>
+  </data>
+  <data name="Accounting_CF_Reconciled" xml:space="preserve">
+    <value>قائمة التدفقات النقدية مطابقة: رصيد النقدية الافتتاحي مضافاً إليه حركات الفترة يساوي رصيد النقدية الختامي.</value>
+  </data>
+  <data name="Accounting_CF_Unreconciled" xml:space="preserve">
+    <value>تم اكتشاف فرق في مطابقة قائمة التدفقات النقدية قدره {0} ج.م.</value>
+  </data>
+  <data name="Accounting_CF_UnclassifiedWarningTitle" xml:space="preserve">
+    <value>توجد بنود تدفقات نقدية غير مصنفة</value>
+  </data>
+  <data name="Accounting_CF_UnclassifiedWarningHint" xml:space="preserve">
+    <value>تتضمن بعض القيود المرحّلة حسابات مخصصة أو غير مربوطة بفئة تدفق نقدي. يرجى مراجعة القيود المرتبطة أدناه.</value>
+  </data>
+  <data name="Accounting_CF_LineItem" xml:space="preserve">
+    <value>بند التدفق النقدي</value>
+  </data>
+  <data name="Accounting_CF_OpeningCash" xml:space="preserve">
+    <value>رصيد النقدية وما في حكمها الافتتاحي</value>
+  </data>
+  <data name="Accounting_CF_OpeningCashEstablished" xml:space="preserve">
+    <value>نقدية الأرصدة الافتتاحية — تاريخ القطع</value>
+  </data>
+  <data name="Accounting_CF_OperatingSection" xml:space="preserve">
+    <value>الأنشطة التشغيلية</value>
+  </data>
+  <data name="Accounting_CF_NonCashEquityClosingAdjustment" xml:space="preserve">
+    <value>تسوية قيود إغلاق حقوق الملكية غير النقدية</value>
+  </data>
+  <data name="Accounting_CF_WorkingCapital_AccountsReceivable" xml:space="preserve">
+    <value>التغير في العملاء (ذمم مدينة)</value>
+  </data>
+  <data name="Accounting_CF_WorkingCapital_Inventory" xml:space="preserve">
+    <value>التغير في مخزون البضاعة</value>
+  </data>
+  <data name="Accounting_CF_WorkingCapital_SupplierCredits" xml:space="preserve">
+    <value>التغير في أرصدة ومقدمات الموردين</value>
+  </data>
+  <data name="Accounting_CF_WorkingCapital_AccountsPayable" xml:space="preserve">
+    <value>التغير في الموردين (ذمم دائنة)</value>
+  </data>
+  <data name="Accounting_CF_WorkingCapital_CustomerCreditLiability" xml:space="preserve">
+    <value>التغير في رصيد ائتمان العملاء</value>
+  </data>
+  <data name="Accounting_CF_NetOperatingCash" xml:space="preserve">
+    <value>صافي النقد من الأنشطة التشغيلية</value>
+  </data>
+  <data name="Accounting_CF_InvestingSection" xml:space="preserve">
+    <value>الأنشطة الاستثمارية</value>
+  </data>
+  <data name="Accounting_CF_NetInvestingCash" xml:space="preserve">
+    <value>صافي النقد من الأنشطة الاستثمارية</value>
+  </data>
+  <data name="Accounting_CF_FinancingSection" xml:space="preserve">
+    <value>الأنشطة التمويلية</value>
+  </data>
+  <data name="Accounting_CF_Financing_OwnersCapital" xml:space="preserve">
+    <value>مساهمات / مسحوبات رأس المال</value>
+  </data>
+  <data name="Accounting_CF_NetFinancingCash" xml:space="preserve">
+    <value>صافي النقد من الأنشطة التمويلية</value>
+  </data>
+  <data name="Accounting_CF_UnclassifiedSection" xml:space="preserve">
+    <value>بنود تدفقات نقدية غير مصنفة</value>
+  </data>
+  <data name="Accounting_CF_NetUnclassifiedCash" xml:space="preserve">
+    <value>إجمالي البنود غير المصنفة</value>
+  </data>
+  <data name="Accounting_CF_NoneInPeriod" xml:space="preserve">
+    <value>لا توجد حركة خلال هذه الفترة</value>
+  </data>
+  <data name="Accounting_CF_ActualNetCashChange" xml:space="preserve">
+    <value>صافي التغير في النقدية وما في حكمها</value>
+  </data>
+  <data name="Accounting_CF_ClosingCash" xml:space="preserve">
+    <value>رصيد النقدية وما في حكمها الختامي</value>
+  </data>
+  <data name="Accounting_CF_InternalTransfersNote" xml:space="preserve">
+    <value>للمعلومية: تم استبعاد التحويلات النقدية الداخلية البالغة {0} ج.م من صافي التدفق النقدي.</value>
+  </data>
+  <data name="Accounting_CF_NonCashDisclosuresTitle" xml:space="preserve">
+    <value>إفصاحات حقوق الملكية والتمويل غير النقدية</value>
+  </data>
+  <data name="Accounting_PurchaseDiscountReportTitle" xml:space="preserve">
+    <value>تقرير خصومات المشتريات</value>
+  </data>
+  <data name="Accounting_PurchaseDiscountReportSubtitle" xml:space="preserve">
+    <value>الخصومات التاريخية للموردين المحسوبة حصرياً من قيود الاعتراف مطروحاً منها قيود العكس في دفتر الأستاذ العام.</value>
+  </data>
+  <data name="Accounting_PD_Metric" xml:space="preserve">
+    <value>عنصر الخصم</value>
+  </data>
+  <data name="Accounting_PD_GrossRecognized" xml:space="preserve">
+    <value>إجمالي الخصومات المعترف بها</value>
+  </data>
+  <data name="Accounting_PD_ReversedOnReturns" xml:space="preserve">
+    <value>الخصومات المعكوسة عند مرتجعات المشتريات</value>
+  </data>
+  <data name="Accounting_PD_NetRecognized" xml:space="preserve">
+    <value>صافي خصومات المشتريات المعترف بها</value>
+  </data>
+  <data name="Accounting_PD_MethodologyHint" xml:space="preserve">
+    <value>يُحسب حصرياً من سطور قيود الاعتراف مطروحاً منها سطور قيود العكس المرحّلة على حساب خصومات المشتريات. لا تُحتسب قيود التوزيع أو أرصدة حسابات المقاصة أبداً.</value>
   </data>
 </root>

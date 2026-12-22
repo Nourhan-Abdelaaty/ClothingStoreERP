@@ -40,6 +40,8 @@ public sealed class StocktakeLine
 
     public Guid? AdjustmentMovementId { get; private set; }
 
+    public decimal? TotalValue { get; private set; }
+
     public string? Notes { get; private set; }
 
     public decimal? VarianceQuantity =>
@@ -87,13 +89,18 @@ public sealed class StocktakeLine
             normalizedNotes);
     }
 
-    internal void RecordCount(decimal systemQuantitySnapshot, decimal physicalQuantity, string? notes)
+    internal void RecordCount(decimal systemQuantitySnapshot, decimal physicalQuantity, string? notes, decimal? totalValue = null)
     {
         QuantityValidation.EnsureNonNegative(systemQuantitySnapshot, nameof(systemQuantitySnapshot));
         QuantityValidation.EnsureNonNegative(physicalQuantity, nameof(physicalQuantity));
+        if (totalValue.HasValue && totalValue.Value < 0m)
+        {
+            throw new ArgumentOutOfRangeException(nameof(totalValue), "Total value cannot be negative.");
+        }
 
         SystemQuantitySnapshot = systemQuantitySnapshot;
         PhysicalQuantity = physicalQuantity;
+        TotalValue = totalValue.HasValue ? Math.Round(totalValue.Value, 2, MidpointRounding.AwayFromZero) : null;
         Notes = NormalizeOptionalNotes(notes);
     }
 

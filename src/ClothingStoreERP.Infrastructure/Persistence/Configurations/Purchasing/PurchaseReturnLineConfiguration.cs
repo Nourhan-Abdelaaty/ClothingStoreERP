@@ -20,6 +20,12 @@ internal sealed class PurchaseReturnLineConfiguration : IEntityTypeConfiguration
             tableBuilder.HasCheckConstraint(
                 PurchasingModelConstants.PurchaseReturnLineAmountNonNegativeCheckConstraint,
                 "[ReturnAmount] >= 0");
+            tableBuilder.HasCheckConstraint(
+                PurchasingModelConstants.PurchaseReturnLineGrossNonNegativeCheckConstraint,
+                "[GrossReturnAmount] >= 0");
+            tableBuilder.HasCheckConstraint(
+                PurchasingModelConstants.PurchaseReturnLineDiscountNonNegativeCheckConstraint,
+                "[ProratedDiscountAmount] >= 0");
         });
 
         builder.HasKey(line => line.Id);
@@ -40,6 +46,16 @@ internal sealed class PurchaseReturnLineConfiguration : IEntityTypeConfiguration
 
         builder.Property(line => line.UnitPurchasePrice)
             .HasPrecision(18, 2)
+            .IsRequired();
+
+        builder.Property(line => line.GrossReturnAmount)
+            .HasPrecision(18, 2)
+            .HasDefaultValue(0m)
+            .IsRequired();
+
+        builder.Property(line => line.ProratedDiscountAmount)
+            .HasPrecision(18, 2)
+            .HasDefaultValue(0m)
             .IsRequired();
 
         builder.Property(line => line.ReturnAmount)

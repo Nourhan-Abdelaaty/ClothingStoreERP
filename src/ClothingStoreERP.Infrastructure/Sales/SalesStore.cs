@@ -1,6 +1,8 @@
 using System.Data.Common;
+using ClothingStoreERP.Application.Accounting;
 using ClothingStoreERP.Application.Inventory;
 using ClothingStoreERP.Application.Sales;
+using ClothingStoreERP.Domain.Accounting;
 using ClothingStoreERP.Domain.Inventory;
 using ClothingStoreERP.Domain.Purchasing;
 using ClothingStoreERP.Domain.Sales;
@@ -19,14 +21,20 @@ internal sealed class SalesStore : ISalesStore
     private const int AppLockTimeoutMs = 30000;
 
     private readonly ApplicationDbContext _dbContext;
+    private readonly IAccountingPostingEngine _postingEngine;
     private readonly ILogger<SalesStore> _logger;
 
-    public SalesStore(ApplicationDbContext dbContext, ILogger<SalesStore> logger)
+    public SalesStore(
+        ApplicationDbContext dbContext,
+        IAccountingPostingEngine postingEngine,
+        ILogger<SalesStore> logger)
     {
         ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentNullException.ThrowIfNull(postingEngine);
         ArgumentNullException.ThrowIfNull(logger);
 
         _dbContext = dbContext;
+        _postingEngine = postingEngine;
         _logger = logger;
     }
 
@@ -993,9 +1001,10 @@ internal sealed class SalesStore : ISalesStore
 
                 invoice.Approve(timestampUtc, performedByUserId, totalInitialPayment);
 
+                SalesPayment? initialPayment = null;
                 if (totalInitialPayment > 0m)
                 {
-                    RecordPaymentAndCreditUsage(
+                    initialPayment = RecordPaymentAndCreditUsage(
                         invoice.Id,
                         invoice.CustomerId,
                         invoice.InvoiceDate,
@@ -1006,6 +1015,24 @@ internal sealed class SalesStore : ISalesStore
                 }
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
+
+                // Phase 8: Centralized GL posting (gated by AccountingSettings.IsSalesIntegrationActive).
+                if (await IsSalesAccountingActiveAsync(cancellationToken))
+                {
+                    var postingError = await PostSalesInvoiceEntriesAsync(
+                        invoice,
+                        initialPayment,
+                        timestampUtc,
+                        performedByUserId,
+                        cancellationToken);
+                    if (postingError is not null)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return postingError;
+                    }
+                }
+
                 await transaction.CommitAsync(cancellationToken);
                 return SalesResult.Success();
             }
@@ -1020,6 +1047,12 @@ internal sealed class SalesStore : ISalesStore
                 await RollbackSafelyAsync(transaction);
                 _dbContext.ChangeTracker.Clear();
                 return SalesResult.Conflict("ConcurrencyConflict");
+            }
+            catch (OriginalCostUnavailableException origEx)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return SalesResult.Conflict("OriginalCostUnavailable", null, origEx.Message);
             }
             catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
             {
@@ -1219,9 +1252,10 @@ internal sealed class SalesStore : ISalesStore
 
                 invoice.Approve(timestampUtc, performedByUserId, totalPaid);
 
+                SalesPayment? initialPayment = null;
                 if (totalPaid > 0m)
                 {
-                    RecordPaymentAndCreditUsage(
+                    initialPayment = RecordPaymentAndCreditUsage(
                         invoice.Id,
                         invoice.CustomerId,
                         invoice.InvoiceDate,
@@ -1232,6 +1266,24 @@ internal sealed class SalesStore : ISalesStore
                 }
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
+
+                // Phase 8: Centralized GL posting (gated by AccountingSettings.IsSalesIntegrationActive).
+                if (await IsSalesAccountingActiveAsync(cancellationToken))
+                {
+                    var postingError = await PostSalesInvoiceEntriesAsync(
+                        invoice,
+                        initialPayment,
+                        timestampUtc,
+                        performedByUserId,
+                        cancellationToken);
+                    if (postingError is not null)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return MapToGeneric<Guid>(postingError);
+                    }
+                }
+
                 await transaction.CommitAsync(cancellationToken);
                 return SalesResult<Guid>.Success(invoice.Id);
             }
@@ -1246,6 +1298,12 @@ internal sealed class SalesStore : ISalesStore
                 await RollbackSafelyAsync(transaction);
                 _dbContext.ChangeTracker.Clear();
                 return SalesResult<Guid>.Conflict("ConcurrencyConflict");
+            }
+            catch (OriginalCostUnavailableException origEx)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return SalesResult<Guid>.Conflict("OriginalCostUnavailable", null, origEx.Message);
             }
             catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
             {
@@ -1474,6 +1532,27 @@ internal sealed class SalesStore : ISalesStore
                     performedByUserId);
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
+
+                // Phase 8: Centralized GL posting (gated by AccountingSettings.IsSalesIntegrationActive).
+                if (await IsSalesAccountingActiveAsync(cancellationToken))
+                {
+                    var payRequest = SalesPostingBuilder.BuildSalesPaymentRequest(
+                        payment,
+                        invoice.InvoiceNumber,
+                        timestampUtc,
+                        performedByUserId);
+                    if (payRequest is not null)
+                    {
+                        var payResult = await _postingEngine.PostAsync(payRequest, cancellationToken);
+                        if (!payResult.Succeeded)
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            _dbContext.ChangeTracker.Clear();
+                            return MapPostingFailure<Guid>(payResult);
+                        }
+                    }
+                }
+
                 await transaction.CommitAsync(cancellationToken);
                 return SalesResult<Guid>.Success(payment.Id);
             }
@@ -1586,6 +1665,48 @@ internal sealed class SalesStore : ISalesStore
                 }
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
+
+                // Phase 8: Centralized GL reversal (ACC-OQ-04, UQ-04 strict blocking if original JE missing).
+                if (await IsSalesAccountingActiveAsync(cancellationToken))
+                {
+                    var originalJeId = await _dbContext.JournalEntries
+                        .AsNoTracking()
+                        .Where(e => e.Status == JournalEntryStatus.Posted
+                                    && !e.IsReversal
+                                    && e.SourceModule == SalesPostingKeys.SourceModule
+                                    && e.SourceDocumentType == SalesPostingKeys.SalesPaymentDocType
+                                    && e.SourceDocumentId == payment.Id
+                                    && e.PostingKey == SalesPostingKeys.PaymentPost)
+                        .Select(e => (Guid?)e.Id)
+                        .FirstOrDefaultAsync(cancellationToken);
+
+                    if (!originalJeId.HasValue)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return SalesResult.Conflict(
+                            "OriginalJournalEntryNotFound",
+                            message: "Cannot void payment because its original posted journal entry was not found.");
+                    }
+
+                    var reversalDate = DateOnly.FromDateTime(timestampUtc.UtcDateTime);
+                    var revResult = await _postingEngine.ReverseAsync(
+                        new JournalReversalRequest(
+                            originalJeId.Value,
+                            reversalDate,
+                            input.Reason,
+                            timestampUtc,
+                            performedByUserId),
+                        cancellationToken);
+
+                    if (!revResult.Succeeded)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return MapPostingFailure(revResult);
+                    }
+                }
+
                 await transaction.CommitAsync(cancellationToken);
                 return SalesResult.Success();
             }
@@ -2055,39 +2176,96 @@ internal sealed class SalesStore : ISalesStore
                     await _dbContext.SaveChangesAsync(cancellationToken);
                 }
 
-                // Step 3: Restore returned stock immediately (SalesReturn movements).
+                // Step 3: Restore returned stock immediately (SalesReturn movements) using original captured COGS (Phase 7).
+                // Note: NO Sales GL posting occurs in Phase 7 (deferred to Phase 8).
                 var returnedVariantIds = returnLines.Select(l => l.ProductVariantId).Distinct().ToList();
+                var origLinesById = invoice.Lines.ToDictionary(l => l.Id);
+                var origLineIds = returnLines.Select(l => l.SalesInvoiceLineId).Distinct().ToList();
+                var prevReturnsByOrigLine = await _dbContext.SalesReturnLines
+                    .AsNoTracking()
+                    .Join(
+                        _dbContext.SalesReturns.AsNoTracking()
+                            .Where(r => r.SalesInvoiceId == invoice.Id && r.Status == SalesReturnStatus.Approved),
+                        rl => rl.SalesReturnId,
+                        r => r.Id,
+                        (rl, _) => new { rl.SalesInvoiceLineId, rl.Quantity, rl.ReversedCogsAmount })
+                    .Where(x => origLineIds.Contains(x.SalesInvoiceLineId))
+                    .GroupBy(x => x.SalesInvoiceLineId)
+                    .Select(g => new
+                    {
+                        LineId = g.Key,
+                        Qty = g.Sum(x => x.Quantity),
+                        ReversedCogs = g.Sum(x => x.ReversedCogsAmount ?? 0m)
+                    })
+                    .ToDictionaryAsync(x => x.LineId, cancellationToken);
+
                 var balances = await _dbContext.StockBalances
                     .Where(b => b.WarehouseId == warehouseId.Value && affectedVariantIds.Contains(b.ProductVariantId))
                     .ToDictionaryAsync(b => b.ProductVariantId, cancellationToken);
 
                 foreach (var rl in returnLines)
                 {
+                    var origLine = origLinesById[rl.SalesInvoiceLineId];
+                    prevReturnsByOrigLine.TryGetValue(rl.SalesInvoiceLineId, out var prev);
+
+                    decimal reversedCogs;
+                    try
+                    {
+                        reversedCogs = InventoryCosting.ComputeSalesReturnReversedCogs(
+                            origLine.CogsAmount,
+                            origLine.Quantity,
+                            prev?.Qty ?? 0m,
+                            prev?.ReversedCogs ?? 0m,
+                            rl.Quantity);
+                    }
+                    catch (OriginalCostUnavailableException origEx)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return SalesResult<Guid>.Conflict("OriginalCostUnavailable", null, origEx.Message);
+                    }
+
                     var isNew = !balances.TryGetValue(rl.ProductVariantId, out var bal);
                     bal ??= StockBalance.Create(warehouseId.Value, rl.ProductId, rl.ProductVariantId, timestampUtc);
-                    var balAfter = bal.ApplyMovement(StockMovementDirection.Increase, rl.Quantity, timestampUtc);
+
+                    StockMovementCostResult costResult;
+                    try
+                    {
+                        costResult = bal.ApplyIncreaseWithValue(rl.Quantity, reversedCogs, timestampUtc);
+                    }
+                    catch (InvalidInventoryCostStateException costStateEx)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return SalesResult<Guid>.Conflict("InvalidInventoryCostState", null, costStateEx.Message);
+                    }
+
                     if (isNew)
                     {
                         _dbContext.StockBalances.Add(bal);
                         balances[rl.ProductVariantId] = bal;
                     }
 
-                    _dbContext.StockMovements.Add(StockMovement.CreateSalesReturn(
+                    rl.RecordReversedCogsAmount(reversedCogs);
+                    var movement = StockMovement.CreateSalesReturn(
                         warehouseId.Value,
                         rl.ProductId,
                         rl.ProductVariantId,
                         rl.SkuSnapshot,
                         rl.Quantity,
-                        balAfter,
+                        costResult.BalanceAfter,
                         salesReturn.Id,
                         timestampUtc,
                         performedByUserId,
-                        reason: $"Sales return {salesReturn.ReturnNumber}"));
+                        reason: $"Sales return {salesReturn.ReturnNumber}",
+                        cost: costResult);
+                    _dbContext.StockMovements.Add(movement);
                 }
 
                 salesReturn.Approve(timestampUtc, performedByUserId, invoiceBalance.RefundablePaidAmount);
 
                 // Step 4: If Exchange, deduct replacement stock and record difference payment (if replacement > returned).
+                SalesPayment? replacementPayment = null;
                 if (replacementInvoice is not null)
                 {
                     var differenceDue = Math.Max(0m, replacementInvoice.FinalTotal - totalReturnAmount);
@@ -2148,25 +2326,45 @@ internal sealed class SalesStore : ISalesStore
                             return SalesResult<Guid>.InsufficientStock(repLine.SkuSnapshot, repLine.Quantity, bal.QuantityOnHand);
                         }
 
-                        var balAfter = bal.ApplyMovement(StockMovementDirection.Decrease, repLine.Quantity, timestampUtc);
-                        _dbContext.StockMovements.Add(StockMovement.CreateSalesIssue(
+                        StockMovementCostResult costResult;
+                        try
+                        {
+                            costResult = bal.ApplyDecreaseAtCurrentMwac(repLine.Quantity, timestampUtc);
+                        }
+                        catch (InvalidInventoryCostStateException costStateEx)
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            _dbContext.ChangeTracker.Clear();
+                            return SalesResult<Guid>.Conflict("InvalidInventoryCostState", null, costStateEx.Message);
+                        }
+                        catch (NegativeInventoryValueException negValEx)
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            _dbContext.ChangeTracker.Clear();
+                            return SalesResult<Guid>.Conflict("InventoryValueWouldBecomeNegative", null, negValEx.Message);
+                        }
+
+                        repLine.RecordCogsAmount(costResult.TotalCost);
+                        var repMovement = StockMovement.CreateSalesIssue(
                             warehouseId.Value,
                             repLine.ProductId,
                             repLine.ProductVariantId,
                             repLine.SkuSnapshot,
                             repLine.Quantity,
-                            balAfter,
+                            costResult.BalanceAfter,
                             replacementInvoice.Id,
                             timestampUtc,
                             performedByUserId,
-                            reason: $"Exchange invoice {replacementInvoice.InvoiceNumber}"));
+                            reason: $"Exchange invoice {replacementInvoice.InvoiceNumber}",
+                            cost: costResult);
+                        _dbContext.StockMovements.Add(repMovement);
                     }
 
                     replacementInvoice.Approve(timestampUtc, performedByUserId, paymentAmountAtApproval: exchangeValueApplied + replacementPaid);
 
                     if (replacementPaid > 0m)
                     {
-                        RecordPaymentAndCreditUsage(
+                        replacementPayment = RecordPaymentAndCreditUsage(
                             replacementInvoice.Id,
                             replacementInvoice.CustomerId,
                             input.ReturnDate,
@@ -2201,6 +2399,59 @@ internal sealed class SalesStore : ISalesStore
                 }
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
+
+                // Phase 8: Centralized GL posting for SalesReturn (and atomic Exchange replacement invoice/payment).
+                if (await IsSalesAccountingActiveAsync(cancellationToken))
+                {
+                    var returnRevRequest = SalesPostingBuilder.BuildSalesReturnRevenueRequest(
+                        salesReturn,
+                        exchangeValueApplied,
+                        replacementInvoice?.InvoiceNumber,
+                        timestampUtc,
+                        performedByUserId);
+                    if (returnRevRequest is not null)
+                    {
+                        var returnRevResult = await _postingEngine.PostAsync(returnRevRequest, cancellationToken);
+                        if (!returnRevResult.Succeeded)
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            _dbContext.ChangeTracker.Clear();
+                            return MapPostingFailure<Guid>(returnRevResult);
+                        }
+                    }
+
+                    var returnCogsRequest = SalesPostingBuilder.BuildSalesReturnCogsReversalRequest(
+                        salesReturn,
+                        timestampUtc,
+                        performedByUserId);
+                    if (returnCogsRequest is not null)
+                    {
+                        var returnCogsResult = await _postingEngine.PostAsync(returnCogsRequest, cancellationToken);
+                        if (!returnCogsResult.Succeeded)
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            _dbContext.ChangeTracker.Clear();
+                            return MapPostingFailure<Guid>(returnCogsResult);
+                        }
+                    }
+
+                    if (replacementInvoice is not null)
+                    {
+                        var replacementError = await PostSalesInvoiceEntriesAsync(
+                            replacementInvoice,
+                            replacementPayment,
+                            timestampUtc,
+                            performedByUserId,
+                            cancellationToken);
+                        if (replacementError is not null)
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            _dbContext.ChangeTracker.Clear();
+                            return MapToGeneric<Guid>(replacementError);
+                        }
+                    }
+                }
+
                 await transaction.CommitAsync(cancellationToken);
                 return SalesResult<Guid>.Success(salesReturn.Id);
             }
@@ -2215,6 +2466,12 @@ internal sealed class SalesStore : ISalesStore
                 await RollbackSafelyAsync(transaction);
                 _dbContext.ChangeTracker.Clear();
                 return SalesResult<Guid>.Conflict("ConcurrencyConflict");
+            }
+            catch (OriginalCostUnavailableException origEx)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return SalesResult<Guid>.Conflict("OriginalCostUnavailable", null, origEx.Message);
             }
             catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
             {
@@ -2502,18 +2759,34 @@ internal sealed class SalesStore : ISalesStore
                 return SalesResult.InsufficientStock(line.SkuSnapshot, line.Quantity, balance.QuantityOnHand);
             }
 
-            var balanceAfter = balance.ApplyMovement(StockMovementDirection.Decrease, line.Quantity, timestampUtc);
-            _dbContext.StockMovements.Add(StockMovement.CreateSalesIssue(
+            StockMovementCostResult costResult;
+            try
+            {
+                costResult = balance.ApplyDecreaseAtCurrentMwac(line.Quantity, timestampUtc);
+            }
+            catch (InvalidInventoryCostStateException costStateEx)
+            {
+                return SalesResult.Conflict("InvalidInventoryCostState", null, costStateEx.Message);
+            }
+            catch (NegativeInventoryValueException negValEx)
+            {
+                return SalesResult.Conflict("InventoryValueWouldBecomeNegative", null, negValEx.Message);
+            }
+
+            line.RecordCogsAmount(costResult.TotalCost);
+            var movement = StockMovement.CreateSalesIssue(
                 warehouseId,
                 line.ProductId,
                 line.ProductVariantId,
                 line.SkuSnapshot,
                 line.Quantity,
-                balanceAfter,
+                costResult.BalanceAfter,
                 invoice.Id,
                 timestampUtc,
                 performedByUserId,
-                reason: $"Sales invoice {invoice.InvoiceNumber}"));
+                reason: $"Sales invoice {invoice.InvoiceNumber}",
+                cost: costResult);
+            _dbContext.StockMovements.Add(movement);
         }
 
         return SalesResult.Success();
@@ -2793,6 +3066,94 @@ internal sealed class SalesStore : ISalesStore
     {
         LogPersistenceFailure(operation, exception);
         return SalesResult<T>.Conflict("ConcurrencyConflict", null, "A uniqueness or persistence conflict occurred.");
+    }
+
+    private async Task<bool> IsSalesAccountingActiveAsync(CancellationToken cancellationToken)
+    {
+        return await _dbContext.AccountingSettings
+            .AsNoTracking()
+            .Where(s => s.Id == AccountingSettings.SingletonId)
+            .Select(s => s.IsSalesIntegrationActive)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    private async Task<SalesResult?> PostSalesInvoiceEntriesAsync(
+        SalesInvoice invoice,
+        SalesPayment? initialPayment,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        CancellationToken cancellationToken)
+    {
+        var revRequest = SalesPostingBuilder.BuildInvoiceRevenueRequest(invoice, timestampUtc, performedByUserId);
+        if (revRequest is not null)
+        {
+            var revResult = await _postingEngine.PostAsync(revRequest, cancellationToken);
+            if (!revResult.Succeeded)
+            {
+                return MapPostingFailure(revResult);
+            }
+        }
+
+        var cogsRequest = SalesPostingBuilder.BuildInvoiceCogsRequest(invoice, timestampUtc, performedByUserId);
+        if (cogsRequest is not null)
+        {
+            var cogsResult = await _postingEngine.PostAsync(cogsRequest, cancellationToken);
+            if (!cogsResult.Succeeded)
+            {
+                return MapPostingFailure(cogsResult);
+            }
+        }
+
+        if (initialPayment is not null)
+        {
+            var payRequest = SalesPostingBuilder.BuildSalesPaymentRequest(
+                initialPayment,
+                invoice.InvoiceNumber,
+                timestampUtc,
+                performedByUserId);
+            if (payRequest is not null)
+            {
+                var payResult = await _postingEngine.PostAsync(payRequest, cancellationToken);
+                if (!payResult.Succeeded)
+                {
+                    return MapPostingFailure(payResult);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static SalesResult MapPostingFailure(PostingResult postingResult)
+    {
+        if (postingResult.Outcome == PostingOutcome.Cancelled)
+        {
+            return SalesResult.Cancelled();
+        }
+
+        var errors = (postingResult.Errors ?? [])
+            .Select(e => new SalesError(e.Code, e.Field, e.Message))
+            .ToArray();
+
+        return postingResult.Outcome switch
+        {
+            PostingOutcome.ValidationFailed => SalesResult.Validation(errors),
+            PostingOutcome.NotFound => new SalesResult(SalesOutcome.NotFound, errors),
+            PostingOutcome.PeriodClosed or
+            PostingOutcome.BeforeCutoverDate or
+            PostingOutcome.DuplicatePosting or
+            PostingOutcome.AccountMappingMissing or
+            PostingOutcome.AccountInactiveOrNonPostable or
+            PostingOutcome.AlreadyReversed or
+            PostingOutcome.Conflict => new SalesResult(SalesOutcome.Conflict, errors),
+            _ => new SalesResult(SalesOutcome.Failure, errors)
+        };
+    }
+
+    private static SalesResult<T> MapPostingFailure<T>(PostingResult postingResult)
+    {
+        var nonGeneric = MapPostingFailure(postingResult);
+        return MapToGeneric<T>(nonGeneric);
     }
 
     private static SalesResult<T> MapToGeneric<T>(SalesResult source) =>

@@ -26,6 +26,9 @@ internal sealed class SalesInvoiceLineConfiguration : IEntityTypeConfiguration<S
             tableBuilder.HasCheckConstraint(
                 SalesModelConstants.SalesInvoiceLineNetNonNegativeCheckConstraint,
                 "[NetLineTotal] >= 0");
+            tableBuilder.HasCheckConstraint(
+                "CK_SalesInvoiceLines_CogsAmount_NonNegative",
+                "[CogsAmount] IS NULL OR [CogsAmount] >= 0");
         });
 
         builder.HasKey(line => line.Id);
@@ -45,6 +48,7 @@ internal sealed class SalesInvoiceLineConfiguration : IEntityTypeConfiguration<S
         builder.Property(line => line.LineDiscountValue).HasPrecision(18, 2).IsRequired();
         builder.Property(line => line.LineDiscountAmount).HasPrecision(18, 2).IsRequired();
         builder.Property(line => line.NetLineTotal).HasPrecision(18, 2).IsRequired();
+        builder.Property(line => line.CogsAmount).HasPrecision(18, 2).IsRequired(false);
 
         // UD-08: Prevent duplicate Product Variant/SKU lines within a Sales Invoice.
         builder.HasIndex(line => new { line.SalesInvoiceId, line.ProductVariantId })

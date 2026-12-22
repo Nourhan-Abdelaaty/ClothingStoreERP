@@ -61,6 +61,23 @@ public sealed class SalesReturnLine
     /// </summary>
     public decimal ReturnAmount { get; private set; }
 
+    /// <summary>
+    /// Reversed MWAC Cost of Goods Sold captured from the original SalesInvoiceLine (Phase 7).
+    /// Null only for historical pre-Phase-7 rows.
+    /// </summary>
+    public decimal? ReversedCogsAmount { get; private set; }
+
+    public void RecordReversedCogsAmount(decimal reversedCogsAmount)
+    {
+        MoneyValidation.EnsureNonNegative(reversedCogsAmount, nameof(reversedCogsAmount));
+        if (ReversedCogsAmount.HasValue)
+        {
+            throw new InvalidOperationException("Reversed COGS amount has already been recorded for this sales return line.");
+        }
+
+        ReversedCogsAmount = MoneyValidation.Round2(reversedCogsAmount);
+    }
+
     public string? Notes { get; private set; }
 
     public static SalesReturnLine Create(
