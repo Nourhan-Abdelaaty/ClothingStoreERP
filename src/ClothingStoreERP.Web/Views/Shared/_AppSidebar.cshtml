@@ -9,8 +9,8 @@
     var tooltipPlacement = isRtl ? "left" : "right";
 }
 <aside class="offcanvas-lg offcanvas-start app-sidebar" tabindex="-1" id="app-sidebar" aria-label="@Localizer["Layout_MainNavigation"]">
-    <div class="app-sidebar-brand d-none d-lg-flex align-items-center">
-        <a class="app-sidebar-brand-link d-flex align-items-center text-decoration-none min-w-0 w-100"
+    <div class="app-sidebar-brand d-none d-lg-flex align-items-center justify-content-center">
+        <a class="app-sidebar-brand-link d-flex align-items-center justify-content-center text-decoration-none min-w-0 w-100"
            asp-area=""
            asp-controller="Home"
            asp-action="Index"
@@ -18,27 +18,29 @@
            data-sidebar-tooltip="true"
            data-bs-placement="@tooltipPlacement"
            data-bs-title="@Localizer["NourERP"]">
+            <img src="~/images/nour-erp-lockup-dark.png"
+                 alt=""
+                 class="app-brand-logo app-sidebar-logo-full flex-shrink-0"
+                 width="464"
+                 height="96"
+                 asp-append-version="true" />
             <img src="~/images/nour-erp-mark.png"
                  alt=""
-                 class="app-brand-logo app-brand-mark app-sidebar-logo-img flex-shrink-0"
+                 class="app-brand-logo app-brand-mark app-sidebar-logo-compact flex-shrink-0"
                  width="256"
                  height="149"
                  asp-append-version="true" />
-            <span class="app-sidebar-brand-text text-truncate">
-                <span class="app-sidebar-brand-name d-block text-truncate">@Localizer["NourERP"]</span>
-            </span>
         </a>
     </div>
 
     <div class="offcanvas-header d-lg-none app-sidebar-header">
         <div class="d-flex align-items-center gap-2 min-w-0">
-            <img src="~/images/nour-erp-mark.png"
-                 alt=""
-                 class="app-brand-logo app-brand-mark app-sidebar-mobile-logo flex-shrink-0"
-                 width="256"
-                 height="149"
+            <img src="~/images/nour-erp-lockup-dark.png"
+                 alt="@Localizer["NourERP"]"
+                 class="app-brand-logo app-sidebar-mobile-lockup flex-shrink-0"
+                 width="464"
+                 height="96"
                  asp-append-version="true" />
-            <span class="app-sidebar-title text-truncate">@Localizer["NourERP"]</span>
         </div>
         <button type="button" class="btn-close btn-close-white app-sidebar-close" data-bs-dismiss="offcanvas" data-bs-target="#app-sidebar" aria-label="@Localizer["Layout_CloseNavigation"]"></button>
     </div>

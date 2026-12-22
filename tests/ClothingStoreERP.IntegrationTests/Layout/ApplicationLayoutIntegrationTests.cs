@@ -254,11 +254,17 @@ public sealed class ApplicationLayoutIntegrationTests : IClassFixture<Applicatio
         using var anonymousClient = CreateClient(authenticated: false);
         using var adminClient = CreateClient();
 
+        using var lockupResponse = await anonymousClient.GetAsync("/images/nour-erp-lockup-dark.png");
+        Assert.Equal(HttpStatusCode.OK, lockupResponse.StatusCode);
+        Assert.Equal("image/png", lockupResponse.Content.Headers.ContentType?.MediaType);
+        var lockupBytes = await lockupResponse.Content.ReadAsByteArrayAsync();
+        Assert.Equal(56423, lockupBytes.Length);
+
         using var markResponse = await anonymousClient.GetAsync("/images/nour-erp-mark.png");
         Assert.Equal(HttpStatusCode.OK, markResponse.StatusCode);
         Assert.Equal("image/png", markResponse.Content.Headers.ContentType?.MediaType);
         var markBytes = await markResponse.Content.ReadAsByteArrayAsync();
-        Assert.Equal(89369, markBytes.Length);
+        Assert.Equal(90907, markBytes.Length);
 
         using var lightLogoResponse = await anonymousClient.GetAsync("/images/nour-erp-logo-light.jpg");
         Assert.Equal(HttpStatusCode.OK, lightLogoResponse.StatusCode);
@@ -298,8 +304,10 @@ public sealed class ApplicationLayoutIntegrationTests : IClassFixture<Applicatio
         var (authHomeStatus, authHomeHtml) = await GetHtmlAsync(adminClient, "/");
         Assert.Equal(HttpStatusCode.OK, authHomeStatus);
         Assert.Contains("rel=\"icon\" type=\"image/x-icon\" href=\"/favicon.ico", authHomeHtml);
-        Assert.Contains("class=\"app-brand-logo app-brand-mark app-sidebar-logo-img flex-shrink-0\"", authHomeHtml);
-        Assert.Contains("class=\"app-brand-logo app-brand-mark app-sidebar-mobile-logo flex-shrink-0\"", authHomeHtml);
+        Assert.Contains("class=\"app-brand-logo app-sidebar-logo-full flex-shrink-0\"", authHomeHtml);
+        Assert.Contains("class=\"app-brand-logo app-brand-mark app-sidebar-logo-compact flex-shrink-0\"", authHomeHtml);
+        Assert.Contains("src=\"/images/nour-erp-lockup-dark.png", authHomeHtml);
+        Assert.Contains("class=\"app-brand-logo app-sidebar-mobile-lockup flex-shrink-0\"", authHomeHtml);
         Assert.Contains("class=\"app-brand-logo app-brand-mark app-header-logo flex-shrink-0 d-lg-none\"", authHomeHtml);
         Assert.DoesNotContain("M4 20V5.5A1.5", authHomeHtml);
         Assert.DoesNotContain(">NE<", authHomeHtml);

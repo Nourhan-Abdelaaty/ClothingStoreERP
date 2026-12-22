@@ -107,18 +107,42 @@ main {
 .app-brand-mark {
     aspect-ratio: 256 / 149;
     height: auto;
-    border-radius: 0.45rem;
+    border-radius: 0;
 }
 
-.app-sidebar-logo-img {
-    width: 3.5rem;
+.app-sidebar-logo-full {
+    display: block;
+    width: 100%;
+    max-width: 13.75rem;
     height: auto;
+    aspect-ratio: 464 / 96;
+    object-fit: contain;
+    border-radius: 0;
 }
 
-.app-sidebar-mobile-logo,
-.app-header-logo {
+.app-sidebar-logo-compact {
+    display: none;
     width: 3.25rem;
     height: auto;
+}
+
+.app-sidebar-mobile-lockup {
+    display: block;
+    width: 11.75rem;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 464 / 96;
+    object-fit: contain;
+    border-radius: 0;
+}
+
+.app-header-logo {
+    box-sizing: content-box;
+    width: 2.85rem;
+    height: auto;
+    padding: 0.25rem 0.4rem;
+    background-color: var(--erp-navy-deep);
+    border-radius: 0.5rem;
 }
 
 .app-brand-logo-wide {
@@ -1085,8 +1109,12 @@ html[dir="rtl"] .app-logout-icon {
         gap: 0;
     }
 
-    .app-shell.is-sidebar-collapsed .app-sidebar-logo-img {
-        width: 3.35rem;
+    .app-shell.is-sidebar-collapsed .app-sidebar-logo-full {
+        display: none;
+    }
+
+    .app-shell.is-sidebar-collapsed .app-sidebar-logo-compact {
+        display: block;
     }
 
     .app-shell.is-sidebar-collapsed .app-sidebar-brand-text {
