@@ -42,12 +42,24 @@ public static class PurchasingPostingBuilder
         };
     }
 
-    public static JournalPostingRequest BuildInvoiceRecognitionRequest(
+    /// <summary>
+    /// Builds Stage 1 (InvoiceApproval) JE:
+    /// Dr INVENTORY (Subtotal)
+    /// Cr ACCOUNTS_PAYABLE (FinalTotal, omitted if 0.00 on 100%-discounted invoices)
+    /// Cr PURCHASE_DISCOUNTS (DiscountAmount, omitted if 0.00)
+    /// Returns null if Subtotal == 0.00 (skip zero-total JE, e.g. rejected-only or zero-price invoices).
+    /// </summary>
+    public static JournalPostingRequest? BuildInvoiceRecognitionRequest(
         PurchaseInvoice invoice,
         DateTimeOffset postedAtUtc,
         string performedByUserId)
     {
         ArgumentNullException.ThrowIfNull(invoice);
+
+        if (invoice.Subtotal <= 0m)
+        {
+            return null;
+        }
 
         var lines = new List<JournalPostingLineRequest>
         {
@@ -57,15 +69,19 @@ public static class PurchasingPostingBuilder
                 Debit: invoice.Subtotal,
                 Credit: 0m,
                 Description: $"Purchase invoice {invoice.InvoiceNumber} gross inventory receipt",
-                SupplierId: invoice.SupplierId),
-            new(
+                SupplierId: invoice.SupplierId)
+        };
+
+        if (invoice.FinalTotal > 0m)
+        {
+            lines.Add(new JournalPostingLineRequest(
                 AccountId: null,
                 MappingKey: AccountingMappingKeys.AccountsPayable,
                 Debit: 0m,
                 Credit: invoice.FinalTotal,
                 Description: $"Purchase invoice {invoice.InvoiceNumber} net payable",
-                SupplierId: invoice.SupplierId)
-        };
+                SupplierId: invoice.SupplierId));
+        }
 
         var role = DiscountPostingRole.None;
         if (invoice.DiscountAmount > 0m)
@@ -183,9 +199,9 @@ public static class PurchasingPostingBuilder
     /// JE A for Purchase Return approval (ACC-OQ-07, ACC-OQ-09):
     /// Dr Accounts Payable (payableReduction) + Dr Supplier Credit Receivable (supplierCredit)
     /// + Dr Purchase Discounts Received (proratedDiscount) / Cr Inventory (grossReturn).
-    /// Zero PPV, zero assumed cash refund.
+    /// Zero PPV, zero assumed cash refund. Returns null when grossReturnAmount == 0.00.
     /// </summary>
-    public static JournalPostingRequest BuildReturnApprovalRequest(
+    public static JournalPostingRequest? BuildReturnApprovalRequest(
         PurchaseReturn purchaseReturn,
         decimal payableReductionAmount,
         decimal supplierCreditAmount,
@@ -196,6 +212,11 @@ public static class PurchasingPostingBuilder
         string performedByUserId)
     {
         ArgumentNullException.ThrowIfNull(purchaseReturn);
+
+        if (grossReturnAmount <= 0m)
+        {
+            return null;
+        }
 
         var lines = new List<JournalPostingLineRequest>();
         if (payableReductionAmount > 0m)

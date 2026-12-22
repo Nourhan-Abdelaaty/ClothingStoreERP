@@ -87,7 +87,8 @@ public sealed class PurchasingAccountingIntegrationTests
         invoice.Approve(BaseTimestamp, AdminUserId);
 
         // Stage 1: Recognition JE (Dr Inventory 1000 / Cr AP 900 / Cr PurchaseDiscounts 100)
-        var recReq = PurchasingPostingBuilder.BuildInvoiceRecognitionRequest(invoice, BaseTimestamp, AdminUserId);
+        var recReq = PurchasingPostingBuilder.BuildInvoiceRecognitionRequest(invoice, BaseTimestamp, AdminUserId)!;
+        Assert.NotNull(recReq);
         Assert.Null(AccountingPostingEngine.ValidatePostingRequest(recReq));
         Assert.Equal(PurchasingPostingKeys.InvoiceApproval, recReq.PostingKey);
         Assert.Equal(DiscountPostingRole.Recognition, recReq.DiscountPostingRole);
@@ -198,7 +199,8 @@ public sealed class PurchasingAccountingIntegrationTests
         // JE A: Dr AP 100 + Dr SupplierCredit 80 + Dr PurchaseDiscounts 20 / Cr Inventory 200
         var jeA = PurchasingPostingBuilder.BuildReturnApprovalRequest(
             ret, payableReductionAmount: 100m, supplierCreditAmount: 80m, proratedDiscountAmount: 20m,
-            grossReturnAmount: 200m, recJeId, BaseTimestamp, AdminUserId);
+            grossReturnAmount: 200m, recJeId, BaseTimestamp, AdminUserId)!;
+        Assert.NotNull(jeA);
         Assert.Null(AccountingPostingEngine.ValidatePostingRequest(jeA));
         Assert.Equal(PurchasingPostingKeys.ReturnApproval, jeA.PostingKey);
         Assert.Equal(DiscountPostingRole.Reversal, jeA.DiscountPostingRole);
@@ -346,7 +348,8 @@ public sealed class PurchasingAccountingIntegrationTests
         var invoice = CreateSampleInvoice(qty: 10m, unitPrice: 100m, DiscountType.FixedAmount, 100m);
         invoice.Approve(BaseTimestamp, AdminUserId);
 
-        var rec = PurchasingPostingBuilder.BuildInvoiceRecognitionRequest(invoice, BaseTimestamp, AdminUserId);
+        var rec = PurchasingPostingBuilder.BuildInvoiceRecognitionRequest(invoice, BaseTimestamp, AdminUserId)!;
+        Assert.NotNull(rec);
         var alloc = PurchasingPostingBuilder.BuildImmediateDiscountAllocationRequest(invoice, Guid.NewGuid(), BaseTimestamp, AdminUserId);
 
         // Same SourceDocumentId, distinct PostingKeys, distinct DiscountPostingRoles.
@@ -359,7 +362,8 @@ public sealed class PurchasingAccountingIntegrationTests
         // Zero-discount invoice has DiscountPostingRole.None.
         var noDiscInvoice = CreateSampleInvoice(qty: 5m, unitPrice: 100m, DiscountType.None, 0m);
         noDiscInvoice.Approve(BaseTimestamp, AdminUserId);
-        var noDiscRec = PurchasingPostingBuilder.BuildInvoiceRecognitionRequest(noDiscInvoice, BaseTimestamp, AdminUserId);
+        var noDiscRec = PurchasingPostingBuilder.BuildInvoiceRecognitionRequest(noDiscInvoice, BaseTimestamp, AdminUserId)!;
+        Assert.NotNull(noDiscRec);
         Assert.Null(AccountingPostingEngine.ValidatePostingRequest(noDiscRec));
         Assert.Equal(DiscountPostingRole.None, noDiscRec.DiscountPostingRole);
         Assert.DoesNotContain(noDiscRec.Lines, l => l.MappingKey == AccountingMappingKeys.PurchaseDiscounts);
@@ -370,7 +374,8 @@ public sealed class PurchasingAccountingIntegrationTests
             retId, PurchaseReturn.GenerateReturnNumber(retId, BaseTimestamp), invoice.Id, invoice.SupplierId,
             BaseDate, "Partial return", BaseTimestamp, AdminUserId,
             [PurchaseReturnLine.CreateWithDiscount(retId, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "SKU-001", 2m, 100m, 20m)]);
-        var jeA = PurchasingPostingBuilder.BuildReturnApprovalRequest(ret, 180m, 0m, 20m, 200m, Guid.NewGuid(), BaseTimestamp, AdminUserId);
+        var jeA = PurchasingPostingBuilder.BuildReturnApprovalRequest(ret, 180m, 0m, 20m, 200m, Guid.NewGuid(), BaseTimestamp, AdminUserId)!;
+        Assert.NotNull(jeA);
         var jeB = PurchasingPostingBuilder.BuildReturnDiscountAllocationReversalRequest(ret, 20m, Guid.NewGuid(), BaseTimestamp, AdminUserId);
         Assert.Equal(jeA.SourceDocumentId, jeB.SourceDocumentId);
         Assert.Equal(jeA.SourceDocumentType, jeB.SourceDocumentType);
@@ -400,7 +405,8 @@ public sealed class PurchasingAccountingIntegrationTests
         Assert.Equal(20m, ret.TotalProratedDiscountAmount);
         Assert.Equal(180m, ret.TotalReturnAmount);
 
-        var jeA = PurchasingPostingBuilder.BuildReturnApprovalRequest(ret, 180m, 0m, 20m, 200m, Guid.NewGuid(), BaseTimestamp, AdminUserId);
+        var jeA = PurchasingPostingBuilder.BuildReturnApprovalRequest(ret, 180m, 0m, 20m, 200m, Guid.NewGuid(), BaseTimestamp, AdminUserId)!;
+        Assert.NotNull(jeA);
         var jeB = PurchasingPostingBuilder.BuildReturnDiscountAllocationReversalRequest(ret, 20m, Guid.NewGuid(), BaseTimestamp, AdminUserId);
         var netInventoryCredit = jeA.Lines.Concat(jeB.Lines)
             .Where(l => l.MappingKey == AccountingMappingKeys.Inventory)
@@ -446,6 +452,92 @@ public sealed class PurchasingAccountingIntegrationTests
             CancellationToken.None);
         Assert.Equal(PurchasingOutcome.Succeeded, okCashRefund.Outcome);
         Assert.Null(store.LastRefundInput!.ReferenceNumber);
+    }
+
+    [Fact]
+    public void FullyDiscountedAndZeroSubtotalPurchaseInvoicesAndZeroReturnsHandleZeroValuesSafely()
+    {
+        // 100%-discounted invoice: Subtotal 500, Discount 500, FinalTotal 0 -> omits AP line, balanced Stage 1 + Stage 2.
+        var fullDiscInvoice = CreateSampleInvoice(qty: 5m, unitPrice: 100m, DiscountType.Percentage, 100m);
+        fullDiscInvoice.Approve(BaseTimestamp, AdminUserId);
+        Assert.Equal(500m, fullDiscInvoice.Subtotal);
+        Assert.Equal(500m, fullDiscInvoice.DiscountAmount);
+        Assert.Equal(0m, fullDiscInvoice.FinalTotal);
+
+        var recReq = PurchasingPostingBuilder.BuildInvoiceRecognitionRequest(fullDiscInvoice, BaseTimestamp, AdminUserId)!;
+        Assert.NotNull(recReq);
+        Assert.Null(AccountingPostingEngine.ValidatePostingRequest(recReq));
+        Assert.DoesNotContain(recReq.Lines, l => l.MappingKey == AccountingMappingKeys.AccountsPayable);
+        Assert.Equal(500m, recReq.Lines.Single(l => l.MappingKey == AccountingMappingKeys.Inventory).Debit);
+        Assert.Equal(500m, recReq.Lines.Single(l => l.MappingKey == AccountingMappingKeys.PurchaseDiscounts).Credit);
+        Assert.Equal(DiscountPostingRole.Recognition, recReq.DiscountPostingRole);
+
+        var allocReq = PurchasingPostingBuilder.BuildImmediateDiscountAllocationRequest(fullDiscInvoice, Guid.NewGuid(), BaseTimestamp, AdminUserId);
+        Assert.Null(AccountingPostingEngine.ValidatePostingRequest(allocReq));
+        Assert.Equal(500m, allocReq.Lines.Single(l => l.MappingKey == AccountingMappingKeys.PurchaseDiscounts).Debit);
+        Assert.Equal(500m, allocReq.Lines.Single(l => l.MappingKey == AccountingMappingKeys.Inventory).Credit);
+        Assert.Equal(0m, recReq.Lines.Concat(allocReq.Lines).Where(l => l.MappingKey == AccountingMappingKeys.PurchaseDiscounts).Sum(l => l.Debit - l.Credit));
+        Assert.Equal(0m, recReq.Lines.Concat(allocReq.Lines).Where(l => l.MappingKey == AccountingMappingKeys.Inventory).Sum(l => l.Debit - l.Credit));
+
+        // Rejected-only invoice: Subtotal 0, Discount 0, FinalTotal 0 -> returns null (skip zero-total JE).
+        var rejectedOnlyId = Guid.NewGuid();
+        var rejectedLine = PurchaseInvoiceLine.Create(
+            rejectedOnlyId, Guid.NewGuid(), Guid.NewGuid(), "SKU-REJ",
+            quantity: 3m, acceptedQuantity: 0m, rejectedQuantity: 3m, unitPurchasePrice: 100m,
+            rejectionReason: "Damaged on arrival");
+        var rejectedInvoice = PurchaseInvoice.CreateDraft(
+            rejectedOnlyId, PurchaseInvoice.GenerateInvoiceNumber(rejectedOnlyId, BaseTimestamp), Guid.NewGuid(),
+            BaseDate, DiscountType.None, 0m, BaseTimestamp, AdminUserId, [rejectedLine]);
+        rejectedInvoice.Approve(BaseTimestamp, AdminUserId);
+        Assert.Equal(0m, rejectedInvoice.Subtotal);
+        Assert.Null(PurchasingPostingBuilder.BuildInvoiceRecognitionRequest(rejectedInvoice, BaseTimestamp, AdminUserId));
+
+        // Zero-gross return: returns null (skip zero-total JE).
+        var zeroRetId = Guid.NewGuid();
+        var zeroRet = PurchaseReturn.CreateDraft(
+            zeroRetId, PurchaseReturn.GenerateReturnNumber(zeroRetId, BaseTimestamp), fullDiscInvoice.Id, fullDiscInvoice.SupplierId,
+            BaseDate, "Free replacement", BaseTimestamp, AdminUserId,
+            [PurchaseReturnLine.Create(zeroRetId, Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "SKU-ZERO", 1m, 0m)]);
+        Assert.Null(PurchasingPostingBuilder.BuildReturnApprovalRequest(zeroRet, 0m, 0m, 0m, 0m, null, BaseTimestamp, AdminUserId));
+    }
+
+    [Fact]
+    public void IntBug01_EffectiveReturnedPayableReduction_AlignsInvoiceBalanceWithGlAfterPaymentVoidAndCreditSettlement()
+    {
+        // Reported sequence:
+        // 1. Invoice FinalTotal = 900.00 (400 paid + 180 return + 320 paid => 0 remaining).
+        // 2. Second return 450.00 creates ReturnOverpaymentCredit = 450.00 (total returned = 630.00).
+        // 3. Void initial 400.00 payment => total active paid = 320.00.
+        var invoice = CreateSampleInvoice(qty: 10m, unitPrice: 100m, DiscountType.FixedAmount, 100m);
+        invoice.Approve(BaseTimestamp, AdminUserId);
+        Assert.Equal(900m, invoice.FinalTotal);
+
+        var totalApprovedReturned = 180m + 450m;
+        var returnOverpaymentCreditsIssued = 450m;
+        var effectiveReturned = ClothingStoreERP.Infrastructure.Purchasing.PurchasingStore
+            .ComputeEffectiveReturnedPayableReduction(totalApprovedReturned, returnOverpaymentCreditsIssued);
+        Assert.Equal(180m, effectiveReturned);
+
+        // Before void: 900 - 180 - 720 = 0.00 remaining; 0.00 informational credit (credit already recorded).
+        var beforeVoid = invoice.CalculateBalance(effectiveReturned, totalPaid: 400m + 320m);
+        Assert.Equal(720m, beforeVoid.NetPayable);
+        Assert.Equal(0m, beforeVoid.RemainingBalance);
+        Assert.Equal(0m, beforeVoid.CreditDueInformational);
+
+        // After voiding 400.00 payment: 900 - 180 - 320 = 400.00 remaining (matches GL 2110 & Reconciliation).
+        var afterVoid = invoice.CalculateBalance(effectiveReturned, totalPaid: 320m);
+        Assert.Equal(720m, afterVoid.NetPayable);
+        Assert.Equal(400m, afterVoid.RemainingBalance);
+        Assert.Equal(0m, afterVoid.CreditDueInformational);
+
+        // After repaying 400.00 (or settling 400.00 with supplier credit): 0.00 remaining, zero double-counting.
+        var afterRepayOrSettle = invoice.CalculateBalance(effectiveReturned, totalPaid: 320m + 400m);
+        Assert.Equal(0m, afterRepayOrSettle.RemainingBalance);
+        Assert.Equal(0m, afterRepayOrSettle.CreditDueInformational);
+
+        // Guard: if credits ever exceed approved returns (defensive clamp), never produce negative effective returned.
+        Assert.Equal(0m, ClothingStoreERP.Infrastructure.Purchasing.PurchasingStore
+            .ComputeEffectiveReturnedPayableReduction(100m, 150m));
     }
 
     private sealed class NoOpPurchasingStore : IPurchasingStore

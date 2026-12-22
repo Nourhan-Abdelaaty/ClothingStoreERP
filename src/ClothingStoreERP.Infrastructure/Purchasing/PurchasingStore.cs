@@ -513,7 +513,10 @@ internal sealed class PurchasingStore : IPurchasingStore
             var totalPaid = payments
                 .Where(p => p.Status == SupplierPaymentStatus.Active)
                 .Sum(p => p.Amount);
-            var balance = inv.CalculateBalance(totalReturned, totalPaid);
+            var totalCreditSettled = await GetCreditSettledForInvoiceAsync(inv.Id, cancellationToken);
+            var returnCreditsIssued = await GetReturnOverpaymentCreditsIssuedForInvoiceAsync(inv.Id, cancellationToken);
+            var effectiveReturned = ComputeEffectiveReturnedPayableReduction(totalReturned, returnCreditsIssued);
+            var balance = inv.CalculateBalance(effectiveReturned, totalPaid + totalCreditSettled);
 
             var lines = lineRows.Select(r =>
             {
@@ -1044,27 +1047,30 @@ internal sealed class PurchasingStore : IPurchasingStore
                 if (await IsPurchasingAccountingActiveAsync(cancellationToken))
                 {
                     var recRequest = PurchasingPostingBuilder.BuildInvoiceRecognitionRequest(invoice, timestampUtc, performedByUserId);
-                    var recResult = await _postingEngine.PostAsync(recRequest, cancellationToken);
-                    if (!recResult.Succeeded)
+                    if (recRequest is not null)
                     {
-                        await RollbackSafelyAsync(transaction);
-                        _dbContext.ChangeTracker.Clear();
-                        return MapPostingFailure(recResult);
-                    }
-
-                    if (invoice.DiscountAmount > 0m)
-                    {
-                        var allocRequest = PurchasingPostingBuilder.BuildImmediateDiscountAllocationRequest(
-                            invoice,
-                            recResult.JournalEntryId!.Value,
-                            timestampUtc,
-                            performedByUserId);
-                        var allocResult = await _postingEngine.PostAsync(allocRequest, cancellationToken);
-                        if (!allocResult.Succeeded)
+                        var recResult = await _postingEngine.PostAsync(recRequest, cancellationToken);
+                        if (!recResult.Succeeded)
                         {
                             await RollbackSafelyAsync(transaction);
                             _dbContext.ChangeTracker.Clear();
-                            return MapPostingFailure(allocResult);
+                            return MapPostingFailure(recResult);
+                        }
+
+                        if (invoice.DiscountAmount > 0m)
+                        {
+                            var allocRequest = PurchasingPostingBuilder.BuildImmediateDiscountAllocationRequest(
+                                invoice,
+                                recResult.JournalEntryId!.Value,
+                                timestampUtc,
+                                performedByUserId);
+                            var allocResult = await _postingEngine.PostAsync(allocRequest, cancellationToken);
+                            if (!allocResult.Succeeded)
+                            {
+                                await RollbackSafelyAsync(transaction);
+                                _dbContext.ChangeTracker.Clear();
+                                return MapPostingFailure(allocResult);
+                            }
                         }
                     }
 
@@ -1360,12 +1366,11 @@ internal sealed class PurchasingStore : IPurchasingStore
                     .Where(p => p.PurchaseInvoiceId == invoice.Id && p.Status == SupplierPaymentStatus.Active)
                     .SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0m;
 
-                var totalCreditSettled = await _dbContext.SupplierCreditEntries
-                    .AsNoTracking()
-                    .Where(c => c.PurchaseInvoiceId == invoice.Id && c.EntryType == SupplierCreditEntryType.InvoiceSettlement)
-                    .SumAsync(c => (decimal?)c.Amount, cancellationToken) ?? 0m;
+                var totalCreditSettled = await GetCreditSettledForInvoiceAsync(invoice.Id, cancellationToken);
+                var returnCreditsIssued = await GetReturnOverpaymentCreditsIssuedForInvoiceAsync(invoice.Id, cancellationToken);
+                var effectiveReturned = ComputeEffectiveReturnedPayableReduction(totalReturned, returnCreditsIssued);
 
-                var balance = invoice.CalculateBalance(totalReturned, totalPaid + totalCreditSettled);
+                var balance = invoice.CalculateBalance(effectiveReturned, totalPaid + totalCreditSettled);
                 if (input.Amount > balance.RemainingBalance)
                 {
                     await RollbackSafelyAsync(transaction);
@@ -2248,12 +2253,11 @@ internal sealed class PurchasingStore : IPurchasingStore
                     .AsNoTracking()
                     .Where(p => p.PurchaseInvoiceId == invoice.Id && p.Status == SupplierPaymentStatus.Active)
                     .SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0m;
-                var prevCreditSettled = await _dbContext.SupplierCreditEntries
-                    .AsNoTracking()
-                    .Where(c => c.PurchaseInvoiceId == invoice.Id && c.EntryType == SupplierCreditEntryType.InvoiceSettlement)
-                    .SumAsync(c => (decimal?)c.Amount, cancellationToken) ?? 0m;
+                var prevCreditSettled = await GetCreditSettledForInvoiceAsync(invoice.Id, cancellationToken);
+                var prevReturnCreditsIssued = await GetReturnOverpaymentCreditsIssuedForInvoiceAsync(invoice.Id, cancellationToken);
+                var effectivePrevReturned = ComputeEffectiveReturnedPayableReduction(prevApprovedReturned, prevReturnCreditsIssued);
 
-                var remainingPayableBeforeReturn = invoice.CalculateBalance(prevApprovedReturned, prevPaid + prevCreditSettled).RemainingBalance;
+                var remainingPayableBeforeReturn = invoice.CalculateBalance(effectivePrevReturned, prevPaid + prevCreditSettled).RemainingBalance;
                 var netReturnAmount = purchaseReturn.TotalReturnAmount;
                 var payableReductionAmount = Math.Min(netReturnAmount, remainingPayableBeforeReturn);
                 var supplierCreditAmount = MoneyValidation.Round2(netReturnAmount - payableReductionAmount);
@@ -2276,7 +2280,7 @@ internal sealed class PurchasingStore : IPurchasingStore
 
                 await _dbContext.SaveChangesAsync(cancellationToken);
 
-                // Phase 4: Centralized GL posting (JE A ReturnApproval + JE B ReturnDiscountAllocationReversal).
+                // Phase 4 / INT-001 G-02: Centralized GL posting (fail closed if parent invoice JE is missing).
                 if (await IsPurchasingAccountingActiveAsync(cancellationToken))
                 {
                     var recognitionJeId = await _dbContext.JournalEntries
@@ -2290,6 +2294,15 @@ internal sealed class PurchasingStore : IPurchasingStore
                         .Select(e => (Guid?)e.Id)
                         .FirstOrDefaultAsync(cancellationToken);
 
+                    if (invoice.Subtotal > 0m && !recognitionJeId.HasValue)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return PurchasingResult.Conflict(
+                            "OriginalJournalEntryNotFound",
+                            message: "Cannot approve purchase return because the original purchase invoice's posted journal entry was not found.");
+                    }
+
                     var allocationJeId = await _dbContext.JournalEntries
                         .AsNoTracking()
                         .Where(e => e.Status == JournalEntryStatus.Posted
@@ -2301,6 +2314,15 @@ internal sealed class PurchasingStore : IPurchasingStore
                         .Select(e => (Guid?)e.Id)
                         .FirstOrDefaultAsync(cancellationToken);
 
+                    if (proratedDiscountAmount > 0m && !allocationJeId.HasValue)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return PurchasingResult.Conflict(
+                            "OriginalJournalEntryNotFound",
+                            message: "Cannot approve purchase return because the original purchase invoice's discount allocation journal entry was not found.");
+                    }
+
                     var jeARequest = PurchasingPostingBuilder.BuildReturnApprovalRequest(
                         purchaseReturn,
                         payableReductionAmount,
@@ -2311,12 +2333,15 @@ internal sealed class PurchasingStore : IPurchasingStore
                         timestampUtc,
                         performedByUserId);
 
-                    var jeAResult = await _postingEngine.PostAsync(jeARequest, cancellationToken);
-                    if (!jeAResult.Succeeded)
+                    if (jeARequest is not null)
                     {
-                        await RollbackSafelyAsync(transaction);
-                        _dbContext.ChangeTracker.Clear();
-                        return MapPostingFailure(jeAResult);
+                        var jeAResult = await _postingEngine.PostAsync(jeARequest, cancellationToken);
+                        if (!jeAResult.Succeeded)
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            _dbContext.ChangeTracker.Clear();
+                            return MapPostingFailure(jeAResult);
+                        }
                     }
 
                     if (proratedDiscountAmount > 0m)
@@ -2694,12 +2719,11 @@ internal sealed class PurchasingStore : IPurchasingStore
                     .AsNoTracking()
                     .Where(p => p.PurchaseInvoiceId == invoice.Id && p.Status == SupplierPaymentStatus.Active)
                     .SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0m;
-                var totalSettled = await _dbContext.SupplierCreditEntries
-                    .AsNoTracking()
-                    .Where(c => c.PurchaseInvoiceId == invoice.Id && c.EntryType == SupplierCreditEntryType.InvoiceSettlement)
-                    .SumAsync(c => (decimal?)c.Amount, cancellationToken) ?? 0m;
+                var totalSettled = await GetCreditSettledForInvoiceAsync(invoice.Id, cancellationToken);
+                var returnCreditsIssued = await GetReturnOverpaymentCreditsIssuedForInvoiceAsync(invoice.Id, cancellationToken);
+                var effectiveReturned = ComputeEffectiveReturnedPayableReduction(totalReturned, returnCreditsIssued);
 
-                var remaining = invoice.CalculateBalance(totalReturned, totalPaid + totalSettled).RemainingBalance;
+                var remaining = invoice.CalculateBalance(effectiveReturned, totalPaid + totalSettled).RemainingBalance;
                 if (input.Amount > remaining)
                 {
                     await RollbackSafelyAsync(transaction);
@@ -2968,6 +2992,39 @@ internal sealed class PurchasingStore : IPurchasingStore
             .Where(s => s.Id == AccountingSettings.SingletonId)
             .Select(s => s.IsPurchasingIntegrationActive)
             .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    private async Task<decimal> GetCreditSettledForInvoiceAsync(
+        Guid invoiceId,
+        CancellationToken cancellationToken)
+    {
+        return await _dbContext.SupplierCreditEntries
+            .AsNoTracking()
+            .Where(c => c.PurchaseInvoiceId == invoiceId && c.EntryType == SupplierCreditEntryType.InvoiceSettlement)
+            .SumAsync(c => (decimal?)c.Amount, cancellationToken) ?? 0m;
+    }
+
+    private async Task<decimal> GetReturnOverpaymentCreditsIssuedForInvoiceAsync(
+        Guid invoiceId,
+        CancellationToken cancellationToken)
+    {
+        return await _dbContext.SupplierCreditEntries
+            .AsNoTracking()
+            .Where(c => c.EntryType == SupplierCreditEntryType.ReturnOverpaymentCredit
+                        && c.PurchaseReturnId != null
+                        && _dbContext.PurchaseReturns.Any(r =>
+                            r.Id == c.PurchaseReturnId.Value
+                            && r.PurchaseInvoiceId == invoiceId
+                            && r.Status == PurchaseReturnStatus.Approved))
+            .SumAsync(c => (decimal?)c.Amount, cancellationToken) ?? 0m;
+    }
+
+    internal static decimal ComputeEffectiveReturnedPayableReduction(
+        decimal totalApprovedReturned,
+        decimal returnOverpaymentCreditsIssued)
+    {
+        var effective = MoneyValidation.Round2(totalApprovedReturned - returnOverpaymentCreditsIssued);
+        return Math.Max(0m, effective);
     }
 
     private async Task<decimal> CalculateSupplierCreditBalanceAsync(Guid supplierId, CancellationToken cancellationToken)
