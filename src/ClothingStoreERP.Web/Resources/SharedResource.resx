@@ -3651,4 +3651,310 @@
   <data name="Sidebar_OpenSearch" xml:space="preserve">
     <value>Search navigation</value>
   </data>
+  <data name="Dashboard_Title" xml:space="preserve">
+    <value>Dashboard</value>
+  </data>
+  <data name="Dashboard_Subtitle" xml:space="preserve">
+    <value>Business overview and items requiring your attention</value>
+  </data>
+  <data name="Dashboard_Currency" xml:space="preserve">
+    <value>EGP</value>
+  </data>
+  <data name="Dashboard_QuickPos" xml:space="preserve">
+    <value>New Sale (POS)</value>
+  </data>
+  <data name="Dashboard_PeriodFilterLabel" xml:space="preserve">
+    <value>Reporting period</value>
+  </data>
+  <data name="Dashboard_Preset_Today" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Dashboard_Preset_Last7Days" xml:space="preserve">
+    <value>7 Days</value>
+  </data>
+  <data name="Dashboard_Preset_Last30Days" xml:space="preserve">
+    <value>30 Days</value>
+  </data>
+  <data name="Dashboard_Preset_ThisMonth" xml:space="preserve">
+    <value>This Month</value>
+  </data>
+  <data name="Dashboard_Preset_ThisYear" xml:space="preserve">
+    <value>This Year</value>
+  </data>
+  <data name="Dashboard_ApplyFilter" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="Dashboard_LoadError" xml:space="preserve">
+    <value>Unable to load dashboard figures right now. Please try again.</value>
+  </data>
+  <data name="Dashboard_Welcome_Title" xml:space="preserve">
+    <value>Welcome to NourERP</value>
+  </data>
+  <data name="Dashboard_Welcome_Body" xml:space="preserve">
+    <value>You are signed in to your workspace. Use the navigation menu to access the screens available for your account.</value>
+  </data>
+  <data name="Dashboard_Kpi_NetSales" xml:space="preserve">
+    <value>Net Sales</value>
+  </data>
+  <data name="Dashboard_Kpi_NetSalesMeta" xml:space="preserve">
+    <value>{0} invoices · Avg {1}</value>
+  </data>
+  <data name="Dashboard_Kpi_ReturnsHint" xml:space="preserve">
+    <value>Returns: {0}</value>
+  </data>
+  <data name="Dashboard_Kpi_NetPurchases" xml:space="preserve">
+    <value>Net Purchases</value>
+  </data>
+  <data name="Dashboard_Kpi_NetPurchasesMeta" xml:space="preserve">
+    <value>{0} approved invoices</value>
+  </data>
+  <data name="Dashboard_Kpi_Receivables" xml:space="preserve">
+    <value>Customer Receivables</value>
+  </data>
+  <data name="Dashboard_Kpi_ReceivablesMeta" xml:space="preserve">
+    <value>{0} customers with balance</value>
+  </data>
+  <data name="Dashboard_Kpi_Payables" xml:space="preserve">
+    <value>Supplier Payables</value>
+  </data>
+  <data name="Dashboard_Kpi_PayablesMeta" xml:space="preserve">
+    <value>{0} suppliers with balance</value>
+  </data>
+  <data name="Dashboard_Kpi_CurrentBalance" xml:space="preserve">
+    <value>Current balance</value>
+  </data>
+  <data name="Dashboard_Kpi_PeriodMetric" xml:space="preserve">
+    <value>Selected period</value>
+  </data>
+  <data name="Dashboard_Trend_Title" xml:space="preserve">
+    <value>Sales vs. Purchases</value>
+  </data>
+  <data name="Dashboard_Trend_Subtitle_Daily" xml:space="preserve">
+    <value>Daily net totals after approved returns</value>
+  </data>
+  <data name="Dashboard_Trend_Subtitle_Weekly" xml:space="preserve">
+    <value>Weekly net totals after approved returns</value>
+  </data>
+  <data name="Dashboard_Trend_Subtitle_Monthly" xml:space="preserve">
+    <value>Monthly net totals after approved returns</value>
+  </data>
+  <data name="Dashboard_Trend_Empty" xml:space="preserve">
+    <value>No approved sales or purchases recorded during this period.</value>
+  </data>
+  <data name="Dashboard_Trend_AriaLabel" xml:space="preserve">
+    <value>Sales versus purchases comparison chart</value>
+  </data>
+  <data name="Dashboard_Attention_Title" xml:space="preserve">
+    <value>Needs Attention</value>
+  </data>
+  <data name="Dashboard_Attention_Subtitle" xml:space="preserve">
+    <value>Pending documents and stock alerts</value>
+  </data>
+  <data name="Dashboard_Attention_AllClear" xml:space="preserve">
+    <value>All caught up. No pending actions or alerts.</value>
+  </data>
+  <data name="Dashboard_Attention_DraftSales" xml:space="preserve">
+    <value>Draft sales invoices</value>
+  </data>
+  <data name="Dashboard_Attention_DraftPurchases" xml:space="preserve">
+    <value>Draft purchase invoices</value>
+  </data>
+  <data name="Dashboard_Attention_DraftPurchaseReturns" xml:space="preserve">
+    <value>Draft purchase returns</value>
+  </data>
+  <data name="Dashboard_Attention_DraftStocktakes" xml:space="preserve">
+    <value>Open stocktake sessions</value>
+  </data>
+  <data name="Dashboard_Attention_DraftJournals" xml:space="preserve">
+    <value>Draft journal entries</value>
+  </data>
+  <data name="Dashboard_Attention_OutOfStock" xml:space="preserve">
+    <value>Out-of-stock active variants</value>
+  </data>
+  <data name="Dashboard_Attention_Uncosted" xml:space="preserve">
+    <value>Uncosted stock items</value>
+  </data>
+  <data name="Dashboard_Inventory_Title" xml:space="preserve">
+    <value>Inventory Health</value>
+  </data>
+  <data name="Dashboard_Inventory_ValueLabel" xml:space="preserve">
+    <value>Carrying value (MWAC)</value>
+  </data>
+  <data name="Dashboard_Inventory_UnitsOnHand" xml:space="preserve">
+    <value>Units on hand</value>
+  </data>
+  <data name="Dashboard_Inventory_ActiveProducts" xml:space="preserve">
+    <value>Active products</value>
+  </data>
+  <data name="Dashboard_Inventory_ActiveVariants" xml:space="preserve">
+    <value>Active variants</value>
+  </data>
+  <data name="Dashboard_Inventory_InStock" xml:space="preserve">
+    <value>In stock</value>
+  </data>
+  <data name="Dashboard_Inventory_OutOfStock" xml:space="preserve">
+    <value>Out of stock</value>
+  </data>
+  <data name="Dashboard_Inventory_ViewAll" xml:space="preserve">
+    <value>View stock balances</value>
+  </data>
+  <data name="Dashboard_Inventory_ThresholdNote" xml:space="preserve">
+    <value>Tracks zero-balance active variants; reorder thresholds are not configured.</value>
+  </data>
+  <data name="Dashboard_Inventory_NoVariants" xml:space="preserve">
+    <value>No active variants in the catalog yet.</value>
+  </data>
+  <data name="Dashboard_Payments_Title" xml:space="preserve">
+    <value>Sales Collections</value>
+  </data>
+  <data name="Dashboard_Payments_Subtitle" xml:space="preserve">
+    <value>Active payments by method in period</value>
+  </data>
+  <data name="Dashboard_Payments_Empty" xml:space="preserve">
+    <value>No active sales payments recorded in this period.</value>
+  </data>
+  <data name="Dashboard_Payments_Collected" xml:space="preserve">
+    <value>Collected</value>
+  </data>
+  <data name="Dashboard_Payments_PaidOut" xml:space="preserve">
+    <value>Supplier payments</value>
+  </data>
+  <data name="Dashboard_Payments_ViewSales" xml:space="preserve">
+    <value>Sales payments</value>
+  </data>
+  <data name="Dashboard_Payments_ViewPurchasing" xml:space="preserve">
+    <value>Supplier payments</value>
+  </data>
+  <data name="Dashboard_Financial_Title" xml:space="preserve">
+    <value>Financial Snapshot (GL)</value>
+  </data>
+  <data name="Dashboard_Financial_CashBank" xml:space="preserve">
+    <value>Cash &amp; bank balance</value>
+  </data>
+  <data name="Dashboard_Financial_GrossProfit" xml:space="preserve">
+    <value>Adjusted gross profit</value>
+  </data>
+  <data name="Dashboard_Financial_OperatingExpenses" xml:space="preserve">
+    <value>Operating expenses</value>
+  </data>
+  <data name="Dashboard_Financial_NetIncome" xml:space="preserve">
+    <value>Net income</value>
+  </data>
+  <data name="Dashboard_Financial_NoPostedEntries" xml:space="preserve">
+    <value>No posted journal entries yet. Financial indicators appear once accounting entries are posted.</value>
+  </data>
+  <data name="Dashboard_Financial_Integrated" xml:space="preserve">
+    <value>GL Active</value>
+  </data>
+  <data name="Dashboard_Financial_PartialIntegration" xml:space="preserve">
+    <value>Partial GL</value>
+  </data>
+  <data name="Dashboard_Financial_ManualOnly" xml:space="preserve">
+    <value>Manual GL Only</value>
+  </data>
+  <data name="Dashboard_Financial_InactiveNotice" xml:space="preserve">
+    <value>GL integration inactive for: {0}. Figures reflect posted journal entries only.</value>
+  </data>
+  <data name="Dashboard_Financial_CashAsOf" xml:space="preserve">
+    <value>Cash &amp; bank balance (as of {0})</value>
+  </data>
+  <data name="Dashboard_Module_Sales" xml:space="preserve">
+    <value>Sales</value>
+  </data>
+  <data name="Dashboard_Module_Purchasing" xml:space="preserve">
+    <value>Purchasing</value>
+  </data>
+  <data name="Dashboard_Module_Inventory" xml:space="preserve">
+    <value>Inventory</value>
+  </data>
+  <data name="Dashboard_Financial_ViewIncomeStatement" xml:space="preserve">
+    <value>Income statement</value>
+  </data>
+  <data name="Dashboard_Financial_ViewBalanceSheet" xml:space="preserve">
+    <value>Balance sheet</value>
+  </data>
+  <data name="Dashboard_Financial_CreditNote" xml:space="preserve">
+    <value>Customer credits: {0} · Supplier advances: {1}</value>
+  </data>
+  <data name="Dashboard_Recent_Title" xml:space="preserve">
+    <value>Recent Activity</value>
+  </data>
+  <data name="Dashboard_Recent_Subtitle" xml:space="preserve">
+    <value>Latest transactions across all modules</value>
+  </data>
+  <data name="Dashboard_Recent_Empty" xml:space="preserve">
+    <value>No transactions recorded yet.</value>
+  </data>
+  <data name="Dashboard_Recent_ColDocument" xml:space="preserve">
+    <value>Document</value>
+  </data>
+  <data name="Dashboard_Recent_ColType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Dashboard_Recent_ColParty" xml:space="preserve">
+    <value>Party / Description</value>
+  </data>
+  <data name="Dashboard_Recent_ColDate" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Dashboard_Recent_ColStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Dashboard_Recent_ColAmount" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="Dashboard_ActivityType_SalesInvoice" xml:space="preserve">
+    <value>Sales Invoice</value>
+  </data>
+  <data name="Dashboard_ActivityType_SalesReturn" xml:space="preserve">
+    <value>Sales Return</value>
+  </data>
+  <data name="Dashboard_ActivityType_SalesPayment" xml:space="preserve">
+    <value>Customer Payment</value>
+  </data>
+  <data name="Dashboard_ActivityType_PurchaseInvoice" xml:space="preserve">
+    <value>Purchase Invoice</value>
+  </data>
+  <data name="Dashboard_ActivityType_PurchaseReturn" xml:space="preserve">
+    <value>Purchase Return</value>
+  </data>
+  <data name="Dashboard_ActivityType_SupplierPayment" xml:space="preserve">
+    <value>Supplier Payment</value>
+  </data>
+  <data name="Dashboard_ActivityType_JournalEntry" xml:space="preserve">
+    <value>Journal Entry</value>
+  </data>
+  <data name="Dashboard_Status_Draft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="Dashboard_Status_Approved" xml:space="preserve">
+    <value>Approved</value>
+  </data>
+  <data name="Dashboard_Status_Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Dashboard_Status_Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Dashboard_Status_Voided" xml:space="preserve">
+    <value>Voided</value>
+  </data>
+  <data name="Dashboard_Status_Posted" xml:space="preserve">
+    <value>Posted</value>
+  </data>
+  <data name="Dashboard_OutOfStock_Title" xml:space="preserve">
+    <value>Out-of-Stock Items</value>
+  </data>
+  <data name="Dashboard_OutOfStock_Subtitle" xml:space="preserve">
+    <value>Active variants with zero units on hand</value>
+  </data>
+  <data name="Dashboard_OutOfStock_Empty" xml:space="preserve">
+    <value>All active variants currently have stock on hand.</value>
+  </data>
+  <data name="Dashboard_OutOfStock_ViewAll" xml:space="preserve">
+    <value>View all out of stock ({0})</value>
+  </data>
+  <data name="Dashboard_Unit_Pcs" xml:space="preserve">
+    <value>units</value>
+  </data>
 </root>

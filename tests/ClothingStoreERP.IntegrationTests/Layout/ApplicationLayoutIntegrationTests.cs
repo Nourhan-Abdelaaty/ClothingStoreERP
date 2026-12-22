@@ -4,8 +4,10 @@ using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.RegularExpressions;
 using ClothingStoreERP.Application.Catalog;
+using ClothingStoreERP.Application.Dashboard;
 using ClothingStoreERP.Infrastructure.Persistence;
 using ClothingStoreERP.IntegrationTests.Catalog;
+using ClothingStoreERP.IntegrationTests.Dashboard;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
@@ -454,6 +456,8 @@ public sealed class ApplicationLayoutWebApplicationFactory : WebApplicationFacto
             services.AddDataProtection().UseEphemeralDataProtectionProvider();
             services.RemoveAll<ICatalogUseCases>();
             services.AddSingleton<ICatalogUseCases>(Catalog);
+            services.RemoveAll<IDashboardUseCases>();
+            services.AddSingleton<IDashboardUseCases>(new FakeDashboardUseCases());
 
             var contextDescriptors = services
                 .Where(descriptor =>

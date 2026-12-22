@@ -3651,4 +3651,310 @@
   <data name="Sidebar_OpenSearch" xml:space="preserve">
     <value>البحث في القائمة</value>
   </data>
+  <data name="Dashboard_Title" xml:space="preserve">
+    <value>لوحة التحكم</value>
+  </data>
+  <data name="Dashboard_Subtitle" xml:space="preserve">
+    <value>نظرة شاملة على أداء المتجر وما يحتاج إلى متابعتك</value>
+  </data>
+  <data name="Dashboard_Currency" xml:space="preserve">
+    <value>ج.م</value>
+  </data>
+  <data name="Dashboard_QuickPos" xml:space="preserve">
+    <value>بيع جديد (نقطة البيع)</value>
+  </data>
+  <data name="Dashboard_PeriodFilterLabel" xml:space="preserve">
+    <value>الفترة الزمنية</value>
+  </data>
+  <data name="Dashboard_Preset_Today" xml:space="preserve">
+    <value>اليوم</value>
+  </data>
+  <data name="Dashboard_Preset_Last7Days" xml:space="preserve">
+    <value>7 أيام</value>
+  </data>
+  <data name="Dashboard_Preset_Last30Days" xml:space="preserve">
+    <value>30 يومًا</value>
+  </data>
+  <data name="Dashboard_Preset_ThisMonth" xml:space="preserve">
+    <value>هذا الشهر</value>
+  </data>
+  <data name="Dashboard_Preset_ThisYear" xml:space="preserve">
+    <value>هذا العام</value>
+  </data>
+  <data name="Dashboard_ApplyFilter" xml:space="preserve">
+    <value>تطبيق</value>
+  </data>
+  <data name="Dashboard_LoadError" xml:space="preserve">
+    <value>تعذر تحميل بيانات لوحة التحكم حاليًا. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Dashboard_Welcome_Title" xml:space="preserve">
+    <value>مرحبًا بك في NourERP</value>
+  </data>
+  <data name="Dashboard_Welcome_Body" xml:space="preserve">
+    <value>تم تسجيل دخولك بنجاح. استخدم قائمة التنقل للوصول إلى الشاشات المتاحة لحسابك.</value>
+  </data>
+  <data name="Dashboard_Kpi_NetSales" xml:space="preserve">
+    <value>صافي المبيعات</value>
+  </data>
+  <data name="Dashboard_Kpi_NetSalesMeta" xml:space="preserve">
+    <value>{0} فاتورة · متوسط {1}</value>
+  </data>
+  <data name="Dashboard_Kpi_ReturnsHint" xml:space="preserve">
+    <value>المرتجعات: {0}</value>
+  </data>
+  <data name="Dashboard_Kpi_NetPurchases" xml:space="preserve">
+    <value>صافي المشتريات</value>
+  </data>
+  <data name="Dashboard_Kpi_NetPurchasesMeta" xml:space="preserve">
+    <value>{0} فاتورة معتمدة</value>
+  </data>
+  <data name="Dashboard_Kpi_Receivables" xml:space="preserve">
+    <value>مستحقات العملاء</value>
+  </data>
+  <data name="Dashboard_Kpi_ReceivablesMeta" xml:space="preserve">
+    <value>{0} عميل عليه رصيد</value>
+  </data>
+  <data name="Dashboard_Kpi_Payables" xml:space="preserve">
+    <value>مستحقات الموردين</value>
+  </data>
+  <data name="Dashboard_Kpi_PayablesMeta" xml:space="preserve">
+    <value>{0} مورد له رصيد</value>
+  </data>
+  <data name="Dashboard_Kpi_CurrentBalance" xml:space="preserve">
+    <value>الرصيد الحالي</value>
+  </data>
+  <data name="Dashboard_Kpi_PeriodMetric" xml:space="preserve">
+    <value>الفترة المحددة</value>
+  </data>
+  <data name="Dashboard_Trend_Title" xml:space="preserve">
+    <value>المبيعات مقابل المشتريات</value>
+  </data>
+  <data name="Dashboard_Trend_Subtitle_Daily" xml:space="preserve">
+    <value>الصافي اليومي بعد خصم المرتجعات المعتمدة</value>
+  </data>
+  <data name="Dashboard_Trend_Subtitle_Weekly" xml:space="preserve">
+    <value>الصافي الأسبوعي بعد خصم المرتجعات المعتمدة</value>
+  </data>
+  <data name="Dashboard_Trend_Subtitle_Monthly" xml:space="preserve">
+    <value>الصافي الشهري بعد خصم المرتجعات المعتمدة</value>
+  </data>
+  <data name="Dashboard_Trend_Empty" xml:space="preserve">
+    <value>لا توجد مبيعات أو مشتريات معتمدة خلال هذه الفترة.</value>
+  </data>
+  <data name="Dashboard_Trend_AriaLabel" xml:space="preserve">
+    <value>رسم بياني لمقارنة المبيعات بالمشتريات</value>
+  </data>
+  <data name="Dashboard_Attention_Title" xml:space="preserve">
+    <value>يحتاج إلى متابعة</value>
+  </data>
+  <data name="Dashboard_Attention_Subtitle" xml:space="preserve">
+    <value>المستندات المعلقة وتنبيهات المخزون</value>
+  </data>
+  <data name="Dashboard_Attention_AllClear" xml:space="preserve">
+    <value>كل شيء محدث. لا توجد إجراءات معلقة أو تنبيهات.</value>
+  </data>
+  <data name="Dashboard_Attention_DraftSales" xml:space="preserve">
+    <value>فواتير مبيعات مسودة</value>
+  </data>
+  <data name="Dashboard_Attention_DraftPurchases" xml:space="preserve">
+    <value>فواتير مشتريات مسودة</value>
+  </data>
+  <data name="Dashboard_Attention_DraftPurchaseReturns" xml:space="preserve">
+    <value>مرتجعات مشتريات مسودة</value>
+  </data>
+  <data name="Dashboard_Attention_DraftStocktakes" xml:space="preserve">
+    <value>جلسات جرد مفتوحة</value>
+  </data>
+  <data name="Dashboard_Attention_DraftJournals" xml:space="preserve">
+    <value>قيود يومية مسودة</value>
+  </data>
+  <data name="Dashboard_Attention_OutOfStock" xml:space="preserve">
+    <value>أصناف نشطة نفدت من المخزون</value>
+  </data>
+  <data name="Dashboard_Attention_Uncosted" xml:space="preserve">
+    <value>أصناف برصيد موجب بدون تكلفة</value>
+  </data>
+  <data name="Dashboard_Inventory_Title" xml:space="preserve">
+    <value>حالة المخزون</value>
+  </data>
+  <data name="Dashboard_Inventory_ValueLabel" xml:space="preserve">
+    <value>قيمة المخزون (المتوسط المرجح)</value>
+  </data>
+  <data name="Dashboard_Inventory_UnitsOnHand" xml:space="preserve">
+    <value>الوحدات المتوفرة</value>
+  </data>
+  <data name="Dashboard_Inventory_ActiveProducts" xml:space="preserve">
+    <value>المنتجات النشطة</value>
+  </data>
+  <data name="Dashboard_Inventory_ActiveVariants" xml:space="preserve">
+    <value>المتغيرات النشطة</value>
+  </data>
+  <data name="Dashboard_Inventory_InStock" xml:space="preserve">
+    <value>متوفر</value>
+  </data>
+  <data name="Dashboard_Inventory_OutOfStock" xml:space="preserve">
+    <value>نافد</value>
+  </data>
+  <data name="Dashboard_Inventory_ViewAll" xml:space="preserve">
+    <value>عرض أرصدة المخزون</value>
+  </data>
+  <data name="Dashboard_Inventory_ThresholdNote" xml:space="preserve">
+    <value>يرصد الأصناف النشطة ذات الرصيد الصفري؛ حدود إعادة الطلب غير مفعّلة حاليًا.</value>
+  </data>
+  <data name="Dashboard_Inventory_NoVariants" xml:space="preserve">
+    <value>لا توجد متغيرات نشطة في الكتالوج حتى الآن.</value>
+  </data>
+  <data name="Dashboard_Payments_Title" xml:space="preserve">
+    <value>تحصيلات المبيعات</value>
+  </data>
+  <data name="Dashboard_Payments_Subtitle" xml:space="preserve">
+    <value>المدفوعات النشطة حسب طريقة الدفع</value>
+  </data>
+  <data name="Dashboard_Payments_Empty" xml:space="preserve">
+    <value>لا توجد مدفوعات مبيعات نشطة خلال هذه الفترة.</value>
+  </data>
+  <data name="Dashboard_Payments_Collected" xml:space="preserve">
+    <value>إجمالي التحصيل</value>
+  </data>
+  <data name="Dashboard_Payments_PaidOut" xml:space="preserve">
+    <value>مدفوعات الموردين</value>
+  </data>
+  <data name="Dashboard_Payments_ViewSales" xml:space="preserve">
+    <value>مدفوعات العملاء</value>
+  </data>
+  <data name="Dashboard_Payments_ViewPurchasing" xml:space="preserve">
+    <value>مدفوعات الموردين</value>
+  </data>
+  <data name="Dashboard_Financial_Title" xml:space="preserve">
+    <value>الملخص المالي (الأستاذ العام)</value>
+  </data>
+  <data name="Dashboard_Financial_CashBank" xml:space="preserve">
+    <value>رصيد النقدية والبنك</value>
+  </data>
+  <data name="Dashboard_Financial_GrossProfit" xml:space="preserve">
+    <value>مجمل الربح المعدّل</value>
+  </data>
+  <data name="Dashboard_Financial_OperatingExpenses" xml:space="preserve">
+    <value>المصروفات التشغيلية</value>
+  </data>
+  <data name="Dashboard_Financial_NetIncome" xml:space="preserve">
+    <value>صافي الدخل</value>
+  </data>
+  <data name="Dashboard_Financial_NoPostedEntries" xml:space="preserve">
+    <value>لا توجد قيود يومية مرحّلة بعد. ستظهر المؤشرات المالية عند ترحيل القيود المحاسبية.</value>
+  </data>
+  <data name="Dashboard_Financial_Integrated" xml:space="preserve">
+    <value>التكامل مفعّل</value>
+  </data>
+  <data name="Dashboard_Financial_PartialIntegration" xml:space="preserve">
+    <value>تكامل جزئي</value>
+  </data>
+  <data name="Dashboard_Financial_ManualOnly" xml:space="preserve">
+    <value>قيود يدوية فقط</value>
+  </data>
+  <data name="Dashboard_Financial_InactiveNotice" xml:space="preserve">
+    <value>التكامل المحاسبي غير مفعّل لكل من: {0}. تعكس الأرقام القيود المرحّلة فقط.</value>
+  </data>
+  <data name="Dashboard_Financial_CashAsOf" xml:space="preserve">
+    <value>رصيد النقدية والبنك (حتى {0})</value>
+  </data>
+  <data name="Dashboard_Module_Sales" xml:space="preserve">
+    <value>المبيعات</value>
+  </data>
+  <data name="Dashboard_Module_Purchasing" xml:space="preserve">
+    <value>المشتريات</value>
+  </data>
+  <data name="Dashboard_Module_Inventory" xml:space="preserve">
+    <value>المخزون</value>
+  </data>
+  <data name="Dashboard_Financial_ViewIncomeStatement" xml:space="preserve">
+    <value>قائمة الدخل</value>
+  </data>
+  <data name="Dashboard_Financial_ViewBalanceSheet" xml:space="preserve">
+    <value>الميزانية العمومية</value>
+  </data>
+  <data name="Dashboard_Financial_CreditNote" xml:space="preserve">
+    <value>أرصدة العملاء الدائنة: {0} · دفعات الموردين المقدمة: {1}</value>
+  </data>
+  <data name="Dashboard_Recent_Title" xml:space="preserve">
+    <value>أحدث المعاملات</value>
+  </data>
+  <data name="Dashboard_Recent_Subtitle" xml:space="preserve">
+    <value>آخر الحركات المسجلة عبر جميع الوحدات</value>
+  </data>
+  <data name="Dashboard_Recent_Empty" xml:space="preserve">
+    <value>لا توجد معاملات مسجلة حتى الآن.</value>
+  </data>
+  <data name="Dashboard_Recent_ColDocument" xml:space="preserve">
+    <value>المستند</value>
+  </data>
+  <data name="Dashboard_Recent_ColType" xml:space="preserve">
+    <value>النوع</value>
+  </data>
+  <data name="Dashboard_Recent_ColParty" xml:space="preserve">
+    <value>الطرف / البيان</value>
+  </data>
+  <data name="Dashboard_Recent_ColDate" xml:space="preserve">
+    <value>التاريخ</value>
+  </data>
+  <data name="Dashboard_Recent_ColStatus" xml:space="preserve">
+    <value>الحالة</value>
+  </data>
+  <data name="Dashboard_Recent_ColAmount" xml:space="preserve">
+    <value>المبلغ</value>
+  </data>
+  <data name="Dashboard_ActivityType_SalesInvoice" xml:space="preserve">
+    <value>فاتورة بيع</value>
+  </data>
+  <data name="Dashboard_ActivityType_SalesReturn" xml:space="preserve">
+    <value>مرتجع مبيعات</value>
+  </data>
+  <data name="Dashboard_ActivityType_SalesPayment" xml:space="preserve">
+    <value>دفعة عميل</value>
+  </data>
+  <data name="Dashboard_ActivityType_PurchaseInvoice" xml:space="preserve">
+    <value>فاتورة شراء</value>
+  </data>
+  <data name="Dashboard_ActivityType_PurchaseReturn" xml:space="preserve">
+    <value>مرتجع مشتريات</value>
+  </data>
+  <data name="Dashboard_ActivityType_SupplierPayment" xml:space="preserve">
+    <value>دفعة مورد</value>
+  </data>
+  <data name="Dashboard_ActivityType_JournalEntry" xml:space="preserve">
+    <value>قيد يومية</value>
+  </data>
+  <data name="Dashboard_Status_Draft" xml:space="preserve">
+    <value>مسودة</value>
+  </data>
+  <data name="Dashboard_Status_Approved" xml:space="preserve">
+    <value>معتمد</value>
+  </data>
+  <data name="Dashboard_Status_Cancelled" xml:space="preserve">
+    <value>ملغي</value>
+  </data>
+  <data name="Dashboard_Status_Active" xml:space="preserve">
+    <value>نشط</value>
+  </data>
+  <data name="Dashboard_Status_Voided" xml:space="preserve">
+    <value>ملغي</value>
+  </data>
+  <data name="Dashboard_Status_Posted" xml:space="preserve">
+    <value>مرحّل</value>
+  </data>
+  <data name="Dashboard_OutOfStock_Title" xml:space="preserve">
+    <value>أصناف نفدت من المخزون</value>
+  </data>
+  <data name="Dashboard_OutOfStock_Subtitle" xml:space="preserve">
+    <value>المتغيرات النشطة ذات الرصيد الصفري</value>
+  </data>
+  <data name="Dashboard_OutOfStock_Empty" xml:space="preserve">
+    <value>جميع المتغيرات النشطة متوفرة حاليًا في المخزون.</value>
+  </data>
+  <data name="Dashboard_OutOfStock_ViewAll" xml:space="preserve">
+    <value>عرض كل الأصناف النافدة ({0})</value>
+  </data>
+  <data name="Dashboard_Unit_Pcs" xml:space="preserve">
+    <value>قطعة</value>
+  </data>
 </root>

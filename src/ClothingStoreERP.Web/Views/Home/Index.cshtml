@@ -1,8 +1,866 @@
-﻿@inject IStringLocalizer<SharedResource> Localizer
+﻿@using System.Globalization
+@using ClothingStoreERP.Application.Dashboard
+@using ClothingStoreERP.Domain.Inventory
+@using ClothingStoreERP.Domain.Purchasing
+@using ClothingStoreERP.Domain.Sales
+@using ClothingStoreERP.Domain.Accounting
+@model DashboardViewModel
+@inject IStringLocalizer<SharedResource> Localizer
 @{
-    ViewData["Title"] = Localizer["Home_Title"];
+    ViewData["Title"] = Model.IsAdmin ? Localizer["Dashboard_Title"] : Localizer["Home_Title"];
+    var isArabic = CultureInfo.CurrentUICulture.Name == "ar-EG";
+    var currency = Localizer["Dashboard_Currency"].Value;
+    var numberFormat = CultureInfo.InvariantCulture;
 }
 
-<section class="py-3" aria-labelledby="home-heading">
-    <h1 id="home-heading" class="h2">@Localizer["Layout_Footer"]</h1>
+@if (!Model.IsAdmin)
+{
+    <section class="py-4" aria-labelledby="home-heading">
+        <div class="dash-welcome-card">
+            <img src="~/images/nour-erp-mark.png"
+                 alt=""
+                 class="app-brand-logo app-brand-mark dash-welcome-mark"
+                 width="256"
+                 height="149"
+                 asp-append-version="true" />
+            <h1 id="home-heading" class="h3 mb-2">@Localizer["Dashboard_Welcome_Title"]</h1>
+            <p class="text-muted mb-0 dash-welcome-body">@Localizer["Dashboard_Welcome_Body"]</p>
+        </div>
+    </section>
+    return;
+}
+
+@{
+    var presets = new[]
+    {
+        (Preset: DashboardPeriodPreset.Today, Key: "Dashboard_Preset_Today"),
+        (Preset: DashboardPeriodPreset.Last7Days, Key: "Dashboard_Preset_Last7Days"),
+        (Preset: DashboardPeriodPreset.Last30Days, Key: "Dashboard_Preset_Last30Days"),
+        (Preset: DashboardPeriodPreset.ThisMonth, Key: "Dashboard_Preset_ThisMonth"),
+        (Preset: DashboardPeriodPreset.ThisYear, Key: "Dashboard_Preset_ThisYear")
+    };
+}
+
+<section class="dash-root" aria-labelledby="dashboard-heading">
+    <!-- Page Header -->
+    <header class="dash-header">
+        <div class="dash-header-copy">
+            <h1 id="dashboard-heading" class="erp-page-title mb-1">@Localizer["Dashboard_Title"]</h1>
+            <p class="erp-page-subtitle mb-0 d-flex flex-wrap align-items-center gap-2">
+                <span>@Localizer["Dashboard_Subtitle"]</span>
+                <span class="dash-period-chip" dir="ltr">
+                    @Model.FromDate.ToString("yyyy-MM-dd", numberFormat) &mdash; @Model.ToDate.ToString("yyyy-MM-dd", numberFormat)
+                </span>
+            </p>
+        </div>
+        <div class="dash-header-actions">
+            <a class="btn btn-primary d-inline-flex align-items-center gap-2"
+               asp-controller="Sales"
+               asp-action="Pos">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M12 5v14M5 12h14" />
+                </svg>
+                <span>@Localizer["Dashboard_QuickPos"]</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Compact Period Filter Bar -->
+    <div class="dash-filter-bar" role="region" aria-label="@Localizer["Dashboard_PeriodFilterLabel"]">
+        <div class="dash-presets" role="group" aria-label="@Localizer["Dashboard_PeriodFilterLabel"]">
+            @foreach (var item in presets)
+            {
+                var isActive = Model.ActivePreset == item.Preset;
+                <a class="dash-preset-btn @(isActive ? "is-active" : null)"
+                   asp-controller="Home"
+                   asp-action="Index"
+                   asp-route-preset="@item.Preset"
+                   aria-current="@(isActive ? "true" : null)">@Localizer[item.Key]</a>
+            }
+        </div>
+        <form class="dash-custom-range" asp-controller="Home" asp-action="Index" method="get">
+            <input type="hidden" name="preset" value="@DashboardPeriodPreset.Custom" />
+            <label for="dash-from-date" class="visually-hidden">@Localizer["Common_FromDate"]</label>
+            <input id="dash-from-date"
+                   name="fromDate"
+                   type="date"
+                   class="form-control form-control-sm dash-date-input"
+                   value="@Model.FromDate.ToString("yyyy-MM-dd", numberFormat)"
+                   dir="ltr" />
+            <span class="dash-date-sep" aria-hidden="true">&mdash;</span>
+            <label for="dash-to-date" class="visually-hidden">@Localizer["Common_ToDate"]</label>
+            <input id="dash-to-date"
+                   name="toDate"
+                   type="date"
+                   class="form-control form-control-sm dash-date-input"
+                   value="@Model.ToDate.ToString("yyyy-MM-dd", numberFormat)"
+                   dir="ltr" />
+            <button type="submit" class="btn btn-sm btn-outline-secondary dash-apply-btn">@Localizer["Dashboard_ApplyFilter"]</button>
+        </form>
+    </div>
+
+    @if (Model.LoadFailed || Model.Summary is null)
+    {
+        <div class="alert alert-warning erp-alert d-flex align-items-center justify-content-between gap-3" role="alert">
+            <span>@Localizer["Dashboard_LoadError"]</span>
+            <a class="btn btn-sm btn-outline-secondary flex-shrink-0" asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a>
+        </div>
+        return;
+    }
+
+    @{
+        var s = Model.Summary;
+        var hasTrendData = s.Trend.Buckets.Any(b => b.NetSales != 0m || b.NetPurchases != 0m);
+        var trendSubtitleKey = s.Trend.Granularity switch
+        {
+            DashboardTrendGranularity.Weekly => "Dashboard_Trend_Subtitle_Weekly",
+            DashboardTrendGranularity.Monthly => "Dashboard_Trend_Subtitle_Monthly",
+            _ => "Dashboard_Trend_Subtitle_Daily"
+        };
+
+        var inStockPct = s.Inventory.ActiveVariantCount > 0
+            ? Math.Round(s.Inventory.InStockActiveVariantCount * 100m / s.Inventory.ActiveVariantCount, 1, MidpointRounding.AwayFromZero)
+            : 0m;
+        var outOfStockPct = s.Inventory.ActiveVariantCount > 0
+            ? Math.Max(0m, 100m - inStockPct)
+            : 0m;
+    }
+
+    <!-- Row 1: Primary Executive KPIs -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-xl-3">
+            <article class="dash-kpi dash-kpi-primary">
+                <div class="dash-kpi-top">
+                    <span class="dash-kpi-label">@Localizer["Dashboard_Kpi_NetSales"]</span>
+                    <span class="dash-kpi-icon is-navy" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                            <path d="M3 17l6-6 4 4 8-8" /><path d="M17 7h4v4" />
+                        </svg>
+                    </span>
+                </div>
+                <div class="dash-kpi-value">
+                    <span dir="ltr">@s.Sales.NetSales.ToString("N2", numberFormat)</span>
+                    <span class="dash-kpi-unit">@currency</span>
+                </div>
+                <div class="dash-kpi-meta">
+                    <span>@string.Format(Localizer["Dashboard_Kpi_NetSalesMeta"].Value, s.Sales.ApprovedInvoiceCount.ToString("N0", numberFormat), s.Sales.AverageOrderValue.ToString("N0", numberFormat))</span>
+                    @if (s.Sales.ApprovedReturns > 0m)
+                    {
+                        <span class="dash-kpi-chip is-muted">@string.Format(Localizer["Dashboard_Kpi_ReturnsHint"].Value, s.Sales.ApprovedReturns.ToString("N0", numberFormat))</span>
+                    }
+                </div>
+            </article>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <article class="dash-kpi">
+                <div class="dash-kpi-top">
+                    <span class="dash-kpi-label">@Localizer["Dashboard_Kpi_NetPurchases"]</span>
+                    <span class="dash-kpi-icon is-terracotta" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" /><path d="M3 6h18" /><path d="M16 10a4 4 0 0 1-8 0" />
+                        </svg>
+                    </span>
+                </div>
+                <div class="dash-kpi-value">
+                    <span dir="ltr">@s.Purchasing.NetPurchases.ToString("N2", numberFormat)</span>
+                    <span class="dash-kpi-unit">@currency</span>
+                </div>
+                <div class="dash-kpi-meta">
+                    <span>@string.Format(Localizer["Dashboard_Kpi_NetPurchasesMeta"].Value, s.Purchasing.ApprovedInvoiceCount.ToString("N0", numberFormat))</span>
+                    @if (s.Purchasing.ApprovedReturns > 0m)
+                    {
+                        <span class="dash-kpi-chip is-muted">@string.Format(Localizer["Dashboard_Kpi_ReturnsHint"].Value, s.Purchasing.ApprovedReturns.ToString("N0", numberFormat))</span>
+                    }
+                </div>
+            </article>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <a class="dash-kpi dash-kpi-link" asp-controller="Sales" asp-action="Customers">
+                <div class="dash-kpi-top">
+                    <span class="dash-kpi-label">@Localizer["Dashboard_Kpi_Receivables"]</span>
+                    <span class="dash-kpi-icon is-teal" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                        </svg>
+                    </span>
+                </div>
+                <div class="dash-kpi-value">
+                    <span dir="ltr">@s.Balances.CustomerReceivables.ToString("N2", numberFormat)</span>
+                    <span class="dash-kpi-unit">@currency</span>
+                </div>
+                <div class="dash-kpi-meta">
+                    <span>@string.Format(Localizer["Dashboard_Kpi_ReceivablesMeta"].Value, s.Balances.CustomersWithBalanceCount.ToString("N0", numberFormat))</span>
+                    <span class="dash-kpi-tag">@Localizer["Dashboard_Kpi_CurrentBalance"]</span>
+                </div>
+            </a>
+        </div>
+
+        <div class="col-12 col-sm-6 col-xl-3">
+            <a class="dash-kpi dash-kpi-link" asp-controller="Purchasing" asp-action="Suppliers">
+                <div class="dash-kpi-top">
+                    <span class="dash-kpi-label">@Localizer["Dashboard_Kpi_Payables"]</span>
+                    <span class="dash-kpi-icon is-neutral" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                            <rect x="2" y="5" width="20" height="14" rx="2" /><line x1="2" y1="10" x2="22" y2="10" />
+                        </svg>
+                    </span>
+                </div>
+                <div class="dash-kpi-value">
+                    <span dir="ltr">@s.Balances.SupplierPayables.ToString("N2", numberFormat)</span>
+                    <span class="dash-kpi-unit">@currency</span>
+                </div>
+                <div class="dash-kpi-meta">
+                    <span>@string.Format(Localizer["Dashboard_Kpi_PayablesMeta"].Value, s.Balances.SuppliersWithBalanceCount.ToString("N0", numberFormat))</span>
+                    <span class="dash-kpi-tag">@Localizer["Dashboard_Kpi_CurrentBalance"]</span>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <!-- Row 2: Sales vs. Purchases Trend Chart & Needs Attention -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-xl-8">
+            <section class="erp-panel h-100 dash-card-panel">
+                <div class="erp-panel-header dash-panel-header">
+                    <div>
+                        <h2 class="erp-panel-title">@Localizer["Dashboard_Trend_Title"]</h2>
+                        <p class="erp-panel-subtitle">@Localizer[trendSubtitleKey]</p>
+                    </div>
+                    <div class="dash-legend" aria-hidden="true">
+                        <span class="dash-legend-item">
+                            <span class="dash-legend-dot is-sales"></span>
+                            <span>@Localizer["Dashboard_Kpi_NetSales"]</span>
+                            <strong dir="ltr">@s.Sales.NetSales.ToString("N0", numberFormat)</strong>
+                        </span>
+                        <span class="dash-legend-item">
+                            <span class="dash-legend-dot is-purchases"></span>
+                            <span>@Localizer["Dashboard_Kpi_NetPurchases"]</span>
+                            <strong dir="ltr">@s.Purchasing.NetPurchases.ToString("N0", numberFormat)</strong>
+                        </span>
+                    </div>
+                </div>
+                <div class="erp-panel-body">
+                    @if (!hasTrendData)
+                    {
+                        <div class="dash-empty-box">
+                            <span class="dash-empty-icon" aria-hidden="true">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                                    <path d="M3 3v18h18" /><path d="M7 16v-4M12 16v-7M17 16v-2" />
+                                </svg>
+                            </span>
+                            <p class="mb-0 text-muted">@Localizer["Dashboard_Trend_Empty"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        var buckets = s.Trend.Buckets;
+                        const double svgW = 760d;
+                        const double svgH = 248d;
+                        const double padLeft = 56d;
+                        const double padRight = 14d;
+                        const double padTop = 18d;
+                        const double padBottom = 36d;
+                        var plotW = svgW - padLeft - padRight;
+                        var plotH = svgH - padTop - padBottom;
+
+                        var maxPositive = Math.Max(0m, buckets.Max(b => Math.Max(b.NetSales, b.NetPurchases)));
+                        var minNegative = Math.Min(0m, buckets.Min(b => Math.Min(b.NetSales, b.NetPurchases)));
+                        var span = maxPositive - minNegative;
+                        if (span <= 0m) { span = 1m; }
+                        var niceMax = ComputeNiceCeiling(maxPositive == 0m ? 100m : maxPositive);
+                        var niceMin = minNegative < 0m ? -ComputeNiceCeiling(Math.Abs(minNegative)) : 0m;
+                        var valueSpan = (double)(niceMax - niceMin);
+                        var zeroY = padTop + ((double)niceMax / valueSpan) * plotH;
+
+                        var slotW = plotW / Math.Max(1, buckets.Count);
+                        var pairW = Math.Min(slotW * 0.72d, 38d);
+                        var barGap = Math.Min(3d, pairW * 0.12d);
+                        var barW = Math.Max(2d, (pairW - barGap) / 2d);
+                        var labelStep = Math.Max(1, (int)Math.Ceiling(buckets.Count / 7d));
+
+                        <div class="dash-chart-wrap" data-dash-chart>
+                            <div class="dash-chart-tooltip" data-dash-tooltip hidden role="status" aria-live="polite">
+                                <div class="dash-tt-label" data-dash-tt-label dir="ltr"></div>
+                                <div class="dash-tt-row">
+                                    <span class="dash-legend-dot is-sales"></span>
+                                    <span>@Localizer["Dashboard_Kpi_NetSales"]</span>
+                                    <strong data-dash-tt-sales dir="ltr"></strong>
+                                </div>
+                                <div class="dash-tt-row">
+                                    <span class="dash-legend-dot is-purchases"></span>
+                                    <span>@Localizer["Dashboard_Kpi_NetPurchases"]</span>
+                                    <strong data-dash-tt-purchases dir="ltr"></strong>
+                                </div>
+                            </div>
+
+                            <svg class="dash-chart-svg"
+                                 viewBox="0 0 @svgW.ToString("0", numberFormat) @svgH.ToString("0", numberFormat)"
+                                 preserveAspectRatio="xMidYMid meet"
+                                 role="img"
+                                 aria-label="@Localizer["Dashboard_Trend_AriaLabel"]">
+                                @{
+                                    var gridTicks = niceMin < 0m
+                                        ? new[] { niceMax, niceMax / 2m, 0m, niceMin }
+                                        : new[] { niceMax, niceMax * 0.75m, niceMax * 0.5m, niceMax * 0.25m, 0m };
+                                }
+                                @foreach (var tick in gridTicks)
+                                {
+                                    var y = padTop + ((double)(niceMax - tick) / valueSpan) * plotH;
+                                    var isZero = tick == 0m;
+                                    <line x1="@padLeft.ToString("0.##", numberFormat)"
+                                          y1="@y.ToString("0.##", numberFormat)"
+                                          x2="@((svgW - padRight).ToString("0.##", numberFormat))"
+                                          y2="@y.ToString("0.##", numberFormat)"
+                                          class="@(isZero ? "dash-grid-zero" : "dash-grid-line")" />
+                                    @RenderSvgText((padLeft - 8d).ToString("0.##", numberFormat), (y + 4d).ToString("0.##", numberFormat), "end", "dash-axis-label", FormatCompact(tick))
+                                }
+
+                                @for (var i = 0; i < buckets.Count; i++)
+                                {
+                                    var b = buckets[i];
+                                    var slotX = padLeft + i * slotW;
+                                    var centerX = slotX + slotW / 2d;
+                                    var salesX = centerX - barGap / 2d - barW;
+                                    var purX = centerX + barGap / 2d;
+
+                                    var salesH = Math.Abs((double)b.NetSales / valueSpan) * plotH;
+                                    var salesY = b.NetSales >= 0m ? zeroY - salesH : zeroY;
+                                    var purH = Math.Abs((double)b.NetPurchases / valueSpan) * plotH;
+                                    var purY = b.NetPurchases >= 0m ? zeroY - purH : zeroY;
+
+                                    var bucketLabel = s.Trend.Granularity == DashboardTrendGranularity.Monthly
+                                        ? b.BucketStart.ToString("MMM yyyy", isArabic ? CultureInfo.GetCultureInfo("ar-EG") : CultureInfo.GetCultureInfo("en-US"))
+                                        : b.BucketStart == b.BucketEnd
+                                            ? b.BucketStart.ToString("MM/dd", numberFormat)
+                                            : $"{b.BucketStart.ToString("MM/dd", numberFormat)}–{b.BucketEnd.ToString("MM/dd", numberFormat)}";
+
+                                    var showLabel = i == 0 || i == buckets.Count - 1 || (i % labelStep == 0 && buckets.Count - 1 - i >= labelStep / 2 + 1);
+                                    var salesText = $"{b.NetSales.ToString("N2", numberFormat)} {currency}";
+                                    var purText = $"{b.NetPurchases.ToString("N2", numberFormat)} {currency}";
+
+                                    <g class="dash-chart-group" data-index="@i">
+                                        <rect x="@slotX.ToString("0.##", numberFormat)"
+                                              y="@padTop.ToString("0.##", numberFormat)"
+                                              width="@slotW.ToString("0.##", numberFormat)"
+                                              height="@plotH.ToString("0.##", numberFormat)"
+                                              class="dash-chart-hover-bg" />
+                                        @if (b.NetSales != 0m)
+                                        {
+                                            <rect x="@salesX.ToString("0.##", numberFormat)"
+                                                  y="@salesY.ToString("0.##", numberFormat)"
+                                                  width="@barW.ToString("0.##", numberFormat)"
+                                                  height="@Math.Max(1.5d, salesH).ToString("0.##", numberFormat)"
+                                                  rx="2.5"
+                                                  class="dash-bar-sales" />
+                                        }
+                                        @if (b.NetPurchases != 0m)
+                                        {
+                                            <rect x="@purX.ToString("0.##", numberFormat)"
+                                                  y="@purY.ToString("0.##", numberFormat)"
+                                                  width="@barW.ToString("0.##", numberFormat)"
+                                                  height="@Math.Max(1.5d, purH).ToString("0.##", numberFormat)"
+                                                  rx="2.5"
+                                                  class="dash-bar-purchases" />
+                                        }
+                                        <rect x="@slotX.ToString("0.##", numberFormat)"
+                                              y="@padTop.ToString("0.##", numberFormat)"
+                                              width="@slotW.ToString("0.##", numberFormat)"
+                                              height="@plotH.ToString("0.##", numberFormat)"
+                                              fill="transparent"
+                                              tabindex="0"
+                                              role="graphics-symbol"
+                                              aria-label="@($"{bucketLabel}: {Localizer["Dashboard_Kpi_NetSales"]} {salesText}, {Localizer["Dashboard_Kpi_NetPurchases"]} {purText}")"
+                                              data-dash-bar-hit
+                                              data-index="@i"
+                                              data-label="@bucketLabel"
+                                              data-sales="@salesText"
+                                              data-purchases="@purText" />
+                                    </g>
+
+                                    @if (showLabel)
+                                    {
+                                        @RenderSvgText(centerX.ToString("0.##", numberFormat), (svgH - 12d).ToString("0.##", numberFormat), "middle", "dash-axis-label", bucketLabel)
+                                    }
+                                }
+                            </svg>
+                        </div>
+                    }
+                </div>
+            </section>
+        </div>
+
+        <div class="col-12 col-xl-4">
+            <section class="erp-panel h-100 dash-card-panel">
+                <div class="erp-panel-header dash-panel-header">
+                    <div>
+                        <h2 class="erp-panel-title">@Localizer["Dashboard_Attention_Title"]</h2>
+                        <p class="erp-panel-subtitle">@Localizer["Dashboard_Attention_Subtitle"]</p>
+                    </div>
+                    @if (s.PendingActions.TotalCount > 0)
+                    {
+                        <span class="dash-count-badge is-alert" dir="ltr">@s.PendingActions.TotalCount</span>
+                    }
+                </div>
+                <div class="erp-panel-body p-2">
+                    @{
+                        var alerts = new List<(string Label, int Count, string Controller, string Action, string? RouteKey, string? RouteValue, string Tone)>
+                        {
+                            (Localizer["Dashboard_Attention_OutOfStock"].Value, s.PendingActions.OutOfStockActiveVariants, "Inventory", "Index", "StockState", nameof(StockFilterState.OutOfStock), "danger"),
+                            (Localizer["Dashboard_Attention_Uncosted"].Value, s.PendingActions.UncostedPositiveStockVariants, "Inventory", "Index", null, null, "warning"),
+                            (Localizer["Dashboard_Attention_DraftSales"].Value, s.PendingActions.DraftSalesInvoices, "Sales", "Invoices", "Status", nameof(SalesInvoiceStatus.Draft), "accent"),
+                            (Localizer["Dashboard_Attention_DraftPurchases"].Value, s.PendingActions.DraftPurchaseInvoices, "Purchasing", "Invoices", "Status", nameof(PurchaseInvoiceStatus.Draft), "accent"),
+                            (Localizer["Dashboard_Attention_DraftPurchaseReturns"].Value, s.PendingActions.DraftPurchaseReturns, "Purchasing", "Returns", "Status", nameof(PurchaseReturnStatus.Draft), "accent"),
+                            (Localizer["Dashboard_Attention_DraftStocktakes"].Value, s.PendingActions.DraftStocktakes, "Inventory", "Stocktakes", "Status", nameof(StocktakeStatus.Draft), "info"),
+                            (Localizer["Dashboard_Attention_DraftJournals"].Value, s.PendingActions.DraftJournalEntries, "Accounting", "JournalEntries", "Status", nameof(JournalEntryStatus.Draft), "info")
+                        };
+                        var visibleAlerts = alerts.Where(a => a.Count > 0).ToList();
+                    }
+
+                    @if (visibleAlerts.Count == 0)
+                    {
+                        <div class="dash-empty-box is-success">
+                            <span class="dash-empty-icon is-success" aria-hidden="true">
+                                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                                    <path d="m9 12 2 2 4-4" /><circle cx="12" cy="12" r="9" />
+                                </svg>
+                            </span>
+                            <p class="mb-0 fw-medium">@Localizer["Dashboard_Attention_AllClear"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <ul class="dash-action-list list-unstyled mb-0">
+                            @foreach (var alert in visibleAlerts)
+                            {
+                                var url = alert.RouteKey is not null && alert.RouteValue is not null
+                                    ? Url.Action(alert.Action, alert.Controller, new Dictionary<string, object?> { [alert.RouteKey] = alert.RouteValue })
+                                    : Url.Action(alert.Action, alert.Controller);
+                                <li>
+                                    <a href="@url" class="dash-action-item">
+                                        <span class="dash-action-dot is-@alert.Tone" aria-hidden="true"></span>
+                                        <span class="dash-action-label">@alert.Label</span>
+                                        <span class="dash-action-count is-@alert.Tone" dir="ltr">@alert.Count</span>
+                                        <span class="dash-action-chevron" aria-hidden="true">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                                                <path d="m9 6 6 6-6 6" />
+                                            </svg>
+                                        </span>
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Row 3: Inventory Health | Sales Collections | Financial Snapshot -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-6 col-xl-4">
+            <section class="erp-panel h-100 dash-card-panel d-flex flex-column">
+                <div class="erp-panel-header dash-panel-header">
+                    <h2 class="erp-panel-title">@Localizer["Dashboard_Inventory_Title"]</h2>
+                    <a class="dash-inline-link" asp-controller="Inventory" asp-action="Index">@Localizer["Dashboard_Inventory_ViewAll"]</a>
+                </div>
+                <div class="erp-panel-body flex-grow-1 d-flex flex-column">
+                    <div class="dash-stat-hero">
+                        <span class="dash-stat-hero-label">@Localizer["Dashboard_Inventory_ValueLabel"]</span>
+                        <div class="dash-stat-hero-value">
+                            <span dir="ltr">@s.Inventory.TotalInventoryValue.ToString("N2", numberFormat)</span>
+                            <span class="dash-kpi-unit">@currency</span>
+                        </div>
+                    </div>
+
+                    <div class="dash-mini-metrics">
+                        <div class="dash-mini-metric">
+                            <span class="dash-mini-label">@Localizer["Dashboard_Inventory_UnitsOnHand"]</span>
+                            <strong class="dash-mini-value" dir="ltr">@s.Inventory.TotalUnitsOnHand.ToString("N0", numberFormat)</strong>
+                        </div>
+                        <div class="dash-mini-metric">
+                            <span class="dash-mini-label">@Localizer["Dashboard_Inventory_ActiveProducts"]</span>
+                            <strong class="dash-mini-value" dir="ltr">@s.Inventory.ActiveProductCount.ToString("N0", numberFormat)</strong>
+                        </div>
+                        <div class="dash-mini-metric">
+                            <span class="dash-mini-label">@Localizer["Dashboard_Inventory_ActiveVariants"]</span>
+                            <strong class="dash-mini-value" dir="ltr">@s.Inventory.ActiveVariantCount.ToString("N0", numberFormat)</strong>
+                        </div>
+                    </div>
+
+                    @if (s.Inventory.ActiveVariantCount == 0)
+                    {
+                        <p class="small text-muted mb-0 mt-auto">@Localizer["Dashboard_Inventory_NoVariants"]</p>
+                    }
+                    else
+                    {
+                        <div class="mt-auto">
+                            <div class="dash-health-bar" role="img" aria-label="@($"{Localizer["Dashboard_Inventory_InStock"]}: {s.Inventory.InStockActiveVariantCount}, {Localizer["Dashboard_Inventory_OutOfStock"]}: {s.Inventory.OutOfStockActiveVariantCount}")">
+                                <span class="dash-health-seg is-in-stock" style="width: @inStockPct.ToString("0.#", numberFormat)%"></span>
+                                <span class="dash-health-seg is-out-stock" style="width: @outOfStockPct.ToString("0.#", numberFormat)%"></span>
+                            </div>
+                            <div class="d-flex justify-content-between small mt-2">
+                                <span class="d-inline-flex align-items-center gap-1">
+                                    <span class="dash-legend-dot is-sales"></span>
+                                    @Localizer["Dashboard_Inventory_InStock"]: <strong dir="ltr">@s.Inventory.InStockActiveVariantCount</strong>
+                                </span>
+                                <span class="d-inline-flex align-items-center gap-1">
+                                    <span class="dash-legend-dot is-purchases"></span>
+                                    @Localizer["Dashboard_Inventory_OutOfStock"]: <strong dir="ltr">@s.Inventory.OutOfStockActiveVariantCount</strong>
+                                </span>
+                            </div>
+                            <p class="dash-footnote mb-0 mt-2">@Localizer["Dashboard_Inventory_ThresholdNote"]</p>
+                        </div>
+                    }
+                </div>
+            </section>
+        </div>
+
+        <div class="col-12 col-md-6 col-xl-4">
+            <section class="erp-panel h-100 dash-card-panel d-flex flex-column">
+                <div class="erp-panel-header dash-panel-header">
+                    <div>
+                        <h2 class="erp-panel-title">@Localizer["Dashboard_Payments_Title"]</h2>
+                        <p class="erp-panel-subtitle">@Localizer["Dashboard_Payments_Subtitle"]</p>
+                    </div>
+                </div>
+                <div class="erp-panel-body flex-grow-1 d-flex flex-column">
+                    @if (s.PaymentMethods.Count == 0)
+                    {
+                        <div class="dash-empty-box is-compact mb-3">
+                            <p class="mb-0 text-muted small">@Localizer["Dashboard_Payments_Empty"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="dash-method-list mb-3">
+                            @foreach (var item in s.PaymentMethods)
+                            {
+                                var methodBarClass = item.Method switch
+                                {
+                                    SalesPaymentMethod.Cash => "is-navy",
+                                    SalesPaymentMethod.BankTransfer => "is-teal",
+                                    SalesPaymentMethod.VodafoneCash => "is-terracotta",
+                                    _ => "is-muted"
+                                };
+                                <div class="dash-method-row">
+                                    <div class="d-flex justify-content-between align-items-baseline gap-2 mb-1">
+                                        <span class="small fw-semibold">@Localizer[$"Sales_PaymentMethod_{item.Method}"]</span>
+                                        <span class="small dash-tabular">
+                                            <strong dir="ltr">@item.Amount.ToString("N2", numberFormat)</strong>
+                                            <span class="text-muted ms-1" dir="ltr">@item.Percentage.ToString("0.#", numberFormat)%</span>
+                                        </span>
+                                    </div>
+                                    <div class="dash-progress">
+                                        <span class="dash-progress-fill @methodBarClass" style="width: @item.Percentage.ToString("0.#", numberFormat)%"></span>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    <div class="dash-payments-footer mt-auto">
+                        <a class="dash-summary-link" asp-controller="Sales" asp-action="Payments">
+                            <span class="small text-muted">@Localizer["Dashboard_Payments_Collected"]</span>
+                            <strong class="dash-tabular" dir="ltr">@s.Sales.TotalCollections.ToString("N2", numberFormat) @currency</strong>
+                        </a>
+                        <a class="dash-summary-link" asp-controller="Purchasing" asp-action="Payments">
+                            <span class="small text-muted">@Localizer["Dashboard_Payments_PaidOut"]</span>
+                            <strong class="dash-tabular" dir="ltr">@s.Purchasing.TotalPaymentsOut.ToString("N2", numberFormat) @currency</strong>
+                        </a>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-12 col-xl-4">
+            <section class="erp-panel h-100 dash-card-panel d-flex flex-column">
+                <div class="erp-panel-header dash-panel-header">
+                    <h2 class="erp-panel-title">@Localizer["Dashboard_Financial_Title"]</h2>
+                    @{
+                        var anyIntegrationActive = s.Financial.IsSalesIntegrationActive
+                            || s.Financial.IsPurchasingIntegrationActive
+                            || s.Financial.IsInventoryIntegrationActive;
+                        var inactiveModules = new List<string>();
+                        if (!s.Financial.IsSalesIntegrationActive) inactiveModules.Add(Localizer["Dashboard_Module_Sales"].Value);
+                        if (!s.Financial.IsPurchasingIntegrationActive) inactiveModules.Add(Localizer["Dashboard_Module_Purchasing"].Value);
+                        if (!s.Financial.IsInventoryIntegrationActive) inactiveModules.Add(Localizer["Dashboard_Module_Inventory"].Value);
+                        var glSeparator = isArabic ? "، " : ", ";
+                        var toDateIso = Model.ToDate.ToString("yyyy-MM-dd", numberFormat);
+                        var fromDateIso = Model.FromDate.ToString("yyyy-MM-dd", numberFormat);
+                    }
+                    @if (s.Financial.AllIntegrationsActive)
+                    {
+                        <span class="dash-status-pill is-success">@Localizer["Dashboard_Financial_Integrated"]</span>
+                    }
+                    else if (anyIntegrationActive)
+                    {
+                        <span class="dash-status-pill is-warning">@Localizer["Dashboard_Financial_PartialIntegration"]</span>
+                    }
+                    else
+                    {
+                        <span class="dash-status-pill is-muted">@Localizer["Dashboard_Financial_ManualOnly"]</span>
+                    }
+                </div>
+                <div class="erp-panel-body flex-grow-1 d-flex flex-column">
+                    @if (!s.Financial.HasPostedJournalEntries)
+                    {
+                        <div class="dash-empty-box is-compact mb-3">
+                            <p class="mb-0 text-muted small">@Localizer["Dashboard_Financial_NoPostedEntries"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="dash-stat-hero">
+                            <span class="dash-stat-hero-label">@string.Format(Localizer["Dashboard_Financial_CashAsOf"].Value, toDateIso)</span>
+                            <div class="dash-stat-hero-value">
+                                <span dir="ltr">@s.Financial.CashAndBankBalance.ToString("N2", numberFormat)</span>
+                                <span class="dash-kpi-unit">@currency</span>
+                            </div>
+                        </div>
+
+                        <dl class="dash-fin-list mb-3">
+                            <div class="dash-fin-row">
+                                <dt>@Localizer["Dashboard_Financial_GrossProfit"]</dt>
+                                <dd dir="ltr">@s.Financial.GrossProfit.ToString("N2", numberFormat)</dd>
+                            </div>
+                            <div class="dash-fin-row">
+                                <dt>@Localizer["Dashboard_Financial_OperatingExpenses"]</dt>
+                                <dd dir="ltr">@s.Financial.OperatingExpenses.ToString("N2", numberFormat)</dd>
+                            </div>
+                            <div class="dash-fin-row is-total">
+                                <dt>@Localizer["Dashboard_Financial_NetIncome"]</dt>
+                                <dd dir="ltr" class="@(s.Financial.NetIncome < 0m ? "text-danger" : null)">@s.Financial.NetIncome.ToString("N2", numberFormat)</dd>
+                            </div>
+                        </dl>
+                    }
+
+                    @if (inactiveModules.Count > 0)
+                    {
+                        <p class="dash-gl-notice mb-2">
+                            @string.Format(Localizer["Dashboard_Financial_InactiveNotice"].Value, string.Join(glSeparator, inactiveModules))
+                        </p>
+                    }
+
+                    @if (s.Balances.CustomerCreditLiability > 0m || s.Balances.SupplierCreditAdvances > 0m)
+                    {
+                        <p class="dash-footnote mb-2">
+                            @string.Format(
+                                Localizer["Dashboard_Financial_CreditNote"].Value,
+                                s.Balances.CustomerCreditLiability.ToString("N2", numberFormat),
+                                s.Balances.SupplierCreditAdvances.ToString("N2", numberFormat))
+                        </p>
+                    }
+
+                    <div class="d-flex flex-wrap gap-2 mt-auto pt-2 border-top">
+                        <a class="btn btn-sm btn-outline-secondary"
+                           asp-controller="Accounting"
+                           asp-action="IncomeStatement"
+                           asp-route-FromDate="@fromDateIso"
+                           asp-route-ToDate="@toDateIso">@Localizer["Dashboard_Financial_ViewIncomeStatement"]</a>
+                        <a class="btn btn-sm btn-outline-secondary"
+                           asp-controller="Accounting"
+                           asp-action="BalanceSheet"
+                           asp-route-AsOfDate="@toDateIso">@Localizer["Dashboard_Financial_ViewBalanceSheet"]</a>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Row 4: Recent Activity & Out-of-Stock Watchlist -->
+    <div class="row g-3">
+        <div class="col-12 col-xl-8">
+            <section class="erp-panel h-100 dash-card-panel">
+                <div class="erp-panel-header dash-panel-header">
+                    <div>
+                        <h2 class="erp-panel-title">@Localizer["Dashboard_Recent_Title"]</h2>
+                        <p class="erp-panel-subtitle">@Localizer["Dashboard_Recent_Subtitle"]</p>
+                    </div>
+                </div>
+                @if (s.RecentActivity.Count == 0)
+                {
+                    <div class="erp-panel-body">
+                        <div class="dash-empty-box is-compact">
+                            <p class="mb-0 text-muted">@Localizer["Dashboard_Recent_Empty"]</p>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 dash-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">@Localizer["Dashboard_Recent_ColDocument"]</th>
+                                    <th scope="col">@Localizer["Dashboard_Recent_ColParty"]</th>
+                                    <th scope="col">@Localizer["Dashboard_Recent_ColDate"]</th>
+                                    <th scope="col">@Localizer["Dashboard_Recent_ColStatus"]</th>
+                                    <th scope="col" class="text-end">@Localizer["Dashboard_Recent_ColAmount"]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in s.RecentActivity)
+                                {
+                                    var (targetController, targetAction) = item.Type switch
+                                    {
+                                        DashboardRecentActivityType.SalesInvoice or DashboardRecentActivityType.SalesPayment => ("Sales", "InvoiceDetails"),
+                                        DashboardRecentActivityType.SalesReturn => ("Sales", "ReturnDetails"),
+                                        DashboardRecentActivityType.PurchaseInvoice or DashboardRecentActivityType.SupplierPayment => ("Purchasing", "InvoiceDetails"),
+                                        DashboardRecentActivityType.PurchaseReturn => ("Purchasing", "ReturnDetails"),
+                                        _ => ("Accounting", "JournalEntryDetails")
+                                    };
+                                    var partyDisplay = string.IsNullOrWhiteSpace(item.PartyName)
+                                        ? (item.Type is DashboardRecentActivityType.SalesInvoice or DashboardRecentActivityType.SalesPayment or DashboardRecentActivityType.SalesReturn
+                                            ? Localizer["Sales_WalkInCustomer"].Value
+                                            : "—")
+                                        : item.PartyName;
+                                    var statusClass = item.StatusKey switch
+                                    {
+                                        "Approved" or "Active" or "Posted" => "is-success",
+                                        "Draft" => "is-warning",
+                                        _ => "is-muted"
+                                    };
+                                    <tr>
+                                        <td class="text-nowrap">
+                                            <a class="dash-doc-link d-block"
+                                               dir="ltr"
+                                               asp-controller="@targetController"
+                                               asp-action="@targetAction"
+                                               asp-route-id="@item.TargetId">@item.DocumentNumber</a>
+                                            <span class="dash-doc-sub">@Localizer[$"Dashboard_ActivityType_{item.Type}"]</span>
+                                        </td>
+                                        <td class="dash-party-cell" dir="auto" title="@partyDisplay">@partyDisplay</td>
+                                        <td class="text-nowrap small" dir="ltr">@item.DocumentDate.ToString("yyyy-MM-dd", numberFormat)</td>
+                                        <td class="text-nowrap"><span class="dash-status-pill @statusClass">@Localizer[$"Dashboard_Status_{item.StatusKey}"]</span></td>
+                                        <td class="text-end fw-semibold dash-tabular text-nowrap" dir="ltr">@item.Amount.ToString("N2", numberFormat)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </section>
+        </div>
+
+        <div class="col-12 col-xl-4">
+            <section class="erp-panel h-100 dash-card-panel d-flex flex-column">
+                <div class="erp-panel-header dash-panel-header">
+                    <div>
+                        <h2 class="erp-panel-title">@Localizer["Dashboard_OutOfStock_Title"]</h2>
+                        <p class="erp-panel-subtitle">@Localizer["Dashboard_OutOfStock_Subtitle"]</p>
+                    </div>
+                    @if (s.Inventory.OutOfStockActiveVariantCount > 0)
+                    {
+                        <span class="dash-count-badge is-danger" dir="ltr">@s.Inventory.OutOfStockActiveVariantCount</span>
+                    }
+                </div>
+                <div class="erp-panel-body flex-grow-1 p-2">
+                    @if (s.OutOfStockItems.Count == 0)
+                    {
+                        <div class="dash-empty-box is-success">
+                            <span class="dash-empty-icon is-success" aria-hidden="true">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                                    <path d="m9 12 2 2 4-4" /><circle cx="12" cy="12" r="9" />
+                                </svg>
+                            </span>
+                            <p class="mb-0 small fw-medium">@Localizer["Dashboard_OutOfStock_Empty"]</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <ul class="dash-stock-list list-unstyled mb-0">
+                            @foreach (var item in s.OutOfStockItems)
+                            {
+                                var attributes = string.Join(" · ", new[] { item.Size, item.Color }.Where(v => !string.IsNullOrWhiteSpace(v)));
+                                <li>
+                                    <a class="dash-stock-item"
+                                       asp-controller="Inventory"
+                                       asp-action="Product"
+                                       asp-route-id="@item.ProductId">
+                                        <div class="min-w-0 flex-grow-1">
+                                            <div class="dash-stock-name text-truncate">@item.ProductName</div>
+                                            <div class="dash-stock-meta">
+                                                <span dir="ltr">@item.Sku</span>
+                                                @if (!string.IsNullOrEmpty(attributes))
+                                                {
+                                                    <span aria-hidden="true">&middot;</span>
+                                                    <span>@attributes</span>
+                                                }
+                                            </div>
+                                        </div>
+                                        <div class="text-end flex-shrink-0">
+                                            <div class="small fw-semibold dash-tabular" dir="ltr">@item.SellingPrice.ToString("N2", numberFormat)</div>
+                                            <div class="dash-stock-zero">@Localizer["Dashboard_Inventory_OutOfStock"]</div>
+                                        </div>
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+                @if (s.Inventory.OutOfStockActiveVariantCount > 0)
+                {
+                    <div class="erp-panel-footer justify-content-end py-2">
+                        <a class="dash-inline-link"
+                           asp-controller="Inventory"
+                           asp-action="Index"
+                           asp-route-StockState="@StockFilterState.OutOfStock">
+                            @string.Format(Localizer["Dashboard_OutOfStock_ViewAll"].Value, s.Inventory.OutOfStockActiveVariantCount.ToString("N0", numberFormat))
+                        </a>
+                    </div>
+                }
+            </section>
+        </div>
+    </div>
 </section>
+
+@section Scripts {
+    <script src="~/js/dashboard.js" asp-append-version="true"></script>
+}
+
+@functions {
+    private static decimal ComputeNiceCeiling(decimal value)
+    {
+        if (value <= 0m) return 100m;
+        var magnitude = (decimal)Math.Pow(10, Math.Floor(Math.Log10((double)value)));
+        var normalized = value / magnitude;
+        decimal niceNormalized = normalized switch
+        {
+            <= 1m => 1m,
+            <= 2m => 2m,
+            <= 4m => 4m,
+            <= 5m => 5m,
+            <= 8m => 8m,
+            _ => 10m
+        };
+        return niceNormalized * magnitude;
+    }
+
+    private static Microsoft.AspNetCore.Html.IHtmlContent RenderSvgText(
+        string x,
+        string y,
+        string anchor,
+        string cssClass,
+        string label)
+    {
+        var encoded = System.Net.WebUtility.HtmlEncode(label);
+        return new Microsoft.AspNetCore.Html.HtmlString(
+            $"<text x=\"{x}\" y=\"{y}\" text-anchor=\"{anchor}\" class=\"{cssClass}\">{encoded}</text>");
+    }
+
+    private static string FormatCompact(decimal value)
+    {
+        var abs = Math.Abs(value);
+        if (abs >= 1_000_000m)
+        {
+            return (value / 1_000_000m).ToString("0.#", CultureInfo.InvariantCulture) + "M";
+        }
+        if (abs >= 1_000m)
+        {
+            return (value / 1_000m).ToString("0.#", CultureInfo.InvariantCulture) + "k";
+        }
+        return value.ToString("0", CultureInfo.InvariantCulture);
+    }
+}

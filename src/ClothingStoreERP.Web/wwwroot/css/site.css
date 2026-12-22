@@ -2986,3 +2986,852 @@ html[dir="rtl"] .erp-multiselect-chip {
         text-decoration: none !important;
     }
 }
+
+/* ==========================================================================
+   NourERP Executive Dashboard (DASH-001)
+   Palette foundation: Navy #172536 · Terracotta #bd7658 · Canvas #f5f3ef
+   ========================================================================== */
+
+.dash-root {
+    display: flex;
+    flex-direction: column;
+}
+
+.dash-welcome-card {
+    max-width: 540px;
+    margin: 2rem auto;
+    padding: 2.5rem 2rem;
+    text-align: center;
+    background-color: var(--erp-surface);
+    border: 1px solid var(--erp-line-subtle);
+    border-radius: 0.9rem;
+    box-shadow: 0 2px 10px rgb(23 37 54 / 4%);
+}
+
+.dash-welcome-mark {
+    width: 4.5rem;
+    margin: 0 auto 1.25rem;
+}
+
+.dash-welcome-body {
+    font-size: 0.95rem;
+    line-height: 1.65;
+}
+
+/* Header & Period Filter Bar */
+.dash-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.dash-period-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.14rem 0.55rem;
+    border-radius: 999px;
+    background-color: #eceae4;
+    border: 1px solid var(--erp-line-subtle);
+    color: var(--erp-ink-soft);
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    margin-bottom: 1.25rem;
+    background-color: var(--erp-surface);
+    border: 1px solid var(--erp-line-subtle);
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 2px rgb(23 37 54 / 3%);
+}
+
+.dash-presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.dash-preset-btn {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.34rem 0.75rem;
+    border-radius: 0.45rem;
+    color: var(--erp-ink-soft) !important;
+    font-size: 0.82rem;
+    font-weight: 600;
+    text-decoration: none !important;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.dash-preset-btn:hover {
+    background-color: #f0eee9;
+    color: var(--erp-navy) !important;
+}
+
+.dash-preset-btn.is-active {
+    background-color: var(--erp-navy);
+    color: #fff !important;
+}
+
+.dash-custom-range {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.dash-date-input {
+    width: auto;
+    min-width: 8.6rem;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-date-sep {
+    color: var(--erp-muted);
+    font-size: 0.8rem;
+}
+
+.dash-apply-btn {
+    font-size: 0.8rem;
+    padding-inline: 0.75rem;
+}
+
+/* Primary KPI Cards */
+.dash-kpi {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 1.1rem 1.2rem;
+    background-color: var(--erp-surface);
+    border: 1px solid var(--erp-line-subtle);
+    border-radius: 0.85rem;
+    box-shadow: 0 1px 3px rgb(23 37 54 / 4%);
+    text-decoration: none !important;
+    transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+}
+
+.dash-kpi-primary {
+    border-top: 3px solid var(--erp-navy);
+}
+
+.dash-kpi-link:hover {
+    border-color: #c6cdd4;
+    box-shadow: 0 6px 16px rgb(23 37 54 / 6%);
+    transform: translateY(-1px);
+}
+
+.dash-kpi-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.55rem;
+}
+
+.dash-kpi-label {
+    color: var(--erp-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.dash-kpi-icon {
+    display: inline-flex;
+    width: 2.15rem;
+    height: 2.15rem;
+    flex: 0 0 2.15rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.55rem;
+}
+
+.dash-kpi-icon.is-navy {
+    background-color: rgb(23 37 54 / 9%);
+    color: var(--erp-navy);
+}
+
+.dash-kpi-icon.is-terracotta {
+    background-color: var(--erp-terracotta-soft);
+    color: var(--erp-terracotta-dark);
+}
+
+.dash-kpi-icon.is-teal {
+    background-color: #e6f0f4;
+    color: #1d5d7a;
+}
+
+.dash-kpi-icon.is-neutral {
+    background-color: #f0f2f4;
+    color: #4f5d6b;
+}
+
+.dash-kpi-value {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    color: var(--erp-navy);
+    font-size: 1.48rem;
+    font-weight: 750;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 0.5rem;
+}
+
+html[dir="rtl"] .dash-kpi-value {
+    letter-spacing: 0;
+}
+
+.dash-kpi-unit {
+    color: var(--erp-muted);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.dash-kpi-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem 0.5rem;
+    margin-top: auto;
+    color: var(--erp-muted);
+    font-size: 0.78rem;
+    line-height: 1.35;
+}
+
+.dash-kpi-chip {
+    display: inline-flex;
+    padding: 0.08rem 0.42rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.dash-kpi-chip.is-muted {
+    background-color: #f1f3f5;
+    color: #52606d;
+}
+
+.dash-kpi-tag {
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #6c7985;
+}
+
+/* Panels & Inline Links */
+.dash-card-panel {
+    overflow: visible;
+}
+
+.dash-panel-header {
+    padding: 0.9rem 1.2rem;
+}
+
+.dash-inline-link {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--erp-terracotta-dark) !important;
+    text-decoration: none !important;
+    white-space: nowrap;
+}
+
+.dash-inline-link:hover {
+    text-decoration: underline !important;
+}
+
+.dash-tabular {
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-footnote {
+    font-size: 0.74rem;
+    color: var(--erp-muted);
+    line-height: 1.45;
+}
+
+/* Chart */
+.dash-legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.85rem;
+    font-size: 0.78rem;
+    color: var(--erp-ink-soft);
+}
+
+.dash-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-legend-dot {
+    display: inline-block;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 999px;
+    flex-shrink: 0;
+}
+
+.dash-legend-dot.is-sales {
+    background-color: var(--erp-navy);
+}
+
+.dash-legend-dot.is-purchases {
+    background-color: var(--erp-terracotta);
+}
+
+.dash-chart-wrap {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+}
+
+.dash-chart-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 270px;
+}
+
+.dash-grid-line {
+    stroke: #e6eaee;
+    stroke-width: 1;
+    stroke-dasharray: 3 3;
+}
+
+.dash-grid-zero {
+    stroke: #cbd2d9;
+    stroke-width: 1.1;
+}
+
+.dash-axis-label {
+    fill: var(--erp-muted);
+    font-size: 11px;
+    font-family: inherit;
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-chart-hover-bg {
+    fill: transparent;
+    transition: fill 120ms ease;
+}
+
+.dash-chart-group.is-active .dash-chart-hover-bg {
+    fill: rgb(23 37 54 / 4%);
+}
+
+.dash-bar-sales {
+    fill: var(--erp-navy);
+    transition: opacity 120ms ease;
+}
+
+.dash-bar-purchases {
+    fill: var(--erp-terracotta);
+    transition: opacity 120ms ease;
+}
+
+.dash-chart-group.is-active .dash-bar-sales,
+.dash-chart-group.is-active .dash-bar-purchases {
+    opacity: 0.88;
+}
+
+.dash-chart-tooltip {
+    position: absolute;
+    z-index: 5;
+    min-width: 170px;
+    padding: 0.5rem 0.7rem;
+    background-color: var(--erp-navy-deep);
+    color: #fff;
+    border-radius: 0.5rem;
+    box-shadow: 0 8px 20px rgb(17 28 41 / 25%);
+    font-size: 0.76rem;
+    pointer-events: none;
+}
+
+.dash-tt-label {
+    font-weight: 700;
+    color: rgb(255 255 255 / 80%);
+    margin-bottom: 0.3rem;
+}
+
+.dash-tt-row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.15rem;
+}
+
+.dash-tt-row strong {
+    margin-inline-start: auto;
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-chart-tooltip .dash-legend-dot.is-sales {
+    background-color: #7ea7c9;
+}
+
+.dash-gl-notice {
+    padding: 0.45rem 0.65rem;
+    border-radius: 0.45rem;
+    background-color: #faf6ee;
+    border: 1px solid #ece0c7;
+    color: #6b4e16;
+    font-size: 0.74rem;
+    line-height: 1.45;
+}
+
+/* Attention Queue */
+.dash-count-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.5rem;
+    height: 1.4rem;
+    padding-inline: 0.45rem;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-count-badge.is-alert {
+    background-color: var(--erp-terracotta-soft);
+    color: var(--erp-terracotta-dark);
+}
+
+.dash-count-badge.is-danger {
+    background-color: #fbeae8;
+    color: #a62b21;
+}
+
+.dash-action-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.dash-action-item {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.62rem 0.7rem;
+    border-radius: 0.55rem;
+    color: var(--erp-ink) !important;
+    text-decoration: none !important;
+    transition: background-color 140ms ease;
+}
+
+.dash-action-item:hover {
+    background-color: var(--erp-surface-subtle);
+}
+
+.dash-action-dot {
+    width: 0.48rem;
+    height: 0.48rem;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.dash-action-dot.is-danger { background-color: #b43429; }
+.dash-action-dot.is-warning { background-color: #b67b1f; }
+.dash-action-dot.is-accent { background-color: var(--erp-terracotta); }
+.dash-action-dot.is-info { background-color: #1d5d7a; }
+
+.dash-action-label {
+    font-size: 0.86rem;
+    font-weight: 550;
+    flex-grow: 1;
+    min-width: 0;
+}
+
+.dash-action-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.7rem;
+    padding: 0.12rem 0.45rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-action-count.is-danger { background-color: #fbeae8; color: #a62b21; }
+.dash-action-count.is-warning { background-color: #fcf3e1; color: #875a10; }
+.dash-action-count.is-accent { background-color: var(--erp-terracotta-soft); color: var(--erp-terracotta-dark); }
+.dash-action-count.is-info { background-color: #e6f0f4; color: #1d5d7a; }
+
+.dash-action-chevron {
+    color: var(--erp-muted);
+    display: inline-flex;
+    transition: transform 140ms ease;
+}
+
+html[dir="rtl"] .dash-action-chevron svg {
+    transform: scaleX(-1);
+}
+
+/* Row 3 Cards */
+.dash-stat-hero {
+    margin-bottom: 1rem;
+}
+
+.dash-stat-hero-label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--erp-muted);
+    margin-bottom: 0.2rem;
+}
+
+.dash-stat-hero-value {
+    display: flex;
+    align-items: baseline;
+    gap: 0.35rem;
+    font-size: 1.4rem;
+    font-weight: 750;
+    color: var(--erp-navy);
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-mini-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    padding: 0.7rem;
+    margin-bottom: 1rem;
+    border-radius: 0.6rem;
+    background-color: var(--erp-surface-subtle);
+    border: 1px solid var(--erp-line-subtle);
+}
+
+.dash-mini-metric {
+    min-width: 0;
+}
+
+.dash-mini-label {
+    display: block;
+    font-size: 0.7rem;
+    color: var(--erp-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.dash-mini-value {
+    display: block;
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: var(--erp-navy);
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-health-bar {
+    display: flex;
+    height: 0.6rem;
+    border-radius: 999px;
+    background-color: #eceff1;
+    overflow: hidden;
+}
+
+.dash-health-seg.is-in-stock {
+    background-color: var(--erp-navy);
+}
+
+.dash-health-seg.is-out-stock {
+    background-color: var(--erp-terracotta);
+}
+
+/* Payment Method Breakdown */
+.dash-method-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.dash-progress {
+    height: 0.45rem;
+    border-radius: 999px;
+    background-color: #eef0f2;
+    overflow: hidden;
+}
+
+.dash-progress-fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+}
+
+.dash-progress-fill.is-navy { background-color: var(--erp-navy); }
+.dash-progress-fill.is-teal { background-color: #1d5d7a; }
+.dash-progress-fill.is-terracotta { background-color: var(--erp-terracotta); }
+.dash-progress-fill.is-muted { background-color: #7c8894; }
+
+.dash-payments-footer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--erp-line-subtle);
+}
+
+.dash-summary-link {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 0.5rem;
+    background-color: var(--erp-surface-subtle);
+    color: var(--erp-navy) !important;
+    text-decoration: none !important;
+    transition: background-color 140ms ease;
+}
+
+.dash-summary-link:hover {
+    background-color: #edeae4;
+}
+
+/* Financial Snapshot List */
+.dash-fin-list {
+    margin: 0;
+}
+
+.dash-fin-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-block: 0.42rem;
+    border-bottom: 1px dashed var(--erp-line-subtle);
+    font-size: 0.86rem;
+}
+
+.dash-fin-row dt {
+    color: var(--erp-ink-soft);
+    font-weight: 500;
+}
+
+.dash-fin-row dd {
+    margin: 0;
+    color: var(--erp-navy);
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.dash-fin-row.is-total {
+    border-bottom: none;
+    padding-top: 0.55rem;
+    font-size: 0.94rem;
+}
+
+.dash-fin-row.is-total dt,
+.dash-fin-row.is-total dd {
+    color: var(--erp-navy);
+    font-weight: 750;
+}
+
+/* Status Pills */
+.dash-status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.14rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 650;
+    white-space: nowrap;
+}
+
+.dash-status-pill.is-success {
+    background-color: #e4f2ea;
+    color: #1f5c3a;
+}
+
+.dash-status-pill.is-warning {
+    background-color: #fcf3e1;
+    color: #875a10;
+}
+
+.dash-status-pill.is-muted {
+    background-color: #eef0f2;
+    color: #52606d;
+}
+
+/* Recent Activity Table & Out-of-Stock List */
+.dash-table {
+    font-size: 0.83rem;
+}
+
+.dash-table > thead > tr > th {
+    padding-inline: 0.72rem;
+    font-size: 0.71rem;
+}
+
+.dash-table > tbody > tr > td {
+    padding: 0.56rem 0.72rem;
+}
+
+.dash-doc-link {
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    color: var(--erp-navy) !important;
+    text-decoration: none !important;
+    font-size: 0.81rem;
+}
+
+.dash-doc-link:hover {
+    color: var(--erp-terracotta-dark) !important;
+    text-decoration: underline !important;
+}
+
+.dash-doc-sub {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--erp-muted);
+    line-height: 1.25;
+}
+
+.dash-party-cell {
+    max-width: 185px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    unicode-bidi: plaintext;
+}
+
+.dash-stock-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.dash-stock-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.58rem 0.68rem;
+    border-radius: 0.55rem;
+    color: var(--erp-ink) !important;
+    text-decoration: none !important;
+    transition: background-color 140ms ease;
+}
+
+.dash-stock-item:hover {
+    background-color: var(--erp-surface-subtle);
+}
+
+.dash-stock-name {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: var(--erp-navy);
+}
+
+.dash-stock-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    font-size: 0.74rem;
+    color: var(--erp-muted);
+}
+
+.dash-stock-zero {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #a62b21;
+}
+
+/* Empty States */
+.dash-empty-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    min-height: 170px;
+    padding: 1.5rem 1rem;
+    text-align: center;
+    border-radius: 0.65rem;
+    background-color: var(--erp-surface-subtle);
+    border: 1px dashed var(--erp-line);
+    color: var(--erp-muted);
+    font-size: 0.86rem;
+}
+
+.dash-empty-box.is-compact {
+    min-height: 108px;
+}
+
+.dash-empty-box.is-success {
+    background-color: #f3f9f5;
+    border-color: #cde3d5;
+    color: #1f5c3a;
+}
+
+.dash-empty-icon {
+    display: inline-flex;
+    width: 2.5rem;
+    height: 2.5rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background-color: #eceae4;
+    color: var(--erp-muted);
+}
+
+.dash-empty-icon.is-success {
+    background-color: #e0f0e6;
+    color: #1f5c3a;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 767.98px) {
+    .dash-filter-bar {
+        align-items: stretch;
+    }
+
+    .dash-custom-range {
+        width: 100%;
+    }
+
+    .dash-date-input {
+        flex: 1 1 7.5rem;
+    }
+
+    .dash-kpi-value {
+        font-size: 1.32rem;
+    }
+
+    .dash-mini-metrics {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 575.98px) {
+    .dash-header-actions {
+        width: 100%;
+    }
+
+    .dash-header-actions .btn {
+        width: 100%;
+        justify-content: center;
+    }
+
+    .dash-payments-footer {
+        grid-template-columns: 1fr;
+    }
+}
