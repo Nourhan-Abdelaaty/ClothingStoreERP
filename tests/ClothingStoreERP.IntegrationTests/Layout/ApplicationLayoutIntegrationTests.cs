@@ -70,6 +70,9 @@ public sealed class ApplicationLayoutIntegrationTests : IClassFixture<Applicatio
         Assert.DoesNotContain("href=\"/Catalog/Categories\"", html);
         Assert.DoesNotContain("href=\"/Catalog/Brands\"", html);
         Assert.DoesNotContain("كتالوج المنتجات", html);
+        Assert.DoesNotContain("data-nav-module=", html);
+        Assert.DoesNotContain("data-search-ar=\"دليل الحسابات\"", html);
+        Assert.DoesNotContain("data-search-en=\"Point of Sale\"", html);
         AssertNoDatabaseAccess();
     }
 
@@ -97,6 +100,12 @@ public sealed class ApplicationLayoutIntegrationTests : IClassFixture<Applicatio
         Assert.Contains(">الكتالوج</a>", html);
         Assert.Contains(">الفئات</a>", html);
         Assert.Contains(">العلامات التجارية</a>", html);
+        Assert.Contains("id=\"app-sidebar-search\"", html);
+        Assert.Contains("role=\"combobox\"", html);
+        Assert.Contains("aria-controls=\"app-sidebar-search-results\"", html);
+        Assert.Contains("data-sidebar-search-clear", html);
+        Assert.Contains("data-sidebar-search-status", html);
+        Assert.Contains("لم يتم العثور على شاشات مطابقة", html);
         Assert.Contains("action=\"/Culture/Switch\"", html);
         Assert.Contains("action=\"/Account/Logout\"", html);
         Assert.Contains("href=\"#main-content\"", html);
@@ -180,7 +189,9 @@ public sealed class ApplicationLayoutIntegrationTests : IClassFixture<Applicatio
         Assert.Contains("aria-label=\"Main navigation\"", html);
         Assert.Contains("aria-label=\"Close navigation\"", html);
         Assert.Contains("Skip to main content", html);
-        Assert.Contains(">Main<", html);
+        Assert.Contains(">Home</a>", html);
+        Assert.Contains("Search screens...", html);
+        Assert.Contains("No matching screens found", html);
         Assert.Contains(">Product Catalog<", html);
         Assert.Contains(">Catalog</a>", html);
         Assert.Contains(">Categories</a>", html);
@@ -312,6 +323,55 @@ public sealed class ApplicationLayoutIntegrationTests : IClassFixture<Applicatio
         Assert.DoesNotContain("M4 20V5.5A1.5", authHomeHtml);
         Assert.DoesNotContain(">NE<", authHomeHtml);
         AssertNoDatabaseAccess();
+    }
+
+    [Fact]
+    public async Task OnlyActiveModuleIsExpandedByDefaultAndOthersStartCollapsed()
+    {
+        using var client = CreateClient();
+
+        // On Home (/), all 5 collapsible modules start collapsed
+        var (homeStatus, homeHtml) = await GetHtmlAsync(client, "/");
+        Assert.Equal(HttpStatusCode.OK, homeStatus);
+        foreach (var moduleKey in new[] { "sales", "inventory", "purchasing", "catalog", "accounting" })
+        {
+            AssertModuleExpanded(homeHtml, moduleKey, expectedExpanded: false);
+        }
+
+        // On Catalog/CreateProduct, only catalog starts expanded
+        var (catalogStatus, catalogHtml) = await GetHtmlAsync(client, "/Catalog/CreateProduct");
+        Assert.Equal(HttpStatusCode.OK, catalogStatus);
+        AssertModuleExpanded(catalogHtml, "catalog", expectedExpanded: true);
+        foreach (var moduleKey in new[] { "sales", "inventory", "purchasing", "accounting" })
+        {
+            AssertModuleExpanded(catalogHtml, moduleKey, expectedExpanded: false);
+        }
+
+        AssertNoDatabaseAccess();
+    }
+
+    [Fact]
+    public async Task AdminSearchMetadataContainsBothEnglishAndArabicLabels()
+    {
+        using var client = CreateClient();
+
+        var (status, html) = await GetHtmlAsync(client, "/", english: true);
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Contains("data-search-en=\"Point of Sale\"", html);
+        Assert.Contains("data-search-ar=\"نقطة البيع (POS)\"", html);
+        Assert.Contains("data-search-en=\"Trial Balance\"", html);
+        Assert.Contains("data-search-ar=\"ميزان المراجعة\"", html);
+        Assert.Contains("data-module-en=\"Accounting\"", html);
+        Assert.Contains("data-module-ar=\"الحسابات\"", html);
+        AssertNoDatabaseAccess();
+    }
+
+    private static void AssertModuleExpanded(string html, string moduleKey, bool expectedExpanded)
+    {
+        var expectedAttr = expectedExpanded ? "true" : "false";
+        var togglePattern = $@"data-nav-group-toggle=""{Regex.Escape(moduleKey)}""[^>]*aria-expanded=""{expectedAttr}""";
+        Assert.Matches(togglePattern, html);
     }
 
     private HttpClient CreateClient(bool authenticated = true, bool admin = true)

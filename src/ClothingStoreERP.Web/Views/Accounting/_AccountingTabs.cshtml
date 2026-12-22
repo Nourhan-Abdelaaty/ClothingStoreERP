@@ -4,9 +4,7 @@
 }
 
 <nav class="erp-module-tabs" aria-label="@Localizer["Accounting_Title"]">
-    <a class="erp-module-tab @(activeTab == "Accounts" ? "active" : null)"
-       asp-controller="Accounting" asp-action="Accounts"
-       aria-current="@(activeTab == "Accounts" ? "true" : null)">@Localizer["Accounting_AccountsTitle"]</a>
+    @* Daily Operations *@
     <a class="erp-module-tab @(activeTab == "JournalEntries" ? "active" : null)"
        asp-controller="Accounting" asp-action="JournalEntries"
        aria-current="@(activeTab == "JournalEntries" ? "true" : null)">@Localizer["Accounting_JournalEntriesTitle"]</a>
@@ -16,12 +14,8 @@
     <a class="erp-module-tab @(activeTab == "TrialBalance" ? "active" : null)"
        asp-controller="Accounting" asp-action="TrialBalance"
        aria-current="@(activeTab == "TrialBalance" ? "true" : null)">@Localizer["Accounting_TrialBalanceTitle"]</a>
-    <a class="erp-module-tab @(activeTab == "Periods" ? "active" : null)"
-       asp-controller="Accounting" asp-action="Periods"
-       aria-current="@(activeTab == "Periods" ? "true" : null)">@Localizer["Accounting_PeriodsTitle"]</a>
-    <a class="erp-module-tab @(activeTab == "OpeningBalances" ? "active" : null)"
-       asp-controller="Accounting" asp-action="OpeningBalances"
-       aria-current="@(activeTab == "OpeningBalances" ? "true" : null)">@Localizer["Accounting_OpeningBalancesTitle"]</a>
+    <span class="erp-module-tab-sep" aria-hidden="true"></span>
+    @* Financial Reports *@
     <a class="erp-module-tab @(activeTab == "IncomeStatement" ? "active" : null)"
        asp-controller="Accounting" asp-action="IncomeStatement"
        aria-current="@(activeTab == "IncomeStatement" ? "true" : null)">@Localizer["Accounting_IncomeStatementTitle"]</a>
@@ -34,4 +28,15 @@
     <a class="erp-module-tab @(activeTab == "PurchaseDiscountReport" ? "active" : null)"
        asp-controller="Accounting" asp-action="PurchaseDiscountReport"
        aria-current="@(activeTab == "PurchaseDiscountReport" ? "true" : null)">@Localizer["Accounting_PurchaseDiscountReportTitle"]</a>
+    <span class="erp-module-tab-sep" aria-hidden="true"></span>
+    @* Setup & Structure *@
+    <a class="erp-module-tab @(activeTab == "Accounts" ? "active" : null)"
+       asp-controller="Accounting" asp-action="Accounts"
+       aria-current="@(activeTab == "Accounts" ? "true" : null)">@Localizer["Accounting_AccountsTitle"]</a>
+    <a class="erp-module-tab @(activeTab == "OpeningBalances" ? "active" : null)"
+       asp-controller="Accounting" asp-action="OpeningBalances"
+       aria-current="@(activeTab == "OpeningBalances" ? "true" : null)">@Localizer["Accounting_OpeningBalancesTitle"]</a>
+    <a class="erp-module-tab @(activeTab == "Periods" ? "active" : null)"
+       asp-controller="Accounting" asp-action="Periods"
+       aria-current="@(activeTab == "Periods" ? "true" : null)">@Localizer["Accounting_PeriodsTitle"]</a>
 </nav>

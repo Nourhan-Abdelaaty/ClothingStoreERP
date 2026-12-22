@@ -23,6 +23,20 @@ public sealed class SharedResource
     public static string Layout_CloseNavigation => GetString(nameof(Layout_CloseNavigation));
     public static string Layout_CollapseSidebar => GetString(nameof(Layout_CollapseSidebar));
     public static string Layout_ExpandSidebar => GetString(nameof(Layout_ExpandSidebar));
+    public static string Sidebar_SearchLabel => GetString(nameof(Sidebar_SearchLabel));
+    public static string Sidebar_SearchPlaceholder => GetString(nameof(Sidebar_SearchPlaceholder));
+    public static string Sidebar_SearchClear => GetString(nameof(Sidebar_SearchClear));
+    public static string Sidebar_SearchNoResults => GetString(nameof(Sidebar_SearchNoResults));
+    public static string Sidebar_SearchNoResultsHint => GetString(nameof(Sidebar_SearchNoResultsHint));
+    public static string Sidebar_SearchResultsCount => GetString(nameof(Sidebar_SearchResultsCount));
+    public static string Sidebar_Section_Operations => GetString(nameof(Sidebar_Section_Operations));
+    public static string Sidebar_Section_Reports => GetString(nameof(Sidebar_Section_Reports));
+    public static string Sidebar_Section_Setup => GetString(nameof(Sidebar_Section_Setup));
+    public static string Sidebar_Section_MasterData => GetString(nameof(Sidebar_Section_MasterData));
+    public static string Sidebar_Section_Transactions => GetString(nameof(Sidebar_Section_Transactions));
+    public static string Sidebar_ExpandModule => GetString(nameof(Sidebar_ExpandModule));
+    public static string Sidebar_CollapseModule => GetString(nameof(Sidebar_CollapseModule));
+    public static string Sidebar_OpenSearch => GetString(nameof(Sidebar_OpenSearch));
     public static string Language_SwitchLabel => GetString(nameof(Language_SwitchLabel));
 
     public static string Login_Title => GetString(nameof(Login_Title));
@@ -137,6 +151,12 @@ public sealed class SharedResource
     public static string Purchasing_Error_MaxLength500 => GetString(nameof(Purchasing_Error_MaxLength500));
     public static string Purchasing_Error_MaxLength1000 => GetString(nameof(Purchasing_Error_MaxLength1000));
     public static string Purchasing_Error_EmailInvalid => GetString(nameof(Purchasing_Error_EmailInvalid));
+
+    public static string GetLocalizedString(string name, CultureInfo culture)
+    {
+        return ResourceManager.GetString(name, culture)
+            ?? throw new InvalidOperationException($"Missing shared resource: {name}");
+    }
 
     private static string GetString(string name)
     {

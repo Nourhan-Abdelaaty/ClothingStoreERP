@@ -3609,4 +3609,46 @@
   <data name="Accounting_PD_MethodologyHint" xml:space="preserve">
     <value>Calculated exclusively from posted GL Recognition minus Reversal lines on the Purchase Discounts account. Allocation entries and clearing balances are never counted.</value>
   </data>
+  <data name="Sidebar_SearchLabel" xml:space="preserve">
+    <value>Search navigation</value>
+  </data>
+  <data name="Sidebar_SearchPlaceholder" xml:space="preserve">
+    <value>Search screens...</value>
+  </data>
+  <data name="Sidebar_SearchClear" xml:space="preserve">
+    <value>Clear search</value>
+  </data>
+  <data name="Sidebar_SearchNoResults" xml:space="preserve">
+    <value>No matching screens found</value>
+  </data>
+  <data name="Sidebar_SearchNoResultsHint" xml:space="preserve">
+    <value>Try another keyword in Arabic or English</value>
+  </data>
+  <data name="Sidebar_SearchResultsCount" xml:space="preserve">
+    <value>{0} matching screen(s)</value>
+  </data>
+  <data name="Sidebar_Section_Operations" xml:space="preserve">
+    <value>Daily Operations</value>
+  </data>
+  <data name="Sidebar_Section_Reports" xml:space="preserve">
+    <value>Financial Reports</value>
+  </data>
+  <data name="Sidebar_Section_Setup" xml:space="preserve">
+    <value>Setup &amp; Structure</value>
+  </data>
+  <data name="Sidebar_Section_MasterData" xml:space="preserve">
+    <value>Master Data</value>
+  </data>
+  <data name="Sidebar_Section_Transactions" xml:space="preserve">
+    <value>Transactions</value>
+  </data>
+  <data name="Sidebar_ExpandModule" xml:space="preserve">
+    <value>Expand {0}</value>
+  </data>
+  <data name="Sidebar_CollapseModule" xml:space="preserve">
+    <value>Collapse {0}</value>
+  </data>
+  <data name="Sidebar_OpenSearch" xml:space="preserve">
+    <value>Search navigation</value>
+  </data>
 </root>

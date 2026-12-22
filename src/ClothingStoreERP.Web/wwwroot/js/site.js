@@ -24,6 +24,7 @@ const appShell = document.querySelector(".app-shell");
 if (appSidebar instanceof HTMLElement) {
     const drawerQuery = window.matchMedia("(max-width: 991.98px)");
     const isRtl = document.documentElement.dir === "rtl";
+    const expandedStorageKey = "nourerp.sidebar.expanded";
 
     // Mobile / tablet offcanvas state synchronization
     const offcanvasToggle = document.querySelector('[data-bs-toggle="offcanvas"][data-bs-target="#app-sidebar"]');
@@ -43,50 +44,69 @@ if (appSidebar instanceof HTMLElement) {
 
     // Desktop collapsible rail + Bootstrap tooltips when collapsed
     const collapseToggle = document.querySelector("[data-sidebar-collapse-toggle]");
-    if (collapseToggle instanceof HTMLButtonElement && appShell instanceof HTMLElement) {
-        const tooltipTargets = Array.from(appSidebar.querySelectorAll('[data-sidebar-tooltip="true"]'));
-        const tooltipInstances = [];
+    const tooltipTargets = Array.from(appSidebar.querySelectorAll('[data-sidebar-tooltip="true"]'));
+    const tooltipInstances = [];
 
-        if (typeof bootstrap !== "undefined" && typeof bootstrap.Tooltip === "function") {
-            tooltipTargets.forEach((el) => {
-                const instance = new bootstrap.Tooltip(el, {
-                    placement: isRtl ? "left" : "right",
-                    trigger: "hover focus",
-                    boundary: "viewport",
-                    container: "body"
-                });
+    if (typeof bootstrap !== "undefined" && typeof bootstrap.Tooltip === "function") {
+        tooltipTargets.forEach((el) => {
+            const instance = new bootstrap.Tooltip(el, {
+                placement: isRtl ? "left" : "right",
+                trigger: "hover focus",
+                boundary: "viewport",
+                container: "body"
+            });
+            instance.disable();
+            tooltipInstances.push(instance);
+        });
+    }
+
+    const hideTooltips = () => {
+        tooltipInstances.forEach((instance) => instance.hide());
+    };
+
+    const syncTooltips = () => {
+        const shouldEnable = !drawerQuery.matches
+            && appShell instanceof HTMLElement
+            && appShell.classList.contains("is-sidebar-collapsed");
+        tooltipInstances.forEach((instance) => {
+            if (shouldEnable) {
+                instance.enable();
+            } else {
+                instance.hide();
                 instance.disable();
-                tooltipInstances.push(instance);
-            });
-        }
-
-        const hideTooltips = () => {
-            tooltipInstances.forEach((instance) => instance.hide());
-        };
-
-        const syncTooltips = () => {
-            const shouldEnable = !drawerQuery.matches && appShell.classList.contains("is-sidebar-collapsed");
-            tooltipInstances.forEach((instance) => {
-                if (shouldEnable) {
-                    instance.enable();
-                } else {
-                    instance.hide();
-                    instance.disable();
-                }
-            });
-        };
-
-        const syncCollapseButton = () => {
-            const isCollapsed = appShell.classList.contains("is-sidebar-collapsed");
-            collapseToggle.setAttribute("aria-expanded", String(!isCollapsed));
-            const label = isCollapsed
-                ? collapseToggle.dataset.expandLabel
-                : collapseToggle.dataset.collapseLabel;
-            if (label) {
-                collapseToggle.setAttribute("aria-label", label);
             }
-        };
+        });
+    };
 
+    const syncCollapseButton = () => {
+        if (!(collapseToggle instanceof HTMLButtonElement) || !(appShell instanceof HTMLElement)) {
+            return;
+        }
+        const isCollapsed = appShell.classList.contains("is-sidebar-collapsed");
+        collapseToggle.setAttribute("aria-expanded", String(!isCollapsed));
+        const label = isCollapsed
+            ? collapseToggle.dataset.expandLabel
+            : collapseToggle.dataset.collapseLabel;
+        if (label) {
+            collapseToggle.setAttribute("aria-label", label);
+        }
+    };
+
+    const expandDesktopSidebar = () => {
+        if (drawerQuery.matches || !(appShell instanceof HTMLElement)) {
+            return false;
+        }
+        if (!appShell.classList.contains("is-sidebar-collapsed")) {
+            return false;
+        }
+        hideTooltips();
+        appShell.classList.remove("is-sidebar-collapsed");
+        syncCollapseButton();
+        syncTooltips();
+        return true;
+    };
+
+    if (collapseToggle instanceof HTMLButtonElement && appShell instanceof HTMLElement) {
         syncCollapseButton();
         syncTooltips();
 
@@ -114,6 +134,519 @@ if (appSidebar instanceof HTMLElement) {
                 }
             }
             syncTooltips();
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // Collapsible module groups with safe sessionStorage persistence
+    // ------------------------------------------------------------------
+    const moduleElements = Array.from(appSidebar.querySelectorAll("[data-nav-module]"));
+
+    const readExpandedSet = () => {
+        try {
+            const raw = window.sessionStorage.getItem(expandedStorageKey);
+            if (!raw) {
+                return new Set();
+            }
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed) ? new Set(parsed.filter((k) => typeof k === "string")) : new Set();
+        } catch {
+            return new Set();
+        }
+    };
+
+    const writeExpandedSet = (expandedSet) => {
+        try {
+            window.sessionStorage.setItem(expandedStorageKey, JSON.stringify(Array.from(expandedSet)));
+        } catch {
+            // Ignore storage quota or privacy-mode errors gracefully
+        }
+    };
+
+    const setModuleExpanded = (moduleEl, expanded) => {
+        const toggleBtn = moduleEl.querySelector("[data-nav-group-toggle]");
+        const panelEl = moduleEl.querySelector("[data-nav-group-panel]");
+        moduleEl.classList.toggle("is-expanded", expanded);
+        if (toggleBtn instanceof HTMLButtonElement) {
+            toggleBtn.setAttribute("aria-expanded", String(expanded));
+            const label = expanded ? toggleBtn.dataset.collapseLabel : toggleBtn.dataset.expandLabel;
+            if (label) {
+                toggleBtn.setAttribute("aria-label", label);
+            }
+        }
+        if (panelEl instanceof HTMLElement) {
+            panelEl.hidden = !expanded;
+        }
+    };
+
+    if (moduleElements.length > 0) {
+        const savedExpanded = readExpandedSet();
+        let hasCurrentModule = false;
+
+        moduleElements.forEach((moduleEl) => {
+            const key = moduleEl.getAttribute("data-nav-module") ?? "";
+            const isCurrent = moduleEl.getAttribute("data-is-current") === "true";
+            if (isCurrent) {
+                hasCurrentModule = true;
+                setModuleExpanded(moduleEl, true);
+                savedExpanded.add(key);
+            } else if (savedExpanded.has(key)) {
+                setModuleExpanded(moduleEl, true);
+            } else {
+                setModuleExpanded(moduleEl, false);
+            }
+        });
+
+        if (hasCurrentModule) {
+            writeExpandedSet(savedExpanded);
+        }
+
+        moduleElements.forEach((moduleEl) => {
+            const key = moduleEl.getAttribute("data-nav-module") ?? "";
+            const toggleBtn = moduleEl.querySelector("[data-nav-group-toggle]");
+            if (!(toggleBtn instanceof HTMLButtonElement)) {
+                return;
+            }
+
+            toggleBtn.addEventListener("click", () => {
+                // In collapsed desktop rail mode, expand the rail and open this module
+                if (expandDesktopSidebar()) {
+                    setModuleExpanded(moduleEl, true);
+                    savedExpanded.add(key);
+                    writeExpandedSet(savedExpanded);
+                    return;
+                }
+
+                const nextExpanded = !moduleEl.classList.contains("is-expanded");
+                setModuleExpanded(moduleEl, nextExpanded);
+                if (nextExpanded) {
+                    savedExpanded.add(key);
+                } else {
+                    savedExpanded.delete(key);
+                }
+                writeExpandedSet(savedExpanded);
+            });
+        });
+    }
+
+    // ------------------------------------------------------------------
+    // Bilingual (EN / AR) Sidebar Search built from authorized DOM nodes
+    // ------------------------------------------------------------------
+    const searchRoot = appSidebar.querySelector("[data-sidebar-search-root]");
+    const searchInput = appSidebar.querySelector("[data-sidebar-search-input]");
+    const searchField = appSidebar.querySelector(".app-sidebar-search-field");
+    const searchClearBtn = appSidebar.querySelector("[data-sidebar-search-clear]");
+    const searchRailBtn = appSidebar.querySelector("[data-sidebar-search-trigger]");
+    const searchStatus = appSidebar.querySelector("[data-sidebar-search-status]");
+    const searchPanel = appSidebar.querySelector("[data-sidebar-search-panel]");
+    const searchList = appSidebar.querySelector("[data-sidebar-search-list]");
+    const searchEmpty = appSidebar.querySelector("[data-sidebar-search-empty]");
+    const navTree = appSidebar.querySelector("[data-sidebar-nav-tree]");
+
+    if (searchRoot instanceof HTMLElement
+        && searchInput instanceof HTMLInputElement
+        && searchPanel instanceof HTMLElement
+        && searchList instanceof HTMLUListElement
+        && searchEmpty instanceof HTMLElement
+        && navTree instanceof HTMLElement) {
+
+        const normalizeWithMap = (value) => {
+            let normalized = "";
+            const indexMap = [];
+            let previousWasSpace = true;
+
+            for (let i = 0; i < value.length; i += 1) {
+                const ch = value[i];
+                const code = ch.charCodeAt(0);
+
+                // Skip Arabic diacritics (harakat/tashkeel), superscript alef, and tatweel
+                if ((code >= 0x064B && code <= 0x065F) || code === 0x0670 || code === 0x0640) {
+                    continue;
+                }
+
+                if (/\s/.test(ch)) {
+                    if (!previousWasSpace) {
+                        normalized += " ";
+                        indexMap.push(i);
+                        previousWasSpace = true;
+                    }
+                    continue;
+                }
+
+                let mapped = ch;
+                if (ch === "أ" || ch === "إ" || ch === "آ" || ch === "ٱ") {
+                    mapped = "ا";
+                } else if (ch === "ى") {
+                    mapped = "ي";
+                } else if (ch === "ة") {
+                    mapped = "ه";
+                } else if (ch === "ؤ") {
+                    mapped = "و";
+                } else if (ch === "ئ") {
+                    mapped = "ي";
+                } else {
+                    mapped = ch.toLowerCase();
+                }
+
+                normalized += mapped;
+                indexMap.push(i);
+                previousWasSpace = false;
+            }
+
+            if (normalized.endsWith(" ")) {
+                normalized = normalized.slice(0, -1);
+                indexMap.pop();
+            }
+
+            return { text: normalized, map: indexMap };
+        };
+
+        const normalizeSearch = (value) => normalizeWithMap(String(value ?? "")).text;
+
+        const appendHighlightedText = (container, text, tokens) => {
+            if (!text || tokens.length === 0) {
+                container.appendChild(document.createTextNode(text));
+                return;
+            }
+
+            const { text: norm, map } = normalizeWithMap(text);
+            const ranges = [];
+
+            tokens.forEach((token) => {
+                if (!token) {
+                    return;
+                }
+                let startIndex = 0;
+                while (startIndex <= norm.length - token.length) {
+                    const hit = norm.indexOf(token, startIndex);
+                    if (hit === -1) {
+                        break;
+                    }
+                    const origStart = map[hit];
+                    const lastNormIdx = hit + token.length - 1;
+                    const origEnd = map[lastNormIdx] + 1;
+                    ranges.push([origStart, origEnd]);
+                    startIndex = hit + token.length;
+                }
+            });
+
+            if (ranges.length === 0) {
+                container.appendChild(document.createTextNode(text));
+                return;
+            }
+
+            ranges.sort((a, b) => a[0] - b[0] || b[1] - a[1]);
+            const merged = [ranges[0]];
+            for (let i = 1; i < ranges.length; i += 1) {
+                const prev = merged[merged.length - 1];
+                const curr = ranges[i];
+                if (curr[0] <= prev[1]) {
+                    prev[1] = Math.max(prev[1], curr[1]);
+                } else {
+                    merged.push(curr);
+                }
+            }
+
+            let cursor = 0;
+            merged.forEach(([start, end]) => {
+                if (start > cursor) {
+                    container.appendChild(document.createTextNode(text.slice(cursor, start)));
+                }
+                const mark = document.createElement("mark");
+                mark.className = "app-search-mark";
+                mark.textContent = text.slice(start, end);
+                container.appendChild(mark);
+                cursor = end;
+            });
+
+            if (cursor < text.length) {
+                container.appendChild(document.createTextNode(text.slice(cursor)));
+            }
+        };
+
+        // Build index exclusively from already-authorized rendered links
+        const searchIndex = Array.from(navTree.querySelectorAll("[data-nav-search-item]")).map((linkEl, order) => {
+            const href = linkEl.getAttribute("href") ?? "#";
+            const itemLabel = linkEl.dataset.itemLabel ?? linkEl.textContent?.trim() ?? "";
+            const moduleLabel = linkEl.dataset.moduleLabel ?? "";
+            const sectionLabel = linkEl.dataset.sectionLabel ?? "";
+            const iconSvg = linkEl.querySelector(".app-nav-icon svg");
+            const normEn = normalizeSearch(linkEl.dataset.searchEn ?? "");
+            const normAr = normalizeSearch(linkEl.dataset.searchAr ?? "");
+            const normDisplay = normalizeSearch(itemLabel);
+            const haystack = normalizeSearch([
+                linkEl.dataset.searchEn ?? "",
+                linkEl.dataset.searchAr ?? "",
+                linkEl.dataset.moduleEn ?? "",
+                linkEl.dataset.moduleAr ?? "",
+                linkEl.dataset.sectionEn ?? "",
+                linkEl.dataset.sectionAr ?? "",
+                itemLabel,
+                moduleLabel,
+                sectionLabel
+            ].join(" "));
+
+            return {
+                href,
+                itemLabel,
+                moduleLabel,
+                sectionLabel,
+                iconSvg,
+                normEn,
+                normAr,
+                normDisplay,
+                haystack,
+                order,
+                isDirect: linkEl.dataset.groupKey === "main"
+            };
+        });
+
+        const resultsCountTemplate = searchRoot.dataset.resultsCountTemplate ?? "{0}";
+        const noResultsText = searchRoot.dataset.noResultsText ?? "No matching screens found";
+        let activeResultIndex = -1;
+
+        const getResultLinks = () => Array.from(searchList.querySelectorAll(".app-search-result-link"));
+
+        const setFocusedResult = (index) => {
+            const links = getResultLinks();
+            if (links.length === 0) {
+                activeResultIndex = -1;
+                searchInput.removeAttribute("aria-activedescendant");
+                return;
+            }
+
+            const bounded = ((index % links.length) + links.length) % links.length;
+            activeResultIndex = bounded;
+
+            links.forEach((link, idx) => {
+                const isFocused = idx === bounded;
+                link.classList.toggle("is-focused", isFocused);
+                link.setAttribute("aria-selected", String(isFocused));
+                if (isFocused) {
+                    searchInput.setAttribute("aria-activedescendant", link.id);
+                    link.scrollIntoView({ block: "nearest" });
+                }
+            });
+        };
+
+        const announceStatus = (message) => {
+            if (searchStatus instanceof HTMLElement) {
+                searchStatus.textContent = message;
+            }
+        };
+
+        const closeSearch = () => {
+            searchPanel.hidden = true;
+            navTree.hidden = false;
+            searchInput.setAttribute("aria-expanded", "false");
+            searchInput.removeAttribute("aria-activedescendant");
+            searchList.textContent = "";
+            searchEmpty.hidden = true;
+            activeResultIndex = -1;
+            announceStatus("");
+        };
+
+        const renderSearch = () => {
+            const rawQuery = searchInput.value;
+            const hasValue = rawQuery.trim().length > 0;
+
+            if (searchField instanceof HTMLElement) {
+                searchField.classList.toggle("has-value", hasValue);
+            }
+            if (searchClearBtn instanceof HTMLButtonElement) {
+                searchClearBtn.hidden = !hasValue;
+            }
+
+            if (!hasValue) {
+                closeSearch();
+                return;
+            }
+
+            const normalizedQuery = normalizeSearch(rawQuery);
+            const tokens = normalizedQuery.split(" ").filter(Boolean);
+            const matches = searchIndex
+                .filter((entry) => tokens.every((token) => entry.haystack.includes(token)))
+                .map((entry) => {
+                    let rank = 3;
+                    if (entry.normDisplay === normalizedQuery || entry.normEn === normalizedQuery || entry.normAr === normalizedQuery) {
+                        rank = 0;
+                    } else if (
+                        entry.normDisplay.startsWith(normalizedQuery)
+                        || entry.normEn.startsWith(normalizedQuery)
+                        || entry.normAr.startsWith(normalizedQuery)
+                    ) {
+                        rank = 1;
+                    } else if (
+                        tokens.every((token) => entry.normEn.includes(token))
+                        || tokens.every((token) => entry.normAr.includes(token))
+                    ) {
+                        rank = 2;
+                    }
+                    return { entry, rank };
+                })
+                .sort((a, b) => a.rank - b.rank || a.entry.order - b.entry.order)
+                .map((item) => item.entry);
+
+            navTree.hidden = true;
+            searchPanel.hidden = false;
+            searchInput.setAttribute("aria-expanded", "true");
+            searchList.textContent = "";
+            activeResultIndex = -1;
+            searchInput.removeAttribute("aria-activedescendant");
+
+            if (matches.length === 0) {
+                searchEmpty.hidden = false;
+                announceStatus(noResultsText);
+                return;
+            }
+
+            searchEmpty.hidden = true;
+            const fragment = document.createDocumentFragment();
+
+            matches.forEach((entry, idx) => {
+                const li = document.createElement("li");
+                li.setAttribute("role", "none");
+
+                const a = document.createElement("a");
+                a.href = entry.href;
+                a.id = `app-search-result-${idx}`;
+                a.className = "app-search-result-link";
+                a.setAttribute("role", "option");
+                a.setAttribute("aria-selected", "false");
+
+                const iconWrap = document.createElement("span");
+                iconWrap.className = "app-search-result-icon";
+                iconWrap.setAttribute("aria-hidden", "true");
+                if (entry.iconSvg) {
+                    iconWrap.appendChild(entry.iconSvg.cloneNode(true));
+                }
+                a.appendChild(iconWrap);
+
+                const body = document.createElement("span");
+                body.className = "app-search-result-body";
+
+                const titleEl = document.createElement("span");
+                titleEl.className = "app-search-result-title";
+                appendHighlightedText(titleEl, entry.itemLabel, tokens);
+                body.appendChild(titleEl);
+
+                if (!entry.isDirect && entry.moduleLabel) {
+                    const metaText = entry.sectionLabel
+                        ? `${entry.moduleLabel} · ${entry.sectionLabel}`
+                        : entry.moduleLabel;
+                    const metaEl = document.createElement("span");
+                    metaEl.className = "app-search-result-meta";
+                    appendHighlightedText(metaEl, metaText, tokens);
+                    body.appendChild(metaEl);
+                }
+
+                a.appendChild(body);
+                li.appendChild(a);
+                fragment.appendChild(li);
+            });
+
+            searchList.appendChild(fragment);
+            announceStatus(resultsCountTemplate.replace("{0}", String(matches.length)));
+        };
+
+        const clearAndFocus = () => {
+            searchInput.value = "";
+            renderSearch();
+            searchInput.focus();
+        };
+
+        const focusSidebarSearch = () => {
+            if (drawerQuery.matches && typeof bootstrap !== "undefined" && typeof bootstrap.Offcanvas === "function") {
+                const instance = bootstrap.Offcanvas.getOrCreateInstance(appSidebar);
+                const onShown = () => {
+                    appSidebar.removeEventListener("shown.bs.offcanvas", onShown);
+                    searchInput.focus();
+                    searchInput.select();
+                };
+                appSidebar.addEventListener("shown.bs.offcanvas", onShown);
+                instance.show();
+                return;
+            }
+
+            expandDesktopSidebar();
+            searchInput.focus();
+            searchInput.select();
+        };
+
+        searchInput.addEventListener("input", renderSearch);
+
+        searchInput.addEventListener("keydown", (event) => {
+            if (event.key === "ArrowDown") {
+                if (!searchPanel.hidden && getResultLinks().length > 0) {
+                    event.preventDefault();
+                    setFocusedResult(activeResultIndex + 1);
+                }
+            } else if (event.key === "ArrowUp") {
+                if (!searchPanel.hidden && getResultLinks().length > 0) {
+                    event.preventDefault();
+                    setFocusedResult(activeResultIndex <= 0 ? getResultLinks().length - 1 : activeResultIndex - 1);
+                }
+            } else if (event.key === "Enter") {
+                if (!searchPanel.hidden) {
+                    const links = getResultLinks();
+                    if (links.length > 0) {
+                        event.preventDefault();
+                        const target = activeResultIndex >= 0 ? links[activeResultIndex] : links[0];
+                        target.click();
+                    }
+                }
+            } else if (event.key === "Escape") {
+                if (searchInput.value.length > 0) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    searchInput.value = "";
+                    renderSearch();
+                } else {
+                    searchInput.blur();
+                }
+            }
+        });
+
+        if (searchClearBtn instanceof HTMLButtonElement) {
+            searchClearBtn.addEventListener("click", clearAndFocus);
+        }
+
+        if (searchRailBtn instanceof HTMLButtonElement) {
+            searchRailBtn.addEventListener("click", () => {
+                expandDesktopSidebar();
+                searchInput.focus();
+            });
+        }
+
+        // Non-intrusive global shortcuts: Ctrl+K / Cmd+K, or '/' outside form inputs
+        document.addEventListener("keydown", (event) => {
+            const isCmdOrCtrlK = (event.ctrlKey || event.metaKey)
+                && !event.altKey
+                && !event.shiftKey
+                && event.key.toLowerCase() === "k";
+
+            if (isCmdOrCtrlK) {
+                event.preventDefault();
+                focusSidebarSearch();
+                return;
+            }
+
+            if (event.key === "/"
+                && !event.ctrlKey
+                && !event.metaKey
+                && !event.altKey) {
+                const active = document.activeElement;
+                const isEditable = active instanceof HTMLElement && (
+                    active.tagName === "INPUT"
+                    || active.tagName === "TEXTAREA"
+                    || active.tagName === "SELECT"
+                    || active.isContentEditable
+                );
+                if (!isEditable) {
+                    event.preventDefault();
+                    focusSidebarSearch();
+                }
+            }
         });
     }
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 using ClothingStoreERP.Web.Navigation;
 
@@ -15,14 +16,16 @@ public sealed class SidebarNavigationTests
     }
 
     [Fact]
-    public void AuthenticatedNonAdminHasMainGroupWithHomeOnly()
+    public void AuthenticatedNonAdminHasDirectHomeOnly()
     {
         var user = CreateUser(admin: false);
 
         var groups = SidebarNavigation.Build(user, "Home", "Index");
 
         var group = Assert.Single(groups);
+        Assert.Equal("main", group.Key);
         Assert.Equal("Navigation_MainGroup", group.LabelResourceKey);
+        Assert.False(group.IsCollapsible);
         Assert.True(group.IsCurrent);
         var item = Assert.Single(group.Items);
         Assert.Equal("Navigation_Home", item.LabelResourceKey);
@@ -32,82 +35,130 @@ public sealed class SidebarNavigationTests
     }
 
     [Fact]
-    public void NonAdminDoesNotSeeCatalogGroupOnCatalogRoute()
+    public void NonAdminDoesNotSeeRestrictedModulesOnRestrictedRoutes()
     {
         var user = CreateUser(admin: false);
 
-        var groups = SidebarNavigation.Build(user, "Catalog", "Index");
-
-        var group = Assert.Single(groups);
-        Assert.False(group.IsCurrent);
-        Assert.False(Assert.Single(group.Items).IsActive);
+        foreach (var (controller, action) in new[]
+                 {
+                     ("Catalog", "Index"),
+                     ("Inventory", "Index"),
+                     ("Purchasing", "Suppliers"),
+                     ("Sales", "Pos"),
+                     ("Accounting", "Accounts")
+                 })
+        {
+            var groups = SidebarNavigation.Build(user, controller, action);
+            var group = Assert.Single(groups);
+            Assert.False(group.IsCurrent);
+            Assert.False(Assert.Single(group.Items).IsActive);
+        }
     }
 
     [Fact]
-    public void AdminHasMainCatalogInventoryAndPurchasingGroups()
+    public void AdminHasWorkflowOrderedModulesAndAll27UniqueScreens()
     {
         var user = CreateUser(admin: true);
 
         var groups = SidebarNavigation.Build(user, "Home", "Index");
 
         Assert.Equal(6, groups.Count);
-        Assert.Equal("Navigation_MainGroup", groups[0].LabelResourceKey);
-        Assert.Equal("Catalog_Title", groups[1].LabelResourceKey);
-        Assert.Equal("Inventory_Title", groups[2].LabelResourceKey);
-        Assert.Equal("Purchasing_Title", groups[3].LabelResourceKey);
-        Assert.Equal("Sales_Title", groups[4].LabelResourceKey);
-        Assert.Equal("Accounting_Title", groups[5].LabelResourceKey);
-        Assert.False(groups[1].IsCurrent);
-        Assert.False(groups[2].IsCurrent);
-        Assert.False(groups[3].IsCurrent);
-        Assert.False(groups[4].IsCurrent);
-        Assert.False(groups[5].IsCurrent);
-        Assert.Collection(
-            groups[1].Items,
-            item =>
-            {
-                Assert.Equal("Navigation_Catalog", item.LabelResourceKey);
-                Assert.Equal("Catalog", item.Controller);
-                Assert.Equal("Index", item.Action);
-            },
-            item =>
-            {
-                Assert.Equal("Catalog_CategoriesTitle", item.LabelResourceKey);
-                Assert.Equal("Catalog", item.Controller);
-                Assert.Equal("Categories", item.Action);
-            },
-            item =>
-            {
-                Assert.Equal("Catalog_BrandsTitle", item.LabelResourceKey);
-                Assert.Equal("Catalog", item.Controller);
-                Assert.Equal("Brands", item.Action);
-            });
-        Assert.Collection(
-            groups[2].Items,
-            item =>
-            {
-                Assert.Equal("Inventory_BalancesTitle", item.LabelResourceKey);
-                Assert.Equal("Inventory", item.Controller);
-                Assert.Equal("Index", item.Action);
-            },
-            item =>
-            {
-                Assert.Equal("Inventory_MovementsTitle", item.LabelResourceKey);
-                Assert.Equal("Inventory", item.Controller);
-                Assert.Equal("Movements", item.Action);
-            },
-            item =>
-            {
-                Assert.Equal("Inventory_OpeningBalancesTitle", item.LabelResourceKey);
-                Assert.Equal("Inventory", item.Controller);
-                Assert.Equal("OpeningBalances", item.Action);
-            },
-            item =>
-            {
-                Assert.Equal("Inventory_StocktakesTitle", item.LabelResourceKey);
-                Assert.Equal("Inventory", item.Controller);
-                Assert.Equal("Stocktakes", item.Action);
-            });
+        Assert.Equal(
+            ["main", "sales", "inventory", "purchasing", "catalog", "accounting"],
+            groups.Select(g => g.Key));
+        Assert.Equal(
+            [
+                "Navigation_MainGroup",
+                "Sales_Title",
+                "Inventory_Title",
+                "Purchasing_Title",
+                "Catalog_Title",
+                "Accounting_Title"
+            ],
+            groups.Select(g => g.LabelResourceKey));
+
+        // Only Home is non-collapsible and active on /
+        Assert.False(groups[0].IsCollapsible);
+        Assert.True(groups[0].IsCurrent);
+        for (var i = 1; i < groups.Count; i++)
+        {
+            Assert.True(groups[i].IsCollapsible);
+            Assert.False(groups[i].IsCurrent);
+        }
+
+        // Every implemented screen appears exactly once with no duplicate routes
+        var allItems = groups.SelectMany(g => g.Items).ToList();
+        Assert.Equal(27, allItems.Count);
+        var distinctRoutes = allItems
+            .Select(i => $"{i.Controller}/{i.Action}".ToUpperInvariant())
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        Assert.Equal(allItems.Count, distinctRoutes.Count);
+
+        // Verify logical ordering inside each module
+        Assert.Equal(
+            ["Pos", "Invoices", "Returns", "Payments", "Customers"],
+            groups[1].Items.Select(i => i.Action));
+        Assert.Equal(
+            ["Index", "Movements", "Stocktakes", "OpeningBalances"],
+            groups[2].Items.Select(i => i.Action));
+        Assert.Equal(
+            ["Invoices", "Returns", "Payments", "Suppliers"],
+            groups[3].Items.Select(i => i.Action));
+        Assert.Equal(
+            ["Index", "Categories", "Brands"],
+            groups[4].Items.Select(i => i.Action));
+        Assert.Equal(
+            [
+                "JournalEntries",
+                "AccountLedger",
+                "TrialBalance",
+                "IncomeStatement",
+                "BalanceSheet",
+                "CashFlowStatement",
+                "PurchaseDiscountReport",
+                "Accounts",
+                "OpeningBalances",
+                "Periods"
+            ],
+            groups[5].Items.Select(i => i.Action));
+
+        // Accounting preserves its 3 logical sections
+        Assert.Equal(
+            [
+                "Sidebar_Section_Operations",
+                "Sidebar_Section_Reports",
+                "Sidebar_Section_Setup"
+            ],
+            groups[5].Items.Select(i => i.SectionLabelResourceKey).Distinct());
+    }
+
+    [Theory]
+    [InlineData("Pos", "Sales_PosTitle")]
+    [InlineData("Invoices", "Sales_InvoicesTitle")]
+    [InlineData("CreateInvoice", "Sales_InvoicesTitle")]
+    [InlineData("EditInvoice", "Sales_InvoicesTitle")]
+    [InlineData("InvoiceDetails", "Sales_InvoicesTitle")]
+    [InlineData("Returns", "Sales_ReturnsTitle")]
+    [InlineData("CreateReturn", "Sales_ReturnsTitle")]
+    [InlineData("ReturnDetails", "Sales_ReturnsTitle")]
+    [InlineData("Payments", "Sales_PaymentsTitle")]
+    [InlineData("CreatePayment", "Sales_PaymentsTitle")]
+    [InlineData("Customers", "Sales_CustomersTitle")]
+    [InlineData("CreateCustomer", "Sales_CustomersTitle")]
+    [InlineData("EditCustomer", "Sales_CustomersTitle")]
+    [InlineData("CustomerDetails", "Sales_CustomersTitle")]
+    [InlineData("CustomerStatement", "Sales_CustomersTitle")]
+    public void SalesSubPagesActivateTheirOwnEntryOnly(string action, string expectedLabelKey)
+    {
+        var groups = SidebarNavigation.Build(CreateUser(admin: true), "Sales", action);
+
+        var salesGroup = Assert.Single(groups, g => g.Key == "sales");
+        Assert.True(salesGroup.IsCurrent);
+        Assert.Single(groups, g => g.IsCurrent);
+        var active = Assert.Single(salesGroup.Items, item => item.IsActive);
+        Assert.Equal(expectedLabelKey, active.LabelResourceKey);
+        Assert.Single(groups.SelectMany(group => group.Items), item => item.IsActive);
     }
 
     [Theory]
@@ -115,33 +166,48 @@ public sealed class SidebarNavigationTests
     [InlineData("Product", "Inventory_BalancesTitle")]
     [InlineData("Adjust", "Inventory_BalancesTitle")]
     [InlineData("Movements", "Inventory_MovementsTitle")]
-    [InlineData("OpeningBalances", "Inventory_OpeningBalancesTitle")]
-    [InlineData("CreateOpeningBalance", "Inventory_OpeningBalancesTitle")]
-    [InlineData("OpeningBalanceDetails", "Inventory_OpeningBalancesTitle")]
     [InlineData("Stocktakes", "Inventory_StocktakesTitle")]
     [InlineData("CreateStocktake", "Inventory_StocktakesTitle")]
     [InlineData("StocktakeDetails", "Inventory_StocktakesTitle")]
+    [InlineData("OpeningBalances", "Inventory_OpeningBalancesTitle")]
+    [InlineData("CreateOpeningBalance", "Inventory_OpeningBalancesTitle")]
+    [InlineData("OpeningBalanceDetails", "Inventory_OpeningBalancesTitle")]
     public void InventoryActionsActivateTheirOwnEntryOnly(string action, string expectedLabelKey)
     {
         var groups = SidebarNavigation.Build(CreateUser(admin: true), "Inventory", action);
 
-        var inventoryGroup = groups[2];
+        var inventoryGroup = Assert.Single(groups, g => g.Key == "inventory");
         Assert.True(inventoryGroup.IsCurrent);
-        Assert.False(groups[0].IsCurrent);
-        Assert.False(groups[1].IsCurrent);
+        Assert.Single(groups, g => g.IsCurrent);
         var active = Assert.Single(inventoryGroup.Items, item => item.IsActive);
         Assert.Equal(expectedLabelKey, active.LabelResourceKey);
         Assert.Single(groups.SelectMany(group => group.Items), item => item.IsActive);
     }
 
-    [Fact]
-    public void NonAdminDoesNotSeeInventoryGroupOnInventoryRoute()
+    [Theory]
+    [InlineData("Invoices", "Purchasing_InvoicesTitle")]
+    [InlineData("CreateInvoice", "Purchasing_InvoicesTitle")]
+    [InlineData("EditInvoice", "Purchasing_InvoicesTitle")]
+    [InlineData("InvoiceDetails", "Purchasing_InvoicesTitle")]
+    [InlineData("Returns", "Purchasing_ReturnsTitle")]
+    [InlineData("CreateReturn", "Purchasing_ReturnsTitle")]
+    [InlineData("EditReturn", "Purchasing_ReturnsTitle")]
+    [InlineData("ReturnDetails", "Purchasing_ReturnsTitle")]
+    [InlineData("Payments", "Purchasing_PaymentsTitle")]
+    [InlineData("CreatePayment", "Purchasing_PaymentsTitle")]
+    [InlineData("Suppliers", "Purchasing_SuppliersTitle")]
+    [InlineData("CreateSupplier", "Purchasing_SuppliersTitle")]
+    [InlineData("EditSupplier", "Purchasing_SuppliersTitle")]
+    public void PurchasingSubPagesActivateTheirOwnEntryOnly(string action, string expectedLabelKey)
     {
-        var groups = SidebarNavigation.Build(CreateUser(admin: false), "Inventory", "Index");
+        var groups = SidebarNavigation.Build(CreateUser(admin: true), "Purchasing", action);
 
-        var group = Assert.Single(groups);
-        Assert.False(group.IsCurrent);
-        Assert.False(Assert.Single(group.Items).IsActive);
+        var purchasingGroup = Assert.Single(groups, g => g.Key == "purchasing");
+        Assert.True(purchasingGroup.IsCurrent);
+        Assert.Single(groups, g => g.IsCurrent);
+        var active = Assert.Single(purchasingGroup.Items, item => item.IsActive);
+        Assert.Equal(expectedLabelKey, active.LabelResourceKey);
+        Assert.Single(groups.SelectMany(group => group.Items), item => item.IsActive);
     }
 
     [Theory]
@@ -155,15 +221,14 @@ public sealed class SidebarNavigationTests
     {
         var groups = SidebarNavigation.Build(CreateUser(admin: true), "Catalog", action);
 
-        var catalogGroup = groups[1];
+        var catalogGroup = Assert.Single(groups, g => g.Key == "catalog");
         Assert.True(catalogGroup.IsCurrent);
+        Assert.Single(groups, g => g.IsCurrent);
         Assert.Collection(
             catalogGroup.Items,
             item => Assert.True(item.IsActive),
             item => Assert.False(item.IsActive),
             item => Assert.False(item.IsActive));
-        Assert.False(groups[0].Items[0].IsActive);
-
         Assert.Single(groups.SelectMany(group => group.Items), item => item.IsActive);
     }
 
@@ -178,115 +243,16 @@ public sealed class SidebarNavigationTests
     {
         var groups = SidebarNavigation.Build(CreateUser(admin: true), "Catalog", action);
 
-        var catalogGroup = groups[1];
+        var catalogGroup = Assert.Single(groups, g => g.Key == "catalog");
         Assert.True(catalogGroup.IsCurrent);
+        Assert.Single(groups, g => g.IsCurrent);
         var active = Assert.Single(catalogGroup.Items, item => item.IsActive);
         Assert.Equal(expectedLabelKey, active.LabelResourceKey);
         Assert.Single(groups.SelectMany(group => group.Items), item => item.IsActive);
     }
 
-    [Fact]
-    public void UnrelatedRouteHasNoActiveCatalogEntry()
-    {
-        var groups = SidebarNavigation.Build(CreateUser(admin: true), "Catalog", "UnknownAction");
-
-        var catalogGroup = groups[1];
-        Assert.False(catalogGroup.IsCurrent);
-        Assert.DoesNotContain(catalogGroup.Items, item => item.IsActive);
-
-        var homeGroups = SidebarNavigation.Build(CreateUser(admin: true), "Home", "Privacy");
-        Assert.False(homeGroups[0].Items[0].IsActive);
-        Assert.False(homeGroups[0].IsCurrent);
-        Assert.DoesNotContain(homeGroups.SelectMany(group => group.Items), item => item.IsActive);
-    }
-
     [Theory]
-    [InlineData("Suppliers", "Purchasing_SuppliersTitle")]
-    [InlineData("CreateSupplier", "Purchasing_SuppliersTitle")]
-    [InlineData("EditSupplier", "Purchasing_SuppliersTitle")]
-    [InlineData("Invoices", "Purchasing_InvoicesTitle")]
-    [InlineData("CreateInvoice", "Purchasing_InvoicesTitle")]
-    [InlineData("EditInvoice", "Purchasing_InvoicesTitle")]
-    [InlineData("InvoiceDetails", "Purchasing_InvoicesTitle")]
-    [InlineData("Payments", "Purchasing_PaymentsTitle")]
-    [InlineData("CreatePayment", "Purchasing_PaymentsTitle")]
-    [InlineData("Returns", "Purchasing_ReturnsTitle")]
-    [InlineData("CreateReturn", "Purchasing_ReturnsTitle")]
-    [InlineData("EditReturn", "Purchasing_ReturnsTitle")]
-    [InlineData("ReturnDetails", "Purchasing_ReturnsTitle")]
-    public void PurchasingSubPagesActivateTheirOwnEntry(string action, string expectedLabelKey)
-    {
-        var groups = SidebarNavigation.Build(CreateUser(admin: true), "Purchasing", action);
-
-        var purchasingGroup = groups[3];
-        Assert.True(purchasingGroup.IsCurrent);
-        var active = Assert.Single(purchasingGroup.Items, item => item.IsActive);
-        Assert.Equal(expectedLabelKey, active.LabelResourceKey);
-        Assert.Single(groups.SelectMany(group => group.Items), item => item.IsActive);
-    }
-
-    [Fact]
-    public void NonAdminDoesNotSeePurchasingGroupOnPurchasingRoute()
-    {
-        var user = CreateUser(admin: false);
-
-        var groups = SidebarNavigation.Build(user, "Purchasing", "Suppliers");
-
-        var group = Assert.Single(groups);
-        Assert.False(group.IsCurrent);
-        Assert.False(Assert.Single(group.Items).IsActive);
-    }
-
-    [Fact]
-    public void PurchasingItemsHaveDedicatedIcons()
-    {
-        var groups = SidebarNavigation.Build(CreateUser(admin: true), "Purchasing", "Suppliers");
-        var icons = groups[3].Items.Select(SidebarNavigation.GetIconName).ToArray();
-
-        Assert.Equal(
-            ["purchasing-suppliers", "purchasing-invoices", "purchasing-payments", "purchasing-returns"],
-            icons);
-    }
-
-    [Theory]
-    [InlineData("Pos", "Sales_PosTitle")]
-    [InlineData("Invoices", "Sales_InvoicesTitle")]
-    [InlineData("CreateInvoice", "Sales_InvoicesTitle")]
-    [InlineData("EditInvoice", "Sales_InvoicesTitle")]
-    [InlineData("InvoiceDetails", "Sales_InvoicesTitle")]
-    [InlineData("Customers", "Sales_CustomersTitle")]
-    [InlineData("CreateCustomer", "Sales_CustomersTitle")]
-    [InlineData("EditCustomer", "Sales_CustomersTitle")]
-    [InlineData("CustomerDetails", "Sales_CustomersTitle")]
-    [InlineData("CustomerStatement", "Sales_CustomersTitle")]
-    [InlineData("Payments", "Sales_PaymentsTitle")]
-    [InlineData("CreatePayment", "Sales_PaymentsTitle")]
-    [InlineData("Returns", "Sales_ReturnsTitle")]
-    [InlineData("CreateReturn", "Sales_ReturnsTitle")]
-    [InlineData("ReturnDetails", "Sales_ReturnsTitle")]
-    public void SalesSubPagesActivateTheirOwnEntry(string action, string expectedLabelKey)
-    {
-        var groups = SidebarNavigation.Build(CreateUser(admin: true), "Sales", action);
-
-        var salesGroup = groups[4];
-        Assert.True(salesGroup.IsCurrent);
-        var active = Assert.Single(salesGroup.Items, item => item.IsActive);
-        Assert.Equal(expectedLabelKey, active.LabelResourceKey);
-        Assert.Single(groups.SelectMany(group => group.Items), item => item.IsActive);
-    }
-
-    [Fact]
-    public void SalesItemsIncludePaymentsAndHaveDedicatedIcons()
-    {
-        var groups = SidebarNavigation.Build(CreateUser(admin: true), "Sales", "Payments");
-        var icons = groups[4].Items.Select(SidebarNavigation.GetIconName).ToArray();
-
-        Assert.Equal(
-            ["sales-pos", "purchasing-invoices", "purchasing-suppliers", "purchasing-payments", "purchasing-returns"],
-            icons);
-    }
-
-    [Theory]
+    [InlineData("Index", "Accounting_AccountsTitle")]
     [InlineData("Accounts", "Accounting_AccountsTitle")]
     [InlineData("CreateAccount", "Accounting_AccountsTitle")]
     [InlineData("EditAccount", "Accounting_AccountsTitle")]
@@ -302,47 +268,185 @@ public sealed class SidebarNavigationTests
     [InlineData("BalanceSheet", "Accounting_BalanceSheetTitle")]
     [InlineData("CashFlowStatement", "Accounting_CashFlowTitle")]
     [InlineData("PurchaseDiscountReport", "Accounting_PurchaseDiscountReportTitle")]
-    public void AccountingSubPagesActivateTheirOwnEntry(string action, string expectedLabelKey)
+    public void AccountingSubPagesActivateTheirOwnEntryOnly(string action, string expectedLabelKey)
     {
         var groups = SidebarNavigation.Build(CreateUser(admin: true), "Accounting", action);
 
-        var accountingGroup = groups[5];
+        var accountingGroup = Assert.Single(groups, g => g.Key == "accounting");
         Assert.True(accountingGroup.IsCurrent);
+        Assert.Single(groups, g => g.IsCurrent);
         var active = Assert.Single(accountingGroup.Items, item => item.IsActive);
         Assert.Equal(expectedLabelKey, active.LabelResourceKey);
         Assert.Single(groups.SelectMany(group => group.Items), item => item.IsActive);
     }
 
     [Fact]
-    public void NonAdminDoesNotSeeAccountingGroupOnAccountingRoute()
+    public void UnrelatedRouteHasNoActiveEntry()
     {
-        var groups = SidebarNavigation.Build(CreateUser(admin: false), "Accounting", "Accounts");
+        var groups = SidebarNavigation.Build(CreateUser(admin: true), "Catalog", "UnknownAction");
+        Assert.DoesNotContain(groups, g => g.IsCurrent);
+        Assert.DoesNotContain(groups.SelectMany(g => g.Items), i => i.IsActive);
 
-        var group = Assert.Single(groups);
-        Assert.False(group.IsCurrent);
-        Assert.False(Assert.Single(group.Items).IsActive);
+        var homeGroups = SidebarNavigation.Build(CreateUser(admin: true), "Home", "Privacy");
+        Assert.DoesNotContain(homeGroups, g => g.IsCurrent);
+        Assert.DoesNotContain(homeGroups.SelectMany(g => g.Items), i => i.IsActive);
     }
 
     [Fact]
-    public void AccountingItemsHaveDedicatedIcons()
+    public void EveryModuleItemHasADedicatedNonFallbackIcon()
     {
-        var groups = SidebarNavigation.Build(CreateUser(admin: true), "Accounting", "Accounts");
-        var icons = groups[5].Items.Select(SidebarNavigation.GetIconName).ToArray();
+        var groups = SidebarNavigation.Build(CreateUser(admin: true), "Home", "Index");
+        foreach (var item in groups.SelectMany(g => g.Items))
+        {
+            Assert.NotEqual("dot", SidebarNavigation.GetIconName(item));
+        }
 
+        var salesIcons = groups.Single(g => g.Key == "sales").Items.Select(SidebarNavigation.GetIconName).ToArray();
+        Assert.Equal(
+            ["sales-pos", "sales-invoices", "sales-returns", "sales-payments", "sales-customers"],
+            salesIcons);
+
+        var purchasingIcons = groups.Single(g => g.Key == "purchasing").Items.Select(SidebarNavigation.GetIconName).ToArray();
+        Assert.Equal(
+            ["purchasing-invoices", "purchasing-returns", "purchasing-payments", "purchasing-suppliers"],
+            purchasingIcons);
+
+        var accountingIcons = groups.Single(g => g.Key == "accounting").Items.Select(SidebarNavigation.GetIconName).ToArray();
         Assert.Equal(
             [
-                "accounting-accounts",
                 "accounting-journals",
                 "accounting-ledger",
                 "accounting-trial-balance",
-                "accounting-periods",
-                "accounting-opening",
                 "accounting-income-statement",
                 "accounting-balance-sheet",
                 "accounting-cash-flow",
-                "accounting-purchase-discounts"
+                "accounting-purchase-discounts",
+                "accounting-accounts",
+                "accounting-opening",
+                "accounting-periods"
             ],
-            icons);
+            accountingIcons);
+    }
+
+    // --- Sidebar Search Unit Tests ---
+
+    [Fact]
+    public void SearchEmptyOrWhitespaceReturnsNoResults()
+    {
+        var admin = CreateUser(admin: true);
+
+        Assert.Empty(SidebarNavigation.Search(admin, null));
+        Assert.Empty(SidebarNavigation.Search(admin, ""));
+        Assert.Empty(SidebarNavigation.Search(admin, "   "));
+    }
+
+    [Fact]
+    public void SearchMatchesEnglishCaseInsensitivelyWithParentModule()
+    {
+        var admin = CreateUser(admin: true);
+        var en = CultureInfo.GetCultureInfo("en-US");
+
+        var results = SidebarNavigation.Search(admin, "TRIAL balance", en);
+
+        var match = Assert.Single(results);
+        Assert.Equal("Accounting", match.Item.Controller);
+        Assert.Equal("TrialBalance", match.Item.Action);
+        Assert.Equal("Trial Balance", match.Label);
+        Assert.Equal("Accounting", match.GroupLabel);
+        Assert.Equal("Daily Operations", match.SectionLabel);
+    }
+
+    [Fact]
+    public void SearchNormalizesArabicHamzaTehMarbutaAndDiacritics()
+    {
+        var admin = CreateUser(admin: true);
+        var ar = CultureInfo.GetCultureInfo("ar-EG");
+
+        // Without hamza/teh marbuta: "الارصده" matches "الأرصدة الافتتاحية" (both Inventory & Accounting)
+        var openingResults = SidebarNavigation.Search(admin, "الارصده الافتتاحيه", ar);
+        Assert.Equal(2, openingResults.Count);
+        Assert.Contains(openingResults, r => r.Item.Controller == "Inventory" && r.Item.Action == "OpeningBalances");
+        Assert.Contains(openingResults, r => r.Item.Controller == "Accounting" && r.Item.Action == "OpeningBalances");
+
+        // With diacritics & tatweel
+        var balanceSheetResults = SidebarNavigation.Search(admin, "المِيزَانيـه", ar);
+        var bs = Assert.Single(balanceSheetResults);
+        Assert.Equal("Accounting", bs.Item.Controller);
+        Assert.Equal("BalanceSheet", bs.Item.Action);
+    }
+
+    [Fact]
+    public void SearchSupportsCrossLanguageQueries()
+    {
+        var admin = CreateUser(admin: true);
+        var en = CultureInfo.GetCultureInfo("en-US");
+        var ar = CultureInfo.GetCultureInfo("ar-EG");
+
+        // Arabic query while viewing English UI: POS ranks first even though module name also contains "نقطة البيع"
+        var arInEn = SidebarNavigation.Search(admin, "نقطة البيع", en);
+        Assert.NotEmpty(arInEn);
+        Assert.Equal("Sales", arInEn[0].Item.Controller);
+        Assert.Equal("Pos", arInEn[0].Item.Action);
+        Assert.Equal("Point of Sale", arInEn[0].Label);
+
+        // Exact cross-language Arabic query
+        var arExactInEn = SidebarNavigation.Search(admin, "دليل الحسابات", en);
+        var accounts = Assert.Single(arExactInEn);
+        Assert.Equal("Accounting", accounts.Item.Controller);
+        Assert.Equal("Accounts", accounts.Item.Action);
+        Assert.Equal("Chart of Accounts", accounts.Label);
+
+        // English query while viewing Arabic UI
+        var enInAr = SidebarNavigation.Search(admin, "ledger", ar);
+        var ledger = Assert.Single(enInAr);
+        Assert.Equal("Accounting", ledger.Item.Controller);
+        Assert.Equal("AccountLedger", ledger.Item.Action);
+        Assert.Equal("دفتر الأستاذ للحساب", ledger.Label);
+    }
+
+    [Fact]
+    public void SearchByModuleNameReturnsAllScreensInThatModule()
+    {
+        var admin = CreateUser(admin: true);
+        var en = CultureInfo.GetCultureInfo("en-US");
+        var ar = CultureInfo.GetCultureInfo("ar-EG");
+
+        Assert.Equal(10, SidebarNavigation.Search(admin, "Accounting", en).Count);
+        Assert.Equal(10, SidebarNavigation.Search(admin, "الحسابات", ar).Count);
+        Assert.Equal(5, SidebarNavigation.Search(admin, "Sales", en).Count);
+    }
+
+    [Fact]
+    public void SearchReturnsEmptyForUnknownTerms()
+    {
+        var admin = CreateUser(admin: true);
+
+        Assert.Empty(SidebarNavigation.Search(admin, "xyznonexistent"));
+        Assert.Empty(SidebarNavigation.Search(admin, "غير موجود تماما"));
+    }
+
+    [Fact]
+    public void SearchRespectsAuthorizationFiltering()
+    {
+        var nonAdmin = CreateUser(admin: false);
+        var anonymous = new ClaimsPrincipal(new ClaimsIdentity());
+
+        // Non-Admin cannot discover any Admin-only screen via search
+        Assert.Empty(SidebarNavigation.Search(nonAdmin, "pos"));
+        Assert.Empty(SidebarNavigation.Search(nonAdmin, "accounting"));
+        Assert.Empty(SidebarNavigation.Search(nonAdmin, "الحسابات"));
+        Assert.Empty(SidebarNavigation.Search(nonAdmin, "المبيعات"));
+        Assert.Empty(SidebarNavigation.Search(nonAdmin, "catalog"));
+        Assert.Empty(SidebarNavigation.Search(nonAdmin, "inventory"));
+        Assert.Empty(SidebarNavigation.Search(nonAdmin, "purchasing"));
+
+        // Non-Admin can still find Home
+        var homeMatch = Assert.Single(SidebarNavigation.Search(nonAdmin, "home"));
+        Assert.Equal("Home", homeMatch.Item.Controller);
+        Assert.Equal("Index", homeMatch.Item.Action);
+
+        // Anonymous gets zero results even for Home
+        Assert.Empty(SidebarNavigation.Search(anonymous, "home"));
     }
 
     private static ClaimsPrincipal CreateUser(bool admin)

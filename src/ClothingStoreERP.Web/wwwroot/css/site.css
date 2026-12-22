@@ -19,10 +19,10 @@
     --erp-focus-ring: #1d5d7a;
 
     /* Shell Dimensions */
-    --erp-sidebar-width: 16.5rem;
-    --erp-sidebar-width-collapsed: 4.5rem;
-    --erp-header-height: 4rem;
-    --erp-transition: 220ms cubic-bezier(0.4, 0, 0.2, 1);
+    --erp-sidebar-width: 16rem;
+    --erp-sidebar-width-collapsed: 4.25rem;
+    --erp-header-height: 3.75rem;
+    --erp-transition: 200ms cubic-bezier(0.4, 0, 0.2, 1);
 
     /* Bootstrap 5.3 Theme Token Alignment */
     --bs-body-bg: var(--erp-canvas);
@@ -654,7 +654,7 @@ html[dir="rtl"] .seed-heading {
 }
 
 /* --------------------------------------------------------------------------
-   Sidebar (Bootstrap Offcanvas on <lg, Collapsible Sticky Rail on >=lg)
+   Sidebar (Compact Enterprise Navigation: Search + Accordion Modules + Rail)
    -------------------------------------------------------------------------- */
 .app-sidebar {
     --bs-offcanvas-width: var(--erp-sidebar-width);
@@ -667,95 +667,227 @@ html[dir="rtl"] .seed-heading {
     flex: 0 0 var(--erp-sidebar-width);
     color: #fff;
     background-color: var(--erp-navy) !important;
-    border-inline-end: 1px solid rgb(255 255 255 / 6%);
-    box-shadow: 1px 0 0 rgb(23 37 54 / 6%);
-}
-
-html[dir="rtl"] .app-sidebar {
-    box-shadow: -1px 0 0 rgb(23 37 54 / 6%);
+    border-inline-end: 1px solid rgb(255 255 255 / 7%);
 }
 
 .app-sidebar-brand {
     height: var(--erp-header-height);
-    padding-inline: 1rem;
+    padding-inline: 0.9rem;
     background-color: var(--erp-navy-deep);
-    border-bottom: 1px solid rgb(255 255 255 / 8%);
+    border-bottom: 1px solid rgb(255 255 255 / 7%);
     overflow: hidden;
     flex-shrink: 0;
 }
 
 .app-sidebar-brand-link {
-    gap: 0.75rem;
+    gap: 0.65rem;
     color: #fff;
-    border-radius: 0.5rem;
-    padding-block: 0.25rem;
+    border-radius: 0.45rem;
+    padding-block: 0.2rem;
     transition: opacity var(--erp-transition);
 }
 
     .app-sidebar-brand-link:hover {
         color: #fff;
+        opacity: 0.92;
     }
 
     .app-sidebar-brand-link:focus-visible {
-        outline: 2px solid #e6a88c;
+        outline: 2px solid #e8b298;
         outline-offset: 2px;
     }
 
-.app-sidebar-logo {
-    color: #fff;
-    background-color: var(--erp-terracotta);
-    box-shadow: 0 2px 6px rgb(0 0 0 / 22%);
+.app-sidebar-logo-full {
+    max-width: 12.25rem;
 }
 
-.app-sidebar-brand-text {
-    transition: opacity 150ms ease, width var(--erp-transition);
-    white-space: nowrap;
-}
-
-.app-sidebar-brand-name {
-    font-size: 1.05rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-    line-height: 1.2;
-}
-
-html[dir="rtl"] .app-sidebar-brand-name {
-    letter-spacing: 0;
+.app-sidebar-logo-compact {
+    width: 2.75rem;
 }
 
 .app-sidebar-header {
     min-height: var(--erp-header-height);
-    padding: 0.75rem 1rem;
+    padding: 0.6rem 0.9rem;
     color: #fff;
     background-color: var(--erp-navy-deep);
     border-bottom: 1px solid rgb(255 255 255 / 8%);
 }
 
-.app-sidebar-title {
-    font-size: 1.05rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-}
-
-html[dir="rtl"] .app-sidebar-title {
-    letter-spacing: 0;
-}
-
 .app-sidebar-close:focus-visible {
-    outline: 2px solid #e6a88c;
+    outline: 2px solid #e8b298;
     outline-offset: 2px;
     box-shadow: none;
 }
 
+/* Sidebar Search */
+.app-sidebar-search-wrap {
+    padding: 0.7rem 0.75rem 0.55rem;
+    border-bottom: 1px solid rgb(255 255 255 / 7%);
+    flex-shrink: 0;
+}
+
+.app-sidebar-search-rail-btn {
+    display: none;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-inline: auto;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid rgb(255 255 255 / 12%);
+    border-radius: 0.5rem;
+    color: rgb(255 255 255 / 76%);
+    background-color: rgb(255 255 255 / 6%);
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+    .app-sidebar-search-rail-btn:hover {
+        color: #fff;
+        background-color: rgb(255 255 255 / 12%);
+        border-color: rgb(255 255 255 / 20%);
+    }
+
+    .app-sidebar-search-rail-btn:focus-visible {
+        outline: 2px solid #e8b298;
+        outline-offset: 2px;
+    }
+
+.app-sidebar-search-field {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.app-sidebar-search-icon {
+    position: absolute;
+    inset-inline-start: 0.65rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: rgb(255 255 255 / 50%);
+    display: inline-flex;
+    align-items: center;
+    pointer-events: none;
+    transition: color 140ms ease;
+}
+
+.app-sidebar-search-input {
+    width: 100%;
+    height: 2.15rem;
+    padding-block: 0.3rem;
+    padding-inline-start: 2rem;
+    padding-inline-end: 3.1rem;
+    border: 1px solid rgb(255 255 255 / 12%);
+    border-radius: 0.5rem;
+    background-color: rgb(255 255 255 / 6%);
+    color: #fff;
+    font-size: 0.8125rem;
+    line-height: 1.35;
+    transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+    .app-sidebar-search-input::placeholder {
+        color: rgb(255 255 255 / 48%);
+    }
+
+    .app-sidebar-search-input:hover {
+        background-color: rgb(255 255 255 / 8%);
+        border-color: rgb(255 255 255 / 18%);
+    }
+
+    .app-sidebar-search-input:focus {
+        outline: none;
+        background-color: var(--erp-navy-deep);
+        border-color: var(--erp-terracotta);
+    }
+
+    .app-sidebar-search-input:focus-visible {
+        outline: 2px solid rgb(189 118 88 / 45%);
+        outline-offset: 0;
+    }
+
+    /* Hide native browser search cancel button so custom localized button stays clean */
+    .app-sidebar-search-input::-webkit-search-decoration,
+    .app-sidebar-search-input::-webkit-search-cancel-button {
+        -webkit-appearance: none;
+        appearance: none;
+        display: none;
+    }
+
+.app-sidebar-search-field:focus-within .app-sidebar-search-icon {
+    color: #e8b298;
+}
+
+.app-sidebar-search-field.has-value .app-sidebar-search-input {
+    padding-inline-end: 2rem;
+}
+
+.app-sidebar-search-kbd {
+    position: absolute;
+    inset-inline-end: 0.45rem;
+    top: 50%;
+    transform: translateY(-50%);
+    padding: 0.1rem 0.32rem;
+    border-radius: 0.28rem;
+    border: 1px solid rgb(255 255 255 / 14%);
+    background-color: rgb(255 255 255 / 6%);
+    color: rgb(255 255 255 / 50%);
+    font-family: inherit;
+    font-size: 0.625rem;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: 0.02em;
+    pointer-events: none;
+    unicode-bidi: isolate;
+}
+
+html[dir="rtl"] .app-sidebar-search-kbd {
+    left: 0.45rem;
+    right: auto;
+}
+
+.app-sidebar-search-field.has-value .app-sidebar-search-kbd,
+.app-sidebar-search-field:focus-within .app-sidebar-search-kbd {
+    opacity: 0;
+}
+
+.app-sidebar-search-clear {
+    position: absolute;
+    inset-inline-end: 0.35rem;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.45rem;
+    height: 1.45rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0.35rem;
+    color: rgb(255 255 255 / 65%);
+    background-color: transparent;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+    .app-sidebar-search-clear:hover {
+        color: #fff;
+        background-color: rgb(255 255 255 / 14%);
+    }
+
+    .app-sidebar-search-clear:focus-visible {
+        outline: 2px solid #e8b298;
+        outline-offset: 1px;
+    }
+
 .app-sidebar-body {
     overflow-y: auto;
     overflow-x: hidden;
+    overscroll-behavior: contain;
     scrollbar-width: thin;
-    scrollbar-color: rgb(255 255 255 / 18%) transparent;
+    scrollbar-color: rgb(255 255 255 / 16%) transparent;
 }
 
     .app-sidebar-body::-webkit-scrollbar {
-        width: 6px;
+        width: 5px;
     }
 
     .app-sidebar-body::-webkit-scrollbar-track {
@@ -763,91 +895,327 @@ html[dir="rtl"] .app-sidebar-title {
     }
 
     .app-sidebar-body::-webkit-scrollbar-thumb {
-        background-color: rgb(255 255 255 / 18%);
+        background-color: rgb(255 255 255 / 16%);
         border-radius: 999px;
     }
 
+/* Search Results Panel */
+.app-sidebar-search-panel {
+    padding: 0.55rem 0.65rem 1rem;
+}
+
+.app-search-results-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.app-search-result-link {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 0.45rem;
+    color: rgb(255 255 255 / 86%);
+    text-decoration: none;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+    .app-search-result-link:hover,
+    .app-search-result-link.is-focused {
+        color: #fff;
+        background-color: var(--erp-navy-soft);
+    }
+
+    .app-search-result-link:focus-visible {
+        outline: 2px solid #e8b298;
+        outline-offset: 1px;
+    }
+
+    .app-search-result-link.is-focused {
+        box-shadow: inset 2px 0 0 var(--erp-terracotta);
+    }
+
+html[dir="rtl"] .app-search-result-link.is-focused {
+    box-shadow: inset -2px 0 0 var(--erp-terracotta);
+}
+
+.app-search-result-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.1rem;
+    height: 1.1rem;
+    margin-top: 0.12rem;
+    color: rgb(255 255 255 / 64%);
+    flex-shrink: 0;
+}
+
+.app-search-result-link:hover .app-search-result-icon,
+.app-search-result-link.is-focused .app-search-result-icon {
+    color: #e8b298;
+}
+
+.app-search-result-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 0.08rem;
+}
+
+.app-search-result-title {
+    font-size: 0.825rem;
+    font-weight: 550;
+    line-height: 1.3;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.app-search-result-meta {
+    font-size: 0.7rem;
+    line-height: 1.25;
+    color: rgb(255 255 255 / 54%);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.app-search-mark {
+    padding: 0 0.08rem;
+    border-radius: 0.2rem;
+    background-color: rgb(189 118 88 / 34%);
+    color: #fff;
+    font-weight: 650;
+}
+
+.app-search-empty {
+    padding: 1.75rem 0.85rem;
+    text-align: center;
+}
+
+.app-search-empty-icon {
+    display: inline-flex;
+    width: 2.35rem;
+    height: 2.35rem;
+    margin-bottom: 0.55rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.55rem;
+    color: rgb(255 255 255 / 48%);
+    background-color: rgb(255 255 255 / 6%);
+}
+
+.app-search-empty-title {
+    margin: 0 0 0.2rem;
+    font-size: 0.825rem;
+    font-weight: 600;
+    color: rgb(255 255 255 / 84%);
+}
+
+.app-search-empty-hint {
+    margin: 0;
+    font-size: 0.73rem;
+    line-height: 1.4;
+    color: rgb(255 255 255 / 48%);
+}
+
+/* Ensure HTML [hidden] always wins over Bootstrap utility display classes (e.g. d-flex) */
+.app-sidebar-nav[hidden],
+.app-sidebar-search-panel[hidden],
+.app-nav-module-panel[hidden],
+.app-search-empty[hidden],
+.app-sidebar-search-clear[hidden] {
+    display: none !important;
+}
+
+/* Primary Navigation Tree */
 .app-sidebar-nav {
     width: 100%;
-    padding: 1.15rem 0.75rem 1.5rem;
+    padding: 0.65rem 0.65rem 1.15rem;
+    gap: 0.18rem;
 }
 
-.app-nav-group + .app-nav-group {
-    margin-top: 1.35rem;
+.app-nav-direct {
+    padding-bottom: 0.45rem;
+    margin-bottom: 0.3rem;
+    border-bottom: 1px solid rgb(255 255 255 / 7%);
 }
 
-.app-nav-group-label {
-    margin: 0 0 0.5rem;
-    padding-inline: 0.75rem;
-    color: rgb(255 255 255 / 54%);
-    font-size: 0.7rem;
+.app-nav-module {
+    display: flex;
+    flex-direction: column;
+}
+
+.app-nav-module-toggle {
+    position: relative;
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.62rem;
+    min-height: 2.3rem;
+    padding: 0.4rem 0.65rem;
+    border: 0;
+    border-radius: 0.48rem;
+    color: rgb(255 255 255 / 82%);
+    background-color: transparent;
+    font-size: 0.855rem;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: start;
+    transition: background-color 130ms ease, color 130ms ease;
+}
+
+    .app-nav-module-toggle:hover {
+        color: #fff;
+        background-color: rgb(255 255 255 / 7%);
+    }
+
+    .app-nav-module-toggle:focus-visible {
+        color: #fff;
+        background-color: rgb(255 255 255 / 9%);
+        outline: 2px solid #e8b298;
+        outline-offset: 1px;
+    }
+
+.app-nav-module.is-current > .app-nav-module-toggle {
+    color: #fff;
+    background-color: rgb(255 255 255 / 5%);
+}
+
+.app-nav-module.is-current > .app-nav-module-toggle .app-nav-module-icon {
+    color: #e8b298;
+}
+
+.app-nav-module-label {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.app-nav-module-dot {
+    width: 0.38rem;
+    height: 0.38rem;
+    border-radius: 50%;
+    background-color: var(--erp-terracotta);
+    transition: opacity 120ms ease;
+}
+
+.app-nav-module.is-expanded > .app-nav-module-toggle .app-nav-module-dot {
+    opacity: 0;
+}
+
+.app-nav-module-chevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1rem;
+    height: 1rem;
+    color: rgb(255 255 255 / 45%);
+    transition: transform 170ms cubic-bezier(0.4, 0, 0.2, 1), color 130ms ease;
+}
+
+html[dir="rtl"] .app-nav-module-chevron svg {
+    transform: scaleX(-1);
+}
+
+.app-nav-module.is-expanded > .app-nav-module-toggle .app-nav-module-chevron {
+    color: rgb(255 255 255 / 78%);
+    transform: rotate(90deg);
+}
+
+html[dir="rtl"] .app-nav-module.is-expanded > .app-nav-module-toggle .app-nav-module-chevron {
+    transform: rotate(-90deg);
+}
+
+.app-nav-module-panel {
+    margin-top: 0.14rem;
+    margin-bottom: 0.28rem;
+    margin-inline-start: 1.18rem;
+    padding-inline-start: 0.6rem;
+    border-inline-start: 1px solid rgb(255 255 255 / 11%);
+}
+
+.app-nav-sublist {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    gap: 0.08rem;
+}
+
+.app-nav-section-header {
+    padding: 0.48rem 0.55rem 0.18rem;
+    color: rgb(255 255 255 / 44%);
+    font-size: 0.65rem;
     font-weight: 700;
-    letter-spacing: 0.09em;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    transition: opacity 150ms ease, color 150ms ease;
 }
 
-html[dir="rtl"] .app-nav-group-label {
-    font-size: 0.76rem;
+.app-nav-section-header:first-child {
+    padding-top: 0.2rem;
+}
+
+html[dir="rtl"] .app-nav-section-header {
+    font-size: 0.7rem;
     font-weight: 600;
     letter-spacing: 0;
     text-transform: none;
-}
-
-.app-nav-group.is-current > .app-nav-group-label {
-    color: #e6a88c;
-}
-
-.app-nav-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
 }
 
 .app-nav-link {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 0.75rem;
-    min-height: 2.65rem;
-    padding: 0.55rem 0.8rem;
-    border-radius: 0.55rem;
-    color: rgb(255 255 255 / 80%);
-    font-size: 0.925rem;
-    font-weight: 500;
-    line-height: 1.35;
+    gap: 0.58rem;
+    min-height: 2.02rem;
+    padding: 0.34rem 0.58rem;
+    border-radius: 0.44rem;
+    color: rgb(255 255 255 / 74%);
+    font-size: 0.82rem;
+    font-weight: 450;
+    line-height: 1.3;
     white-space: nowrap;
     overflow: hidden;
+    text-overflow: ellipsis;
     text-decoration: none;
-    transition: background-color 150ms ease, color 150ms ease, padding var(--erp-transition), width var(--erp-transition);
+    transition: background-color 130ms ease, color 130ms ease;
+}
+
+.app-nav-direct-link {
+    min-height: 2.3rem;
+    padding: 0.4rem 0.65rem;
+    font-size: 0.855rem;
+    font-weight: 600;
+    gap: 0.62rem;
+    color: rgb(255 255 255 / 84%);
 }
 
     .app-nav-link::before {
         content: "";
         position: absolute;
-        inset-inline-start: 0.15rem;
+        inset-inline-start: 0.1rem;
         top: 50%;
-        width: 3px;
+        width: 2.5px;
         height: 0;
         border-radius: 999px;
         background-color: var(--erp-terracotta);
         transform: translateY(-50%);
-        transition: height 160ms ease, opacity 160ms ease;
+        transition: height 150ms ease, opacity 150ms ease;
         opacity: 0;
     }
 
     .app-nav-link:hover {
         color: #fff;
-        background-color: var(--erp-navy-soft);
+        background-color: rgb(255 255 255 / 8%);
     }
 
     .app-nav-link:focus-visible {
         color: #fff;
-        background-color: var(--erp-navy-soft);
-        outline: 2px solid #e6a88c;
+        background-color: rgb(255 255 255 / 10%);
+        outline: 2px solid #e8b298;
         outline-offset: 1px;
     }
 
@@ -860,27 +1228,35 @@ html[dir="rtl"] .app-nav-group-label {
 
         .app-nav-link.active::before,
         .app-nav-link[aria-current="page"]::before {
-            height: 1.35rem;
+            height: 1.15rem;
             opacity: 1;
         }
 
         .app-nav-link.active .app-nav-icon,
         .app-nav-link[aria-current="page"] .app-nav-icon {
-            color: #e6a88c;
+            color: #e8b298;
         }
 
 .app-nav-icon {
     display: inline-flex;
-    width: 1.25rem;
-    height: 1.25rem;
+    width: 1.15rem;
+    height: 1.15rem;
     align-items: center;
     justify-content: center;
-    color: rgb(255 255 255 / 72%);
-    transition: color 150ms ease;
+    color: rgb(255 255 255 / 66%);
+    transition: color 130ms ease;
+}
+
+.app-nav-subicon {
+    width: 1rem;
+    height: 1rem;
+    color: rgb(255 255 255 / 52%);
 }
 
 .app-nav-link:hover .app-nav-icon,
-.app-nav-link:focus-visible .app-nav-icon {
+.app-nav-link:focus-visible .app-nav-icon,
+.app-nav-module-toggle:hover .app-nav-module-icon,
+.app-nav-module-toggle:focus-visible .app-nav-module-icon {
     color: #fff;
 }
 
@@ -889,10 +1265,10 @@ html[dir="rtl"] .app-nav-group-label {
     --bs-tooltip-bg: var(--erp-navy-deep);
     --bs-tooltip-color: #fff;
     --bs-tooltip-opacity: 0.96;
-    --bs-tooltip-padding-x: 0.7rem;
-    --bs-tooltip-padding-y: 0.4rem;
-    --bs-tooltip-border-radius: 0.45rem;
-    font-size: 0.82rem;
+    --bs-tooltip-padding-x: 0.65rem;
+    --bs-tooltip-padding-y: 0.35rem;
+    --bs-tooltip-border-radius: 0.42rem;
+    font-size: 0.8rem;
     font-weight: 500;
 }
 
@@ -1123,40 +1499,68 @@ html[dir="rtl"] .app-logout-icon {
         overflow: hidden;
     }
 
-    .app-shell.is-sidebar-collapsed .app-sidebar-nav {
-        padding-inline: 0.5rem;
+    .app-shell.is-sidebar-collapsed .app-sidebar-search-wrap {
+        padding: 0.55rem 0.5rem;
     }
 
-    .app-shell.is-sidebar-collapsed .app-nav-group + .app-nav-group {
-        margin-top: 0.85rem;
-    }
-
-    .app-shell.is-sidebar-collapsed .app-nav-group:first-child > .app-nav-group-label {
+    .app-shell.is-sidebar-collapsed .app-sidebar-search-field {
         display: none;
     }
 
-    .app-shell.is-sidebar-collapsed .app-nav-group + .app-nav-group > .app-nav-group-label {
-        height: 1px;
-        margin: 0 0.55rem 0.85rem;
-        padding: 0;
-        font-size: 0;
-        background-color: rgb(255 255 255 / 14%);
+    .app-shell.is-sidebar-collapsed .app-sidebar-search-rail-btn {
+        display: inline-flex;
     }
 
-    .app-shell.is-sidebar-collapsed .app-nav-link {
+    .app-shell.is-sidebar-collapsed .app-sidebar-nav {
+        padding-inline: 0.45rem;
+    }
+
+    .app-shell.is-sidebar-collapsed .app-nav-direct {
+        padding-bottom: 0.45rem;
+        margin-bottom: 0.35rem;
+    }
+
+    .app-shell.is-sidebar-collapsed .app-nav-module-toggle {
         justify-content: center;
-        width: 2.75rem;
-        height: 2.75rem;
-        min-height: 2.75rem;
+        width: 2.55rem;
+        height: 2.55rem;
+        min-height: 2.55rem;
+        padding: 0;
+        gap: 0;
+        margin-inline: auto;
+    }
+
+    .app-shell.is-sidebar-collapsed .app-nav-module-label,
+    .app-shell.is-sidebar-collapsed .app-nav-module-chevron,
+    .app-shell.is-sidebar-collapsed .app-nav-module-panel {
+        display: none !important;
+    }
+
+    .app-shell.is-sidebar-collapsed .app-nav-module-dot {
+        position: absolute;
+        top: 0.38rem;
+        inset-inline-end: 0.38rem;
+        opacity: 1 !important;
+    }
+
+    .app-shell.is-sidebar-collapsed .app-nav-direct-link {
+        justify-content: center;
+        width: 2.55rem;
+        height: 2.55rem;
+        min-height: 2.55rem;
         padding: 0;
         gap: 0;
         font-size: 0;
         margin-inline: auto;
     }
 
-        .app-shell.is-sidebar-collapsed .app-nav-link::before {
+        .app-shell.is-sidebar-collapsed .app-nav-direct-link::before {
             inset-inline-start: 0;
         }
+
+    .app-shell.is-sidebar-collapsed .app-sidebar-search-panel {
+        display: none !important;
+    }
 }
 
 /* --------------------------------------------------------------------------
@@ -1165,6 +1569,7 @@ html[dir="rtl"] .app-logout-icon {
 @media (max-width: 991.98px) {
     .app-sidebar {
         border-inline-end: 0;
+        max-width: min(var(--erp-sidebar-width), 88vw);
     }
 }
 
@@ -1352,6 +1757,14 @@ html[dir="rtl"] .erp-page-title {
 .erp-module-tab:hover {
     color: var(--erp-navy) !important;
     background-color: rgb(255 255 255 / 55%);
+}
+
+.erp-module-tab-sep {
+    width: 1px;
+    align-self: stretch;
+    margin: 0.35rem 0.15rem;
+    background-color: var(--erp-line);
+    opacity: 0.8;
 }
 
 .erp-module-tab.active {

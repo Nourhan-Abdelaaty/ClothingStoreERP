@@ -3609,4 +3609,46 @@
   <data name="Accounting_PD_MethodologyHint" xml:space="preserve">
     <value>يُحسب حصرياً من سطور قيود الاعتراف مطروحاً منها سطور قيود العكس المرحّلة على حساب خصومات المشتريات. لا تُحتسب قيود التوزيع أو أرصدة حسابات المقاصة أبداً.</value>
   </data>
+  <data name="Sidebar_SearchLabel" xml:space="preserve">
+    <value>البحث في القائمة</value>
+  </data>
+  <data name="Sidebar_SearchPlaceholder" xml:space="preserve">
+    <value>ابحث عن شاشة...</value>
+  </data>
+  <data name="Sidebar_SearchClear" xml:space="preserve">
+    <value>مسح البحث</value>
+  </data>
+  <data name="Sidebar_SearchNoResults" xml:space="preserve">
+    <value>لم يتم العثور على شاشات مطابقة</value>
+  </data>
+  <data name="Sidebar_SearchNoResultsHint" xml:space="preserve">
+    <value>جرّب كلمة أخرى بالعربية أو الإنجليزية</value>
+  </data>
+  <data name="Sidebar_SearchResultsCount" xml:space="preserve">
+    <value>عدد النتائج: {0}</value>
+  </data>
+  <data name="Sidebar_Section_Operations" xml:space="preserve">
+    <value>العمليات اليومية</value>
+  </data>
+  <data name="Sidebar_Section_Reports" xml:space="preserve">
+    <value>التقارير المالية</value>
+  </data>
+  <data name="Sidebar_Section_Setup" xml:space="preserve">
+    <value>الإعداد والهيكل</value>
+  </data>
+  <data name="Sidebar_Section_MasterData" xml:space="preserve">
+    <value>البيانات الأساسية</value>
+  </data>
+  <data name="Sidebar_Section_Transactions" xml:space="preserve">
+    <value>المعاملات</value>
+  </data>
+  <data name="Sidebar_ExpandModule" xml:space="preserve">
+    <value>توسيع {0}</value>
+  </data>
+  <data name="Sidebar_CollapseModule" xml:space="preserve">
+    <value>طي {0}</value>
+  </data>
+  <data name="Sidebar_OpenSearch" xml:space="preserve">
+    <value>البحث في القائمة</value>
+  </data>
 </root>

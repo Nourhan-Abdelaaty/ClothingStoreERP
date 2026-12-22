@@ -7,6 +7,8 @@
     var groups = SidebarNavigation.Build(User, controller, action);
     var isRtl = CultureInfo.CurrentUICulture.Name == "ar-EG";
     var tooltipPlacement = isRtl ? "left" : "right";
+    var enCulture = CultureInfo.GetCultureInfo("en-US");
+    var arCulture = CultureInfo.GetCultureInfo("ar-EG");
 }
 <aside class="offcanvas-lg offcanvas-start app-sidebar" tabindex="-1" id="app-sidebar" aria-label="@Localizer["Layout_MainNavigation"]">
     <div class="app-sidebar-brand d-none d-lg-flex align-items-center justify-content-center">
@@ -45,180 +47,240 @@
         <button type="button" class="btn-close btn-close-white app-sidebar-close" data-bs-dismiss="offcanvas" data-bs-target="#app-sidebar" aria-label="@Localizer["Layout_CloseNavigation"]"></button>
     </div>
 
+    <div class="app-sidebar-search-wrap" data-sidebar-search-root
+         data-results-count-template="@Localizer["Sidebar_SearchResultsCount"]"
+         data-no-results-text="@Localizer["Sidebar_SearchNoResults"]">
+        <button type="button"
+                class="app-sidebar-search-rail-btn"
+                data-sidebar-search-trigger
+                aria-label="@Localizer["Sidebar_OpenSearch"]"
+                data-sidebar-tooltip="true"
+                data-bs-placement="@tooltipPlacement"
+                data-bs-title="@Localizer["Sidebar_OpenSearch"]">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+            </svg>
+        </button>
+
+        <div class="app-sidebar-search-field">
+            <label for="app-sidebar-search" class="visually-hidden">@Localizer["Sidebar_SearchLabel"]</label>
+            <span class="app-sidebar-search-icon" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-3.5-3.5" />
+                </svg>
+            </span>
+            <input id="app-sidebar-search"
+                   type="search"
+                   class="app-sidebar-search-input"
+                   placeholder="@Localizer["Sidebar_SearchPlaceholder"]"
+                   autocomplete="off"
+                   spellcheck="false"
+                   role="combobox"
+                   aria-autocomplete="list"
+                   aria-expanded="false"
+                   aria-controls="app-sidebar-search-results"
+                   data-sidebar-search-input />
+            <kbd class="app-sidebar-search-kbd d-none d-lg-inline-flex" aria-hidden="true" data-sidebar-search-kbd>Ctrl K</kbd>
+            <button type="button"
+                    class="app-sidebar-search-clear"
+                    data-sidebar-search-clear
+                    aria-label="@Localizer["Sidebar_SearchClear"]"
+                    hidden>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M18 6 6 18M6 6l12 12" />
+                </svg>
+            </button>
+        </div>
+
+        <div class="visually-hidden" role="status" aria-live="polite" data-sidebar-search-status></div>
+    </div>
+
     <div class="offcanvas-body app-sidebar-body d-flex flex-column p-0">
-        <nav class="app-sidebar-nav d-flex flex-column flex-grow-1" aria-label="@Localizer["Layout_MainNavigation"]">
+        <div id="app-sidebar-search-results"
+             class="app-sidebar-search-panel"
+             data-sidebar-search-panel
+             hidden>
+            <ul class="app-search-results-list list-unstyled mb-0"
+                role="listbox"
+                aria-label="@Localizer["Sidebar_SearchLabel"]"
+                data-sidebar-search-list></ul>
+            <div class="app-search-empty" data-sidebar-search-empty hidden>
+                <span class="app-search-empty-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                        <circle cx="11" cy="11" r="7" />
+                        <path d="m20 20-3.5-3.5M8 11h6" />
+                    </svg>
+                </span>
+                <p class="app-search-empty-title">@Localizer["Sidebar_SearchNoResults"]</p>
+                <p class="app-search-empty-hint">@Localizer["Sidebar_SearchNoResultsHint"]</p>
+            </div>
+        </div>
+
+        <nav class="app-sidebar-nav d-flex flex-column flex-grow-1"
+             aria-label="@Localizer["Layout_MainNavigation"]"
+             data-sidebar-nav-tree>
             @foreach (var group in groups)
             {
-                <div class="app-nav-group @(group.IsCurrent ? "is-current" : null)">
-                    <p class="app-nav-group-label">@Localizer[group.LabelResourceKey]</p>
-                    <ul class="nav nav-pills flex-column gap-1 app-nav-list">
-                        @foreach (var item in group.Items)
+                var groupLabel = Localizer[group.LabelResourceKey].Value;
+                var groupEn = SharedResource.GetLocalizedString(group.LabelResourceKey, enCulture);
+                var groupAr = SharedResource.GetLocalizedString(group.LabelResourceKey, arCulture);
+
+                if (!group.IsCollapsible && group.Items.Count == 1)
+                {
+                    var directItem = group.Items[0];
+                    var directIcon = SidebarNavigation.GetIconName(directItem);
+                    var directLabel = Localizer[directItem.LabelResourceKey].Value;
+                    var directEn = SharedResource.GetLocalizedString(directItem.LabelResourceKey, enCulture);
+                    var directAr = SharedResource.GetLocalizedString(directItem.LabelResourceKey, arCulture);
+                    <div class="app-nav-direct">
+                        <a class="nav-link app-nav-link app-nav-direct-link @(directItem.IsActive ? "active" : null)"
+                           asp-area=""
+                           asp-controller="@directItem.Controller"
+                           asp-action="@directItem.Action"
+                           aria-current="@(directItem.IsActive ? "page" : null)"
+                           data-sidebar-tooltip="true"
+                           data-bs-placement="@tooltipPlacement"
+                           data-bs-title="@directLabel"
+                           data-nav-search-item
+                           data-group-key="@group.Key"
+                           data-icon-name="@directIcon"
+                           data-item-label="@directLabel"
+                           data-search-en="@directEn"
+                           data-search-ar="@directAr"
+                           data-module-label="@groupLabel"
+                           data-module-en="@groupEn"
+                           data-module-ar="@groupAr"><span class="app-nav-icon flex-shrink-0" aria-hidden="true">@RenderIcon(directIcon, 18)</span>@directLabel</a>
+                    </div>
+                    continue;
+                }
+
+                var panelId = $"app-nav-panel-{group.Key}";
+                var isExpanded = group.IsCurrent;
+                var expandText = string.Format(Localizer["Sidebar_ExpandModule"].Value, groupLabel);
+                var collapseText = string.Format(Localizer["Sidebar_CollapseModule"].Value, groupLabel);
+
+                <div class="app-nav-module @(group.IsCurrent ? "is-current is-expanded" : null)"
+                     data-nav-module="@group.Key"
+                     data-is-current="@(group.IsCurrent ? "true" : "false")">
+                    <button type="button"
+                            class="app-nav-module-toggle"
+                            data-nav-group-toggle="@group.Key"
+                            aria-expanded="@(isExpanded ? "true" : "false")"
+                            aria-controls="@panelId"
+                            data-expand-label="@expandText"
+                            data-collapse-label="@collapseText"
+                            data-sidebar-tooltip="true"
+                            data-bs-placement="@tooltipPlacement"
+                            data-bs-title="@groupLabel">
+                        <span class="app-nav-icon app-nav-module-icon flex-shrink-0" aria-hidden="true">@RenderIcon(group.IconName, 18)</span>
+                        <span class="app-nav-module-label text-truncate">@groupLabel</span>
+                        @if (group.IsCurrent)
                         {
-                            var iconName = SidebarNavigation.GetIconName(item);
-                            <li class="nav-item">
-                                <a class="nav-link app-nav-link @(item.IsActive ? "active" : null)"
-                                   asp-area=""
-                                   asp-controller="@item.Controller"
-                                   asp-action="@item.Action"
-                                   aria-current="@(item.IsActive ? "page" : null)"
-                                   data-sidebar-tooltip="true"
-                                   data-bs-placement="@tooltipPlacement"
-                                   data-bs-title="@Localizer[item.LabelResourceKey]"><span class="app-nav-icon flex-shrink-0" aria-hidden="true">@switch (iconName)
-                                        {
-                                            case "home":
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                                                    <path d="M3 10.5 12 3l9 7.5" />
-                                                    <path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5" />
-                                                </svg>
-                                                break;
-                                            case "products":
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                                                    <path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z" />
-                                                </svg>
-                                                break;
-                                            case "categories":
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                                                    <rect x="3" y="3" width="7" height="7" rx="1.5" />
-                                                    <rect x="14" y="3" width="7" height="7" rx="1.5" />
-                                                    <rect x="3" y="14" width="7" height="7" rx="1.5" />
-                                                    <rect x="14" y="14" width="7" height="7" rx="1.5" />
-                                                </svg>
-                                                break;
-                                            case "brands":
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                                                    <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />
-                                                    <circle cx="7.5" cy="7.5" r="1.25" fill="currentColor" stroke="none" />
-                                                </svg>
-                                                break;
-                                            case "inventory-balances":
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                                                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
-                                                    <path d="m3.27 6.96 8.73 5.05 8.73-5.05M12 22.08V12" />
-                                                </svg>
-                                                break;
-                                            case "inventory-movements":
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                                                    <path d="M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01" />
-                                                </svg>
-                                                break;
-                                            case "inventory-opening":
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                                                    <path d="M12 5v14M5 12h14" />
-                                                </svg>
-                                                break;
-                                            case "inventory-stocktakes":
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                                                    <path d="m9 11 3 3L22 4" />
-                                                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-                                                </svg>
-                                                break;
-                                            case "purchasing-suppliers":
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                                                    <circle cx="9" cy="7" r="4" />
-                                                    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                                                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                                                </svg>
-                                                break;
-                                            case "purchasing-invoices":
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                                                    <polyline points="14 2 14 8 20 8" />
-                                                    <line x1="8" y1="13" x2="16" y2="13" />
-                                                    <line x1="8" y1="17" x2="13" y2="17" />
-                                                </svg>
-                                                break;
-                                            case "purchasing-payments":
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                                                    <rect x="2" y="5" width="20" height="14" rx="2" />
-                                                    <line x1="2" y1="10" x2="22" y2="10" />
-                                                </svg>
-                                                break;
-                                            case "purchasing-returns":
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                                                    <polyline points="9 14 4 9 9 4" />
-                                                    <path d="M20 20v-7a4 4 0 0 0-4-4H4" />
-                                                </svg>
-                                                break;
-                                            case "accounting-accounts":
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                                                    <path d="M3 6h18M3 12h12M3 18h8" />
-                                                    <circle cx="18" cy="15" r="3" />
-                                                </svg>
-                                                break;
-                                            case "accounting-journals":
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                                                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                                                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-                                                    <line x1="8" y1="7" x2="16" y2="7" />
-                                                    <line x1="8" y1="11" x2="16" y2="11" />
-                                                </svg>
-                                                break;
-                                            case "accounting-ledger":
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                                                    <rect x="3" y="3" width="18" height="18" rx="2" />
-                                                    <line x1="3" y1="9" x2="21" y2="9" />
-                                                    <line x1="9" y1="21" x2="9" y2="9" />
-                                                </svg>
-                                                break;
-                                            case "accounting-trial-balance":
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                                                    <line x1="12" y1="3" x2="12" y2="21" />
-                                                    <path d="M5 7h14M6 7l-3 6h6l-3-6zM18 7l-3 6h6l-3-6z" />
-                                                    <line x1="8" y1="21" x2="16" y2="21" />
-                                                </svg>
-                                                break;
-                                            case "accounting-periods":
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                                                    <rect x="3" y="4" width="18" height="18" rx="2" />
-                                                    <line x1="16" y1="2" x2="16" y2="6" />
-                                                    <line x1="8" y1="2" x2="8" y2="6" />
-                                                    <line x1="3" y1="10" x2="21" y2="10" />
-                                                </svg>
-                                                break;
-                                            case "accounting-opening":
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                                                    <path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                                                </svg>
-                                                break;
-                                            case "accounting-income-statement":
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                                                    <path d="M3 3v18h18" />
-                                                    <path d="M7 15l4-4 3 3 5-6" />
-                                                </svg>
-                                                break;
-                                            case "accounting-balance-sheet":
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                                                    <rect x="3" y="3" width="8" height="18" rx="1.5" />
-                                                    <rect x="13" y="3" width="8" height="10" rx="1.5" />
-                                                    <rect x="13" y="15" width="8" height="6" rx="1.5" />
-                                                </svg>
-                                                break;
-                                            case "accounting-cash-flow":
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                                                    <path d="M17 1l4 4-4 4" />
-                                                    <path d="M3 11V9a4 4 0 0 1 4-4h14" />
-                                                    <path d="M7 23l-4-4 4-4" />
-                                                    <path d="M21 13v2a4 4 0 0 1-4 4H3" />
-                                                </svg>
-                                                break;
-                                            case "accounting-purchase-discounts":
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                                                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
-                                                    <line x1="7" y1="7" x2="7.01" y2="7" />
-                                                </svg>
-                                                break;
-                                            default:
-                                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" focusable="false">
-                                                    <circle cx="12" cy="12" r="4" />
-                                                </svg>
-                                                break;
-                                        }</span>@Localizer[item.LabelResourceKey]</a>
-                            </li>
+                            <span class="app-nav-module-dot flex-shrink-0" aria-hidden="true"></span>
                         }
-                    </ul>
+                        <span class="app-nav-module-chevron flex-shrink-0" aria-hidden="true">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                                <path d="m9 6 6 6-6 6" />
+                            </svg>
+                        </span>
+                    </button>
+
+                    <div id="@panelId"
+                         class="app-nav-module-panel"
+                         data-nav-group-panel="@group.Key"
+                         @(isExpanded ? null : "hidden")>
+                        <ul class="nav flex-column app-nav-sublist">
+                            @{
+                                string? previousSectionKey = null;
+                                var hasDistinctSections = group.Items
+                                    .Select(i => i.SectionLabelResourceKey)
+                                    .Where(k => !string.IsNullOrEmpty(k))
+                                    .Distinct(StringComparer.Ordinal)
+                                    .Count() > 1;
+                            }
+                            @foreach (var item in group.Items)
+                            {
+                                if (hasDistinctSections
+                                    && !string.IsNullOrEmpty(item.SectionLabelResourceKey)
+                                    && !string.Equals(previousSectionKey, item.SectionLabelResourceKey, StringComparison.Ordinal))
+                                {
+                                    var sectionTitle = Localizer[item.SectionLabelResourceKey].Value;
+                                    <li class="app-nav-section-header" role="presentation">@sectionTitle</li>
+                                }
+                                previousSectionKey = item.SectionLabelResourceKey;
+
+                                var iconName = SidebarNavigation.GetIconName(item);
+                                var itemLabel = Localizer[item.LabelResourceKey].Value;
+                                var itemEn = SharedResource.GetLocalizedString(item.LabelResourceKey, enCulture);
+                                var itemAr = SharedResource.GetLocalizedString(item.LabelResourceKey, arCulture);
+                                var sectionLabel = item.SectionLabelResourceKey is null ? string.Empty : Localizer[item.SectionLabelResourceKey].Value;
+                                var sectionEn = item.SectionLabelResourceKey is null ? string.Empty : SharedResource.GetLocalizedString(item.SectionLabelResourceKey, enCulture);
+                                var sectionAr = item.SectionLabelResourceKey is null ? string.Empty : SharedResource.GetLocalizedString(item.SectionLabelResourceKey, arCulture);
+
+                                <li class="nav-item">
+                                    <a class="nav-link app-nav-link app-nav-sublink @(item.IsActive ? "active" : null)"
+                                       asp-area=""
+                                       asp-controller="@item.Controller"
+                                       asp-action="@item.Action"
+                                       aria-current="@(item.IsActive ? "page" : null)"
+                                       data-nav-search-item
+                                       data-group-key="@group.Key"
+                                       data-icon-name="@iconName"
+                                       data-item-label="@itemLabel"
+                                       data-search-en="@itemEn"
+                                       data-search-ar="@itemAr"
+                                       data-module-label="@groupLabel"
+                                       data-module-en="@groupEn"
+                                       data-module-ar="@groupAr"
+                                       data-section-label="@sectionLabel"
+                                       data-section-en="@sectionEn"
+                                       data-section-ar="@sectionAr"><span class="app-nav-icon app-nav-subicon flex-shrink-0" aria-hidden="true">@RenderIcon(iconName, 15)</span>@itemLabel</a>
+                                </li>
+                            }
+                        </ul>
+                    </div>
                 </div>
             }
         </nav>
     </div>
 </aside>
+
+@functions {
+    private static Microsoft.AspNetCore.Html.IHtmlContent RenderIcon(string iconName, int size)
+    {
+        var inner = iconName switch
+        {
+            "home" => "<path d=\"M3 10.5 12 3l9 7.5\"/><path d=\"M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5\"/>",
+            "module-sales" or "sales-pos" => "<rect x=\"3\" y=\"4\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M8 20h8M12 16v4M7 9h4M15 9h2M7 12.5h10\"/>",
+            "module-inventory" or "inventory-balances" => "<path d=\"M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z\"/><path d=\"m3.27 6.96 8.73 5.05 8.73-5.05M12 22.08V12\"/>",
+            "module-purchasing" => "<path d=\"M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z\"/><path d=\"M3 6h18\"/><path d=\"M16 10a4 4 0 0 1-8 0\"/>",
+            "module-catalog" or "products" => "<path d=\"M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z\"/>",
+            "module-accounting" => "<rect x=\"4\" y=\"2\" width=\"16\" height=\"20\" rx=\"2\"/><line x1=\"8\" y1=\"6\" x2=\"16\" y2=\"6\"/><line x1=\"8\" y1=\"10\" x2=\"10\" y2=\"10\"/><line x1=\"14\" y1=\"10\" x2=\"16\" y2=\"10\"/><line x1=\"8\" y1=\"14\" x2=\"10\" y2=\"14\"/><line x1=\"14\" y1=\"14\" x2=\"16\" y2=\"14\"/><line x1=\"8\" y1=\"18\" x2=\"16\" y2=\"18\"/>",
+            "categories" => "<rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1.5\"/>",
+            "brands" => "<path d=\"M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z\"/><circle cx=\"7.5\" cy=\"7.5\" r=\"1.25\" fill=\"currentColor\" stroke=\"none\"/>",
+            "inventory-movements" => "<path d=\"M8 7h12M8 12h12M8 17h12M4 7h.01M4 12h.01M4 17h.01\"/>",
+            "inventory-opening" => "<path d=\"M12 5v14M5 12h14\"/>",
+            "inventory-stocktakes" => "<path d=\"m9 11 3 3L22 4\"/><path d=\"M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11\"/>",
+            "purchasing-suppliers" or "sales-customers" => "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>",
+            "purchasing-invoices" or "sales-invoices" => "<path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><polyline points=\"14 2 14 8 20 8\"/><line x1=\"8\" y1=\"13\" x2=\"16\" y2=\"13\"/><line x1=\"8\" y1=\"17\" x2=\"13\" y2=\"17\"/>",
+            "purchasing-payments" or "sales-payments" => "<rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"2\"/><line x1=\"2\" y1=\"10\" x2=\"22\" y2=\"10\"/>",
+            "purchasing-returns" or "sales-returns" => "<polyline points=\"9 14 4 9 9 4\"/><path d=\"M20 20v-7a4 4 0 0 0-4-4H4\"/>",
+            "accounting-accounts" => "<path d=\"M3 6h18M3 12h12M3 18h8\"/><circle cx=\"18\" cy=\"15\" r=\"3\"/>",
+            "accounting-journals" => "<path d=\"M4 19.5A2.5 2.5 0 0 1 6.5 17H20\"/><path d=\"M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z\"/><line x1=\"8\" y1=\"7\" x2=\"16\" y2=\"7\"/><line x1=\"8\" y1=\"11\" x2=\"16\" y2=\"11\"/>",
+            "accounting-ledger" => "<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><line x1=\"3\" y1=\"9\" x2=\"21\" y2=\"9\"/><line x1=\"9\" y1=\"21\" x2=\"9\" y2=\"9\"/>",
+            "accounting-trial-balance" => "<line x1=\"12\" y1=\"3\" x2=\"12\" y2=\"21\"/><path d=\"M5 7h14M6 7l-3 6h6l-3-6zM18 7l-3 6h6l-3-6z\"/><line x1=\"8\" y1=\"21\" x2=\"16\" y2=\"21\"/>",
+            "accounting-periods" => "<rect x=\"3\" y=\"4\" width=\"18\" height=\"18\" rx=\"2\"/><line x1=\"16\" y1=\"2\" x2=\"16\" y2=\"6\"/><line x1=\"8\" y1=\"2\" x2=\"8\" y2=\"6\"/><line x1=\"3\" y1=\"10\" x2=\"21\" y2=\"10\"/>",
+            "accounting-opening" => "<path d=\"M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6\"/>",
+            "accounting-income-statement" => "<path d=\"M3 3v18h18\"/><path d=\"M7 15l4-4 3 3 5-6\"/>",
+            "accounting-balance-sheet" => "<rect x=\"3\" y=\"3\" width=\"8\" height=\"18\" rx=\"1.5\"/><rect x=\"13\" y=\"3\" width=\"8\" height=\"10\" rx=\"1.5\"/><rect x=\"13\" y=\"15\" width=\"8\" height=\"6\" rx=\"1.5\"/>",
+            "accounting-cash-flow" => "<path d=\"M17 1l4 4-4 4\"/><path d=\"M3 11V9a4 4 0 0 1 4-4h14\"/><path d=\"M7 23l-4-4 4-4\"/><path d=\"M21 13v2a4 4 0 0 1-4 4H3\"/>",
+            "accounting-purchase-discounts" => "<path d=\"M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z\"/><line x1=\"7\" y1=\"7\" x2=\"7.01\" y2=\"7\"/>",
+            _ => "<circle cx=\"12\" cy=\"12\" r=\"4\"/>"
+        };
+
+        var svg = $"<svg width=\"{size}\" height=\"{size}\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\" focusable=\"false\">{inner}</svg>";
+        return new Microsoft.AspNetCore.Html.HtmlString(svg);
+    }
+}

@@ -1,4 +1,7 @@
+using System.Globalization;
 using System.Security.Claims;
+using System.Text;
+using ClothingStoreERP.Web.Resources;
 
 namespace ClothingStoreERP.Web.Navigation;
 
@@ -6,16 +9,30 @@ public sealed record SidebarNavigationItem(
     string LabelResourceKey,
     string Controller,
     string Action,
-    bool IsActive);
+    bool IsActive,
+    string? SectionLabelResourceKey = null);
 
 public sealed record SidebarNavigationGroup(
+    string Key,
     string LabelResourceKey,
+    string IconName,
     IReadOnlyList<SidebarNavigationItem> Items,
-    bool IsCurrent);
+    bool IsCurrent,
+    bool IsCollapsible = true);
+
+public sealed record SidebarSearchResult(
+    SidebarNavigationGroup Group,
+    SidebarNavigationItem Item,
+    string Label,
+    string GroupLabel,
+    string? SectionLabel);
 
 public static class SidebarNavigation
 {
     private const string AdminRole = "Admin";
+
+    private static readonly CultureInfo EnglishCulture = CultureInfo.GetCultureInfo("en-US");
+    private static readonly CultureInfo ArabicCulture = CultureInfo.GetCultureInfo("ar-EG");
 
     private static readonly string[] ProductActions =
     [
@@ -133,6 +150,7 @@ public static class SidebarNavigation
 
     private static readonly string[] AccountingAccountActions =
     [
+        "Index",
         "Accounts",
         "CreateAccount",
         "EditAccount"
@@ -186,6 +204,10 @@ public static class SidebarNavigation
         "PurchaseDiscountReport"
     ];
 
+    /// <summary>
+    /// Builds the authorized navigation hierarchy ordered by real clothing-store ERP daily workflows:
+    /// Home (direct) -> Sales &amp; POS -> Inventory -> Purchasing -> Product Catalog -> Accounting.
+    /// </summary>
     public static IReadOnlyList<SidebarNavigationGroup> Build(
         ClaimsPrincipal? user,
         string? controller,
@@ -207,11 +229,132 @@ public static class SidebarNavigation
 
         var groups = new List<SidebarNavigationGroup>
         {
-            new("Navigation_MainGroup", [homeItem], homeItem.IsActive)
+            new(
+                Key: "main",
+                LabelResourceKey: "Navigation_MainGroup",
+                IconName: "home",
+                Items: [homeItem],
+                IsCurrent: homeItem.IsActive,
+                IsCollapsible: false)
         };
 
         if (user.IsInRole(AdminRole))
         {
+            // 1. Sales & POS — highest-frequency front-desk retail operations
+            var salesItems = new List<SidebarNavigationItem>
+            {
+                new(
+                    "Sales_PosTitle",
+                    "Sales",
+                    "Pos",
+                    IsSalesAction(controllerName, actionName, SalesPosActions),
+                    SectionLabelResourceKey: "Sidebar_Section_Transactions"),
+                new(
+                    "Sales_InvoicesTitle",
+                    "Sales",
+                    "Invoices",
+                    IsSalesAction(controllerName, actionName, SalesInvoiceActions),
+                    SectionLabelResourceKey: "Sidebar_Section_Transactions"),
+                new(
+                    "Sales_ReturnsTitle",
+                    "Sales",
+                    "Returns",
+                    IsSalesAction(controllerName, actionName, SalesReturnActions),
+                    SectionLabelResourceKey: "Sidebar_Section_Transactions"),
+                new(
+                    "Sales_PaymentsTitle",
+                    "Sales",
+                    "Payments",
+                    IsSalesAction(controllerName, actionName, SalesPaymentActions),
+                    SectionLabelResourceKey: "Sidebar_Section_Transactions"),
+                new(
+                    "Sales_CustomersTitle",
+                    "Sales",
+                    "Customers",
+                    IsSalesAction(controllerName, actionName, SalesCustomerActions),
+                    SectionLabelResourceKey: "Sidebar_Section_MasterData")
+            };
+
+            groups.Add(new SidebarNavigationGroup(
+                Key: "sales",
+                LabelResourceKey: "Sales_Title",
+                IconName: "module-sales",
+                Items: salesItems,
+                IsCurrent: salesItems.Any(item => item.IsActive)));
+
+            // 2. Inventory — daily stock checks, movements, stocktakes, and opening balances
+            var inventoryItems = new List<SidebarNavigationItem>
+            {
+                new(
+                    "Inventory_BalancesTitle",
+                    "Inventory",
+                    "Index",
+                    IsInventoryAction(controllerName, actionName, InventoryBalanceActions),
+                    SectionLabelResourceKey: "Sidebar_Section_Operations"),
+                new(
+                    "Inventory_MovementsTitle",
+                    "Inventory",
+                    "Movements",
+                    IsInventoryAction(controllerName, actionName, InventoryMovementActions),
+                    SectionLabelResourceKey: "Sidebar_Section_Operations"),
+                new(
+                    "Inventory_StocktakesTitle",
+                    "Inventory",
+                    "Stocktakes",
+                    IsInventoryAction(controllerName, actionName, InventoryStocktakeActions),
+                    SectionLabelResourceKey: "Sidebar_Section_Operations"),
+                new(
+                    "Inventory_OpeningBalancesTitle",
+                    "Inventory",
+                    "OpeningBalances",
+                    IsInventoryAction(controllerName, actionName, InventoryOpeningBalanceActions),
+                    SectionLabelResourceKey: "Sidebar_Section_Setup")
+            };
+
+            groups.Add(new SidebarNavigationGroup(
+                Key: "inventory",
+                LabelResourceKey: "Inventory_Title",
+                IconName: "module-inventory",
+                Items: inventoryItems,
+                IsCurrent: inventoryItems.Any(item => item.IsActive)));
+
+            // 3. Purchasing — stock replenishment cycle, returns, payments, and suppliers
+            var purchasingItems = new List<SidebarNavigationItem>
+            {
+                new(
+                    "Purchasing_InvoicesTitle",
+                    "Purchasing",
+                    "Invoices",
+                    IsPurchasingAction(controllerName, actionName, PurchasingInvoiceActions),
+                    SectionLabelResourceKey: "Sidebar_Section_Transactions"),
+                new(
+                    "Purchasing_ReturnsTitle",
+                    "Purchasing",
+                    "Returns",
+                    IsPurchasingAction(controllerName, actionName, PurchasingReturnActions),
+                    SectionLabelResourceKey: "Sidebar_Section_Transactions"),
+                new(
+                    "Purchasing_PaymentsTitle",
+                    "Purchasing",
+                    "Payments",
+                    IsPurchasingAction(controllerName, actionName, PurchasingPaymentActions),
+                    SectionLabelResourceKey: "Sidebar_Section_Transactions"),
+                new(
+                    "Purchasing_SuppliersTitle",
+                    "Purchasing",
+                    "Suppliers",
+                    IsPurchasingAction(controllerName, actionName, PurchasingSupplierActions),
+                    SectionLabelResourceKey: "Sidebar_Section_MasterData")
+            };
+
+            groups.Add(new SidebarNavigationGroup(
+                Key: "purchasing",
+                LabelResourceKey: "Purchasing_Title",
+                IconName: "module-purchasing",
+                Items: purchasingItems,
+                IsCurrent: purchasingItems.Any(item => item.IsActive)));
+
+            // 4. Product Catalog — master data foundation for products, categories, and brands
             var catalogItems = new List<SidebarNavigationItem>
             {
                 new(
@@ -232,163 +375,218 @@ public static class SidebarNavigation
             };
 
             groups.Add(new SidebarNavigationGroup(
-                "Catalog_Title",
-                catalogItems,
-                catalogItems.Any(item => item.IsActive)));
+                Key: "catalog",
+                LabelResourceKey: "Catalog_Title",
+                IconName: "module-catalog",
+                Items: catalogItems,
+                IsCurrent: catalogItems.Any(item => item.IsActive)));
 
-            var inventoryItems = new List<SidebarNavigationItem>
-            {
-                new(
-                    "Inventory_BalancesTitle",
-                    "Inventory",
-                    "Index",
-                    IsInventoryAction(controllerName, actionName, InventoryBalanceActions)),
-                new(
-                    "Inventory_MovementsTitle",
-                    "Inventory",
-                    "Movements",
-                    IsInventoryAction(controllerName, actionName, InventoryMovementActions)),
-                new(
-                    "Inventory_OpeningBalancesTitle",
-                    "Inventory",
-                    "OpeningBalances",
-                    IsInventoryAction(controllerName, actionName, InventoryOpeningBalanceActions)),
-                new(
-                    "Inventory_StocktakesTitle",
-                    "Inventory",
-                    "Stocktakes",
-                    IsInventoryAction(controllerName, actionName, InventoryStocktakeActions))
-            };
-
-            groups.Add(new SidebarNavigationGroup(
-                "Inventory_Title",
-                inventoryItems,
-                inventoryItems.Any(item => item.IsActive)));
-
-            var purchasingItems = new List<SidebarNavigationItem>
-            {
-                new(
-                    "Purchasing_SuppliersTitle",
-                    "Purchasing",
-                    "Suppliers",
-                    IsPurchasingAction(controllerName, actionName, PurchasingSupplierActions)),
-                new(
-                    "Purchasing_InvoicesTitle",
-                    "Purchasing",
-                    "Invoices",
-                    IsPurchasingAction(controllerName, actionName, PurchasingInvoiceActions)),
-                new(
-                    "Purchasing_PaymentsTitle",
-                    "Purchasing",
-                    "Payments",
-                    IsPurchasingAction(controllerName, actionName, PurchasingPaymentActions)),
-                new(
-                    "Purchasing_ReturnsTitle",
-                    "Purchasing",
-                    "Returns",
-                    IsPurchasingAction(controllerName, actionName, PurchasingReturnActions))
-            };
-
-            groups.Add(new SidebarNavigationGroup(
-                "Purchasing_Title",
-                purchasingItems,
-                purchasingItems.Any(item => item.IsActive)));
-
-            var salesItems = new List<SidebarNavigationItem>
-            {
-                new(
-                    "Sales_PosTitle",
-                    "Sales",
-                    "Pos",
-                    IsSalesAction(controllerName, actionName, SalesPosActions)),
-                new(
-                    "Sales_InvoicesTitle",
-                    "Sales",
-                    "Invoices",
-                    IsSalesAction(controllerName, actionName, SalesInvoiceActions)),
-                new(
-                    "Sales_CustomersTitle",
-                    "Sales",
-                    "Customers",
-                    IsSalesAction(controllerName, actionName, SalesCustomerActions)),
-                new(
-                    "Sales_PaymentsTitle",
-                    "Sales",
-                    "Payments",
-                    IsSalesAction(controllerName, actionName, SalesPaymentActions)),
-                new(
-                    "Sales_ReturnsTitle",
-                    "Sales",
-                    "Returns",
-                    IsSalesAction(controllerName, actionName, SalesReturnActions))
-            };
-
-            groups.Add(new SidebarNavigationGroup(
-                "Sales_Title",
-                salesItems,
-                salesItems.Any(item => item.IsActive)));
-
+            // 5. Accounting — daily ledger work, financial reports, and setup/governance
             var accountingItems = new List<SidebarNavigationItem>
             {
-                new(
-                    "Accounting_AccountsTitle",
-                    "Accounting",
-                    "Accounts",
-                    IsAccountingAction(controllerName, actionName, AccountingAccountActions)),
                 new(
                     "Accounting_JournalEntriesTitle",
                     "Accounting",
                     "JournalEntries",
-                    IsAccountingAction(controllerName, actionName, AccountingJournalActions)),
+                    IsAccountingAction(controllerName, actionName, AccountingJournalActions),
+                    SectionLabelResourceKey: "Sidebar_Section_Operations"),
                 new(
                     "Accounting_AccountLedgerTitle",
                     "Accounting",
                     "AccountLedger",
-                    IsAccountingAction(controllerName, actionName, AccountingLedgerActions)),
+                    IsAccountingAction(controllerName, actionName, AccountingLedgerActions),
+                    SectionLabelResourceKey: "Sidebar_Section_Operations"),
                 new(
                     "Accounting_TrialBalanceTitle",
                     "Accounting",
                     "TrialBalance",
-                    IsAccountingAction(controllerName, actionName, AccountingTrialBalanceActions)),
-                new(
-                    "Accounting_PeriodsTitle",
-                    "Accounting",
-                    "Periods",
-                    IsAccountingAction(controllerName, actionName, AccountingPeriodActions)),
-                new(
-                    "Accounting_OpeningBalancesTitle",
-                    "Accounting",
-                    "OpeningBalances",
-                    IsAccountingAction(controllerName, actionName, AccountingOpeningBalanceActions)),
+                    IsAccountingAction(controllerName, actionName, AccountingTrialBalanceActions),
+                    SectionLabelResourceKey: "Sidebar_Section_Operations"),
                 new(
                     "Accounting_IncomeStatementTitle",
                     "Accounting",
                     "IncomeStatement",
-                    IsAccountingAction(controllerName, actionName, AccountingIncomeStatementActions)),
+                    IsAccountingAction(controllerName, actionName, AccountingIncomeStatementActions),
+                    SectionLabelResourceKey: "Sidebar_Section_Reports"),
                 new(
                     "Accounting_BalanceSheetTitle",
                     "Accounting",
                     "BalanceSheet",
-                    IsAccountingAction(controllerName, actionName, AccountingBalanceSheetActions)),
+                    IsAccountingAction(controllerName, actionName, AccountingBalanceSheetActions),
+                    SectionLabelResourceKey: "Sidebar_Section_Reports"),
                 new(
                     "Accounting_CashFlowTitle",
                     "Accounting",
                     "CashFlowStatement",
-                    IsAccountingAction(controllerName, actionName, AccountingCashFlowActions)),
+                    IsAccountingAction(controllerName, actionName, AccountingCashFlowActions),
+                    SectionLabelResourceKey: "Sidebar_Section_Reports"),
                 new(
                     "Accounting_PurchaseDiscountReportTitle",
                     "Accounting",
                     "PurchaseDiscountReport",
-                    IsAccountingAction(controllerName, actionName, AccountingPurchaseDiscountReportActions))
+                    IsAccountingAction(controllerName, actionName, AccountingPurchaseDiscountReportActions),
+                    SectionLabelResourceKey: "Sidebar_Section_Reports"),
+                new(
+                    "Accounting_AccountsTitle",
+                    "Accounting",
+                    "Accounts",
+                    IsAccountingAction(controllerName, actionName, AccountingAccountActions),
+                    SectionLabelResourceKey: "Sidebar_Section_Setup"),
+                new(
+                    "Accounting_OpeningBalancesTitle",
+                    "Accounting",
+                    "OpeningBalances",
+                    IsAccountingAction(controllerName, actionName, AccountingOpeningBalanceActions),
+                    SectionLabelResourceKey: "Sidebar_Section_Setup"),
+                new(
+                    "Accounting_PeriodsTitle",
+                    "Accounting",
+                    "Periods",
+                    IsAccountingAction(controllerName, actionName, AccountingPeriodActions),
+                    SectionLabelResourceKey: "Sidebar_Section_Setup")
             };
 
             groups.Add(new SidebarNavigationGroup(
-                "Accounting_Title",
-                accountingItems,
-                accountingItems.Any(item => item.IsActive)));
+                Key: "accounting",
+                LabelResourceKey: "Accounting_Title",
+                IconName: "module-accounting",
+                Items: accountingItems,
+                IsCurrent: accountingItems.Any(item => item.IsActive)));
         }
 
         return groups;
+    }
+
+    /// <summary>
+    /// Searches only the navigation items authorized for <paramref name="user"/> across both English and Arabic labels.
+    /// </summary>
+    public static IReadOnlyList<SidebarSearchResult> Search(
+        ClaimsPrincipal? user,
+        string? query,
+        CultureInfo? displayCulture = null)
+    {
+        var normalizedQuery = NormalizeSearchText(query);
+        if (string.IsNullOrEmpty(normalizedQuery))
+        {
+            return [];
+        }
+
+        var culture = displayCulture ?? CultureInfo.CurrentUICulture;
+        var tokens = normalizedQuery.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var groups = Build(user, null, null);
+        var rankedResults = new List<(int Rank, SidebarSearchResult Result)>();
+
+        foreach (var group in groups)
+        {
+            var groupEn = SharedResource.GetLocalizedString(group.LabelResourceKey, EnglishCulture);
+            var groupAr = SharedResource.GetLocalizedString(group.LabelResourceKey, ArabicCulture);
+            var groupDisplay = SharedResource.GetLocalizedString(group.LabelResourceKey, culture);
+
+            foreach (var item in group.Items)
+            {
+                var itemEn = SharedResource.GetLocalizedString(item.LabelResourceKey, EnglishCulture);
+                var itemAr = SharedResource.GetLocalizedString(item.LabelResourceKey, ArabicCulture);
+                var itemDisplay = SharedResource.GetLocalizedString(item.LabelResourceKey, culture);
+
+                var sectionEn = item.SectionLabelResourceKey is null
+                    ? string.Empty
+                    : SharedResource.GetLocalizedString(item.SectionLabelResourceKey, EnglishCulture);
+                var sectionAr = item.SectionLabelResourceKey is null
+                    ? string.Empty
+                    : SharedResource.GetLocalizedString(item.SectionLabelResourceKey, ArabicCulture);
+                var sectionDisplay = item.SectionLabelResourceKey is null
+                    ? null
+                    : SharedResource.GetLocalizedString(item.SectionLabelResourceKey, culture);
+
+                var normItemEn = NormalizeSearchText(itemEn);
+                var normItemAr = NormalizeSearchText(itemAr);
+                var normItemDisplay = NormalizeSearchText(itemDisplay);
+                var haystack = NormalizeSearchText(
+                    $"{itemEn} {itemAr} {groupEn} {groupAr} {sectionEn} {sectionAr}");
+
+                if (!tokens.All(token => haystack.Contains(token, StringComparison.Ordinal)))
+                {
+                    continue;
+                }
+
+                var rank = normItemDisplay == normalizedQuery || normItemEn == normalizedQuery || normItemAr == normalizedQuery
+                    ? 0
+                    : normItemDisplay.StartsWith(normalizedQuery, StringComparison.Ordinal)
+                      || normItemEn.StartsWith(normalizedQuery, StringComparison.Ordinal)
+                      || normItemAr.StartsWith(normalizedQuery, StringComparison.Ordinal)
+                        ? 1
+                        : tokens.All(token => normItemEn.Contains(token, StringComparison.Ordinal))
+                          || tokens.All(token => normItemAr.Contains(token, StringComparison.Ordinal))
+                            ? 2
+                            : 3;
+
+                rankedResults.Add((rank, new SidebarSearchResult(
+                    group,
+                    item,
+                    itemDisplay,
+                    groupDisplay,
+                    sectionDisplay)));
+            }
+        }
+
+        return rankedResults
+            .OrderBy(entry => entry.Rank)
+            .Select(entry => entry.Result)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Normalizes English (case-insensitive) and Arabic text (diacritics, tatweel, Alef/Ya/Ta-Marbuta variants)
+    /// for forgiving navigation search matching.
+    /// </summary>
+    public static string NormalizeSearchText(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return string.Empty;
+        }
+
+        var builder = new StringBuilder(value.Length);
+        var previousWasSpace = true;
+
+        foreach (var ch in value)
+        {
+            // Skip Arabic diacritics (harakat/tashkeel), superscript alef, and tatweel
+            if ((ch >= '\u064B' && ch <= '\u065F') || ch == '\u0670' || ch == '\u0640')
+            {
+                continue;
+            }
+
+            if (char.IsWhiteSpace(ch))
+            {
+                if (!previousWasSpace)
+                {
+                    builder.Append(' ');
+                    previousWasSpace = true;
+                }
+                continue;
+            }
+
+            var normalized = ch switch
+            {
+                'أ' or 'إ' or 'آ' or 'ٱ' => 'ا',
+                'ى' => 'ي',
+                'ة' => 'ه',
+                'ؤ' => 'و',
+                'ئ' => 'ي',
+                _ => char.ToLowerInvariant(ch)
+            };
+
+            builder.Append(normalized);
+            previousWasSpace = false;
+        }
+
+        if (builder.Length > 0 && builder[^1] == ' ')
+        {
+            builder.Length--;
+        }
+
+        return builder.ToString();
     }
 
     public static string GetIconName(SidebarNavigationItem item)
@@ -396,32 +594,32 @@ public static class SidebarNavigation
         return (item.Controller, item.Action) switch
         {
             ("Home", "Index") => "home",
+            ("Sales", "Pos") => "sales-pos",
+            ("Sales", "Invoices") => "sales-invoices",
+            ("Sales", "Returns") => "sales-returns",
+            ("Sales", "Payments") => "sales-payments",
+            ("Sales", "Customers") => "sales-customers",
+            ("Inventory", "Index") => "inventory-balances",
+            ("Inventory", "Movements") => "inventory-movements",
+            ("Inventory", "Stocktakes") => "inventory-stocktakes",
+            ("Inventory", "OpeningBalances") => "inventory-opening",
+            ("Purchasing", "Invoices") => "purchasing-invoices",
+            ("Purchasing", "Returns") => "purchasing-returns",
+            ("Purchasing", "Payments") => "purchasing-payments",
+            ("Purchasing", "Suppliers") => "purchasing-suppliers",
             ("Catalog", "Index") => "products",
             ("Catalog", "Categories") => "categories",
             ("Catalog", "Brands") => "brands",
-            ("Inventory", "Index") => "inventory-balances",
-            ("Inventory", "Movements") => "inventory-movements",
-            ("Inventory", "OpeningBalances") => "inventory-opening",
-            ("Inventory", "Stocktakes") => "inventory-stocktakes",
-            ("Purchasing", "Suppliers") => "purchasing-suppliers",
-            ("Purchasing", "Invoices") => "purchasing-invoices",
-            ("Purchasing", "Payments") => "purchasing-payments",
-            ("Purchasing", "Returns") => "purchasing-returns",
-            ("Sales", "Pos") => "sales-pos",
-            ("Sales", "Invoices") => "purchasing-invoices",
-            ("Sales", "Customers") => "purchasing-suppliers",
-            ("Sales", "Payments") => "purchasing-payments",
-            ("Sales", "Returns") => "purchasing-returns",
-            ("Accounting", "Accounts") => "accounting-accounts",
             ("Accounting", "JournalEntries") => "accounting-journals",
             ("Accounting", "AccountLedger") => "accounting-ledger",
             ("Accounting", "TrialBalance") => "accounting-trial-balance",
-            ("Accounting", "Periods") => "accounting-periods",
-            ("Accounting", "OpeningBalances") => "accounting-opening",
             ("Accounting", "IncomeStatement") => "accounting-income-statement",
             ("Accounting", "BalanceSheet") => "accounting-balance-sheet",
             ("Accounting", "CashFlowStatement") => "accounting-cash-flow",
             ("Accounting", "PurchaseDiscountReport") => "accounting-purchase-discounts",
+            ("Accounting", "Accounts") => "accounting-accounts",
+            ("Accounting", "OpeningBalances") => "accounting-opening",
+            ("Accounting", "Periods") => "accounting-periods",
             _ => "dot"
         };
     }
