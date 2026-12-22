@@ -94,6 +94,53 @@ main {
     letter-spacing: -0.02em;
 }
 
+/* Official NourERP Logo */
+.app-brand-logo {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    object-fit: contain;
+    border-radius: 0.5rem;
+}
+
+.app-brand-mark {
+    aspect-ratio: 256 / 149;
+    height: auto;
+    border-radius: 0.45rem;
+}
+
+.app-sidebar-logo-img {
+    width: 3.5rem;
+    height: auto;
+}
+
+.app-sidebar-mobile-logo,
+.app-header-logo {
+    width: 3.25rem;
+    height: auto;
+}
+
+.app-brand-logo-wide {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
+}
+
+.login-brand-logo {
+    max-width: 21.25rem;
+    margin-top: -1.5rem;
+    margin-bottom: -1rem;
+}
+
+.seed-brand-logo {
+    max-width: 17.5rem;
+    margin-top: -1.25rem;
+    margin-bottom: -0.75rem;
+}
+
 /* Global Bootstrap control refinement for consistent NourERP theme */
 .app-main .btn-primary {
     --bs-btn-color: #fff;
@@ -518,6 +565,18 @@ html[dir="rtl"] .seed-heading {
         .seed-card .card-body {
             padding: 1.5rem 1.25rem;
         }
+
+    .login-brand-logo {
+        max-width: 18.125rem;
+        margin-top: -1rem;
+        margin-bottom: -0.75rem;
+    }
+
+    .seed-brand-logo {
+        max-width: 15rem;
+        margin-top: -0.9rem;
+        margin-bottom: -0.6rem;
+    }
 }
 
 /* ==========================================================================
@@ -1024,6 +1083,10 @@ html[dir="rtl"] .app-logout-icon {
         width: auto !important;
         justify-content: center;
         gap: 0;
+    }
+
+    .app-shell.is-sidebar-collapsed .app-sidebar-logo-img {
+        width: 3.35rem;
     }
 
     .app-shell.is-sidebar-collapsed .app-sidebar-brand-text {

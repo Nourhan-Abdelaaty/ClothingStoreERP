@@ -248,6 +248,64 @@ public sealed class ApplicationLayoutIntegrationTests : IClassFixture<Applicatio
         AssertNoDatabaseAccess();
     }
 
+    [Fact]
+    public async Task OfficialLogoAndFaviconAreServedAndRenderedWithoutDuplication()
+    {
+        using var anonymousClient = CreateClient(authenticated: false);
+        using var adminClient = CreateClient();
+
+        using var markResponse = await anonymousClient.GetAsync("/images/nour-erp-mark.png");
+        Assert.Equal(HttpStatusCode.OK, markResponse.StatusCode);
+        Assert.Equal("image/png", markResponse.Content.Headers.ContentType?.MediaType);
+        var markBytes = await markResponse.Content.ReadAsByteArrayAsync();
+        Assert.Equal(89369, markBytes.Length);
+
+        using var lightLogoResponse = await anonymousClient.GetAsync("/images/nour-erp-logo-light.jpg");
+        Assert.Equal(HttpStatusCode.OK, lightLogoResponse.StatusCode);
+        Assert.Equal("image/jpeg", lightLogoResponse.Content.Headers.ContentType?.MediaType);
+        var lightLogoBytes = await lightLogoResponse.Content.ReadAsByteArrayAsync();
+        Assert.Equal(55115, lightLogoBytes.Length);
+
+        using var faviconResponse = await anonymousClient.GetAsync("/favicon.ico");
+        Assert.Equal(HttpStatusCode.OK, faviconResponse.StatusCode);
+        Assert.Contains(
+            faviconResponse.Content.Headers.ContentType?.MediaType,
+            new[] { "image/x-icon", "image/vnd.microsoft.icon" });
+        var faviconBytes = await faviconResponse.Content.ReadAsByteArrayAsync();
+        Assert.Equal(6759, faviconBytes.Length);
+
+        var (loginArStatus, loginArHtml) = await GetHtmlAsync(anonymousClient, "/Account/Login");
+        Assert.Equal(HttpStatusCode.OK, loginArStatus);
+        Assert.Contains("rel=\"icon\" type=\"image/x-icon\" href=\"/favicon.ico", loginArHtml);
+        Assert.Contains("src=\"/images/nour-erp-logo-light.jpg", loginArHtml);
+        Assert.Contains("alt=\"نور لإدارة الأعمال\"", loginArHtml);
+        Assert.Contains("class=\"app-brand-logo-wide login-brand-logo mx-auto\"", loginArHtml);
+        Assert.Single(Regex.Matches(loginArHtml, "nour-erp-logo-light\\.jpg"));
+
+        var (loginEnStatus, loginEnHtml) = await GetHtmlAsync(anonymousClient, "/Account/Login", english: true);
+        Assert.Equal(HttpStatusCode.OK, loginEnStatus);
+        Assert.Contains("lang=\"en-US\" dir=\"ltr\"", loginEnHtml);
+        Assert.Contains("src=\"/images/nour-erp-logo-light.jpg", loginEnHtml);
+        Assert.Contains("alt=\"NourERP\"", loginEnHtml);
+        Assert.Single(Regex.Matches(loginEnHtml, "nour-erp-logo-light\\.jpg"));
+
+        var (anonHomeStatus, anonHomeHtml) = await GetHtmlAsync(anonymousClient, "/Home/Privacy");
+        Assert.Equal(HttpStatusCode.OK, anonHomeStatus);
+        Assert.Contains("rel=\"icon\" type=\"image/x-icon\" href=\"/favicon.ico", anonHomeHtml);
+        Assert.Matches("class=\"app-brand-logo app-brand-mark app-header-logo flex-shrink-0\\s*\"", anonHomeHtml);
+        Assert.Single(Regex.Matches(anonHomeHtml, "nour-erp-mark\\.png"));
+
+        var (authHomeStatus, authHomeHtml) = await GetHtmlAsync(adminClient, "/");
+        Assert.Equal(HttpStatusCode.OK, authHomeStatus);
+        Assert.Contains("rel=\"icon\" type=\"image/x-icon\" href=\"/favicon.ico", authHomeHtml);
+        Assert.Contains("class=\"app-brand-logo app-brand-mark app-sidebar-logo-img flex-shrink-0\"", authHomeHtml);
+        Assert.Contains("class=\"app-brand-logo app-brand-mark app-sidebar-mobile-logo flex-shrink-0\"", authHomeHtml);
+        Assert.Contains("class=\"app-brand-logo app-brand-mark app-header-logo flex-shrink-0 d-lg-none\"", authHomeHtml);
+        Assert.DoesNotContain("M4 20V5.5A1.5", authHomeHtml);
+        Assert.DoesNotContain(">NE<", authHomeHtml);
+        AssertNoDatabaseAccess();
+    }
+
     private HttpClient CreateClient(bool authenticated = true, bool admin = true)
     {
         var client = _factory.CreateClient(new WebApplicationFactoryClientOptions

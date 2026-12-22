@@ -18,11 +18,12 @@
            data-sidebar-tooltip="true"
            data-bs-placement="@tooltipPlacement"
            data-bs-title="@Localizer["NourERP"]">
-            <span class="brand-monogram app-sidebar-logo flex-shrink-0" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                    <path d="M4 20V5.5A1.5 1.5 0 0 1 5.5 4h2.2l8.6 11.4V4H20v14.5a1.5 1.5 0 0 1-1.5 1.5h-2.2L7.7 8.6V20H4z" />
-                </svg>
-            </span>
+            <img src="~/images/nour-erp-mark.png"
+                 alt=""
+                 class="app-brand-logo app-brand-mark app-sidebar-logo-img flex-shrink-0"
+                 width="256"
+                 height="149"
+                 asp-append-version="true" />
             <span class="app-sidebar-brand-text text-truncate">
                 <span class="app-sidebar-brand-name d-block text-truncate">@Localizer["NourERP"]</span>
             </span>
@@ -31,11 +32,12 @@
 
     <div class="offcanvas-header d-lg-none app-sidebar-header">
         <div class="d-flex align-items-center gap-2 min-w-0">
-            <span class="brand-monogram app-sidebar-logo flex-shrink-0" aria-hidden="true">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                    <path d="M4 20V5.5A1.5 1.5 0 0 1 5.5 4h2.2l8.6 11.4V4H20v14.5a1.5 1.5 0 0 1-1.5 1.5h-2.2L7.7 8.6V20H4z" />
-                </svg>
-            </span>
+            <img src="~/images/nour-erp-mark.png"
+                 alt=""
+                 class="app-brand-logo app-brand-mark app-sidebar-mobile-logo flex-shrink-0"
+                 width="256"
+                 height="149"
+                 asp-append-version="true" />
             <span class="app-sidebar-title text-truncate">@Localizer["NourERP"]</span>
         </div>
         <button type="button" class="btn-close btn-close-white app-sidebar-close" data-bs-dismiss="offcanvas" data-bs-target="#app-sidebar" aria-label="@Localizer["Layout_CloseNavigation"]"></button>
