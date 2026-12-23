@@ -4320,4 +4320,199 @@
   <data name="Purchasing_Amount" xml:space="preserve">
     <value>المبلغ</value>
   </data>
+  <data name="Sales_Error_OriginalJournalEntryNotFound" xml:space="preserve">
+    <value>لا يمكن تنفيذ مرتجع المبيعات لعدم العثور على قيد اليومية المرحّل للفاتورة الأصلية.</value>
+  </data>
+  <data name="Sales_Error_OriginalCostUnavailable" xml:space="preserve">
+    <value>لا يمكن تنفيذ مرتجع المبيعات لأن الفاتورة الأصلية تفتقر إلى قيم التكلفة المسجلة.</value>
+  </data>
+  <data name="Accounting_Error_CutoverDateLocked" xml:space="preserve">
+    <value>لا يمكن تغيير تاريخ القطع المحاسبي بعد تفعيل التكامل المحاسبي أو ترحيل قيود تكامل.</value>
+  </data>
+  <data name="Accounting_Error_CutoverDateLockUnavailable" xml:space="preserve">
+    <value>تعذر الحصول على القفل الحصري لإعدادات المحاسبة. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="InitialSetup_Integration_Title" xml:space="preserve">
+    <value>إعداد التكامل المحاسبي</value>
+  </data>
+  <data name="InitialSetup_Integration_Description" xml:space="preserve">
+    <value>ضبط الترحيل التلقائي لدفتر الأستاذ العام للمشتريات والمبيعات والمخزون. لا يُسمح إلا للمسؤول النشط المسجّل دخوله ضمن جلسة إعداد صالحة بإدارة هذه الإعدادات.</value>
+  </data>
+  <data name="InitialSetup_Integration_Check_Settings" xml:space="preserve">
+    <value>إعدادات المحاسبة</value>
+  </data>
+  <data name="InitialSetup_Integration_Check_CutoverPeriod" xml:space="preserve">
+    <value>فترة تاريخ القطع</value>
+  </data>
+  <data name="InitialSetup_Integration_Check_CurrentPeriod" xml:space="preserve">
+    <value>الفترة الحالية</value>
+  </data>
+  <data name="InitialSetup_Integration_Check_OpeningBalanceMapping" xml:space="preserve">
+    <value>ربط حساب أرصدة افتتاحية لحقوق الملكية</value>
+  </data>
+  <data name="InitialSetup_Integration_Missing" xml:space="preserve">
+    <value>غير موجود</value>
+  </data>
+  <data name="InitialSetup_Integration_Ready" xml:space="preserve">
+    <value>جاهز</value>
+  </data>
+  <data name="InitialSetup_Integration_Blocked" xml:space="preserve">
+    <value>محجوب</value>
+  </data>
+  <data name="InitialSetup_Integration_AllOrNothingWarning" xml:space="preserve">
+    <value>يجب حفظ علامات التكامل الثلاث معًا إما نشطة جميعًا أو غير نشطة جميعًا. تُرفض الحالات المختلطة لمنع تعارض أرصدة المخزون والنقدية والعملاء والموردين.</value>
+  </data>
+  <data name="InitialSetup_Integration_MixedStateDetected" xml:space="preserve">
+    <value>تحذير: تم رصد حالة تكامل مختلطة محفوظة حاليًا. يمكن حفظ حالة غير نشطة للجميع فقط إذا نجحت فحوصات الأمان، وإلا يلزم مراجعة محاسبية.</value>
+  </data>
+  <data name="InitialSetup_Integration_PostedJournalEntries" xml:space="preserve">
+    <value>القيود المرحّلة</value>
+  </data>
+  <data name="InitialSetup_Integration_OperationalDocs" xml:space="preserve">
+    <value>المستندات التشغيلية</value>
+  </data>
+  <data name="InitialSetup_Integration_MappingIssues" xml:space="preserve">
+    <value>مشكلات ربط الحسابات</value>
+  </data>
+  <data name="InitialSetup_Integration_ActivationBlockedTitle" xml:space="preserve">
+    <value>تم حجب التفعيل حتى معالجة المتطلبات التالية:</value>
+  </data>
+  <data name="InitialSetup_Integration_DeactivationBlockedTitle" xml:space="preserve">
+    <value>تم قفل الإيقاف لحماية سلامة البيانات:</value>
+  </data>
+  <data name="InitialSetup_Integration_ReasonLabel" xml:space="preserve">
+    <value>ملاحظة الإعداد / السبب (اختياري)</value>
+  </data>
+  <data name="InitialSetup_Integration_ConfirmLabel" xml:space="preserve">
+    <value>أؤكد تغيير إعدادات التكامل المحاسبي وأدرك أثره على الترحيل المالي.</value>
+  </data>
+  <data name="InitialSetup_Integration_Submit" xml:space="preserve">
+    <value>حفظ إعدادات التكامل</value>
+  </data>
+  <data name="InitialSetup_Integration_ActionDisabled" xml:space="preserve">
+    <value>تغيير الإعدادات غير متاح</value>
+  </data>
+  <data name="InitialSetup_Integration_Activated" xml:space="preserve">
+    <value>تم تفعيل التكامل المحاسبي للمشتريات والمبيعات والمخزون.</value>
+  </data>
+  <data name="InitialSetup_Integration_Deactivated" xml:space="preserve">
+    <value>تم إيقاف التكامل المحاسبي للمشتريات والمبيعات والمخزون.</value>
+  </data>
+  <data name="InitialSetup_Integration_LoadFailure" xml:space="preserve">
+    <value>تعذر تحميل حالة جاهزية التكامل المحاسبي.</value>
+  </data>
+  <data name="InitialSetup_Integration_AuditHistoryTitle" xml:space="preserve">
+    <value>سجل تغييرات التكامل الأخير</value>
+  </data>
+  <data name="InitialSetup_Integration_AuditDate" xml:space="preserve">
+    <value>التاريخ (UTC)</value>
+  </data>
+  <data name="InitialSetup_Integration_AuditChange" xml:space="preserve">
+    <value>الحالة الجديدة</value>
+  </data>
+  <data name="InitialSetup_Integration_AuditActor" xml:space="preserve">
+    <value>معرّف المسؤول</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_PurchaseInvoices" xml:space="preserve">
+    <value>فواتير المشتريات المعتمدة</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_SupplierPayments" xml:space="preserve">
+    <value>مدفوعات الموردين</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_PurchaseReturns" xml:space="preserve">
+    <value>مرتجعات المشتريات المعتمدة</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_SupplierCreditEntries" xml:space="preserve">
+    <value>حركات رصيد الموردين</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_SupplierRefunds" xml:space="preserve">
+    <value>مبالغ استرداد الموردين</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_SalesInvoices" xml:space="preserve">
+    <value>فواتير المبيعات المعتمدة</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_SalesPayments" xml:space="preserve">
+    <value>مدفوعات العملاء</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_SalesReturns" xml:space="preserve">
+    <value>مرتجعات واستبدالات المبيعات المعتمدة</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_CustomerCreditEntries" xml:space="preserve">
+    <value>حركات رصيد العملاء</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_ManualAdjustments" xml:space="preserve">
+    <value>التسويات اليدوية للمخزون</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_PostedStocktakes" xml:space="preserve">
+    <value>جلسات الجرد المرحّلة</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_OpeningBalanceBatches" xml:space="preserve">
+    <value>دفعات الأرصدة الافتتاحية للمخزون</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_Generic" xml:space="preserve">
+    <value>تعذر إتمام تغيير إعدادات التكامل المحاسبي.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_AdminAuthenticationRequired" xml:space="preserve">
+    <value>مطلوب مستخدم مسؤول نشط ومسجّل الدخول.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_ConfirmationRequired" xml:space="preserve">
+    <value>التأكيد الصريح مطلوب قبل حفظ إعدادات التكامل المحاسبي.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_ReasonTooLong" xml:space="preserve">
+    <value>لا يمكن أن تتجاوز ملاحظة الإعداد 500 حرف.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_MixedIntegrationStateNotAllowed" xml:space="preserve">
+    <value>الحالات المختلطة غير مسموحة. يجب أن تكون الوحدات الثلاث إما نشطة جميعًا أو غير نشطة جميعًا.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_CannotDisableInventoryWhileOthersActive" xml:space="preserve">
+    <value>لا يمكن إيقاف تكامل المخزون أثناء بقاء تكامل المشتريات أو المبيعات نشطًا.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_ConcurrencyConflict" xml:space="preserve">
+    <value>تم تعديل الإعدادات بالتزامن أو رمز الإصدار غير صالح. أعد تحميل الصفحة وحاول مرة أخرى.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_SetupLockUnavailable" xml:space="preserve">
+    <value>تعذر الحصول على القفل الحصري لإعدادات المحاسبة. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_AccountingSettingsNotFound" xml:space="preserve">
+    <value>لم يتم تهيئة إعدادات المحاسبة الأساسية بعد.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_NoChangesRequested" xml:space="preserve">
+    <value>إعدادات التكامل المحددة محفوظة بالفعل.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_CutoverDateRequired" xml:space="preserve">
+    <value>يجب ضبط تاريخ القطع المحاسبي قبل تفعيل التكامل.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_CutoverPeriodNotOpen" xml:space="preserve">
+    <value>يجب أن تكون الفترة المحاسبية السنوية والشهرية لتاريخ القطع موجودة ومفتوحة.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_CurrentPeriodNotOpen" xml:space="preserve">
+    <value>يجب أن تكون الفترة المحاسبية السنوية والشهرية للتاريخ الحالي موجودة ومفتوحة.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_FoundationMappingsInvalid" xml:space="preserve">
+    <value>يجب أن يكون ربط حساب OPENING_BALANCE_EQUITY موجودًا ومرتبطًا بحساب نشط وقابل للترحيل.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_PurchasingMappingsInvalid" xml:space="preserve">
+    <value>واحد أو أكثر من روابط حسابات المشتريات المطلوبة مفقود أو غير نشط أو غير قابل للترحيل.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_SalesMappingsInvalid" xml:space="preserve">
+    <value>واحد أو أكثر من روابط حسابات المبيعات المطلوبة مفقود أو غير نشط أو غير قابل للترحيل.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_InventoryMappingsInvalid" xml:space="preserve">
+    <value>واحد أو أكثر من روابط حسابات المخزون المطلوبة مفقود أو غير نشط أو غير قابل للترحيل.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_PurchasingDocumentsExist" xml:space="preserve">
+    <value>تم العثور على مستندات مشتريات تشغيلية سابقة. تم حجب التفعيل.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_SalesDocumentsExist" xml:space="preserve">
+    <value>تم العثور على مستندات مبيعات تشغيلية سابقة. تم حجب التفعيل.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_InventoryDocumentsExist" xml:space="preserve">
+    <value>تم العثور على مستندات مخزون تشغيلية سابقة. تم حجب التفعيل.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_IntegrationJournalEntriesExist" xml:space="preserve">
+    <value>تم حجب الإيقاف لوجود قيود تكامل مرحّلة بالفعل.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_PostCutoverActivityExists" xml:space="preserve">
+    <value>تم حجب الإيقاف لوجود نشاط تشغيلي بعد تاريخ القطع.</value>
+  </data>
 </root>

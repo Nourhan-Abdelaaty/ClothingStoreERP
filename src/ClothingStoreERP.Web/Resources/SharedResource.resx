@@ -4320,4 +4320,199 @@
   <data name="Purchasing_Amount" xml:space="preserve">
     <value>Amount</value>
   </data>
+  <data name="Sales_Error_OriginalJournalEntryNotFound" xml:space="preserve">
+    <value>Cannot process this sales return because the original sales invoice's posted journal entry was not found.</value>
+  </data>
+  <data name="Sales_Error_OriginalCostUnavailable" xml:space="preserve">
+    <value>Cannot process this sales return because the original sales invoice lacks captured cost amounts.</value>
+  </data>
+  <data name="Accounting_Error_CutoverDateLocked" xml:space="preserve">
+    <value>The accounting cutover date cannot be changed once accounting integration is active or integration journal entries have been posted.</value>
+  </data>
+  <data name="Accounting_Error_CutoverDateLockUnavailable" xml:space="preserve">
+    <value>Could not acquire the exclusive accounting settings lock. Please retry.</value>
+  </data>
+  <data name="InitialSetup_Integration_Title" xml:space="preserve">
+    <value>Accounting Integration Setup</value>
+  </data>
+  <data name="InitialSetup_Integration_Description" xml:space="preserve">
+    <value>Configure automatic General Ledger posting for Purchasing, Sales, and Inventory. Only an authenticated active Admin in a valid setup session may manage these settings.</value>
+  </data>
+  <data name="InitialSetup_Integration_Check_Settings" xml:space="preserve">
+    <value>Accounting Settings</value>
+  </data>
+  <data name="InitialSetup_Integration_Check_CutoverPeriod" xml:space="preserve">
+    <value>Cutover Period</value>
+  </data>
+  <data name="InitialSetup_Integration_Check_CurrentPeriod" xml:space="preserve">
+    <value>Current Period</value>
+  </data>
+  <data name="InitialSetup_Integration_Check_OpeningBalanceMapping" xml:space="preserve">
+    <value>Opening Balance Equity Mapping</value>
+  </data>
+  <data name="InitialSetup_Integration_Missing" xml:space="preserve">
+    <value>Missing</value>
+  </data>
+  <data name="InitialSetup_Integration_Ready" xml:space="preserve">
+    <value>Ready</value>
+  </data>
+  <data name="InitialSetup_Integration_Blocked" xml:space="preserve">
+    <value>Blocked</value>
+  </data>
+  <data name="InitialSetup_Integration_AllOrNothingWarning" xml:space="preserve">
+    <value>All three integration flags must be saved together as either ALL Active or ALL Inactive. Mixed states are rejected to prevent Inventory, Cash, AR, and AP divergence.</value>
+  </data>
+  <data name="InitialSetup_Integration_MixedStateDetected" xml:space="preserve">
+    <value>Warning: A mixed integration state is currently persisted. Save an all-Inactive configuration only if safety checks pass, or resolve the inconsistency through accounting review.</value>
+  </data>
+  <data name="InitialSetup_Integration_PostedJournalEntries" xml:space="preserve">
+    <value>Posted JEs</value>
+  </data>
+  <data name="InitialSetup_Integration_OperationalDocs" xml:space="preserve">
+    <value>Operational docs</value>
+  </data>
+  <data name="InitialSetup_Integration_MappingIssues" xml:space="preserve">
+    <value>Mapping issues</value>
+  </data>
+  <data name="InitialSetup_Integration_ActivationBlockedTitle" xml:space="preserve">
+    <value>Activation is blocked until the following prerequisites are resolved:</value>
+  </data>
+  <data name="InitialSetup_Integration_DeactivationBlockedTitle" xml:space="preserve">
+    <value>Deactivation is locked for data integrity:</value>
+  </data>
+  <data name="InitialSetup_Integration_ReasonLabel" xml:space="preserve">
+    <value>Setup note / reason (optional)</value>
+  </data>
+  <data name="InitialSetup_Integration_ConfirmLabel" xml:space="preserve">
+    <value>I confirm this accounting integration configuration change and understand its financial posting impact.</value>
+  </data>
+  <data name="InitialSetup_Integration_Submit" xml:space="preserve">
+    <value>Save Integration Configuration</value>
+  </data>
+  <data name="InitialSetup_Integration_ActionDisabled" xml:space="preserve">
+    <value>Configuration Change Unavailable</value>
+  </data>
+  <data name="InitialSetup_Integration_Activated" xml:space="preserve">
+    <value>Accounting integration has been activated for Purchasing, Sales, and Inventory.</value>
+  </data>
+  <data name="InitialSetup_Integration_Deactivated" xml:space="preserve">
+    <value>Accounting integration has been deactivated for Purchasing, Sales, and Inventory.</value>
+  </data>
+  <data name="InitialSetup_Integration_LoadFailure" xml:space="preserve">
+    <value>Could not load accounting integration readiness status.</value>
+  </data>
+  <data name="InitialSetup_Integration_AuditHistoryTitle" xml:space="preserve">
+    <value>Recent Integration Audit History</value>
+  </data>
+  <data name="InitialSetup_Integration_AuditDate" xml:space="preserve">
+    <value>Date (UTC)</value>
+  </data>
+  <data name="InitialSetup_Integration_AuditChange" xml:space="preserve">
+    <value>New State</value>
+  </data>
+  <data name="InitialSetup_Integration_AuditActor" xml:space="preserve">
+    <value>Admin User ID</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_PurchaseInvoices" xml:space="preserve">
+    <value>Approved Purchase Invoices</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_SupplierPayments" xml:space="preserve">
+    <value>Supplier Payments</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_PurchaseReturns" xml:space="preserve">
+    <value>Approved Purchase Returns</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_SupplierCreditEntries" xml:space="preserve">
+    <value>Supplier Credit Entries</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_SupplierRefunds" xml:space="preserve">
+    <value>Supplier Refunds</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_SalesInvoices" xml:space="preserve">
+    <value>Approved Sales Invoices</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_SalesPayments" xml:space="preserve">
+    <value>Customer Payments</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_SalesReturns" xml:space="preserve">
+    <value>Approved Sales Returns &amp; Exchanges</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_CustomerCreditEntries" xml:space="preserve">
+    <value>Customer Credit Entries</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_ManualAdjustments" xml:space="preserve">
+    <value>Manual Inventory Adjustments</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_PostedStocktakes" xml:space="preserve">
+    <value>Posted Stocktakes</value>
+  </data>
+  <data name="InitialSetup_Integration_Doc_OpeningBalanceBatches" xml:space="preserve">
+    <value>Inventory Opening Balance Batches</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_Generic" xml:space="preserve">
+    <value>The accounting integration configuration change could not be completed.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_AdminAuthenticationRequired" xml:space="preserve">
+    <value>An authenticated active Admin user is required.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_ConfirmationRequired" xml:space="preserve">
+    <value>Explicit confirmation is required before saving accounting integration settings.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_ReasonTooLong" xml:space="preserve">
+    <value>The setup note cannot exceed 500 characters.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_MixedIntegrationStateNotAllowed" xml:space="preserve">
+    <value>Mixed integration states are not allowed. All three modules must be either active or inactive.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_CannotDisableInventoryWhileOthersActive" xml:space="preserve">
+    <value>Inventory integration cannot be disabled while Purchasing or Sales integration remains active.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_ConcurrencyConflict" xml:space="preserve">
+    <value>The settings were modified concurrently or the version token is invalid. Reload the page and retry.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_SetupLockUnavailable" xml:space="preserve">
+    <value>Could not acquire the exclusive accounting settings lock. Please retry.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_AccountingSettingsNotFound" xml:space="preserve">
+    <value>Accounting foundation settings have not been seeded yet.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_NoChangesRequested" xml:space="preserve">
+    <value>The selected integration configuration is already saved.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_CutoverDateRequired" xml:space="preserve">
+    <value>Accounting cutover date must be configured before activating integration.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_CutoverPeriodNotOpen" xml:space="preserve">
+    <value>The annual and monthly accounting periods for the cutover date must exist and be open.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_CurrentPeriodNotOpen" xml:space="preserve">
+    <value>The annual and monthly accounting periods for the current date must exist and be open.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_FoundationMappingsInvalid" xml:space="preserve">
+    <value>The OPENING_BALANCE_EQUITY mapping must exist and point to an active, postable account.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_PurchasingMappingsInvalid" xml:space="preserve">
+    <value>One or more required Purchasing account mappings are missing, inactive, or non-postable.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_SalesMappingsInvalid" xml:space="preserve">
+    <value>One or more required Sales account mappings are missing, inactive, or non-postable.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_InventoryMappingsInvalid" xml:space="preserve">
+    <value>One or more required Inventory account mappings are missing, inactive, or non-postable.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_PurchasingDocumentsExist" xml:space="preserve">
+    <value>Pre-existing Purchasing operational documents were found. Activation is blocked.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_SalesDocumentsExist" xml:space="preserve">
+    <value>Pre-existing Sales operational documents were found. Activation is blocked.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_InventoryDocumentsExist" xml:space="preserve">
+    <value>Pre-existing Inventory operational documents were found. Activation is blocked.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_IntegrationJournalEntriesExist" xml:space="preserve">
+    <value>Deactivation is blocked because integration journal entries have already been posted.</value>
+  </data>
+  <data name="InitialSetup_Integration_Error_PostCutoverActivityExists" xml:space="preserve">
+    <value>Deactivation is blocked because post-cutover operational activity exists.</value>
+  </data>
 </root>

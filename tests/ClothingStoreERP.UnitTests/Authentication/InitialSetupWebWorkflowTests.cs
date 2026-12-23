@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using ClothingStoreERP.Application.Authentication;
 using ClothingStoreERP.Application.Inventory;
 using ClothingStoreERP.Web.Models;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -357,6 +358,8 @@ public sealed class InitialSetupWebWorkflowTests
             builder.ConfigureLogging(logging => logging.AddProvider(LogProvider));
             builder.ConfigureTestServices(services =>
             {
+                services.RemoveAll<IDataProtectionProvider>();
+                services.AddSingleton<IDataProtectionProvider>(new EphemeralDataProtectionProvider());
                 services.RemoveAll<IInitialAdminSetupWorkflow>();
                 services.AddSingleton<IInitialAdminSetupWorkflow>(Workflow);
                 services.RemoveAll<IDefaultWarehouseSetupWorkflow>();

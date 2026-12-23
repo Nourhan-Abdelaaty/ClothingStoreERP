@@ -80,6 +80,8 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Id
 
     public DbSet<AccountingPeriodAuditLog> AccountingPeriodAuditLogs => Set<AccountingPeriodAuditLog>();
 
+    public DbSet<AccountingIntegrationAuditLog> AccountingIntegrationAuditLogs => Set<AccountingIntegrationAuditLog>();
+
     public DbSet<JournalEntry> JournalEntries => Set<JournalEntry>();
 
     public DbSet<JournalEntryLine> JournalEntryLines => Set<JournalEntryLine>();
@@ -104,6 +106,7 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Id
         GuardSupplierCreditEntryImmutability();
         GuardJournalEntryImmutability();
         GuardAccountingPeriodAuditLogImmutability();
+        GuardAccountingIntegrationAuditLogImmutability();
         return base.SaveChanges(acceptAllChangesOnSuccess);
     }
 
@@ -121,6 +124,7 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Id
         GuardSupplierCreditEntryImmutability();
         GuardJournalEntryImmutability();
         GuardAccountingPeriodAuditLogImmutability();
+        GuardAccountingIntegrationAuditLogImmutability();
         return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
     }
 
@@ -348,6 +352,22 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Id
             if (entry.State is EntityState.Modified or EntityState.Deleted)
             {
                 throw new InvalidOperationException("AccountingPeriodAuditLog records are immutable and cannot be modified or deleted.");
+            }
+        }
+    }
+
+    internal void GuardAccountingIntegrationAuditLogImmutability()
+    {
+        if (ChangeTracker.AutoDetectChangesEnabled)
+        {
+            ChangeTracker.DetectChanges();
+        }
+
+        foreach (var entry in ChangeTracker.Entries<AccountingIntegrationAuditLog>())
+        {
+            if (entry.State is EntityState.Modified or EntityState.Deleted)
+            {
+                throw new InvalidOperationException("AccountingIntegrationAuditLog records are immutable and cannot be modified or deleted.");
             }
         }
     }

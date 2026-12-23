@@ -5,6 +5,7 @@ internal static class AccountingModelConstants
     public const string AccountsTable = "Accounts";
     public const string AccountingPeriodsTable = "AccountingPeriods";
     public const string AccountingPeriodAuditLogsTable = "AccountingPeriodAuditLogs";
+    public const string AccountingIntegrationAuditLogsTable = "AccountingIntegrationAuditLogs";
     public const string JournalEntriesTable = "JournalEntries";
     public const string JournalEntryLinesTable = "JournalEntryLines";
     public const string JournalNumberSequencesTable = "JournalNumberSequences";
@@ -29,6 +30,8 @@ internal static class AccountingModelConstants
 
     // Audit Logs
     public const string PeriodAuditPeriodDateIndex = "IX_AccountingPeriodAuditLogs_PeriodId_PerformedAtUtc";
+    public const string IntegrationAuditDateIndex = "IX_AccountingIntegrationAuditLogs_PerformedAtUtc";
+    public const string IntegrationAuditTargetInvariantCheckConstraint = "CK_AccountingIntegrationAuditLogs_TargetInvariant";
 
     // JournalEntries
     public const string JournalEntryNumberUniqueIndex = "UX_JournalEntries_EntryNumber";

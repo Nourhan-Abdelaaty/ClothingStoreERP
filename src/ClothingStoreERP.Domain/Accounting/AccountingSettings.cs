@@ -77,6 +77,30 @@ public sealed class AccountingSettings
         UpdatedByUserId = ValidateUserId(updatedByUserId);
     }
 
+    public void SetIntegrationFlags(
+        bool isPurchasingActive,
+        bool isSalesActive,
+        bool isInventoryActive,
+        DateTimeOffset updatedAtUtc,
+        string updatedByUserId)
+    {
+        if (isPurchasingActive != isSalesActive || isSalesActive != isInventoryActive)
+        {
+            throw new InvalidOperationException("Accounting integration flags must all be active or all be inactive.");
+        }
+
+        if (isPurchasingActive && !CutoverDate.HasValue)
+        {
+            throw new InvalidOperationException("Accounting cutover date must be configured before activating accounting integration.");
+        }
+
+        IsPurchasingIntegrationActive = isPurchasingActive;
+        IsSalesIntegrationActive = isSalesActive;
+        IsInventoryIntegrationActive = isInventoryActive;
+        UpdatedAtUtc = updatedAtUtc;
+        UpdatedByUserId = ValidateUserId(updatedByUserId);
+    }
+
     public void SetPurchasingIntegrationActive(bool isActive, DateTimeOffset updatedAtUtc, string updatedByUserId)
     {
         if (isActive && !CutoverDate.HasValue)

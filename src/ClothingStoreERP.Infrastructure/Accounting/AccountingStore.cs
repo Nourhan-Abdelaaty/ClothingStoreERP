@@ -7,6 +7,7 @@ using ClothingStoreERP.Domain.Sales;
 using ClothingStoreERP.Infrastructure.Persistence;
 using ClothingStoreERP.Infrastructure.Persistence.Configurations.Accounting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging;
 
 namespace ClothingStoreERP.Infrastructure.Accounting;
@@ -1026,35 +1027,92 @@ internal sealed class AccountingStore : IAccountingStore
         string performedByUserId,
         CancellationToken cancellationToken)
     {
+        IDbContextTransaction transaction;
         try
         {
-            var settings = await _dbContext.AccountingSettings
-                .FirstOrDefaultAsync(s => s.Id == AccountingSettings.SingletonId, cancellationToken);
-
-            if (settings is null)
-            {
-                return AccountingResult.NotFound("AccountingSettingsNotFound");
-            }
-
-            settings.SetCutoverDate(cutoverDate, timestampUtc, performedByUserId);
-            await _dbContext.SaveChangesAsync(cancellationToken);
-            return AccountingResult.Success();
+            transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
         }
         catch (OperationCanceledException)
         {
-            _dbContext.ChangeTracker.Clear();
             return AccountingResult.Cancelled();
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            _dbContext.ChangeTracker.Clear();
-            return AccountingResult.Conflict("ConcurrencyConflict");
         }
         catch (Exception ex) when (ex is DbException or InvalidOperationException)
         {
-            _dbContext.ChangeTracker.Clear();
             LogFailure("SetCutoverDate", ex);
             return AccountingResult.Failure("AccountingPersistenceFailure");
+        }
+
+        await using (transaction)
+        {
+            try
+            {
+                if (!await AccountingIntegrationSetupWorkflow.AcquireSettingsLockAsync(_dbContext, transaction, cancellationToken))
+                {
+                    await AccountingPostingEngine.RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return AccountingResult.Conflict(
+                        "CutoverDateLockUnavailable",
+                        nameof(cutoverDate),
+                        "Could not acquire the exclusive accounting settings lock. Please retry.");
+                }
+
+                var settings = await _dbContext.AccountingSettings
+                    .FirstOrDefaultAsync(s => s.Id == AccountingSettings.SingletonId, cancellationToken);
+
+                if (settings is null)
+                {
+                    await AccountingPostingEngine.RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return AccountingResult.NotFound("AccountingSettingsNotFound");
+                }
+
+                var hasActiveIntegration = settings.IsPurchasingIntegrationActive
+                    || settings.IsSalesIntegrationActive
+                    || settings.IsInventoryIntegrationActive;
+
+                var hasIntegrationJournalEntries = await _dbContext.JournalEntries
+                    .AsNoTracking()
+                    .AnyAsync(
+                        e => e.Status == JournalEntryStatus.Posted
+                             && (e.SourceModule == AccountingIntegrationSetupWorkflow.PurchasingModuleKey
+                                 || e.SourceModule == AccountingIntegrationSetupWorkflow.SalesModuleKey
+                                 || e.SourceModule == AccountingIntegrationSetupWorkflow.InventoryModuleKey),
+                        cancellationToken);
+
+                if (hasActiveIntegration || hasIntegrationJournalEntries)
+                {
+                    await AccountingPostingEngine.RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return AccountingResult.Conflict(
+                        "CutoverDateLocked",
+                        nameof(cutoverDate),
+                        "Cutover date cannot be changed once accounting integration is active or integration journal entries have been posted.");
+                }
+
+                settings.SetCutoverDate(cutoverDate, timestampUtc, performedByUserId);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return AccountingResult.Success();
+            }
+            catch (OperationCanceledException)
+            {
+                await AccountingPostingEngine.RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return AccountingResult.Cancelled();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                await AccountingPostingEngine.RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return AccountingResult.Conflict("ConcurrencyConflict");
+            }
+            catch (Exception ex) when (ex is DbException or InvalidOperationException)
+            {
+                await AccountingPostingEngine.RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                LogFailure("SetCutoverDate", ex);
+                return AccountingResult.Failure("AccountingPersistenceFailure");
+            }
         }
     }
 

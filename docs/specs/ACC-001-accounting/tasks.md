@@ -289,3 +289,23 @@
   - **Scope:** Added and ran guarded SQL integration tests in `tests/ClothingStoreERP.IntegrationTests/Accounting/FinancialReportsSqlTests.cs` (`3/3` passed) against isolated `DESKTOP-3G06H9B / ClothingStoreERP_ACC001_Test` (fail-closed `DB_NAME()` guard). Verified exact SQL-aggregated parity against independent raw SQL, `TrialBalance`, and `AccountLedger` drill-down; verified multi-year `PriorYearsUnclosedEarnings`, manual closing transfer to `3200` (zero double counting), custom non-`1100`/`2100` accounts (`Other / Non-Current` + Cash Flow `UnclassifiedItems`), Cash-Scope sub-account descendants, internal cash transfer exclusion, `OpeningBalance` isolation & `OpeningCashEstablished`, cash-paired vs. non-cash equity, reversal netting, `PurchaseDiscount` (`Recognition − Reversal` strictly, `Allocation` excluded), period warning banner, zero-balance toggle, and unauthenticated HTTP `302` redirect to `/Account/Login` for all 4 report routes. Exact baseline restored (`174` JEs, `LastNumber = 170`, `0` synthetic residue, `12` legacy uncosted `StockBalance` rows untouched, all `3` integration flags `false`).
   - **Depends on:** `10.4` **+ explicit user authorization for `ClothingStoreERP_ACC001_Test`** *(received & completed)*.
   - **Database Access:** **Isolated test database only (`ClothingStoreERP_ACC001_Test`); verified and cleaned up.**
+
+---
+
+## Phase 11 — Accounting Integration Setup in `/seed` & Safety Hardening
+
+> **Migration:** `20261223003633_AddAccountingIntegrationAuditLogs` (additive only; creates `AccountingIntegrationAuditLogs`). Not applied to any operational database. All three flags remain unchanged.
+
+- [x] **11.1 — Domain Audit Entity, Settings Invariant & Additive Migration**
+  - Added `AccountingIntegrationAuditLog`, `AccountingSettings.SetIntegrationFlags(...)`, EF config (`CK_AccountingIntegrationAuditLogs_TargetInvariant`, `IX_AccountingIntegrationAuditLogs_PerformedAtUtc`, `FK -> AspNetUsers` `Restrict`), `ApplicationDbContext.GuardAccountingIntegrationAuditLogImmutability()`, and additive migration `20261223003633_AddAccountingIntegrationAuditLogs`.
+- [x] **11.2 — Readiness, Activation/Deactivation Workflow, `CutoverDate` Lock & Sales Return Guard**
+  - Added `AccountingIntegrationContracts.cs` & `AccountingIntegrationSetupWorkflow.cs` (`sp_getapplock` resource `ClothingStoreERP:ACC-001:AccountingSettings`, `RowVersion` check, active-Admin DB check, all-OFF/all-ON invariant, period & mapping checks incl. `OPENING_BALANCE_EQUITY`, operational document blocker with counts & date ranges, deactivation JE/post-cutover blocker, atomic audit write).
+  - Hardened `AccountingStore.SetCutoverDateAsync` under the same `sp_getapplock` to reject changes once any flag is active or integration JEs exist.
+  - Hardened `SalesStore.CreateAndApproveReturnAsync` to fail closed (`OriginalJournalEntryNotFound` / `OriginalCostUnavailable`) when the original invoice lacks its posted `InvoiceRevenue`/`InvoiceCogs` JE or captured `CogsAmount`.
+- [x] **11.3 — Seed Authorization Split, UI & EN/AR Localization**
+  - Removed class-level `[AllowAnonymous]` from `InitialSetupController`; applied `[AllowAnonymous]` only to bootstrap actions and `[Authorize(Policy = "AdminOnly")]` to `POST /seed/accounting-integration`.
+  - Added **Accounting Integration Setup** section to `Views/InitialSetup/Index.cshtml` (visible only to authenticated `AdminOnly` users in a valid Seed session) with 1:1 EN-US/ar-EG `SharedResource` keys.
+- [x] **11.4 — Unit & Web Security Verification**
+  - Added `tests/ClothingStoreERP.UnitTests/Accounting/AccountingIntegrationSetupTests.cs` and made `InitialSetupWebWorkflowTests` hermetic with `EphemeralDataProtectionProvider`. Verified Release build (`0W/0E`), full unit tests, and EN/AR parity.
+- [ ] **11.5 — Isolated SQL Server Verification *(Pending `ACC001_APPROVED_TEST_CONNECTION`)***
+  - Added `tests/ClothingStoreERP.IntegrationTests/Accounting/AccountingIntegrationSetupSqlTests.cs` gated behind `Acc001SqlServerFact` (`ClothingStoreERP_ACC001_Test`). Not executed in this session because `ACC001_APPROVED_TEST_CONNECTION` is not configured.

@@ -66,6 +66,7 @@ public static class DependencyInjection
         services.AddScoped<IAccountingStore, AccountingStore>();
         services.AddScoped<IAccountingUseCases, AccountingUseCases>();
         services.AddScoped<IAccountingSeedProvisioner, AccountingSeedProvisioner>();
+        services.AddScoped<IAccountingIntegrationSetupWorkflow, AccountingIntegrationSetupWorkflow>();
         services.AddScoped<IDashboardStore, DashboardStore>();
         services.AddScoped<IDashboardUseCases, DashboardUseCases>();
 

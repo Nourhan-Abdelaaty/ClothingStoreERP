@@ -1,46 +1,64 @@
+using System.Security.Claims;
 using ClothingStoreERP.Application.Accounting;
 using ClothingStoreERP.Application.Authentication;
 using ClothingStoreERP.Application.Inventory;
 using ClothingStoreERP.Web.Models;
 using ClothingStoreERP.Web.Resources;
-using Microsoft.Extensions.Localization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Localization;
 
 namespace ClothingStoreERP.Web.Controllers;
 
-[AllowAnonymous]
 [Route("seed")]
 public sealed class InitialSetupController : Controller
 {
     private readonly IInitialAdminSetupWorkflow _setupWorkflow;
     private readonly IDefaultWarehouseSetupWorkflow _warehouseWorkflow;
     private readonly IAccountingSeedProvisioner _accountingSeedProvisioner;
+    private readonly IAccountingIntegrationSetupWorkflow _integrationSetupWorkflow;
+    private readonly IAuthorizationService _authorizationService;
     private readonly IStringLocalizer<SharedResource> _localizer;
 
     public InitialSetupController(
         IInitialAdminSetupWorkflow setupWorkflow,
         IDefaultWarehouseSetupWorkflow warehouseWorkflow,
         IAccountingSeedProvisioner accountingSeedProvisioner,
+        IAccountingIntegrationSetupWorkflow integrationSetupWorkflow,
+        IAuthorizationService authorizationService,
         IStringLocalizer<SharedResource> localizer)
     {
         _setupWorkflow = setupWorkflow;
         _warehouseWorkflow = warehouseWorkflow;
         _accountingSeedProvisioner = accountingSeedProvisioner;
+        _integrationSetupWorkflow = integrationSetupWorkflow;
+        _authorizationService = authorizationService;
         _localizer = localizer;
     }
 
+    [AllowAnonymous]
     [HttpGet("")]
     [EnableRateLimiting("InitialSetup")]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
-        var availability = await _setupWorkflow.CheckAvailabilityAsync(cancellationToken);
-        var warehouseAvailability = await _warehouseWorkflow.CheckAvailabilityAsync(cancellationToken);
-        var accountingAvailability = await _accountingSeedProvisioner.CheckAvailabilityAsync(cancellationToken);
-        return View("Index", CreateViewModel(availability, warehouseAvailability, accountingAvailability));
+        var model = await BuildIndexModelAsync(cancellationToken);
+
+        if (TempData["AccountingIntegrationSuccess"] is string successMsg)
+        {
+            model.AccountingIntegrationIsSuccess = true;
+            model.AccountingIntegrationStatusMessage = successMsg;
+        }
+        else if (TempData["AccountingIntegrationError"] is string errorMsg)
+        {
+            model.AccountingIntegrationIsError = true;
+            model.AccountingIntegrationStatusMessage = errorMsg;
+        }
+
+        return View("Index", model);
     }
 
+    [AllowAnonymous]
     [HttpPost("")]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("InitialSetup")]
@@ -49,12 +67,7 @@ public sealed class InitialSetupController : Controller
         if (!ModelState.IsValid)
         {
             ClearPasswords(model);
-            var availability = await _setupWorkflow.CheckAvailabilityAsync(cancellationToken);
-            var warehouseAvailability = await _warehouseWorkflow.CheckAvailabilityAsync(cancellationToken);
-            var accountingAvailability = await _accountingSeedProvisioner.CheckAvailabilityAsync(cancellationToken);
-            ApplyAvailability(model, availability);
-            ApplyWarehouseAvailability(model, warehouseAvailability);
-            ApplyAccountingAvailability(model, accountingAvailability);
+            await PopulateSupportingSectionsAsync(model, cancellationToken);
             return View("Index", model);
         }
 
@@ -70,22 +83,17 @@ public sealed class InitialSetupController : Controller
         {
             model.CanCreateAdmin = false;
             model.StatusMessage = _localizer["InitialSetup_ExistingUsers"].Value;
-            var warehouseAvailability = await _warehouseWorkflow.CheckAvailabilityAsync(cancellationToken);
-            var accountingAvailability = await _accountingSeedProvisioner.CheckAvailabilityAsync(cancellationToken);
-            ApplyWarehouseAvailability(model, warehouseAvailability);
-            ApplyAccountingAvailability(model, accountingAvailability);
+            await PopulateSupportingSectionsAsync(model, cancellationToken, includeAdminAvailability: false);
             return View("Index", model);
         }
 
         model.CanCreateAdmin = result.Outcome != InitialAdminProvisioningOutcome.InvalidConfiguration;
         model.StatusMessage = _localizer["InitialSetup_ProvisioningFailure"].Value;
-        var currentWarehouseAvailability = await _warehouseWorkflow.CheckAvailabilityAsync(cancellationToken);
-        var currentAccountingAvailability = await _accountingSeedProvisioner.CheckAvailabilityAsync(cancellationToken);
-        ApplyWarehouseAvailability(model, currentWarehouseAvailability);
-        ApplyAccountingAvailability(model, currentAccountingAvailability);
+        await PopulateSupportingSectionsAsync(model, cancellationToken, includeAdminAvailability: false);
         return View("Index", model);
     }
 
+    [AllowAnonymous]
     [HttpPost("warehouse")]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("InitialSetup")]
@@ -97,6 +105,7 @@ public sealed class InitialSetupController : Controller
         var model = new InitialSetupViewModel();
         ApplyAvailability(model, adminAvailability);
         ApplyAccountingAvailability(model, accountingAvailability);
+        await ApplyAccountingIntegrationSectionAsync(model, cancellationToken);
 
         switch (result.Outcome)
         {
@@ -120,6 +129,7 @@ public sealed class InitialSetupController : Controller
         return View("Index", model);
     }
 
+    [AllowAnonymous]
     [HttpPost("accounting")]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("InitialSetup")]
@@ -131,6 +141,7 @@ public sealed class InitialSetupController : Controller
         var model = new InitialSetupViewModel();
         ApplyAvailability(model, adminAvailability);
         ApplyWarehouseAvailability(model, warehouseAvailability);
+        await ApplyAccountingIntegrationSectionAsync(model, cancellationToken);
 
         switch (result.Outcome)
         {
@@ -158,16 +169,150 @@ public sealed class InitialSetupController : Controller
         return View("Index", model);
     }
 
-    private InitialSetupViewModel CreateViewModel(
-        InitialAdminSetupAvailability availability,
-        DefaultWarehouseSetupAvailability warehouseAvailability,
-        AccountingSeedAvailability accountingAvailability)
+    [Authorize(Policy = "AdminOnly")]
+    [HttpPost("accounting-integration")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("InitialSetup")]
+    public async Task<IActionResult> ConfigureAccountingIntegration(
+        AccountingIntegrationSetupFormModel form,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(form);
+
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(currentUserId))
+        {
+            return Forbid();
+        }
+
+        if (!ModelState.IsValid)
+        {
+            var invalidModel = await BuildIndexModelAsync(cancellationToken);
+            invalidModel.AccountingIntegrationIsError = true;
+            invalidModel.AccountingIntegrationStatusMessage = _localizer["InitialSetup_Integration_Error_ReasonTooLong"].Value;
+            invalidModel.IntegrationPurchasingActive = form.IntegrationPurchasingActive;
+            invalidModel.IntegrationSalesActive = form.IntegrationSalesActive;
+            invalidModel.IntegrationInventoryActive = form.IntegrationInventoryActive;
+            invalidModel.IntegrationConfirmed = form.IntegrationConfirmed;
+            invalidModel.IntegrationReason = form.IntegrationReason;
+            return View("Index", invalidModel);
+        }
+
+        var result = await _integrationSetupWorkflow.UpdateFlagsAsync(
+            new UpdateAccountingIntegrationFlagsInput(
+                form.IntegrationPurchasingActive,
+                form.IntegrationSalesActive,
+                form.IntegrationInventoryActive,
+                form.IntegrationRowVersionBase64,
+                form.IntegrationConfirmed,
+                form.IntegrationReason),
+            currentUserId,
+            cancellationToken);
+
+        if (result.Outcome == AccountingIntegrationSetupOutcome.Forbidden)
+        {
+            return Forbid();
+        }
+
+        if (result.Succeeded)
+        {
+            TempData["AccountingIntegrationSuccess"] = form.IntegrationPurchasingActive
+                ? _localizer["InitialSetup_Integration_Activated"].Value
+                : _localizer["InitialSetup_Integration_Deactivated"].Value;
+            return RedirectToAction(nameof(Index));
+        }
+
+        var model = await BuildIndexModelAsync(cancellationToken);
+        model.AccountingIntegrationIsError = true;
+        model.AccountingIntegrationStatusMessage = LocalizeIntegrationErrors(result.Errors);
+        model.IntegrationPurchasingActive = form.IntegrationPurchasingActive;
+        model.IntegrationSalesActive = form.IntegrationSalesActive;
+        model.IntegrationInventoryActive = form.IntegrationInventoryActive;
+        model.IntegrationConfirmed = false;
+        model.IntegrationReason = form.IntegrationReason;
+        return View("Index", model);
+    }
+
+    private async Task<InitialSetupViewModel> BuildIndexModelAsync(CancellationToken cancellationToken)
     {
         var model = new InitialSetupViewModel();
-        ApplyAvailability(model, availability);
+        await PopulateSupportingSectionsAsync(model, cancellationToken, includeAdminAvailability: true);
+        return model;
+    }
+
+    private async Task PopulateSupportingSectionsAsync(
+        InitialSetupViewModel model,
+        CancellationToken cancellationToken,
+        bool includeAdminAvailability = true)
+    {
+        if (includeAdminAvailability)
+        {
+            var availability = await _setupWorkflow.CheckAvailabilityAsync(cancellationToken);
+            ApplyAvailability(model, availability);
+        }
+
+        var warehouseAvailability = await _warehouseWorkflow.CheckAvailabilityAsync(cancellationToken);
+        var accountingAvailability = await _accountingSeedProvisioner.CheckAvailabilityAsync(cancellationToken);
         ApplyWarehouseAvailability(model, warehouseAvailability);
         ApplyAccountingAvailability(model, accountingAvailability);
-        return model;
+        await ApplyAccountingIntegrationSectionAsync(model, cancellationToken);
+    }
+
+    private async Task ApplyAccountingIntegrationSectionAsync(
+        InitialSetupViewModel model,
+        CancellationToken cancellationToken)
+    {
+        if (User.Identity?.IsAuthenticated != true)
+        {
+            model.CanViewAccountingIntegration = false;
+            return;
+        }
+
+        var authResult = await _authorizationService.AuthorizeAsync(User, "AdminOnly");
+        if (!authResult.Succeeded)
+        {
+            model.CanViewAccountingIntegration = false;
+            return;
+        }
+
+        model.CanViewAccountingIntegration = true;
+        var readinessResult = await _integrationSetupWorkflow.GetReadinessAsync(cancellationToken);
+        if (!readinessResult.Succeeded || readinessResult.Value is null)
+        {
+            model.AccountingIntegrationIsError = true;
+            model.AccountingIntegrationStatusMessage = _localizer["InitialSetup_Integration_LoadFailure"].Value;
+            return;
+        }
+
+        var r = readinessResult.Value;
+        model.AccountingIntegrationReadiness = r;
+        model.IntegrationPurchasingActive = r.IsPurchasingActive;
+        model.IntegrationSalesActive = r.IsSalesActive;
+        model.IntegrationInventoryActive = r.IsInventoryActive;
+        model.IntegrationRowVersionBase64 = r.RowVersionBase64;
+    }
+
+    private string LocalizeIntegrationErrors(IReadOnlyList<AccountingIntegrationSetupError>? errors)
+    {
+        if (errors is null || errors.Count == 0)
+        {
+            return _localizer["InitialSetup_Integration_Error_Generic"].Value;
+        }
+
+        var messages = new List<string>(errors.Count);
+        foreach (var err in errors)
+        {
+            var localized = _localizer[$"InitialSetup_Integration_Error_{err.Code}"];
+            var text = localized.ResourceNotFound
+                ? _localizer["InitialSetup_Integration_Error_Generic"].Value
+                : localized.Value;
+            if (!messages.Contains(text, StringComparer.Ordinal))
+            {
+                messages.Add(text);
+            }
+        }
+
+        return string.Join(" ", messages);
     }
 
     private void ApplyAvailability(

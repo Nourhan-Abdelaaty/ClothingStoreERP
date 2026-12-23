@@ -159,6 +159,66 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                     b.ToTable("AccountMappings", (string)null);
                 });
 
+            modelBuilder.Entity("ClothingStoreERP.Domain.Accounting.AccountingIntegrationAuditLog", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Action")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly?>("CutoverDateSnapshot")
+                        .HasColumnType("date");
+
+                    b.Property<bool>("NewInventoryActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("NewPurchasingActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("NewSalesActive")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTimeOffset>("PerformedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("PerformedByUserId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<bool>("PreviousInventoryActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("PreviousPurchasingActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("PreviousSalesActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ReadinessSummary")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PerformedAtUtc")
+                        .IsDescending()
+                        .HasDatabaseName("IX_AccountingIntegrationAuditLogs_PerformedAtUtc");
+
+                    b.HasIndex("PerformedByUserId");
+
+                    b.ToTable("AccountingIntegrationAuditLogs", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AccountingIntegrationAuditLogs_TargetInvariant", "[NewPurchasingActive] = [NewSalesActive] AND [NewSalesActive] = [NewInventoryActive]");
+                        });
+                });
+
             modelBuilder.Entity("ClothingStoreERP.Domain.Accounting.AccountingPeriod", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2759,6 +2819,15 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                     b.HasOne("ClothingStoreERP.Infrastructure.Identity.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("UpdatedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClothingStoreERP.Domain.Accounting.AccountingIntegrationAuditLog", b =>
+                {
+                    b.HasOne("ClothingStoreERP.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("PerformedByUserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

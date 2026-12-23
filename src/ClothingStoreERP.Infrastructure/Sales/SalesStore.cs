@@ -2401,8 +2401,70 @@ internal sealed class SalesStore : ISalesStore
                 await _dbContext.SaveChangesAsync(cancellationToken);
 
                 // Phase 8: Centralized GL posting for SalesReturn (and atomic Exchange replacement invoice/payment).
+                // Fail closed if the original sales invoice lacks its posted recognition/COGS journal entry.
                 if (await IsSalesAccountingActiveAsync(cancellationToken))
                 {
+                    if (invoice.Subtotal > 0m)
+                    {
+                        var originalRevenueJeExists = await _dbContext.JournalEntries
+                            .AsNoTracking()
+                            .AnyAsync(
+                                e => e.Status == JournalEntryStatus.Posted
+                                     && !e.IsReversal
+                                     && e.SourceModule == SalesPostingKeys.SourceModule
+                                     && e.SourceDocumentType == SalesPostingKeys.SalesInvoiceDocType
+                                     && e.SourceDocumentId == invoice.Id
+                                     && e.PostingKey == SalesPostingKeys.InvoiceRevenue,
+                                cancellationToken);
+
+                        if (!originalRevenueJeExists)
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            _dbContext.ChangeTracker.Clear();
+                            return SalesResult<Guid>.Conflict(
+                                "OriginalJournalEntryNotFound",
+                                message: "Cannot process sales return because the original sales invoice's posted journal entry was not found.");
+                        }
+                    }
+
+                    decimal originalInvoiceCogs = 0m;
+                    foreach (var origInvLine in invoice.Lines)
+                    {
+                        if (!origInvLine.CogsAmount.HasValue)
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            _dbContext.ChangeTracker.Clear();
+                            return SalesResult<Guid>.Conflict(
+                                "OriginalCostUnavailable",
+                                message: "Cannot process sales return because the original sales invoice lacks captured COGS amounts.");
+                        }
+
+                        originalInvoiceCogs += origInvLine.CogsAmount.Value;
+                    }
+
+                    if (MoneyValidation.Round2(originalInvoiceCogs) > 0m)
+                    {
+                        var originalCogsJeExists = await _dbContext.JournalEntries
+                            .AsNoTracking()
+                            .AnyAsync(
+                                e => e.Status == JournalEntryStatus.Posted
+                                     && !e.IsReversal
+                                     && e.SourceModule == SalesPostingKeys.SourceModule
+                                     && e.SourceDocumentType == SalesPostingKeys.SalesInvoiceDocType
+                                     && e.SourceDocumentId == invoice.Id
+                                     && e.PostingKey == SalesPostingKeys.InvoiceCogs,
+                                cancellationToken);
+
+                        if (!originalCogsJeExists)
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            _dbContext.ChangeTracker.Clear();
+                            return SalesResult<Guid>.Conflict(
+                                "OriginalJournalEntryNotFound",
+                                message: "Cannot process sales return because the original sales invoice's posted COGS journal entry was not found.");
+                        }
+                    }
+
                     var returnRevRequest = SalesPostingBuilder.BuildSalesReturnRevenueRequest(
                         salesReturn,
                         exchangeValueApplied,

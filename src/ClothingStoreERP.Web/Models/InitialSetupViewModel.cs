@@ -40,4 +40,44 @@ public sealed class InitialSetupViewModel
     public bool AccountingSeedIsError { get; set; }
 
     public bool AccountingSeedIsSuccess { get; set; }
+
+    // --- Accounting Integration Setup (AdminOnly + Seed Session) ---
+    public bool CanViewAccountingIntegration { get; set; }
+
+    public ClothingStoreERP.Application.Accounting.AccountingIntegrationReadinessDto? AccountingIntegrationReadiness { get; set; }
+
+    public string? AccountingIntegrationStatusMessage { get; set; }
+
+    public bool AccountingIntegrationIsError { get; set; }
+
+    public bool AccountingIntegrationIsSuccess { get; set; }
+
+    public bool IntegrationPurchasingActive { get; set; }
+
+    public bool IntegrationSalesActive { get; set; }
+
+    public bool IntegrationInventoryActive { get; set; }
+
+    public string IntegrationRowVersionBase64 { get; set; } = string.Empty;
+
+    public bool IntegrationConfirmed { get; set; }
+
+    [StringLength(500)]
+    public string? IntegrationReason { get; set; }
+}
+
+public sealed class AccountingIntegrationSetupFormModel
+{
+    public bool IntegrationPurchasingActive { get; set; }
+
+    public bool IntegrationSalesActive { get; set; }
+
+    public bool IntegrationInventoryActive { get; set; }
+
+    public string IntegrationRowVersionBase64 { get; set; } = string.Empty;
+
+    public bool IntegrationConfirmed { get; set; }
+
+    [StringLength(500)]
+    public string? IntegrationReason { get; set; }
 }
