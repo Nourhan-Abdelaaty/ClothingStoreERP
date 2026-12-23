@@ -2752,6 +2752,30 @@ internal sealed class AccountingStore : IAccountingStore
             }
         }
 
+        var subledgerTypesByAccountId = new Dictionary<Guid, OpeningBalanceSubledgerType>();
+        var allResolvedAccountIds = accountTypesById.Keys.ToList();
+        if (allResolvedAccountIds.Count > 0)
+        {
+            var accountMappings = await _dbContext.AccountMappings
+                .AsNoTracking()
+                .Where(m => allResolvedAccountIds.Contains(m.AccountId))
+                .Select(m => new
+                {
+                    m.AccountId,
+                    Key = EF.Property<string>(m, AccountingModelConstants.NormalizedMappingKeyColumn)
+                })
+                .ToListAsync(cancellationToken);
+
+            foreach (var mapping in accountMappings)
+            {
+                var mappedSubledger = AccountingUseCases.ResolveOpeningBalanceSubledgerType(mapping.Key);
+                if (mappedSubledger != OpeningBalanceSubledgerType.GeneralLedger)
+                {
+                    subledgerTypesByAccountId[mapping.AccountId] = mappedSubledger;
+                }
+            }
+        }
+
         for (var i = 0; i < lines.Count; i++)
         {
             var line = lines[i];
@@ -2772,6 +2796,17 @@ internal sealed class AccountingStore : IAccountingStore
                 if (error is not null)
                 {
                     return error;
+                }
+
+                var expectedSubledgerType = subledgerTypesByAccountId.TryGetValue(resolvedId, out var mappedType)
+                    ? mappedType
+                    : OpeningBalanceSubledgerType.GeneralLedger;
+                if (line.SubledgerType != expectedSubledgerType)
+                {
+                    return new AccountingError(
+                        "OpeningBalanceSubledgerTypeMismatch",
+                        $"Lines[{i}].SubledgerType",
+                        $"Selected account requires subledger type {expectedSubledgerType}, not {line.SubledgerType}.");
                 }
             }
         }

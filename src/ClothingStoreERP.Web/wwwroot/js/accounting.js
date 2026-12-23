@@ -143,6 +143,45 @@
             }
         }
 
+        function getSubledgerLabel(subledgerType) {
+            return form.getAttribute(`data-subledger-label-${subledgerType}`) || subledgerType;
+        }
+
+        function syncSubledgerFromAccount(row, clearOnAccountChange) {
+            const accountSelect = row.querySelector("[data-accounting-account-select]");
+            const typeInput = row.querySelector("[data-accounting-subledger-type]");
+            const labelEl = row.querySelector("[data-accounting-subledger-label]");
+            if (!accountSelect || !typeInput) {
+                syncReferencePicker(row, clearOnAccountChange);
+                return;
+            }
+
+            const selectedOption = accountSelect.options[accountSelect.selectedIndex];
+            const derivedType = selectedOption?.getAttribute("data-subledger-type") || "GeneralLedger";
+            const changed = typeInput.value !== derivedType;
+            typeInput.value = derivedType;
+
+            if (labelEl) {
+                labelEl.textContent = getSubledgerLabel(derivedType);
+                labelEl.classList.remove(
+                    "bg-secondary-subtle", "text-secondary",
+                    "bg-primary-subtle", "text-primary",
+                    "bg-info-subtle", "text-info",
+                    "bg-warning-subtle", "text-warning-emphasis");
+                if (derivedType === "Customer") {
+                    labelEl.classList.add("bg-primary-subtle", "text-primary");
+                } else if (derivedType === "Supplier") {
+                    labelEl.classList.add("bg-warning-subtle", "text-warning-emphasis");
+                } else if (derivedType === "Inventory") {
+                    labelEl.classList.add("bg-info-subtle", "text-info");
+                } else {
+                    labelEl.classList.add("bg-secondary-subtle", "text-secondary");
+                }
+            }
+
+            syncReferencePicker(row, clearOnAccountChange && changed);
+        }
+
         if (addBtn && template) {
             addBtn.addEventListener("click", () => {
                 const clone = template.content.cloneNode(true);
@@ -151,14 +190,19 @@
                 const rows = tbody.querySelectorAll("[data-accounting-line-row]");
                 const addedRow = rows[rows.length - 1];
                 if (addedRow) {
-                    syncReferencePicker(addedRow, false);
+                    syncSubledgerFromAccount(addedRow, false);
                 }
                 updateTotals();
             });
         }
 
         tbody.addEventListener("change", (event) => {
-            if (event.target.matches("[data-accounting-subledger-type]")) {
+            if (event.target.matches("[data-accounting-account-select]")) {
+                const row = event.target.closest("[data-accounting-line-row]");
+                if (row) {
+                    syncSubledgerFromAccount(row, true);
+                }
+            } else if (event.target.matches("[data-accounting-subledger-type]")) {
                 const row = event.target.closest("[data-accounting-line-row]");
                 if (row) {
                     syncReferencePicker(row, true);
@@ -190,7 +234,7 @@
                             field.value = "";
                         }
                     });
-                    syncReferencePicker(row, true);
+                    syncSubledgerFromAccount(row, true);
                 }
             } else {
                 removeBtn.closest("[data-accounting-line-row]")?.remove();
@@ -231,7 +275,7 @@
             });
         }
 
-        tbody.querySelectorAll("[data-accounting-line-row]").forEach((row) => syncReferencePicker(row, false));
+        tbody.querySelectorAll("[data-accounting-line-row]").forEach((row) => syncSubledgerFromAccount(row, false));
         updateTotals();
     }
 

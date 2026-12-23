@@ -279,6 +279,8 @@ public sealed class OpeningBalancesViewModel
 
     public IReadOnlyList<AccountSelectOptionViewModel> Accounts { get; set; } = [];
     public IReadOnlyList<AccountMappingDto> Mappings { get; set; } = [];
+    public IReadOnlyDictionary<Guid, OpeningBalanceSubledgerType> AccountSubledgerTypes { get; set; } =
+        new Dictionary<Guid, OpeningBalanceSubledgerType>();
     public IReadOnlyList<OpeningBalanceRecordDto> Records { get; set; } = [];
     public SubledgerReconciliationResult? Reconciliation { get; set; }
     public IReadOnlyList<ReferenceEntityOptionViewModel> CustomerOptions { get; set; } = [];

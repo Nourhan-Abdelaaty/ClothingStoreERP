@@ -3301,7 +3301,7 @@
     <value>Posted Opening Balance Records</value>
   </data>
   <data name="Accounting_OpeningBalanceXorHint" xml:space="preserve">
-    <value>Each line must specify either an Account or a Mapping Key (not both). Customer, Supplier, and Inventory rows require a Reference Entity ID; General Ledger rows must leave it empty.</value>
+    <value>Select a balance sheet account (Asset, Liability, or Equity) for each line. Customer, Supplier, and Inventory rows require a reference; General Ledger rows must leave it empty.</value>
   </data>
   <data name="Accounting_MappingKey" xml:space="preserve">
     <value>Mapping Key</value>
@@ -3310,7 +3310,7 @@
     <value>Subledger Type</value>
   </data>
   <data name="Accounting_ReferenceEntityId" xml:space="preserve">
-    <value>Reference Entity ID</value>
+    <value>Reference</value>
   </data>
   <data name="Accounting_Amount" xml:space="preserve">
     <value>Amount</value>
@@ -3374,6 +3374,9 @@
   </data>
   <data name="Accounting_Error_DuplicateOpeningBalance" xml:space="preserve">
     <value>Opening balances have already been posted for this reference.</value>
+  </data>
+  <data name="Accounting_Error_OpeningBalanceSubledgerTypeMismatch" xml:space="preserve">
+    <value>The subledger type does not match the selected account.</value>
   </data>
   <data name="Accounting_Error_InvalidDateRange" xml:space="preserve">
     <value>From Date cannot be later than To Date.</value>

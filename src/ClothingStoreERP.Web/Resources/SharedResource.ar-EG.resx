@@ -3301,7 +3301,7 @@
     <value>سجلات الأرصدة الافتتاحية المرحّلة</value>
   </data>
   <data name="Accounting_OpeningBalanceXorHint" xml:space="preserve">
-    <value>يجب تحديد الحساب أو مفتاح الربط في كل سطر (وليس كلاهما). تتطلب سطور العملاء والموردين والمخزون معرّف مرجعي بينما يجب تركه فارغاً لسطور الأستاذ العام.</value>
+    <value>اختر حسابًا من حسابات الميزانية (الأصول أو الالتزامات أو حقوق الملكية) لكل سطر. تتطلب سطور العملاء والموردين والمخزون تحديد المرجع بينما يُترك فارغًا لسطور الأستاذ العام.</value>
   </data>
   <data name="Accounting_MappingKey" xml:space="preserve">
     <value>مفتاح الربط</value>
@@ -3310,7 +3310,7 @@
     <value>نوع الدفتر الفرعي</value>
   </data>
   <data name="Accounting_ReferenceEntityId" xml:space="preserve">
-    <value>المعرّف المرجعي</value>
+    <value>المرجع</value>
   </data>
   <data name="Accounting_Amount" xml:space="preserve">
     <value>المبلغ</value>
@@ -3374,6 +3374,9 @@
   </data>
   <data name="Accounting_Error_DuplicateOpeningBalance" xml:space="preserve">
     <value>تم ترحيل رصيد افتتاحي لهذا المرجع بالفعل.</value>
+  </data>
+  <data name="Accounting_Error_OpeningBalanceSubledgerTypeMismatch" xml:space="preserve">
+    <value>نوع الدفتر الفرعي لا يتطابق مع الحساب المحدد.</value>
   </data>
   <data name="Accounting_Error_InvalidDateRange" xml:space="preserve">
     <value>لا يمكن أن يكون تاريخ البداية بعد تاريخ النهاية.</value>

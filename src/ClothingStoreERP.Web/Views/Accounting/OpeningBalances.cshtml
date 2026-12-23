@@ -121,7 +121,11 @@
           data-label-balanced="@Localizer["Accounting_Balanced"]"
           data-label-unbalanced="@Localizer["Accounting_Unbalanced"]"
           data-label-empty="@Localizer["Accounting_EnterAmounts"]"
-          data-error-unbalanced="@Localizer["Accounting_Error_UnbalancedJournalEntry"]">
+          data-error-unbalanced="@Localizer["Accounting_Error_UnbalancedJournalEntry"]"
+          data-subledger-label-GeneralLedger="@Localizer["Accounting_Subledger_GeneralLedger"]"
+          data-subledger-label-Customer="@Localizer["Accounting_Subledger_Customer"]"
+          data-subledger-label-Supplier="@Localizer["Accounting_Subledger_Supplier"]"
+          data-subledger-label-Inventory="@Localizer["Accounting_Subledger_Inventory"]">
         <div class="alert alert-danger d-none mb-3" data-accounting-client-error role="alert"></div>
         <div class="card erp-card mb-4">
             <div class="card-header d-flex justify-content-between align-items-center">
@@ -158,8 +162,7 @@
                     <thead>
                         <tr>
                             <th style="width: 40px;">#</th>
-                            <th style="min-width: 210px;">@Localizer["Accounting_Account"]</th>
-                            <th style="min-width: 170px;">@Localizer["Accounting_MappingKey"]</th>
+                            <th style="min-width: 240px;">@Localizer["Accounting_Account"]</th>
                             <th style="min-width: 150px;">@Localizer["Accounting_SubledgerType"]</th>
                             <th style="min-width: 170px;">@Localizer["Accounting_ReferenceEntityId"]</th>
                             <th style="width: 120px;">@Localizer["Accounting_Debit"]</th>
@@ -173,30 +176,26 @@
                             <tr data-accounting-line-row>
                                 <td data-accounting-line-number class="text-muted small">@(i + 1)</td>
                                 <td>
-                                    <select name="Lines[@i].AccountId" class="form-select form-select-sm">
-                                        <option value="">—</option>
+                                    <select name="Lines[@i].AccountId" class="form-select form-select-sm" data-accounting-account-select>
+                                        <option value="" data-subledger-type="GeneralLedger">—</option>
                                         @foreach (var opt in Model.Accounts)
                                         {
-                                            <option value="@opt.Id" selected="@(Model.Lines[i].AccountId == opt.Id)">@opt.DisplayLabel(isArabic)</option>
+                                            var optionSubledgerType = Model.AccountSubledgerTypes.TryGetValue(opt.Id, out var mappedSl)
+                                                ? mappedSl
+                                                : OpeningBalanceSubledgerType.GeneralLedger;
+                                            <option value="@opt.Id" data-subledger-type="@optionSubledgerType" selected="@(Model.Lines[i].AccountId == opt.Id)">@opt.DisplayLabel(isArabic)</option>
                                         }
                                     </select>
                                 </td>
                                 <td>
-                                    <select name="Lines[@i].MappingKey" class="form-select form-select-sm">
-                                        <option value="">—</option>
-                                        @foreach (var map in Model.Mappings)
-                                        {
-                                            <option value="@map.MappingKey" selected="@(Model.Lines[i].MappingKey == map.MappingKey)">@map.MappingKey</option>
-                                        }
-                                    </select>
-                                </td>
-                                <td>
-                                    <select name="Lines[@i].SubledgerType" class="form-select form-select-sm" data-accounting-subledger-type>
-                                        @foreach (var sl in Enum.GetValues<OpeningBalanceSubledgerType>())
-                                        {
-                                            <option value="@sl" selected="@(Model.Lines[i].SubledgerType == sl)">@Localizer[$"Accounting_Subledger_{sl}"]</option>
-                                        }
-                                    </select>
+                                    @{
+                                        var rowSubledgerType = Model.Lines[i].AccountId.HasValue
+                                            && Model.AccountSubledgerTypes.TryGetValue(Model.Lines[i].AccountId!.Value, out var rowMappedSl)
+                                            ? rowMappedSl
+                                            : OpeningBalanceSubledgerType.GeneralLedger;
+                                    }
+                                    <input type="hidden" name="Lines[@i].SubledgerType" value="@rowSubledgerType" data-accounting-subledger-type />
+                                    <span class="badge bg-secondary-subtle text-secondary fw-normal" data-accounting-subledger-label>@Localizer[$"Accounting_Subledger_{rowSubledgerType}"]</span>
                                 </td>
                                 <td data-accounting-ref-container>
                                     <input type="hidden" name="Lines[@i].ReferenceEntityId" value="@(Model.Lines[i].ReferenceEntityId?.ToString() ?? string.Empty)" data-accounting-ref-value />
@@ -231,13 +230,13 @@
                     </tbody>
                     <tfoot>
                         <tr class="table-light fw-semibold">
-                            <td colspan="5" class="text-end">@Localizer["Accounting_Totals"]</td>
+                            <td colspan="4" class="text-end">@Localizer["Accounting_Totals"]</td>
                             <td dir="ltr"><span data-accounting-total-debit>0.00</span></td>
                             <td dir="ltr"><span data-accounting-total-credit>0.00</span></td>
                             <td></td>
                         </tr>
                         <tr class="table-light">
-                            <td colspan="8" class="text-end">
+                            <td colspan="7" class="text-end">
                                 <span class="badge bg-secondary-subtle text-secondary" data-accounting-balance-status>@Localizer["Accounting_EnterAmounts"]</span>
                                 <span class="small text-muted ms-2">@Localizer["Accounting_Difference"]: <span dir="ltr" data-accounting-diff>0.00</span></span>
                             </td>
@@ -249,30 +248,20 @@
                 <tr data-accounting-line-row>
                     <td data-accounting-line-number class="text-muted small"></td>
                     <td>
-                        <select name="Lines[0].AccountId" class="form-select form-select-sm">
-                            <option value="">—</option>
+                        <select name="Lines[0].AccountId" class="form-select form-select-sm" data-accounting-account-select>
+                            <option value="" data-subledger-type="GeneralLedger">—</option>
                             @foreach (var opt in Model.Accounts)
                             {
-                                <option value="@opt.Id">@opt.DisplayLabel(isArabic)</option>
+                                var optionSubledgerType = Model.AccountSubledgerTypes.TryGetValue(opt.Id, out var mappedSl)
+                                    ? mappedSl
+                                    : OpeningBalanceSubledgerType.GeneralLedger;
+                                <option value="@opt.Id" data-subledger-type="@optionSubledgerType">@opt.DisplayLabel(isArabic)</option>
                             }
                         </select>
                     </td>
                     <td>
-                        <select name="Lines[0].MappingKey" class="form-select form-select-sm">
-                            <option value="">—</option>
-                            @foreach (var map in Model.Mappings)
-                            {
-                                <option value="@map.MappingKey">@map.MappingKey</option>
-                            }
-                        </select>
-                    </td>
-                    <td>
-                        <select name="Lines[0].SubledgerType" class="form-select form-select-sm" data-accounting-subledger-type>
-                            @foreach (var sl in Enum.GetValues<OpeningBalanceSubledgerType>())
-                            {
-                                <option value="@sl">@Localizer[$"Accounting_Subledger_{sl}"]</option>
-                            }
-                        </select>
+                        <input type="hidden" name="Lines[0].SubledgerType" value="GeneralLedger" data-accounting-subledger-type />
+                        <span class="badge bg-secondary-subtle text-secondary fw-normal" data-accounting-subledger-label>@Localizer["Accounting_Subledger_GeneralLedger"]</span>
                     </td>
                     <td data-accounting-ref-container>
                         <input type="hidden" name="Lines[0].ReferenceEntityId" value="" data-accounting-ref-value />
@@ -350,11 +339,11 @@ else
                                     <span>-</span>
                                 }
                             </td>
-                            <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(rec.CutoverDate)</td>
-                            <td class="erp-col-code" dir="ltr">
-                                <a asp-controller="Accounting" asp-action="JournalEntryDetails" asp-route-id="@rec.JournalEntryId">@(rec.JournalEntryNumber ?? rec.JournalEntryId.ToString())</a>
+                            <td class="erp-col-date"><span dir="ltr">@DateDisplayFormat.FormatDate(rec.CutoverDate)</span></td>
+                            <td class="erp-col-code">
+                                <a dir="ltr" asp-controller="Accounting" asp-action="JournalEntryDetails" asp-route-id="@rec.JournalEntryId">@(rec.JournalEntryNumber ?? rec.JournalEntryId.ToString())</a>
                             </td>
-                            <td class="erp-col-num" dir="ltr">@rec.Amount.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
+                            <td class="erp-col-num"><span dir="ltr">@rec.Amount.ToString("F2")</span> @Localizer["Common_CurrencyEGP"]</td>
                         </tr>
                     }
                 </tbody>

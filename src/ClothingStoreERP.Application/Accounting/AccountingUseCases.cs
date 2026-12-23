@@ -1093,6 +1093,25 @@ public sealed class AccountingUseCases : IAccountingUseCases
     public static bool IsBalanceSheetAccountType(AccountType accountType) =>
         accountType is AccountType.Asset or AccountType.Liability or AccountType.Equity;
 
+    public static OpeningBalanceSubledgerType ResolveOpeningBalanceSubledgerType(string? mappingKey)
+    {
+        if (string.IsNullOrWhiteSpace(mappingKey))
+        {
+            return OpeningBalanceSubledgerType.GeneralLedger;
+        }
+
+        return mappingKey.Trim().ToUpperInvariant() switch
+        {
+            AccountingMappingKeys.AccountsReceivable or AccountingMappingKeys.CustomerCreditLiability
+                => OpeningBalanceSubledgerType.Customer,
+            AccountingMappingKeys.AccountsPayable or AccountingMappingKeys.SupplierCreditReceivable
+                => OpeningBalanceSubledgerType.Supplier,
+            AccountingMappingKeys.Inventory
+                => OpeningBalanceSubledgerType.Inventory,
+            _ => OpeningBalanceSubledgerType.GeneralLedger
+        };
+    }
+
     private static List<AccountingOpeningBalanceLineInput> ValidateOpeningBalanceLines(
         IReadOnlyList<AccountingOpeningBalanceLineInput>? lines,
         List<AccountingError> errors)

@@ -1202,7 +1202,21 @@ public sealed class AccountingController : Controller
             model.Mappings = mappingsResult.Value;
         }
 
-        model.Accounts = await LoadAccountOptionsAsync(includeInactive: false, postableOnly: true, cancellationToken);
+        var subledgerByAccount = new Dictionary<Guid, OpeningBalanceSubledgerType>();
+        foreach (var mapping in model.Mappings)
+        {
+            var subledgerType = AccountingUseCases.ResolveOpeningBalanceSubledgerType(mapping.MappingKey);
+            if (subledgerType != OpeningBalanceSubledgerType.GeneralLedger)
+            {
+                subledgerByAccount[mapping.AccountId] = subledgerType;
+            }
+        }
+
+        model.AccountSubledgerTypes = subledgerByAccount;
+
+        model.Accounts = (await LoadAccountOptionsAsync(includeInactive: false, postableOnly: true, cancellationToken))
+            .Where(a => AccountingUseCases.IsBalanceSheetAccountType(a.AccountType))
+            .ToList();
 
         var asOfDate = model.Settings?.CutoverDate ?? DateOnly.FromDateTime(DateTime.Today);
         var reconciliationResult = await _accounting.GetSubledgerReconciliationAsync(asOfDate, cancellationToken);
