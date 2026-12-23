@@ -2189,6 +2189,41 @@ html[dir="rtl"] .erp-table > thead > tr > th {
     text-align: end;
 }
 
+/* Keep RTL table alignment consistent with headers when cells use dir="ltr"
+   for numeric, date, code, phone, or email values (logical start/end flips on dir="ltr"). */
+html[dir="rtl"] .table > thead > tr > th[dir="ltr"],
+html[dir="rtl"] .table > tbody > tr > td[dir="ltr"],
+html[dir="rtl"] .table > tfoot > tr > td[dir="ltr"] {
+    text-align: right;
+    unicode-bidi: isolate;
+}
+
+html[dir="rtl"] .table > thead > tr > th[dir="ltr"].text-start,
+html[dir="rtl"] .table > tbody > tr > td[dir="ltr"].text-start,
+html[dir="rtl"] .table > tfoot > tr > td[dir="ltr"].text-start {
+    text-align: right !important;
+}
+
+html[dir="rtl"] .table > thead > tr > th[dir="ltr"].erp-col-num,
+html[dir="rtl"] .table > tbody > tr > td[dir="ltr"].erp-col-num,
+html[dir="rtl"] .table > tfoot > tr > td[dir="ltr"].erp-col-num,
+html[dir="rtl"] .table > thead > tr > th[dir="ltr"].erp-col-actions,
+html[dir="rtl"] .table > tbody > tr > td[dir="ltr"].erp-col-actions {
+    text-align: left;
+}
+
+html[dir="rtl"] .table > thead > tr > th[dir="ltr"].text-end,
+html[dir="rtl"] .table > tbody > tr > td[dir="ltr"].text-end,
+html[dir="rtl"] .table > tfoot > tr > td[dir="ltr"].text-end {
+    text-align: left !important;
+}
+
+html[dir="rtl"] .table > thead > tr > th[dir="ltr"].text-center,
+html[dir="rtl"] .table > tbody > tr > td[dir="ltr"].text-center,
+html[dir="rtl"] .table > tfoot > tr > td[dir="ltr"].text-center {
+    text-align: center !important;
+}
+
 .erp-row-actions .btn {
     white-space: nowrap;
 }
