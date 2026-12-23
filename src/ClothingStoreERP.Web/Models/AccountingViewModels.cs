@@ -254,6 +254,11 @@ public sealed class OpeningBalanceLineFormViewModel
     public string? Description { get; set; }
 }
 
+public sealed record ReferenceEntityOptionViewModel(
+    Guid Id,
+    string Label,
+    bool IsActive);
+
 public sealed class OpeningBalancesViewModel
 {
     public AccountingSettingsDto? Settings { get; set; }
@@ -276,6 +281,13 @@ public sealed class OpeningBalancesViewModel
     public IReadOnlyList<AccountMappingDto> Mappings { get; set; } = [];
     public IReadOnlyList<OpeningBalanceRecordDto> Records { get; set; } = [];
     public SubledgerReconciliationResult? Reconciliation { get; set; }
+    public IReadOnlyList<ReferenceEntityOptionViewModel> CustomerOptions { get; set; } = [];
+    public IReadOnlyList<ReferenceEntityOptionViewModel> SupplierOptions { get; set; } = [];
+    public IReadOnlyList<ReferenceEntityOptionViewModel> WarehouseOptions { get; set; } = [];
+    public bool DefaultWarehouseMissing { get; set; }
+    public bool ReferenceLookupsTruncated { get; set; }
+    public IReadOnlyDictionary<Guid, string> ReferenceEntityDisplayNames { get; set; } =
+        new Dictionary<Guid, string>();
     public bool HasExistingRecords => Records.Count > 0;
 }
 
@@ -309,4 +321,35 @@ public sealed class PurchaseDiscountReportViewModel
     public DateOnly ToDate { get; set; }
     public PurchaseDiscountReportResult? Result { get; set; }
     public FinancialReportPeriodWarningDto PeriodWarning { get; set; } = FinancialReportPeriodWarningDto.None;
+}
+
+// --- 10. Dedicated Subledger Reconciliation (Read-Only) ---
+
+public sealed class SubledgerReconciliationViewModel
+{
+    public DateOnly AsOfDate { get; set; }
+    public DateOnly Today { get; set; }
+    public bool InvalidDateFallbackUsed { get; set; }
+    public AccountingSettingsDto? Settings { get; set; }
+    public SubledgerReconciliationResult? Reconciliation { get; set; }
+    public IReadOnlyDictionary<string, Guid> AccountIdsByCode { get; set; } =
+        new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
+
+    public bool IsHistoricalDate => AsOfDate < Today;
+    public bool IsFutureDate => AsOfDate > Today;
+
+    public bool HasAvailableItems =>
+        Reconciliation is not null && Reconciliation.Items.Any(i => i.SubledgerAvailable);
+
+    public bool HasAnyVariance =>
+        Reconciliation is not null && Reconciliation.Items.Any(i => i.SubledgerAvailable && !i.IsReconciled);
+
+    public bool HasAnyUnavailableSubledger =>
+        Reconciliation is not null && Reconciliation.Items.Any(i => !i.SubledgerAvailable);
+
+    public bool HasAnyInactiveIntegration =>
+        Settings is null
+        || !Settings.IsSalesIntegrationActive
+        || !Settings.IsPurchasingIntegrationActive
+        || !Settings.IsInventoryIntegrationActive;
 }

@@ -151,6 +151,9 @@ public sealed class SharedResource
     public static string Purchasing_Error_MaxLength500 => GetString(nameof(Purchasing_Error_MaxLength500));
     public static string Purchasing_Error_MaxLength1000 => GetString(nameof(Purchasing_Error_MaxLength1000));
     public static string Purchasing_Error_EmailInvalid => GetString(nameof(Purchasing_Error_EmailInvalid));
+    public static string Purchasing_Error_InvoiceNotFound => GetString(nameof(Purchasing_Error_InvoiceNotFound));
+    public static string Users_Error_ValidationRequired => GetString(nameof(Users_Error_ValidationRequired));
+    public static string Users_Error_PasswordConfirmMismatch => GetString(nameof(Users_Error_PasswordConfirmMismatch));
 
     public static string GetLocalizedString(string name, CultureInfo culture)
     {

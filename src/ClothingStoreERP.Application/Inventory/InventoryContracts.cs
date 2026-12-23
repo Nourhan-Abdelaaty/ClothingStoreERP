@@ -330,8 +330,16 @@ public sealed record StocktakeDriftItem(
     decimal CapturedQuantity,
     decimal CurrentQuantity);
 
+public sealed record WarehouseOptionResult(
+    Guid Id,
+    string Code,
+    string Name,
+    bool IsActive);
+
 public interface IInventoryStore
 {
+    Task<InventoryResult<WarehouseOptionResult?>> GetDefaultWarehouseAsync(
+        CancellationToken cancellationToken);
     Task<InventoryResult<PagedResult<VariantStockResult>>> SearchBalancesAsync(
         StockBalanceSearchCriteria criteria,
         CancellationToken cancellationToken);
@@ -408,6 +416,8 @@ public interface IInventoryStore
 
 public interface IInventoryUseCases
 {
+    Task<InventoryResult<WarehouseOptionResult?>> GetDefaultWarehouseAsync(
+        CancellationToken cancellationToken = default);
     Task<InventoryResult<PagedResult<VariantStockResult>>> SearchBalancesAsync(
         StockBalanceSearchCriteria criteria,
         CancellationToken cancellationToken = default);

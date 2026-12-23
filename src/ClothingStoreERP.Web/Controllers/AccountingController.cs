@@ -1,5 +1,8 @@
 using System.Security.Claims;
 using ClothingStoreERP.Application.Accounting;
+using ClothingStoreERP.Application.Inventory;
+using ClothingStoreERP.Application.Purchasing;
+using ClothingStoreERP.Application.Sales;
 using ClothingStoreERP.Domain.Accounting;
 using ClothingStoreERP.Web.Models;
 using ClothingStoreERP.Web.Resources;
@@ -12,17 +15,31 @@ namespace ClothingStoreERP.Web.Controllers;
 [Authorize(Policy = "AdminOnly")]
 public sealed class AccountingController : Controller
 {
+    private const int MaxReferenceLookupPages = 20;
+
     private readonly IAccountingUseCases _accounting;
+    private readonly ISalesUseCases _sales;
+    private readonly IPurchasingUseCases _purchasing;
+    private readonly IInventoryUseCases _inventory;
     private readonly IStringLocalizer<SharedResource> _localizer;
 
     public AccountingController(
         IAccountingUseCases accounting,
+        ISalesUseCases sales,
+        IPurchasingUseCases purchasing,
+        IInventoryUseCases inventory,
         IStringLocalizer<SharedResource> localizer)
     {
         ArgumentNullException.ThrowIfNull(accounting);
+        ArgumentNullException.ThrowIfNull(sales);
+        ArgumentNullException.ThrowIfNull(purchasing);
+        ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(localizer);
 
         _accounting = accounting;
+        _sales = sales;
+        _purchasing = purchasing;
+        _inventory = inventory;
         _localizer = localizer;
     }
 
@@ -982,6 +999,60 @@ public sealed class AccountingController : Controller
         return View(nameof(OpeningBalances), model);
     }
 
+    // --- 9. Subledger Reconciliation (Read-Only, Defaults to Today) ---
+
+    [HttpGet]
+    public async Task<IActionResult> Reconciliation(DateOnly? asOfDate = null, CancellationToken cancellationToken = default)
+    {
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var rawAsOfDate = Request?.Query["asOfDate"].ToString();
+        var invalidDateFallback = !string.IsNullOrWhiteSpace(rawAsOfDate) && !asOfDate.HasValue;
+        if (invalidDateFallback)
+        {
+            ModelState.Remove(nameof(asOfDate));
+        }
+
+        var selectedDate = asOfDate ?? today;
+
+        var model = new SubledgerReconciliationViewModel
+        {
+            AsOfDate = selectedDate,
+            Today = today,
+            InvalidDateFallbackUsed = invalidDateFallback
+        };
+
+        var settingsResult = await _accounting.GetSettingsAsync(cancellationToken);
+        if (settingsResult.Succeeded && settingsResult.Value is not null)
+        {
+            model.Settings = settingsResult.Value;
+        }
+        else if (settingsResult.Outcome != AccountingOutcome.NotFound)
+        {
+            AddAccountingErrors(settingsResult.Errors);
+        }
+
+        var reconciliationResult = await _accounting.GetSubledgerReconciliationAsync(selectedDate, cancellationToken);
+        if (reconciliationResult.Succeeded && reconciliationResult.Value is not null)
+        {
+            model.Reconciliation = reconciliationResult.Value;
+        }
+        else
+        {
+            AddAccountingErrors(reconciliationResult.Errors);
+        }
+
+        var accountsResult = await _accounting.GetAccountsAsync(includeInactive: true, cancellationToken);
+        if (accountsResult.Succeeded && accountsResult.Value is not null)
+        {
+            model.AccountIdsByCode = accountsResult.Value
+                .Where(a => !string.IsNullOrWhiteSpace(a.Code))
+                .GroupBy(a => a.Code, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase);
+        }
+
+        return View(model);
+    }
+
     // --- Helpers ---
 
     public static SourceDocumentLinkViewModel? ResolveSourceDocumentLink(JournalEntryDetailsDto entry)
@@ -1140,10 +1211,100 @@ public sealed class AccountingController : Controller
             model.Reconciliation = reconciliationResult.Value;
         }
 
+        await PopulateReferenceEntityLookupsAsync(model, cancellationToken);
+
         if (model.Lines.Count == 0)
         {
             model.Lines = [new(), new()];
         }
+    }
+
+    private async Task PopulateReferenceEntityLookupsAsync(
+        OpeningBalancesViewModel model,
+        CancellationToken cancellationToken)
+    {
+        var inactiveTag = _localizer["Common_Inactive"].Value;
+        var displayNames = new Dictionary<Guid, string>();
+        var truncated = false;
+
+        var customers = new List<ReferenceEntityOptionViewModel>();
+        for (var page = 1; page <= MaxReferenceLookupPages; page++)
+        {
+            var pageResult = await _sales.SearchCustomersAsync(
+                new CustomerSearchCriteria(null, null, page, SalesDefaults.MaxPageSize),
+                cancellationToken);
+            if (pageResult.Outcome != SalesOutcome.Succeeded || pageResult.Value is null)
+            {
+                break;
+            }
+
+            foreach (var c in pageResult.Value.Items)
+            {
+                var label = c.IsActive ? c.Name : $"{c.Name} ({inactiveTag})";
+                customers.Add(new ReferenceEntityOptionViewModel(c.Id, label, c.IsActive));
+                displayNames[c.Id] = label;
+            }
+
+            if (page * SalesDefaults.MaxPageSize >= pageResult.Value.TotalCount || pageResult.Value.Items.Count == 0)
+            {
+                break;
+            }
+
+            if (page == MaxReferenceLookupPages && page * SalesDefaults.MaxPageSize < pageResult.Value.TotalCount)
+            {
+                truncated = true;
+            }
+        }
+
+        var suppliers = new List<ReferenceEntityOptionViewModel>();
+        for (var page = 1; page <= MaxReferenceLookupPages; page++)
+        {
+            var pageResult = await _purchasing.SearchSuppliersAsync(
+                new SupplierSearchCriteria(null, null, page, PurchasingDefaults.MaxPageSize),
+                cancellationToken);
+            if (pageResult.Outcome != PurchasingOutcome.Succeeded || pageResult.Value is null)
+            {
+                break;
+            }
+
+            foreach (var s in pageResult.Value.Items)
+            {
+                var label = s.IsActive ? s.Name : $"{s.Name} ({inactiveTag})";
+                suppliers.Add(new ReferenceEntityOptionViewModel(s.Id, label, s.IsActive));
+                displayNames[s.Id] = label;
+            }
+
+            if (page * PurchasingDefaults.MaxPageSize >= pageResult.Value.TotalCount || pageResult.Value.Items.Count == 0)
+            {
+                break;
+            }
+
+            if (page == MaxReferenceLookupPages && page * PurchasingDefaults.MaxPageSize < pageResult.Value.TotalCount)
+            {
+                truncated = true;
+            }
+        }
+
+        var warehouses = new List<ReferenceEntityOptionViewModel>();
+        var defaultWarehouseResult = await _inventory.GetDefaultWarehouseAsync(cancellationToken);
+        if (defaultWarehouseResult.Outcome == InventoryOutcome.Succeeded && defaultWarehouseResult.Value is not null)
+        {
+            var wh = defaultWarehouseResult.Value;
+            var label = $"{wh.Name} ({wh.Code})";
+            warehouses.Add(new ReferenceEntityOptionViewModel(wh.Id, label, wh.IsActive));
+            displayNames[wh.Id] = label;
+            model.DefaultWarehouseMissing = false;
+        }
+        else
+        {
+            model.DefaultWarehouseMissing = true;
+        }
+
+        model.CustomerOptions = customers;
+        model.SupplierOptions = suppliers;
+        model.WarehouseOptions = warehouses;
+        model.ReferenceLookupsTruncated = truncated;
+        model.ReferenceEntityDisplayNames = displayNames;
     }
 
     private string GetCurrentUserId() =>

@@ -550,6 +550,7 @@ public sealed class PurchasingAccountingIntegrationTests
             return Task.FromResult(PurchasingResult<Guid>.Success(Guid.NewGuid()));
         }
 
+        public Task<PurchasingResult<SupplierPayableSummaryResult>> GetSupplierPayableSummaryAsync(Guid supplierId, CancellationToken cancellationToken) => throw new NotImplementedException();
         public Task<PurchasingResult<PagedResult<SupplierResult>>> SearchSuppliersAsync(SupplierSearchCriteria criteria, CancellationToken cancellationToken) => throw new NotImplementedException();
         public Task<PurchasingResult<SupplierResult>> GetSupplierAsync(Guid supplierId, CancellationToken cancellationToken) => throw new NotImplementedException();
         public Task<PurchasingResult<Guid>> CreateSupplierAsync(CreateSupplierInput input, DateTimeOffset timestampUtc, string performedByUserId, CancellationToken cancellationToken) => throw new NotImplementedException();

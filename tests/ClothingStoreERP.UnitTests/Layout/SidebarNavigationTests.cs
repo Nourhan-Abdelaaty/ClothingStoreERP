@@ -62,9 +62,9 @@ public sealed class SidebarNavigationTests
 
         var groups = SidebarNavigation.Build(user, "Home", "Index");
 
-        Assert.Equal(6, groups.Count);
+        Assert.Equal(7, groups.Count);
         Assert.Equal(
-            ["main", "sales", "inventory", "purchasing", "catalog", "accounting"],
+            ["main", "sales", "inventory", "purchasing", "catalog", "accounting", "administration"],
             groups.Select(g => g.Key));
         Assert.Equal(
             [
@@ -73,7 +73,8 @@ public sealed class SidebarNavigationTests
                 "Inventory_Title",
                 "Purchasing_Title",
                 "Catalog_Title",
-                "Accounting_Title"
+                "Accounting_Title",
+                "Navigation_AdministrationGroup"
             ],
             groups.Select(g => g.LabelResourceKey));
 
@@ -88,7 +89,7 @@ public sealed class SidebarNavigationTests
 
         // Every implemented screen appears exactly once with no duplicate routes
         var allItems = groups.SelectMany(g => g.Items).ToList();
-        Assert.Equal(27, allItems.Count);
+        Assert.Equal(29, allItems.Count);
         var distinctRoutes = allItems
             .Select(i => $"{i.Controller}/{i.Action}".ToUpperInvariant())
             .Distinct(StringComparer.Ordinal)
@@ -113,6 +114,7 @@ public sealed class SidebarNavigationTests
                 "JournalEntries",
                 "AccountLedger",
                 "TrialBalance",
+                "Reconciliation",
                 "IncomeStatement",
                 "BalanceSheet",
                 "CashFlowStatement",
@@ -122,6 +124,9 @@ public sealed class SidebarNavigationTests
                 "Periods"
             ],
             groups[5].Items.Select(i => i.Action));
+        Assert.Equal(
+            ["Index"],
+            groups[6].Items.Select(i => i.Action));
 
         // Accounting preserves its 3 logical sections
         Assert.Equal(
@@ -317,6 +322,7 @@ public sealed class SidebarNavigationTests
                 "accounting-journals",
                 "accounting-ledger",
                 "accounting-trial-balance",
+                "accounting-reconciliation",
                 "accounting-income-statement",
                 "accounting-balance-sheet",
                 "accounting-cash-flow",
@@ -326,6 +332,9 @@ public sealed class SidebarNavigationTests
                 "accounting-periods"
             ],
             accountingIcons);
+
+        var adminIcons = groups.Single(g => g.Key == "administration").Items.Select(SidebarNavigation.GetIconName).ToArray();
+        Assert.Equal(["admin-users"], adminIcons);
     }
 
     // --- Sidebar Search Unit Tests ---
@@ -398,10 +407,11 @@ public sealed class SidebarNavigationTests
 
         // English query while viewing Arabic UI
         var enInAr = SidebarNavigation.Search(admin, "ledger", ar);
-        var ledger = Assert.Single(enInAr);
+        Assert.Equal(2, enInAr.Count);
+        var ledger = enInAr.Single(r => r.Item.Action == "AccountLedger");
         Assert.Equal("Accounting", ledger.Item.Controller);
-        Assert.Equal("AccountLedger", ledger.Item.Action);
         Assert.Equal("دفتر الأستاذ للحساب", ledger.Label);
+        Assert.Contains(enInAr, r => r.Item.Action == "Reconciliation");
     }
 
     [Fact]
@@ -411,8 +421,8 @@ public sealed class SidebarNavigationTests
         var en = CultureInfo.GetCultureInfo("en-US");
         var ar = CultureInfo.GetCultureInfo("ar-EG");
 
-        Assert.Equal(10, SidebarNavigation.Search(admin, "Accounting", en).Count);
-        Assert.Equal(10, SidebarNavigation.Search(admin, "الحسابات", ar).Count);
+        Assert.Equal(11, SidebarNavigation.Search(admin, "Accounting", en).Count);
+        Assert.Equal(11, SidebarNavigation.Search(admin, "الحسابات", ar).Count);
         Assert.Equal(5, SidebarNavigation.Search(admin, "Sales", en).Count);
     }
 

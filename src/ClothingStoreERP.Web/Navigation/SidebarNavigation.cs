@@ -88,7 +88,10 @@ public static class SidebarNavigation
     [
         "Suppliers",
         "CreateSupplier",
-        "EditSupplier"
+        "EditSupplier",
+        "SupplierDetails",
+        "SettleSupplierCredit",
+        "RecordSupplierRefund"
     ];
 
     private static readonly string[] PurchasingInvoiceActions =
@@ -174,6 +177,11 @@ public static class SidebarNavigation
         "TrialBalance"
     ];
 
+    private static readonly string[] AccountingReconciliationActions =
+    [
+        "Reconciliation"
+    ];
+
     private static readonly string[] AccountingPeriodActions =
     [
         "Periods"
@@ -202,6 +210,13 @@ public static class SidebarNavigation
     private static readonly string[] AccountingPurchaseDiscountReportActions =
     [
         "PurchaseDiscountReport"
+    ];
+
+    private static readonly string[] UserManagementActions =
+    [
+        "Index",
+        "Create",
+        "ResetPassword"
     ];
 
     /// <summary>
@@ -403,6 +418,12 @@ public static class SidebarNavigation
                     IsAccountingAction(controllerName, actionName, AccountingTrialBalanceActions),
                     SectionLabelResourceKey: "Sidebar_Section_Operations"),
                 new(
+                    "Accounting_ReconciliationTitle",
+                    "Accounting",
+                    "Reconciliation",
+                    IsAccountingAction(controllerName, actionName, AccountingReconciliationActions),
+                    SectionLabelResourceKey: "Sidebar_Section_Operations"),
+                new(
                     "Accounting_IncomeStatementTitle",
                     "Accounting",
                     "IncomeStatement",
@@ -452,6 +473,24 @@ public static class SidebarNavigation
                 IconName: "module-accounting",
                 Items: accountingItems,
                 IsCurrent: accountingItems.Any(item => item.IsActive)));
+
+            // 6. Administration — Admin-only user management
+            var adminItems = new List<SidebarNavigationItem>
+            {
+                new(
+                    "Navigation_Users",
+                    "Users",
+                    "Index",
+                    string.Equals(controllerName, "Users", StringComparison.OrdinalIgnoreCase)
+                        && UserManagementActions.Contains(actionName, StringComparer.OrdinalIgnoreCase))
+            };
+
+            groups.Add(new SidebarNavigationGroup(
+                Key: "administration",
+                LabelResourceKey: "Navigation_AdministrationGroup",
+                IconName: "module-administration",
+                Items: adminItems,
+                IsCurrent: adminItems.Any(item => item.IsActive)));
         }
 
         return groups;
@@ -613,6 +652,7 @@ public static class SidebarNavigation
             ("Accounting", "JournalEntries") => "accounting-journals",
             ("Accounting", "AccountLedger") => "accounting-ledger",
             ("Accounting", "TrialBalance") => "accounting-trial-balance",
+            ("Accounting", "Reconciliation") => "accounting-reconciliation",
             ("Accounting", "IncomeStatement") => "accounting-income-statement",
             ("Accounting", "BalanceSheet") => "accounting-balance-sheet",
             ("Accounting", "CashFlowStatement") => "accounting-cash-flow",
@@ -620,6 +660,7 @@ public static class SidebarNavigation
             ("Accounting", "Accounts") => "accounting-accounts",
             ("Accounting", "OpeningBalances") => "accounting-opening",
             ("Accounting", "Periods") => "accounting-periods",
+            ("Users", "Index") => "admin-users",
             _ => "dot"
         };
     }

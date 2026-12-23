@@ -14,6 +14,9 @@
     <a class="erp-module-tab @(activeTab == "TrialBalance" ? "active" : null)"
        asp-controller="Accounting" asp-action="TrialBalance"
        aria-current="@(activeTab == "TrialBalance" ? "true" : null)">@Localizer["Accounting_TrialBalanceTitle"]</a>
+    <a class="erp-module-tab @(activeTab == "Reconciliation" ? "active" : null)"
+       asp-controller="Accounting" asp-action="Reconciliation"
+       aria-current="@(activeTab == "Reconciliation" ? "true" : null)">@Localizer["Accounting_ReconciliationTitle"]</a>
     <span class="erp-module-tab-sep" aria-hidden="true"></span>
     @* Financial Reports *@
     <a class="erp-module-tab @(activeTab == "IncomeStatement" ? "active" : null)"

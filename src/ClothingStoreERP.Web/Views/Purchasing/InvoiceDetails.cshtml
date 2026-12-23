@@ -26,7 +26,7 @@
                 <span class="badge @statusBadge fs-6 align-middle ms-2">@Localizer[$"Purchasing_Status_{invoice.Status}"]</span>
             </h1>
             <p class="erp-page-subtitle mb-0">
-                @Localizer["Purchasing_Supplier"]: <strong>@invoice.SupplierName</strong>
+                @Localizer["Purchasing_Supplier"]: <strong><a asp-controller="Purchasing" asp-action="SupplierDetails" asp-route-id="@invoice.SupplierId" class="text-decoration-none">@invoice.SupplierName</a></strong>
                 @if (!string.IsNullOrWhiteSpace(invoice.SupplierInvoiceNumber))
                 {
                     <span class="mx-2">|</span>
@@ -49,6 +49,10 @@
             }
             else if (invoice.Status == PurchaseInvoiceStatus.Approved)
             {
+                if (invoice.RemainingBalance > 0m && Model.SupplierCreditBalance > 0m)
+                {
+                    <a class="btn btn-outline-success" asp-controller="Purchasing" asp-action="SettleSupplierCredit" asp-route-supplierId="@invoice.SupplierId" asp-route-purchaseInvoiceId="@invoice.Id" asp-route-returnTo="invoice">@Localizer["Purchasing_SettleCredit"]</a>
+                }
                 <a class="btn btn-outline-primary" asp-controller="Purchasing" asp-action="CreateReturn" asp-route-invoiceId="@invoice.Id">@Localizer["Purchasing_CreateReturn"]</a>
             }
             <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="Invoices">@Localizer["Common_Back"]</a>

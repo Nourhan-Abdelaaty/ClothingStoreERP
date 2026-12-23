@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using ClothingStoreERP.Application.Catalog;
 using ClothingStoreERP.Application.Purchasing;
+using ClothingStoreERP.Domain.Purchasing;
 using ClothingStoreERP.Web.Models;
 using ClothingStoreERP.Web.Resources;
 using Microsoft.AspNetCore.Authorization;
@@ -374,9 +375,13 @@ public sealed class PurchasingController : Controller
             return NotFound();
         }
 
+        var creditResult = await _purchasing.GetSupplierCreditBalanceAsync(result.Value.SupplierId, cancellationToken);
+        var creditBalance = creditResult.Outcome == PurchasingOutcome.Succeeded ? creditResult.Value : 0m;
+
         return View(new PurchaseInvoiceDetailsViewModel
         {
             Invoice = result.Value,
+            SupplierCreditBalance = creditBalance,
             NewPayment = new RecordPaymentFormViewModel
             {
                 PurchaseInvoiceId = result.Value.Id,
@@ -807,7 +812,14 @@ public sealed class PurchasingController : Controller
             return NotFound();
         }
 
-        return View(new PurchaseReturnDetailsViewModel { Return = result.Value });
+        var creditResult = await _purchasing.GetSupplierCreditBalanceAsync(result.Value.SupplierId, cancellationToken);
+        var creditBalance = creditResult.Outcome == PurchasingOutcome.Succeeded ? creditResult.Value : 0m;
+
+        return View(new PurchaseReturnDetailsViewModel
+        {
+            Return = result.Value,
+            SupplierCreditBalance = creditBalance
+        });
     }
 
     [HttpPost]
@@ -902,6 +914,299 @@ public sealed class PurchasingController : Controller
         model.Variants = await LoadVariantOptionsAsync(cancellationToken);
     }
 
+    // --- Supplier Details, Credit Settlement & Refunds (MVP-02 / G-05) ---
+
+    [HttpGet]
+    public async Task<IActionResult> SupplierDetails(
+        Guid id,
+        int refundPageNumber = 1,
+        int refundPageSize = PurchasingDefaults.DefaultPageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var supplierResult = await _purchasing.GetSupplierAsync(id, cancellationToken);
+        if (supplierResult.Outcome != PurchasingOutcome.Succeeded || supplierResult.Value is null)
+        {
+            TempData["Error"] = LocalizeFirstError(supplierResult.Errors);
+            return RedirectToAction(nameof(Suppliers));
+        }
+
+        var pageNumber = refundPageNumber < 1 ? 1 : refundPageNumber;
+        var pageSize = refundPageSize <= 0 ? PurchasingDefaults.DefaultPageSize : refundPageSize;
+
+        var summaryResult = await _purchasing.GetSupplierPayableSummaryAsync(id, cancellationToken);
+        var creditBalanceResult = await _purchasing.GetSupplierCreditBalanceAsync(id, cancellationToken);
+        var creditEntriesResult = await _purchasing.GetSupplierCreditEntriesAsync(id, cancellationToken);
+        var refundsResult = await _purchasing.SearchSupplierRefundsAsync(
+            new SupplierRefundSearchCriteria(id, null, null, pageNumber, pageSize),
+            cancellationToken);
+
+        var model = new SupplierDetailsViewModel
+        {
+            Supplier = supplierResult.Value,
+            RefundPageNumber = pageNumber,
+            RefundPageSize = pageSize
+        };
+
+        if (summaryResult.Outcome == PurchasingOutcome.Succeeded && summaryResult.Value is not null)
+        {
+            model.UnpaidPayableBalance = summaryResult.Value.UnpaidPayableBalance;
+            model.OpenInvoiceCount = summaryResult.Value.OpenInvoiceCount;
+            model.OpenInvoices = summaryResult.Value.OpenInvoices;
+        }
+        else
+        {
+            AddPurchasingErrors(summaryResult.Errors);
+        }
+
+        if (creditBalanceResult.Outcome == PurchasingOutcome.Succeeded)
+        {
+            model.SupplierCreditBalance = creditBalanceResult.Value;
+        }
+        else
+        {
+            AddPurchasingErrors(creditBalanceResult.Errors);
+        }
+
+        if (creditEntriesResult.Outcome == PurchasingOutcome.Succeeded && creditEntriesResult.Value is not null)
+        {
+            model.CreditEntries = creditEntriesResult.Value;
+        }
+        else
+        {
+            AddPurchasingErrors(creditEntriesResult.Errors);
+        }
+
+        if (refundsResult.Outcome == PurchasingOutcome.Succeeded && refundsResult.Value is not null)
+        {
+            model.Refunds = refundsResult.Value;
+        }
+        else
+        {
+            AddPurchasingErrors(refundsResult.Errors);
+        }
+
+        return View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> SettleSupplierCredit(
+        Guid supplierId,
+        Guid? purchaseInvoiceId = null,
+        string? returnTo = null,
+        CancellationToken cancellationToken = default)
+    {
+        var supplierResult = await _purchasing.GetSupplierAsync(supplierId, cancellationToken);
+        if (supplierResult.Outcome != PurchasingOutcome.Succeeded || supplierResult.Value is null)
+        {
+            TempData["Error"] = LocalizeFirstError(supplierResult.Errors);
+            return RedirectToAction(nameof(Suppliers));
+        }
+
+        var model = new SettleSupplierCreditFormViewModel
+        {
+            SupplierId = supplierId,
+            PurchaseInvoiceId = purchaseInvoiceId ?? Guid.Empty,
+            ReturnTo = NormalizeReturnTo(returnTo)
+        };
+
+        await PopulateSettleCreditLookupsAsync(model, cancellationToken);
+        if (model.Amount <= 0m && model.AvailableCredit > 0m)
+        {
+            var selected = model.EligibleInvoices.FirstOrDefault(i => i.Id == model.PurchaseInvoiceId);
+            if (selected is not null)
+            {
+                model.Amount = Math.Min(model.AvailableCredit, selected.RemainingBalance);
+            }
+        }
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SettleSupplierCredit(
+        SettleSupplierCreditFormViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        model.ReturnTo = NormalizeReturnTo(model.ReturnTo);
+
+        if (!ModelState.IsValid)
+        {
+            await PopulateSettleCreditLookupsAsync(model, cancellationToken);
+            return View(model);
+        }
+
+        var result = await _purchasing.SettleSupplierCreditAsync(
+            new SettleSupplierCreditInput(
+                model.PurchaseInvoiceId,
+                model.Amount,
+                model.SettlementDate,
+                model.Notes,
+                ExpectedSupplierId: model.SupplierId),
+            GetCurrentUserId(),
+            cancellationToken);
+
+        if (result.Outcome == PurchasingOutcome.Succeeded)
+        {
+            TempData["Success"] = _localizer["Purchasing_CreditSettledSuccess"].Value;
+            return model.ReturnTo == "invoice"
+                ? RedirectToAction(nameof(InvoiceDetails), new { id = model.PurchaseInvoiceId })
+                : RedirectToAction(nameof(SupplierDetails), new { id = model.SupplierId });
+        }
+
+        AddPurchasingErrors(result.Errors);
+        await PopulateSettleCreditLookupsAsync(model, cancellationToken);
+        return View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> RecordSupplierRefund(
+        Guid supplierId,
+        Guid? purchaseReturnId = null,
+        string? returnTo = null,
+        CancellationToken cancellationToken = default)
+    {
+        var supplierResult = await _purchasing.GetSupplierAsync(supplierId, cancellationToken);
+        if (supplierResult.Outcome != PurchasingOutcome.Succeeded || supplierResult.Value is null)
+        {
+            TempData["Error"] = LocalizeFirstError(supplierResult.Errors);
+            return RedirectToAction(nameof(Suppliers));
+        }
+
+        var model = new RecordSupplierRefundFormViewModel
+        {
+            SupplierId = supplierId,
+            PurchaseReturnId = purchaseReturnId,
+            ReturnTo = NormalizeReturnTo(returnTo)
+        };
+
+        await PopulateRecordRefundLookupsAsync(model, cancellationToken);
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RecordSupplierRefund(
+        RecordSupplierRefundFormViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        model.ReturnTo = NormalizeReturnTo(model.ReturnTo);
+
+        if (model.PaymentMethod == PaymentMethod.Cash)
+        {
+            model.ReferenceNumber = null;
+        }
+
+        if (!ModelState.IsValid)
+        {
+            await PopulateRecordRefundLookupsAsync(model, cancellationToken);
+            return View(model);
+        }
+
+        var result = await _purchasing.RecordSupplierRefundAsync(
+            new RecordSupplierRefundInput(
+                model.SupplierId,
+                model.Amount,
+                model.RefundDate,
+                model.PaymentMethod,
+                model.PurchaseReturnId,
+                model.ReferenceNumber,
+                model.Notes),
+            GetCurrentUserId(),
+            cancellationToken);
+
+        if (result.Outcome == PurchasingOutcome.Succeeded)
+        {
+            TempData["Success"] = _localizer["Purchasing_RefundRecordedSuccess"].Value;
+            return model.ReturnTo == "return" && model.PurchaseReturnId.HasValue
+                ? RedirectToAction(nameof(ReturnDetails), new { id = model.PurchaseReturnId.Value })
+                : RedirectToAction(nameof(SupplierDetails), new { id = model.SupplierId });
+        }
+
+        AddPurchasingErrors(result.Errors);
+        await PopulateRecordRefundLookupsAsync(model, cancellationToken);
+        return View(model);
+    }
+
+    private async Task PopulateSettleCreditLookupsAsync(
+        SettleSupplierCreditFormViewModel model,
+        CancellationToken cancellationToken)
+    {
+        var supplierResult = await _purchasing.GetSupplierAsync(model.SupplierId, cancellationToken);
+        if (supplierResult.Outcome == PurchasingOutcome.Succeeded && supplierResult.Value is not null)
+        {
+            model.SupplierName = supplierResult.Value.Name;
+        }
+
+        var creditResult = await _purchasing.GetSupplierCreditBalanceAsync(model.SupplierId, cancellationToken);
+        if (creditResult.Outcome == PurchasingOutcome.Succeeded)
+        {
+            model.AvailableCredit = creditResult.Value;
+        }
+
+        var summaryResult = await _purchasing.GetSupplierPayableSummaryAsync(model.SupplierId, cancellationToken);
+        if (summaryResult.Outcome == PurchasingOutcome.Succeeded && summaryResult.Value is not null)
+        {
+            model.EligibleInvoices = summaryResult.Value.OpenInvoices;
+        }
+    }
+
+    private async Task PopulateRecordRefundLookupsAsync(
+        RecordSupplierRefundFormViewModel model,
+        CancellationToken cancellationToken)
+    {
+        var supplierResult = await _purchasing.GetSupplierAsync(model.SupplierId, cancellationToken);
+        if (supplierResult.Outcome == PurchasingOutcome.Succeeded && supplierResult.Value is not null)
+        {
+            model.SupplierName = supplierResult.Value.Name;
+        }
+
+        var creditResult = await _purchasing.GetSupplierCreditBalanceAsync(model.SupplierId, cancellationToken);
+        if (creditResult.Outcome == PurchasingOutcome.Succeeded)
+        {
+            model.AvailableCredit = creditResult.Value;
+        }
+
+        var returns = new List<PurchaseReturnSummaryResult>();
+        for (var page = 1; page <= 10; page++)
+        {
+            var pageResult = await _purchasing.SearchReturnsAsync(
+                new PurchaseReturnSearchCriteria(
+                    model.SupplierId,
+                    null,
+                    PurchaseReturnStatus.Approved,
+                    null,
+                    null,
+                    null,
+                    page,
+                    PurchasingDefaults.MaxPageSize),
+                cancellationToken);
+            if (pageResult.Outcome != PurchasingOutcome.Succeeded || pageResult.Value is null)
+            {
+                break;
+            }
+
+            returns.AddRange(pageResult.Value.Items);
+            if (page * PurchasingDefaults.MaxPageSize >= pageResult.Value.TotalCount || pageResult.Value.Items.Count == 0)
+            {
+                break;
+            }
+        }
+
+        model.EligibleReturns = returns;
+    }
+
+    private static string? NormalizeReturnTo(string? returnTo) =>
+        returnTo switch
+        {
+            "invoice" => "invoice",
+            "return" => "return",
+            "supplier" => "supplier",
+            _ => null
+        };
+
     private async Task RepopulateReturnFormMetadataAsync(PurchaseReturnFormViewModel model, CancellationToken cancellationToken)
     {
         var inv = await _purchasing.GetInvoiceAsync(model.PurchaseInvoiceId, cancellationToken);
@@ -990,6 +1295,16 @@ public sealed class PurchasingController : Controller
             "PaymentExceedsOutstanding" => string.Format(
                 _localizer["Purchasing_Error_PaymentExceedsOutstanding"].Value,
                 error.RemainingBalance?.ToString("F2") ?? "0.00"),
+            "InsufficientSupplierCredit" => string.Format(
+                _localizer["Purchasing_Error_InsufficientSupplierCredit"].Value,
+                error.RemainingBalance?.ToString("F2") ?? "0.00"),
+            "RefundExceedsSupplierCredit" => string.Format(
+                _localizer["Purchasing_Error_RefundExceedsSupplierCredit"].Value,
+                error.RemainingBalance?.ToString("F2") ?? "0.00"),
+            "InvalidReturnForRefund" => _localizer["Purchasing_Error_InvalidReturnForRefund"].Value,
+            "InvoiceSupplierMismatch" => _localizer["Purchasing_Error_InvoiceSupplierMismatch"].Value,
+            "SupplierIdRequired" => _localizer["Purchasing_Error_SupplierRequired"].Value,
+            "OriginalJournalEntryNotFound" => _localizer["Purchasing_Error_OriginalJournalEntryNotFound"].Value,
             "VoidReasonRequired" => _localizer["Purchasing_Error_VoidReasonRequired"].Value,
             "PaymentAlreadyVoided" => _localizer["Purchasing_Error_PaymentAlreadyVoided"].Value,
             "PaymentNotFound" => _localizer["Purchasing_Error_PaymentNotFound"].Value,

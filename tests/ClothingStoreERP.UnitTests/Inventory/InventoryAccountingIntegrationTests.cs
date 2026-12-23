@@ -464,6 +464,9 @@ public sealed class InventoryAccountingIntegrationTests
         public Task<InventoryResult<Guid>> ExecuteOpeningBalanceBatchAsync(CreateOpeningBalanceBatchInput input, string performedByUserId, DateTimeOffset operationTimestampUtc, CancellationToken cancellationToken) =>
             Task.FromResult(InventoryResult<Guid>.Success(Guid.NewGuid()));
 
+        public Task<InventoryResult<WarehouseOptionResult?>> GetDefaultWarehouseAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(InventoryResult<WarehouseOptionResult?>.Success(null));
+
         public Task<InventoryResult<PagedResult<VariantStockResult>>> SearchBalancesAsync(StockBalanceSearchCriteria criteria, CancellationToken cancellationToken) =>
             Task.FromResult(InventoryResult<PagedResult<VariantStockResult>>.Success(new PagedResult<VariantStockResult>([], 1, 25, 0)));
         public Task<InventoryResult<ProductStockResult>> GetProductStockAsync(Guid productId, CancellationToken cancellationToken) => throw new NotImplementedException();

@@ -109,4 +109,23 @@
             </tbody>
         </table>
     </div>
+    @if (Model.Results is not null && Model.Results.TotalCount > 0)
+    {
+        <partial name="_Pagination" model='PaginationViewModel.Create(
+            "Purchasing",
+            "Returns",
+            Model.Results.PageNumber,
+            Model.Results.PageSize,
+            Model.Results.TotalCount,
+            new Dictionary<string, string?>
+            {
+                ["SupplierId"] = Model.SupplierId?.ToString(),
+                ["PurchaseInvoiceId"] = Model.PurchaseInvoiceId?.ToString(),
+                ["Status"] = Model.Status?.ToString(),
+                ["ReturnNumber"] = Model.ReturnNumber,
+                ["FromDate"] = PaginationViewModel.FormatDate(Model.FromDate),
+                ["ToDate"] = PaginationViewModel.FormatDate(Model.ToDate)
+            },
+            Localizer["Purchasing_ReturnsTitle"].Value)' />
+    }
 </div>

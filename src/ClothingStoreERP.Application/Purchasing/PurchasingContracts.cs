@@ -526,6 +526,10 @@ public interface IPurchasingStore
         CancellationToken cancellationToken);
 
     // Supplier Credits & Refunds (Phase 4 / ACC-OQ-06)
+    Task<PurchasingResult<SupplierPayableSummaryResult>> GetSupplierPayableSummaryAsync(
+        Guid supplierId,
+        CancellationToken cancellationToken);
+
     Task<PurchasingResult<decimal>> GetSupplierCreditBalanceAsync(
         Guid supplierId,
         CancellationToken cancellationToken);
@@ -551,6 +555,11 @@ public interface IPurchasingStore
         CancellationToken cancellationToken);
 }
 
+public sealed record SupplierPayableSummaryResult(
+    decimal UnpaidPayableBalance,
+    int OpenInvoiceCount,
+    IReadOnlyList<PurchaseInvoiceSummaryResult> OpenInvoices);
+
 public sealed record SupplierCreditEntryResult(
     Guid Id,
     Guid SupplierId,
@@ -568,7 +577,8 @@ public sealed record SettleSupplierCreditInput(
     Guid PurchaseInvoiceId,
     decimal Amount,
     DateOnly SettlementDate,
-    string? Notes = null);
+    string? Notes = null,
+    Guid? ExpectedSupplierId = null);
 
 public sealed record RecordSupplierRefundInput(
     Guid SupplierId,
@@ -714,6 +724,10 @@ public interface IPurchasingUseCases
         CancellationToken cancellationToken = default);
 
     // Supplier Credits & Refunds (Phase 4 / ACC-OQ-06)
+    Task<PurchasingResult<SupplierPayableSummaryResult>> GetSupplierPayableSummaryAsync(
+        Guid supplierId,
+        CancellationToken cancellationToken = default);
+
     Task<PurchasingResult<decimal>> GetSupplierCreditBalanceAsync(
         Guid supplierId,
         CancellationToken cancellationToken = default);

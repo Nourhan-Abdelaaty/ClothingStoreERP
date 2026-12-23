@@ -108,6 +108,7 @@ public sealed class PurchaseInvoiceDetailsViewModel
 {
     public PurchaseInvoiceDetailResult? Invoice { get; set; }
     public bool DefaultWarehouseMissing { get; set; }
+    public decimal SupplierCreditBalance { get; set; }
     public RecordPaymentFormViewModel NewPayment { get; set; } = new();
 }
 
@@ -245,4 +246,73 @@ public sealed class PurchaseReturnDetailsViewModel
 {
     public PurchaseReturnDetailResult? Return { get; set; }
     public bool DefaultWarehouseMissing { get; set; }
+    public decimal SupplierCreditBalance { get; set; }
+}
+
+// --- Supplier Details, Credit Settlement & Refunds (MVP-02 / G-05) ---
+
+public sealed class SupplierDetailsViewModel
+{
+    public SupplierResult? Supplier { get; set; }
+    public decimal UnpaidPayableBalance { get; set; }
+    public int OpenInvoiceCount { get; set; }
+    public decimal SupplierCreditBalance { get; set; }
+    public IReadOnlyList<PurchaseInvoiceSummaryResult> OpenInvoices { get; set; } = [];
+    public IReadOnlyList<SupplierCreditEntryResult> CreditEntries { get; set; } = [];
+    public PagedResult<SupplierRefundResult> Refunds { get; set; } = new([], 1, PurchasingDefaults.DefaultPageSize, 0);
+    public int RefundPageNumber { get; set; } = 1;
+    public int RefundPageSize { get; set; } = PurchasingDefaults.DefaultPageSize;
+}
+
+public sealed class SettleSupplierCreditFormViewModel
+{
+    [Required]
+    public Guid SupplierId { get; set; }
+
+    public string? SupplierName { get; set; }
+    public decimal AvailableCredit { get; set; }
+
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Purchasing_Error_InvoiceNotFound))]
+    public Guid PurchaseInvoiceId { get; set; }
+
+    [Range(0.01, double.MaxValue, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Purchasing_Error_PaymentAmountPositive))]
+    public decimal Amount { get; set; }
+
+    [Required]
+    public DateOnly SettlementDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+
+    [StringLength(SupplierCreditEntry.NotesMaxLength, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Purchasing_Error_MaxLength500))]
+    public string? Notes { get; set; }
+
+    public string? ReturnTo { get; set; }
+    public IReadOnlyList<PurchaseInvoiceSummaryResult> EligibleInvoices { get; set; } = [];
+}
+
+public sealed class RecordSupplierRefundFormViewModel
+{
+    [Required]
+    public Guid SupplierId { get; set; }
+
+    public string? SupplierName { get; set; }
+    public decimal AvailableCredit { get; set; }
+
+    [Range(0.01, double.MaxValue, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Purchasing_Error_PaymentAmountPositive))]
+    public decimal Amount { get; set; }
+
+    [Required]
+    public DateOnly RefundDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Purchasing_Error_PaymentMethodRequired))]
+    public PaymentMethod PaymentMethod { get; set; } = PaymentMethod.Cash;
+
+    public Guid? PurchaseReturnId { get; set; }
+
+    [StringLength(SupplierRefund.ReferenceNumberMaxLength, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Purchasing_Error_MaxLength100))]
+    public string? ReferenceNumber { get; set; }
+
+    [StringLength(SupplierRefund.NotesMaxLength, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Purchasing_Error_MaxLength1000))]
+    public string? Notes { get; set; }
+
+    public string? ReturnTo { get; set; }
+    public IReadOnlyList<PurchaseReturnSummaryResult> EligibleReturns { get; set; } = [];
 }

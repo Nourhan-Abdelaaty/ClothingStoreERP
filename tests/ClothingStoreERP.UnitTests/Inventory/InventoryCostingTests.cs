@@ -160,6 +160,7 @@ public sealed class InventoryCostingTests
 
     private sealed class ThrowingInventoryStore : IInventoryStore
     {
+        public Task<InventoryResult<WarehouseOptionResult?>> GetDefaultWarehouseAsync(CancellationToken cancellationToken) => throw new NotImplementedException();
         public Task<InventoryResult<PagedResult<VariantStockResult>>> SearchBalancesAsync(StockBalanceSearchCriteria criteria, CancellationToken cancellationToken) => throw new NotImplementedException();
         public Task<InventoryResult<ProductStockResult>> GetProductStockAsync(Guid productId, CancellationToken cancellationToken) => throw new NotImplementedException();
         public Task<InventoryResult<VariantStockResult>> GetVariantStockAsync(Guid variantId, CancellationToken cancellationToken) => throw new NotImplementedException();

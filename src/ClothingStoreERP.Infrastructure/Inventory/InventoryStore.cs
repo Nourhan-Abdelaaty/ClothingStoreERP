@@ -35,6 +35,30 @@ internal sealed class InventoryStore : IInventoryStore
         _logger = logger;
     }
 
+    public async Task<InventoryResult<WarehouseOptionResult?>> GetDefaultWarehouseAsync(
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var warehouse = await _dbContext.Warehouses
+                .AsNoTracking()
+                .Where(w => w.IsDefault && w.IsActive)
+                .Select(w => new WarehouseOptionResult(w.Id, w.Code, w.Name, w.IsActive))
+                .SingleOrDefaultAsync(cancellationToken);
+
+            return InventoryResult<WarehouseOptionResult?>.Success(warehouse);
+        }
+        catch (OperationCanceledException)
+        {
+            return InventoryResult<WarehouseOptionResult?>.Cancelled();
+        }
+        catch (Exception exception)
+        {
+            LogPersistenceFailure(nameof(GetDefaultWarehouseAsync), exception);
+            return InventoryResult<WarehouseOptionResult?>.Failure("WarehouseLookupFailed");
+        }
+    }
+
     public async Task<InventoryResult<PagedResult<VariantStockResult>>> SearchBalancesAsync(
         StockBalanceSearchCriteria criteria,
         CancellationToken cancellationToken)

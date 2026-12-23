@@ -557,7 +557,7 @@ internal sealed class PurchasingStore : IPurchasingStore
                 balance.NetPayable,
                 balance.RemainingBalance,
                 balance.CreditDueInformational,
-                ComputePaymentState(totalPaid, balance.RemainingBalance),
+                ComputePaymentState(totalPaid + totalCreditSettled, balance.RemainingBalance),
                 inv.Currency,
                 inv.Notes,
                 inv.CreatedAtUtc,
@@ -2669,6 +2669,15 @@ internal sealed class PurchasingStore : IPurchasingStore
                     return PurchasingResult<Guid>.NotFound("InvoiceNotFound", nameof(input.PurchaseInvoiceId));
                 }
 
+                if (input.ExpectedSupplierId.HasValue && invoiceHeader.SupplierId != input.ExpectedSupplierId.Value)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return PurchasingResult<Guid>.Validation(new PurchasingError(
+                        "InvoiceSupplierMismatch",
+                        nameof(input.PurchaseInvoiceId),
+                        "Selected invoice does not belong to the specified supplier."));
+                }
+
                 // Consistent lock order: Supplier -> Invoice -> Accounting Sequence.
                 var supplierLock = await AcquireAppLockAsync(
                     transaction,
@@ -2918,6 +2927,132 @@ internal sealed class PurchasingStore : IPurchasingStore
                 LogPersistenceFailure("RecordSupplierRefund", exception);
                 return PurchasingResult<Guid>.Failure("PurchasingPersistenceFailure");
             }
+        }
+    }
+
+    public async Task<PurchasingResult<SupplierPayableSummaryResult>> GetSupplierPayableSummaryAsync(
+        Guid supplierId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var supplier = await _dbContext.Suppliers
+                .AsNoTracking()
+                .Where(s => s.Id == supplierId)
+                .Select(s => new { s.Id, s.Name })
+                .SingleOrDefaultAsync(cancellationToken);
+
+            if (supplier is null)
+            {
+                return PurchasingResult<SupplierPayableSummaryResult>.NotFound("SupplierNotFound", nameof(supplierId));
+            }
+
+            var approvedInvoices = await _dbContext.PurchaseInvoices
+                .AsNoTracking()
+                .Where(i => i.SupplierId == supplierId && i.Status == PurchaseInvoiceStatus.Approved)
+                .OrderByDescending(i => i.InvoiceDate)
+                .ThenByDescending(i => i.CreatedAtUtc)
+                .ToListAsync(cancellationToken);
+
+            if (approvedInvoices.Count == 0)
+            {
+                return PurchasingResult<SupplierPayableSummaryResult>.Success(
+                    new SupplierPayableSummaryResult(0m, 0, []));
+            }
+
+            var returnedByInvoice = await _dbContext.PurchaseReturns
+                .AsNoTracking()
+                .Where(r => r.SupplierId == supplierId && r.Status == PurchaseReturnStatus.Approved)
+                .GroupBy(r => r.PurchaseInvoiceId)
+                .Select(g => new { InvoiceId = g.Key, Total = g.Sum(r => r.TotalReturnAmount) })
+                .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
+
+            var paidByInvoice = await _dbContext.SupplierPayments
+                .AsNoTracking()
+                .Where(p => p.SupplierId == supplierId && p.Status == SupplierPaymentStatus.Active)
+                .GroupBy(p => p.PurchaseInvoiceId)
+                .Select(g => new { InvoiceId = g.Key, Total = g.Sum(p => p.Amount) })
+                .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
+
+            var creditSettledByInvoice = await _dbContext.SupplierCreditEntries
+                .AsNoTracking()
+                .Where(c => c.SupplierId == supplierId
+                            && c.EntryType == SupplierCreditEntryType.InvoiceSettlement
+                            && c.PurchaseInvoiceId != null)
+                .GroupBy(c => c.PurchaseInvoiceId!.Value)
+                .Select(g => new { InvoiceId = g.Key, Total = g.Sum(c => c.Amount) })
+                .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
+
+            var returnCreditsByInvoice = await (
+                from entry in _dbContext.SupplierCreditEntries.AsNoTracking()
+                join ret in _dbContext.PurchaseReturns.AsNoTracking()
+                    on entry.PurchaseReturnId equals ret.Id
+                where entry.SupplierId == supplierId
+                      && entry.EntryType == SupplierCreditEntryType.ReturnOverpaymentCredit
+                      && ret.SupplierId == supplierId
+                      && ret.Status == PurchaseReturnStatus.Approved
+                group entry by ret.PurchaseInvoiceId into g
+                select new { InvoiceId = g.Key, Total = g.Sum(c => c.Amount) })
+                .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
+
+            var lineCountByInvoice = await _dbContext.PurchaseInvoiceLines
+                .AsNoTracking()
+                .Where(l => _dbContext.PurchaseInvoices.Any(i =>
+                    i.Id == l.PurchaseInvoiceId
+                    && i.SupplierId == supplierId
+                    && i.Status == PurchaseInvoiceStatus.Approved))
+                .GroupBy(l => l.PurchaseInvoiceId)
+                .Select(g => new { InvoiceId = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.InvoiceId, x => x.Count, cancellationToken);
+
+            var openInvoices = new List<PurchaseInvoiceSummaryResult>();
+            var unpaidTotal = 0m;
+
+            foreach (var inv in approvedInvoices)
+            {
+                var totalReturned = returnedByInvoice.GetValueOrDefault(inv.Id);
+                var totalPaid = paidByInvoice.GetValueOrDefault(inv.Id);
+                var totalSettled = creditSettledByInvoice.GetValueOrDefault(inv.Id);
+                var returnCreditsIssued = returnCreditsByInvoice.GetValueOrDefault(inv.Id);
+
+                var effectiveReturned = ComputeEffectiveReturnedPayableReduction(totalReturned, returnCreditsIssued);
+                var balance = inv.CalculateBalance(effectiveReturned, totalPaid + totalSettled);
+
+                if (balance.RemainingBalance > 0m)
+                {
+                    unpaidTotal = MoneyValidation.Round2(unpaidTotal + balance.RemainingBalance);
+                    openInvoices.Add(new PurchaseInvoiceSummaryResult(
+                        inv.Id,
+                        inv.InvoiceNumber,
+                        inv.SupplierInvoiceNumber,
+                        inv.SupplierId,
+                        supplier.Name,
+                        inv.InvoiceDate,
+                        inv.Status,
+                        inv.FinalTotal,
+                        totalReturned,
+                        totalPaid,
+                        balance.RemainingBalance,
+                        balance.CreditDueInformational,
+                        ComputePaymentState(totalPaid + totalSettled, balance.RemainingBalance),
+                        inv.Currency,
+                        lineCountByInvoice.GetValueOrDefault(inv.Id),
+                        inv.CreatedAtUtc,
+                        inv.ApprovedAtUtc));
+                }
+            }
+
+            return PurchasingResult<SupplierPayableSummaryResult>.Success(
+                new SupplierPayableSummaryResult(unpaidTotal, openInvoices.Count, openInvoices));
+        }
+        catch (OperationCanceledException)
+        {
+            return PurchasingResult<SupplierPayableSummaryResult>.Cancelled();
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure("GetSupplierPayableSummary", exception);
+            return PurchasingResult<SupplierPayableSummaryResult>.Failure("PurchasingPersistenceFailure");
         }
     }
 

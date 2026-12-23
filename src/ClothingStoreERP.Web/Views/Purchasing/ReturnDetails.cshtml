@@ -26,7 +26,7 @@
                 <span class="badge @statusBadge fs-6 align-middle ms-2">@Localizer[$"Purchasing_Status_{ret.Status}"]</span>
             </h1>
             <p class="erp-page-subtitle mb-0">
-                @Localizer["Purchasing_Supplier"]: <strong>@ret.SupplierName</strong> |
+                @Localizer["Purchasing_Supplier"]: <strong><a asp-controller="Purchasing" asp-action="SupplierDetails" asp-route-id="@ret.SupplierId" class="text-decoration-none">@ret.SupplierName</a></strong> |
                 @Localizer["Purchasing_SystemInvoiceNumber"]:
                 <a asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@ret.PurchaseInvoiceId" dir="ltr">@ret.InvoiceNumber</a>
             </p>
@@ -43,6 +43,10 @@
                       onsubmit="return confirm('@Localizer["Purchasing_ConfirmCancelReturn"]');">
                     <button type="submit" class="btn btn-outline-danger">@Localizer["Purchasing_CancelReturn"]</button>
                 </form>
+            }
+            else if (ret.Status == PurchaseReturnStatus.Approved && Model.SupplierCreditBalance > 0m)
+            {
+                <a class="btn btn-outline-success" asp-controller="Purchasing" asp-action="RecordSupplierRefund" asp-route-supplierId="@ret.SupplierId" asp-route-purchaseReturnId="@ret.Id" asp-route-returnTo="return">@Localizer["Purchasing_RecordRefund"]</a>
             }
             <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="Returns">@Localizer["Common_Back"]</a>
         </div>

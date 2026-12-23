@@ -3957,4 +3957,367 @@
   <data name="Dashboard_Unit_Pcs" xml:space="preserve">
     <value>قطعة</value>
   </data>
+  <data name="Common_PaginationAriaLabel" xml:space="preserve">
+    <value>ترقيم الصفحات</value>
+  </data>
+  <data name="Common_PaginationPrevious" xml:space="preserve">
+    <value>السابق</value>
+  </data>
+  <data name="Common_PaginationNext" xml:space="preserve">
+    <value>التالي</value>
+  </data>
+  <data name="Common_PaginationSummary" xml:space="preserve">
+    <value>عرض {0}–{1} من {2} (صفحة {3} من {4})</value>
+  </data>
+  <data name="Common_PaginationPageLabel" xml:space="preserve">
+    <value>صفحة {0}</value>
+  </data>
+  <data name="Accounting_ReconciliationTitle" xml:space="preserve">
+    <value>مطابقة الدفاتر الفرعية</value>
+  </data>
+  <data name="Accounting_ReconciliationSubtitle" xml:space="preserve">
+    <value>مقارنة حسابات الرقابة في الأستاذ العام مع أرصدة الدفاتر الفرعية التشغيلية حتى تاريخ محدد.</value>
+  </data>
+  <data name="Accounting_TodayShortcut" xml:space="preserve">
+    <value>اليوم</value>
+  </data>
+  <data name="Accounting_CutoverDateShortcut" xml:space="preserve">
+    <value>تاريخ القطع المحاسبي</value>
+  </data>
+  <data name="Accounting_ReconciliationStatus_Reconciled" xml:space="preserve">
+    <value>مطابق</value>
+  </data>
+  <data name="Accounting_ReconciliationStatus_Variance" xml:space="preserve">
+    <value>فرق</value>
+  </data>
+  <data name="Accounting_ReconciliationStatus_Pending" xml:space="preserve">
+    <value>غير متاح بعد</value>
+  </data>
+  <data name="Accounting_Reconciliation_AllReconciled" xml:space="preserve">
+    <value>جميع الحسابات مطابقة</value>
+  </data>
+  <data name="Accounting_Reconciliation_VarianceDetected" xml:space="preserve">
+    <value>يوجد فرق</value>
+  </data>
+  <data name="Accounting_Reconciliation_G04NoticeTitle" xml:space="preserve">
+    <value>ملاحظة مهمة حول التواريخ التاريخية (G-04 / M-02 / M-03)</value>
+  </data>
+  <data name="Accounting_Reconciliation_G04NoticeBody" xml:space="preserve">
+    <value>هذه الشاشة معتمدة للمطابقة التشغيلية في تاريخ اليوم. تنطبق قيود معروفة عند اختيار تواريخ سابقة: حساب المخزون (1130) يعرض قيمة المخزون الحالية وليس التقييم التاريخي، ودفاتر أرصدة العملاء والموردين تُصفّى بتوقيت UTC ‏(OccurredAtUtc)، وعكس المدفوعات الملغاة يُسجَّل في تاريخ الإلغاء، كما تُحتسب البيانات التشغيلية الكاملة.</value>
+  </data>
+  <data name="Accounting_Reconciliation_HistoricalWarning" xml:space="preserve">
+    <value>أنت تعرض تاريخًا سابقًا. قد تعكس أي فروقات ظاهرة اختلافات توقيت متوقعة وليس خللًا في الأستاذ العام.</value>
+  </data>
+  <data name="Accounting_Reconciliation_FutureWarning" xml:space="preserve">
+    <value>أنت تعرض تاريخًا مستقبليًا. قد لا تشمل التواريخ المستقبلية معاملات لم تُرحَّل بعد بينما يعرض المخزون (1130) القيمة الحالية.</value>
+  </data>
+  <data name="Accounting_Reconciliation_IntegrationInactiveNote" xml:space="preserve">
+    <value>أحد أعلام التكامل المحاسبي أو أكثر غير مفعّل حاليًا. الفروقات الخاصة بالوحدات غير المفعّلة متوقعة حتى تفعيل التكامل وفق دليل التشغيل المعتمد.</value>
+  </data>
+  <data name="Accounting_Reconciliation_OpenFullScreen" xml:space="preserve">
+    <value>فتح شاشة المطابقة الكاملة</value>
+  </data>
+  <data name="Accounting_CutoverReconciliationTitle" xml:space="preserve">
+    <value>مطابقة تاريخ القطع المحاسبي</value>
+  </data>
+  <data name="Accounting_ViewAccountLedger" xml:space="preserve">
+    <value>عرض دفتر الحساب</value>
+  </data>
+  <data name="Accounting_SelectCustomer" xml:space="preserve">
+    <value>اختر العميل…</value>
+  </data>
+  <data name="Accounting_SelectSupplier" xml:space="preserve">
+    <value>اختر المورد…</value>
+  </data>
+  <data name="Accounting_SelectWarehouse" xml:space="preserve">
+    <value>اختر المخزن…</value>
+  </data>
+  <data name="Accounting_ReferenceNotRequired" xml:space="preserve">
+    <value>غير مطلوب</value>
+  </data>
+  <data name="Accounting_NoDefaultWarehouseWarning" xml:space="preserve">
+    <value>لا يوجد مخزن افتراضي نشط مُعدّ. تتطلب سطور الأرصدة الافتتاحية للمخزون وجود مخزن افتراضي نشط (يتم إعداده عبر /seed).</value>
+  </data>
+  <data name="Accounting_LookupTruncatedWarning" xml:space="preserve">
+    <value>تجاوزت إحدى قوائم الجهات الحد الأقصى للعرض وتم اقتطاعها. يرجى التحقق من العميل أو المورد المختار قبل الترحيل.</value>
+  </data>
+  <data name="Purchasing_SupplierDetailsTitle" xml:space="preserve">
+    <value>تفاصيل المورد</value>
+  </data>
+  <data name="Purchasing_SupplierContactInfo" xml:space="preserve">
+    <value>بيانات التواصل</value>
+  </data>
+  <data name="Purchasing_UnpaidPayableBalance" xml:space="preserve">
+    <value>الرصيد المستحق للمورد</value>
+  </data>
+  <data name="Purchasing_SupplierCreditBalance" xml:space="preserve">
+    <value>رصيد دائن لنا لدى المورد</value>
+  </data>
+  <data name="Purchasing_OpenInvoicesCount" xml:space="preserve">
+    <value>الفواتير المفتوحة</value>
+  </data>
+  <data name="Purchasing_OpenPayableInvoicesTitle" xml:space="preserve">
+    <value>الفواتير المفتوحة المستحقة</value>
+  </data>
+  <data name="Purchasing_SupplierCreditLedgerTitle" xml:space="preserve">
+    <value>دفتر أرصدة المورد</value>
+  </data>
+  <data name="Purchasing_SupplierRefundsTitle" xml:space="preserve">
+    <value>استردادات المورد</value>
+  </data>
+  <data name="Purchasing_SettleSupplierCreditTitle" xml:space="preserve">
+    <value>تسوية رصيد المورد</value>
+  </data>
+  <data name="Purchasing_RecordSupplierRefundTitle" xml:space="preserve">
+    <value>تسجيل استرداد من المورد</value>
+  </data>
+  <data name="Purchasing_SettleCredit" xml:space="preserve">
+    <value>تسوية الرصيد</value>
+  </data>
+  <data name="Purchasing_RecordRefund" xml:space="preserve">
+    <value>تسجيل استرداد</value>
+  </data>
+  <data name="Purchasing_SettlementDate" xml:space="preserve">
+    <value>تاريخ التسوية</value>
+  </data>
+  <data name="Purchasing_RefundDate" xml:space="preserve">
+    <value>تاريخ الاسترداد</value>
+  </data>
+  <data name="Purchasing_RefundNumber" xml:space="preserve">
+    <value>رقم الاسترداد</value>
+  </data>
+  <data name="Purchasing_AvailableCreditHint" xml:space="preserve">
+    <value>رصيد المورد المتاح</value>
+  </data>
+  <data name="Purchasing_CreditEntryType" xml:space="preserve">
+    <value>نوع الحركة</value>
+  </data>
+  <data name="Purchasing_CreditEntryType_ReturnOverpaymentCredit" xml:space="preserve">
+    <value>رصيد دائن من مرتجع زائد عن المستحق</value>
+  </data>
+  <data name="Purchasing_CreditEntryType_InvoiceSettlement" xml:space="preserve">
+    <value>تسوية فاتورة</value>
+  </data>
+  <data name="Purchasing_CreditEntryType_RefundPayout" xml:space="preserve">
+    <value>صرف استرداد</value>
+  </data>
+  <data name="Purchasing_CreditDirection" xml:space="preserve">
+    <value>الاتجاه</value>
+  </data>
+  <data name="Purchasing_CreditDirection_Credit" xml:space="preserve">
+    <value>دائن (+)</value>
+  </data>
+  <data name="Purchasing_CreditDirection_Debit" xml:space="preserve">
+    <value>مدين (-)</value>
+  </data>
+  <data name="Purchasing_SourceDocument" xml:space="preserve">
+    <value>المستند المصدر</value>
+  </data>
+  <data name="Purchasing_Invoice" xml:space="preserve">
+    <value>فاتورة</value>
+  </data>
+  <data name="Purchasing_Return" xml:space="preserve">
+    <value>مرتجع</value>
+  </data>
+  <data name="Purchasing_Refund" xml:space="preserve">
+    <value>استرداد</value>
+  </data>
+  <data name="Purchasing_Date" xml:space="preserve">
+    <value>التاريخ</value>
+  </data>
+  <data name="Purchasing_LinkedReturnOptional" xml:space="preserve">
+    <value>مرتجع المشتريات المرتبط (اختياري)</value>
+  </data>
+  <data name="Purchasing_NoOpenInvoices" xml:space="preserve">
+    <value>لا توجد فواتير مفتوحة مستحقة لهذا المورد.</value>
+  </data>
+  <data name="Purchasing_NoCreditEntries" xml:space="preserve">
+    <value>لا توجد حركات مسجلة في دفتر أرصدة المورد.</value>
+  </data>
+  <data name="Purchasing_NoRefunds" xml:space="preserve">
+    <value>لا توجد استردادات مسجلة من هذا المورد.</value>
+  </data>
+  <data name="Purchasing_NoAvailableSupplierCredit" xml:space="preserve">
+    <value>لا يوجد رصيد متاح لدى هذا المورد حاليًا.</value>
+  </data>
+  <data name="Purchasing_CreditSettledSuccess" xml:space="preserve">
+    <value>تمت تسوية رصيد المورد على الفاتورة بنجاح.</value>
+  </data>
+  <data name="Purchasing_RefundRecordedSuccess" xml:space="preserve">
+    <value>تم تسجيل استرداد المورد بنجاح.</value>
+  </data>
+  <data name="Purchasing_RefundVoidNotSupportedNote" xml:space="preserve">
+    <value>لا يمكن إلغاء استردادات المورد المسجلة عبر الواجهة في هذا الإصدار. يرجى مراجعة المبلغ وطريقة الدفع قبل الحفظ.</value>
+  </data>
+  <data name="Purchasing_Error_InsufficientSupplierCredit" xml:space="preserve">
+    <value>مبلغ التسوية يتجاوز رصيد المورد المتاح ({0} ج.م).</value>
+  </data>
+  <data name="Purchasing_Error_RefundExceedsSupplierCredit" xml:space="preserve">
+    <value>مبلغ الاسترداد يتجاوز رصيد المورد المتاح ({0} ج.م).</value>
+  </data>
+  <data name="Purchasing_Error_InvalidReturnForRefund" xml:space="preserve">
+    <value>يجب أن يكون مرتجع المشتريات المرجعي معتمدًا وتابعًا لهذا المورد.</value>
+  </data>
+  <data name="Purchasing_Error_OriginalJournalEntryNotFound" xml:space="preserve">
+    <value>لم يتم العثور على القيد المحاسبي الأصلي المطلوب.</value>
+  </data>
+  <data name="Common_Select" xml:space="preserve">
+    <value>اختر…</value>
+  </data>
+  <data name="Navigation_ChangePassword" xml:space="preserve">
+    <value>تغيير كلمة المرور</value>
+  </data>
+  <data name="Navigation_Users" xml:space="preserve">
+    <value>المستخدمون</value>
+  </data>
+  <data name="Navigation_AdministrationGroup" xml:space="preserve">
+    <value>الإدارة</value>
+  </data>
+  <data name="Account_ChangePasswordTitle" xml:space="preserve">
+    <value>تغيير كلمة المرور</value>
+  </data>
+  <data name="Account_ChangePasswordSubtitle" xml:space="preserve">
+    <value>قم بتحديث كلمة مرور حسابك. ستبقى جلستك الحالية مسجلة الدخول.</value>
+  </data>
+  <data name="Account_CurrentPassword" xml:space="preserve">
+    <value>كلمة المرور الحالية</value>
+  </data>
+  <data name="Account_NewPassword" xml:space="preserve">
+    <value>كلمة المرور الجديدة</value>
+  </data>
+  <data name="Account_ConfirmPassword" xml:space="preserve">
+    <value>تأكيد كلمة المرور</value>
+  </data>
+  <data name="Account_PasswordPolicyHint" xml:space="preserve">
+    <value>متطلبات كلمة المرور: 12 حرفًا على الأقل، وتتضمن حرفًا كبيرًا وحرفًا صغيرًا ورقمًا.</value>
+  </data>
+  <data name="Account_ChangePasswordSuccess" xml:space="preserve">
+    <value>تم تحديث كلمة المرور بنجاح.</value>
+  </data>
+  <data name="Users_Title" xml:space="preserve">
+    <value>المستخدمون</value>
+  </data>
+  <data name="Users_Subtitle" xml:space="preserve">
+    <value>إدارة حسابات المديرين وحالة التفعيل وإعادة تعيين كلمات المرور.</value>
+  </data>
+  <data name="Users_AdminOnlyNotice" xml:space="preserve">
+    <value>جميع المستخدمين المنشأين في هذا الإصدار يحملون دور المدير (Admin). صلاحيات الكاشير المنفصلة غير مفعّلة في الإصدار الأول.</value>
+  </data>
+  <data name="Users_SessionInvalidationNote" xml:space="preserve">
+    <value>تعطيل المستخدم يُنهي جلسته فورًا عند الطلب التالي. بعد إعادة تعيين أو تغيير كلمة المرور، قد تبقى الجلسات الحالية في المتصفحات الأخرى صالحة لمدة تصل إلى 5 دقائق حتى التحقق التالي من بصمة الأمان.</value>
+  </data>
+  <data name="Users_CreateUser" xml:space="preserve">
+    <value>إنشاء مستخدم</value>
+  </data>
+  <data name="Users_UserName" xml:space="preserve">
+    <value>اسم المستخدم</value>
+  </data>
+  <data name="Users_Email" xml:space="preserve">
+    <value>البريد الإلكتروني</value>
+  </data>
+  <data name="Users_Role" xml:space="preserve">
+    <value>الدور</value>
+  </data>
+  <data name="Users_Role_Admin" xml:space="preserve">
+    <value>مدير</value>
+  </data>
+  <data name="Users_LockoutStatus" xml:space="preserve">
+    <value>حالة الإيقاف المؤقت</value>
+  </data>
+  <data name="Users_LockedUntil" xml:space="preserve">
+    <value>موقوف حتى</value>
+  </data>
+  <data name="Users_NotLocked" xml:space="preserve">
+    <value>غير موقوف</value>
+  </data>
+  <data name="Users_CurrentUserBadge" xml:space="preserve">
+    <value>أنت</value>
+  </data>
+  <data name="Users_NoUsers" xml:space="preserve">
+    <value>لا توجد حسابات مستخدمين.</value>
+  </data>
+  <data name="Users_ResetPasswordTitle" xml:space="preserve">
+    <value>إعادة تعيين كلمة المرور</value>
+  </data>
+  <data name="Users_UnlockAccount" xml:space="preserve">
+    <value>فك الإيقاف المؤقت للحساب إذا كان موقوفًا</value>
+  </data>
+  <data name="Users_UserCreatedSuccess" xml:space="preserve">
+    <value>تم إنشاء حساب المدير بنجاح.</value>
+  </data>
+  <data name="Users_UserActivatedSuccess" xml:space="preserve">
+    <value>تم تفعيل حساب المستخدم.</value>
+  </data>
+  <data name="Users_UserDeactivatedSuccess" xml:space="preserve">
+    <value>تم تعطيل حساب المستخدم. ستنتهي جلسته النشطة عند طلبه التالي.</value>
+  </data>
+  <data name="Users_PasswordResetSuccess" xml:space="preserve">
+    <value>تمت إعادة تعيين كلمة المرور بنجاح.</value>
+  </data>
+  <data name="Users_UseChangePasswordForSelf" xml:space="preserve">
+    <value>استخدم صفحة تغيير كلمة المرور لتحديث كلمة المرور الخاصة بك.</value>
+  </data>
+  <data name="Users_Error_NotFound" xml:space="preserve">
+    <value>لم يتم العثور على حساب المستخدم.</value>
+  </data>
+  <data name="Users_Error_DuplicateUserName" xml:space="preserve">
+    <value>اسم المستخدم مستخدم بالفعل.</value>
+  </data>
+  <data name="Users_Error_DuplicateEmail" xml:space="preserve">
+    <value>البريد الإلكتروني مستخدم بالفعل.</value>
+  </data>
+  <data name="Users_Error_SelfDeactivation" xml:space="preserve">
+    <value>لا يمكنك تعطيل حسابك الخاص.</value>
+  </data>
+  <data name="Users_Error_LastActiveAdmin" xml:space="preserve">
+    <value>لا يمكن تعطيل آخر حساب مدير نشط.</value>
+  </data>
+  <data name="Users_Error_PasswordMismatch" xml:space="preserve">
+    <value>كلمة المرور الحالية غير صحيحة.</value>
+  </data>
+  <data name="Users_Error_PasswordPolicy" xml:space="preserve">
+    <value>كلمة المرور لا تستوفي السياسة المطلوبة (12 حرفًا على الأقل، حرف كبير، حرف صغير، ورقم).</value>
+  </data>
+  <data name="Users_Error_PasswordConfirmMismatch" xml:space="preserve">
+    <value>كلمة المرور وتأكيد كلمة المرور غير متطابقتين.</value>
+  </data>
+  <data name="Users_Error_RoleMissing" xml:space="preserve">
+    <value>دور المدير (Admin) غير موجود أو تعذر تعيينه.</value>
+  </data>
+  <data name="Users_Error_ValidationRequired" xml:space="preserve">
+    <value>هذا الحقل مطلوب.</value>
+  </data>
+  <data name="Users_Error_Generic" xml:space="preserve">
+    <value>تعذر إتمام طلب إدارة المستخدمين. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Users_ConfirmDeactivate" xml:space="preserve">
+    <value>هل أنت متأكد من تعطيل المستخدم «{0}»؟ ستنتهي جلسته النشطة عند طلبه التالي.</value>
+  </data>
+  <data name="Users_Error_LockTimeout" xml:space="preserve">
+    <value>تعذر إتمام العملية بسبب نشاط متزامن. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Users_Error_UnlockFailed" xml:space="preserve">
+    <value>تمت إعادة تعيين كلمة المرور، لكن تعذر فك الإيقاف المؤقت للحساب. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Purchasing_Error_InvoiceSupplierMismatch" xml:space="preserve">
+    <value>فاتورة المشتريات المحددة لا تتبع المورد المحدد.</value>
+  </data>
+  <data name="Purchasing_MaxSettlementHint" xml:space="preserve">
+    <value>الحد الأقصى للتسوية</value>
+  </data>
+  <data name="Common_PaginationOutOfRangeSummary" xml:space="preserve">
+    <value>الصفحة {0} خارج النطاق (الإجمالي: {1} صفحات، {2} عنصر)</value>
+  </data>
+  <data name="Accounting_Reconciliation_InvalidDateFallback" xml:space="preserve">
+    <value>التاريخ المطلوب غير صالح. تم عرض المطابقة بتاريخ اليوم بدلًا منه.</value>
+  </data>
+  <data name="Accounting_ReferenceOutsideLookupLimit" xml:space="preserve">
+    <value>الاسم غير متاح (خارج حد القائمة)</value>
+  </data>
+  <data name="Accounting_ReferenceNotFound" xml:space="preserve">
+    <value>اسم الجهة غير متاح</value>
+  </data>
+  <data name="Purchasing_Amount" xml:space="preserve">
+    <value>المبلغ</value>
+  </data>
 </root>

@@ -42,12 +42,14 @@ public static class DependencyInjection
             })
             .AddRoles<IdentityRole>()
             .AddSignInManager()
+            .AddDefaultTokenProviders()
             .AddEntityFrameworkStores<ApplicationDbContext>();
 
         services.AddScoped<InitialAdminProvisioner>();
         services.AddScoped<IInitialAdminSetupWorkflow>(provider =>
             provider.GetRequiredService<InitialAdminProvisioner>());
         services.AddScoped<IAuthenticationWorkflow, IdentityAuthenticationWorkflow>();
+        services.AddScoped<IUserManagementWorkflow, IdentityUserManagementWorkflow>();
         services.AddScoped<ICatalogStore, CatalogStore>();
         services.AddScoped<ICatalogUseCases, CatalogUseCases>();
         services.TryAddSingleton(TimeProvider.System);

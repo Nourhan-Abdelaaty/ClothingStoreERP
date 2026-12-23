@@ -142,6 +142,19 @@ public sealed class InventoryUseCases : IInventoryUseCases
         }
     }
 
+    public async Task<InventoryResult<WarehouseOptionResult?>> GetDefaultWarehouseAsync(
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            return await _store.GetDefaultWarehouseAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return InventoryResult<WarehouseOptionResult?>.Cancelled();
+        }
+    }
+
     public async Task<InventoryResult<PagedResult<OpeningBalanceBatchSummaryResult>>> ListOpeningBalanceBatchesAsync(
         int pageNumber = 1,
         int pageSize = InventoryDefaults.DefaultPageSize,

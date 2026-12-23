@@ -1,0 +1,58 @@
+@model CreateUserViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Users_CreateUser"];
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Users" asp-action="Index">@Localizer["Users_Title"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Users_CreateUser"]</li>
+        </ol>
+    </nav>
+    <h1 class="erp-page-title">@Localizer["Users_CreateUser"]</h1>
+</header>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div asp-validation-summary="All" class="alert alert-danger erp-alert mb-4" role="alert"></div>
+}
+
+<div class="card erp-card" style="max-width: 36rem;">
+    <div class="card-body">
+        <div class="alert alert-info small mb-3" role="note">@Localizer["Users_AdminOnlyNotice"]</div>
+        <div class="alert alert-light border small mb-3" role="note">@Localizer["Account_PasswordPolicyHint"]</div>
+        <form asp-controller="Users" asp-action="Create" method="post" class="vstack gap-3">
+            <div>
+                <label asp-for="UserName" class="form-label">@Localizer["Users_UserName"] <span class="text-danger">*</span></label>
+                <input asp-for="UserName" class="form-control" autocomplete="off" dir="ltr" required />
+                <span asp-validation-for="UserName" class="text-danger small"></span>
+            </div>
+
+            <div>
+                <label asp-for="Email" class="form-label">@Localizer["Users_Email"] <span class="text-danger">*</span></label>
+                <input asp-for="Email" type="email" class="form-control" autocomplete="off" dir="ltr" required />
+                <span asp-validation-for="Email" class="text-danger small"></span>
+            </div>
+
+            <div>
+                <label asp-for="Password" class="form-label">@Localizer["Account_NewPassword"] <span class="text-danger">*</span></label>
+                <input asp-for="Password" type="password" class="form-control" autocomplete="new-password" dir="ltr" required />
+                <span asp-validation-for="Password" class="text-danger small"></span>
+            </div>
+
+            <div>
+                <label asp-for="ConfirmPassword" class="form-label">@Localizer["Account_ConfirmPassword"] <span class="text-danger">*</span></label>
+                <input asp-for="ConfirmPassword" type="password" class="form-control" autocomplete="new-password" dir="ltr" required />
+                <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+            </div>
+
+            <div class="d-flex gap-2 pt-2">
+                <button type="submit" class="btn btn-primary">@Localizer["Users_CreateUser"]</button>
+                <a class="btn btn-outline-secondary" asp-controller="Users" asp-action="Index">@Localizer["Common_Cancel"]</a>
+            </div>
+        </form>
+    </div>
+</div>

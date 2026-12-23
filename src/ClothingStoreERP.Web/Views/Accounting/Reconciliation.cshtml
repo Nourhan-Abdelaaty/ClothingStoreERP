@@ -1,0 +1,215 @@
+@using System.Globalization
+@model SubledgerReconciliationViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Accounting_ReconciliationTitle"];
+    ViewData["AccountingActiveTab"] = "Reconciliation";
+    var isArabic = CultureInfo.CurrentUICulture.Name == "ar-EG";
+    var hasCutoverDate = Model.Settings?.CutoverDate.HasValue == true;
+    var ledgerFromDate = Model.Settings?.CutoverDate is DateOnly cutover && cutover <= Model.AsOfDate
+        ? cutover
+        : new DateOnly(Model.AsOfDate.Year, 1, 1);
+    var bannerClass = Model.IsHistoricalDate
+        ? "alert-warning"
+        : Model.IsFutureDate
+            ? "alert-info"
+            : "alert-info";
+    var overallBadgeClass = !Model.HasAvailableItems
+        ? "bg-secondary-subtle text-secondary"
+        : Model.HasAnyVariance
+            ? "bg-danger-subtle text-danger"
+            : "bg-success-subtle text-success";
+    var overallBadgeText = !Model.HasAvailableItems
+        ? Localizer["Accounting_ReconciliationStatus_Pending"]
+        : Model.HasAnyVariance
+            ? Localizer["Accounting_Reconciliation_VarianceDetected"]
+            : Localizer["Accounting_Reconciliation_AllReconciled"];
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Accounting" asp-action="Accounts">@Localizer["Accounting_Title"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Accounting_ReconciliationTitle"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title mb-1">
+                @Localizer["Accounting_ReconciliationTitle"]
+                <span class="badge @overallBadgeClass fs-6 align-middle ms-2">@overallBadgeText</span>
+            </h1>
+            <p class="erp-page-subtitle mb-0">@Localizer["Accounting_ReconciliationSubtitle"]</p>
+        </div>
+    </div>
+</header>
+
+<partial name="_AccountingTabs" />
+<partial name="_AccountingAlerts" />
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert mb-4" role="alert"></div>
+}
+
+@if (Model.InvalidDateFallbackUsed)
+{
+    <div class="alert alert-warning erp-alert mb-4" role="alert">
+        @Localizer["Accounting_Reconciliation_InvalidDateFallback"]
+    </div>
+}
+
+<div class="card erp-card mb-4">
+    <div class="card-body">
+        <div class="row g-3 align-items-end">
+            <div class="col-lg-6">
+                <form asp-controller="Accounting" asp-action="Reconciliation" method="get" class="d-flex flex-wrap gap-2 align-items-end">
+                    <div>
+                        <label for="asOfDate" class="form-label mb-1">@Localizer["Accounting_AsOfDate"]</label>
+                        <input id="asOfDate"
+                               name="asOfDate"
+                               type="date"
+                               value="@Model.AsOfDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                               class="form-control"
+                               dir="ltr"
+                               required />
+                    </div>
+                    <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
+                    <a class="btn btn-outline-secondary"
+                       asp-controller="Accounting"
+                       asp-action="Reconciliation">@Localizer["Accounting_TodayShortcut"]</a>
+                    @if (hasCutoverDate)
+                    {
+                        var cutoverDate = Model.Settings!.CutoverDate!.Value;
+                        <a class="btn btn-outline-secondary"
+                           asp-controller="Accounting"
+                           asp-action="Reconciliation"
+                           asp-route-asOfDate="@cutoverDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@Localizer["Accounting_CutoverDateShortcut"]</a>
+                    }
+                </form>
+            </div>
+            <div class="col-lg-6">
+                <div class="d-flex flex-wrap justify-content-lg-end gap-2 small">
+                    @if (hasCutoverDate)
+                    {
+                        <span class="badge bg-light text-dark border">
+                            @Localizer["Accounting_CutoverDate"]:
+                            <span dir="ltr">@DateDisplayFormat.FormatDate(Model.Settings!.CutoverDate!.Value)</span>
+                        </span>
+                    }
+                    <span class="badge @(Model.Settings?.IsSalesIntegrationActive == true ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">
+                        @Localizer["Accounting_SalesIntegration"]:
+                        @(Model.Settings?.IsSalesIntegrationActive == true ? Localizer["Common_Active"] : Localizer["Common_Inactive"])
+                    </span>
+                    <span class="badge @(Model.Settings?.IsPurchasingIntegrationActive == true ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">
+                        @Localizer["Accounting_PurchasingIntegration"]:
+                        @(Model.Settings?.IsPurchasingIntegrationActive == true ? Localizer["Common_Active"] : Localizer["Common_Inactive"])
+                    </span>
+                    <span class="badge @(Model.Settings?.IsInventoryIntegrationActive == true ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">
+                        @Localizer["Accounting_InventoryIntegration"]:
+                        @(Model.Settings?.IsInventoryIntegrationActive == true ? Localizer["Common_Active"] : Localizer["Common_Inactive"])
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="alert @bannerClass mb-4" role="note">
+    <div class="fw-semibold mb-1">@Localizer["Accounting_Reconciliation_G04NoticeTitle"]</div>
+    <p class="mb-0 small">@Localizer["Accounting_Reconciliation_G04NoticeBody"]</p>
+    @if (Model.IsHistoricalDate)
+    {
+        <p class="mb-0 small mt-2 fw-semibold">@Localizer["Accounting_Reconciliation_HistoricalWarning"]</p>
+    }
+    else if (Model.IsFutureDate)
+    {
+        <p class="mb-0 small mt-2">@Localizer["Accounting_Reconciliation_FutureWarning"]</p>
+    }
+</div>
+
+@if (Model.HasAnyInactiveIntegration)
+{
+    <div class="alert alert-secondary mb-4 small" role="note">
+        @Localizer["Accounting_Reconciliation_IntegrationInactiveNote"]
+    </div>
+}
+
+<div class="card erp-card">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0">@Localizer["Accounting_SubledgerReconciliation"]</h2>
+        <span class="small text-muted" dir="ltr">@DateDisplayFormat.FormatDate(Model.AsOfDate)</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table erp-table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">@Localizer["Accounting_Account"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Accounting_GlBalance"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Accounting_SubledgerBalance"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Accounting_Variance"]</th>
+                    <th scope="col" class="erp-col-status">@Localizer["Common_Status"]</th>
+                    <th scope="col" class="erp-col-actions">@Localizer["Common_Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Reconciliation is null || Model.Reconciliation.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">@Localizer["Accounting_NoReconciliationItems"]</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model.Reconciliation.Items)
+                    {
+                        var hasAccountId = Model.AccountIdsByCode.TryGetValue(item.AccountCode, out var accountId);
+                        var statusBadgeClass = !item.SubledgerAvailable
+                            ? "bg-secondary-subtle text-secondary"
+                            : item.IsReconciled
+                                ? "bg-success-subtle text-success"
+                                : "bg-danger-subtle text-danger";
+                        var statusLabel = !item.SubledgerAvailable
+                            ? Localizer["Accounting_ReconciliationStatus_Pending"]
+                            : item.IsReconciled
+                                ? Localizer["Accounting_ReconciliationStatus_Reconciled"]
+                                : Localizer["Accounting_ReconciliationStatus_Variance"];
+
+                        <tr>
+                            <td>
+                                <span class="fw-semibold" dir="ltr">@item.AccountCode</span>
+                                <span class="small d-block text-muted">@(isArabic ? item.AccountNameAr : item.AccountNameEn)</span>
+                                @if (!string.IsNullOrWhiteSpace(item.Note))
+                                {
+                                    <span class="small d-block text-muted mt-1">@item.Note</span>
+                                }
+                            </td>
+                            <td class="erp-col-num" dir="ltr">@item.GlBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
+                            <td class="erp-col-num" dir="ltr">@(item.SubledgerAvailable ? $"{item.SubledgerBalance:F2} {Localizer["Common_CurrencyEGP"].Value}" : "-")</td>
+                            <td class="erp-col-num fw-semibold" dir="ltr">@(item.SubledgerAvailable ? $"{item.Variance:F2} {Localizer["Common_CurrencyEGP"].Value}" : "-")</td>
+                            <td class="erp-col-status">
+                                <span class="badge @statusBadgeClass">@statusLabel</span>
+                            </td>
+                            <td class="erp-col-actions">
+                                @if (hasAccountId)
+                                {
+                                    <a class="btn btn-sm btn-outline-primary"
+                                       asp-controller="Accounting"
+                                       asp-action="AccountLedger"
+                                       asp-route-AccountId="@accountId"
+                                       asp-route-FromDate="@ledgerFromDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)"
+                                       asp-route-ToDate="@Model.AsOfDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)">@Localizer["Accounting_ViewAccountLedger"]</a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">-</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

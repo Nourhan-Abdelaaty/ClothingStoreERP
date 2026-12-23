@@ -1,0 +1,298 @@
+using System.Reflection;
+using System.Security.Claims;
+using ClothingStoreERP.Application.Catalog;
+using ClothingStoreERP.Application.Inventory;
+using ClothingStoreERP.Application.Purchasing;
+using ClothingStoreERP.Domain.Purchasing;
+using ClothingStoreERP.Web.Controllers;
+using ClothingStoreERP.Web.Models;
+using ClothingStoreERP.Web.Resources;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
+
+namespace ClothingStoreERP.UnitTests.Web;
+
+public sealed class PurchasingSupplierCreditControllerTests
+{
+    private static IStringLocalizer<SharedResource> CreateLocalizer()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddLocalization();
+        return services.BuildServiceProvider().GetRequiredService<IStringLocalizer<SharedResource>>();
+    }
+
+    private static PurchasingController CreateController(IPurchasingUseCases purchasing)
+    {
+        var catalog = Proxy.Create<ICatalogUseCases>((_, _) => throw new NotSupportedException());
+        var httpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                [
+                    new Claim(ClaimTypes.NameIdentifier, "admin-1"),
+                    new Claim(ClaimTypes.Role, "Admin")
+                ],
+                "Test"))
+        };
+
+        return new PurchasingController(purchasing, catalog, CreateLocalizer())
+        {
+            ControllerContext = new ControllerContext { HttpContext = httpContext },
+            TempData = new TempDataDictionary(httpContext, new TestTempDataProvider())
+        };
+    }
+
+    [Fact]
+    public async Task SupplierDetails_SupportsMoreThan100OpenInvoices_WithoutTruncation()
+    {
+        var supplierId = Guid.NewGuid();
+        var openInvoices = Enumerable.Range(1, 115)
+            .Select(i => new PurchaseInvoiceSummaryResult(
+                Guid.NewGuid(),
+                $"PINV-{i:0000}",
+                null,
+                supplierId,
+                "Delta Fabrics",
+                new DateOnly(2026, 2, 1),
+                PurchaseInvoiceStatus.Approved,
+                100m,
+                0m,
+                0m,
+                100m,
+                0m,
+                InvoicePaymentState.Unpaid,
+                "EGP",
+                1,
+                DateTimeOffset.UtcNow,
+                DateTimeOffset.UtcNow))
+            .ToList();
+
+        var purchasing = Proxy.Create<IPurchasingUseCases>((m, _) => m?.Name switch
+        {
+            nameof(IPurchasingUseCases.GetSupplierAsync) => Task.FromResult(PurchasingResult<SupplierResult>.Success(
+                new SupplierResult(supplierId, "Delta Fabrics", "0100", null, null, null, true, DateTimeOffset.UtcNow, "admin-1", null, null))),
+            nameof(IPurchasingUseCases.GetSupplierPayableSummaryAsync) => Task.FromResult(PurchasingResult<SupplierPayableSummaryResult>.Success(
+                new SupplierPayableSummaryResult(11500m, 115, openInvoices))),
+            nameof(IPurchasingUseCases.GetSupplierCreditBalanceAsync) => Task.FromResult(PurchasingResult<decimal>.Success(250m)),
+            nameof(IPurchasingUseCases.GetSupplierCreditEntriesAsync) => Task.FromResult(PurchasingResult<IReadOnlyList<SupplierCreditEntryResult>>.Success([])),
+            nameof(IPurchasingUseCases.SearchSupplierRefundsAsync) => Task.FromResult(PurchasingResult<PagedResult<SupplierRefundResult>>.Success(
+                new PagedResult<SupplierRefundResult>([], 1, 25, 0))),
+            _ => throw new NotSupportedException(m?.Name)
+        });
+
+        var controller = CreateController(purchasing);
+        var result = await controller.SupplierDetails(supplierId);
+
+        var view = Assert.IsType<ViewResult>(result);
+        var model = Assert.IsType<SupplierDetailsViewModel>(view.Model);
+        Assert.Equal(11500m, model.UnpaidPayableBalance);
+        Assert.Equal(115, model.OpenInvoiceCount);
+        Assert.Equal(115, model.OpenInvoices.Count);
+        Assert.Equal(250m, model.SupplierCreditBalance);
+    }
+
+    [Fact]
+    public async Task SettleSupplierCredit_Post_WhitelistsReturnTo_AndRedirectsCleanly()
+    {
+        var supplierId = Guid.NewGuid();
+        var invoiceId = Guid.NewGuid();
+        SettleSupplierCreditInput? captured = null;
+
+        var purchasing = Proxy.Create<IPurchasingUseCases>((m, args) => m?.Name switch
+        {
+            nameof(IPurchasingUseCases.SettleSupplierCreditAsync) => CaptureSettle((SettleSupplierCreditInput)args![0]!),
+            _ => throw new NotSupportedException(m?.Name)
+        });
+
+        Task<PurchasingResult<Guid>> CaptureSettle(SettleSupplierCreditInput input)
+        {
+            captured = input;
+            return Task.FromResult(PurchasingResult<Guid>.Success(Guid.NewGuid()));
+        }
+
+        var controller = CreateController(purchasing);
+        var result = await controller.SettleSupplierCredit(new SettleSupplierCreditFormViewModel
+        {
+            SupplierId = supplierId,
+            PurchaseInvoiceId = invoiceId,
+            Amount = 150m,
+            SettlementDate = new DateOnly(2026, 3, 1),
+            ReturnTo = "https://evil.example/steal"
+        });
+
+        Assert.NotNull(captured);
+        Assert.Equal(invoiceId, captured!.PurchaseInvoiceId);
+        Assert.Equal(supplierId, captured.ExpectedSupplierId);
+        Assert.Equal(150m, captured.Amount);
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(PurchasingController.SupplierDetails), redirect.ActionName);
+        Assert.Equal(supplierId, redirect.RouteValues!["id"]);
+    }
+
+    [Fact]
+    public async Task SettleSupplierCredit_Post_CrossSupplierMismatch_ReturnsViewWithLocalizedError()
+    {
+        var supplierA = Guid.NewGuid();
+        var invoiceFromSupplierB = Guid.NewGuid();
+
+        var purchasing = Proxy.Create<IPurchasingUseCases>((m, args) => m?.Name switch
+        {
+            nameof(IPurchasingUseCases.SettleSupplierCreditAsync) => Task.FromResult(
+                PurchasingResult<Guid>.Validation(new PurchasingError("InvoiceSupplierMismatch", "PurchaseInvoiceId"))),
+            nameof(IPurchasingUseCases.GetSupplierAsync) => Task.FromResult(
+                PurchasingResult<SupplierResult>.Success(new SupplierResult(supplierA, "Supplier A", null, null, null, null, true, DateTimeOffset.UtcNow, "admin-1", null, null))),
+            nameof(IPurchasingUseCases.GetSupplierCreditBalanceAsync) => Task.FromResult(
+                PurchasingResult<decimal>.Success(300m)),
+            nameof(IPurchasingUseCases.GetSupplierPayableSummaryAsync) => Task.FromResult(
+                PurchasingResult<SupplierPayableSummaryResult>.Success(new SupplierPayableSummaryResult(0m, 0, []))),
+            _ => throw new NotSupportedException(m?.Name)
+        });
+
+        var controller = CreateController(purchasing);
+        var result = await controller.SettleSupplierCredit(new SettleSupplierCreditFormViewModel
+        {
+            SupplierId = supplierA,
+            PurchaseInvoiceId = invoiceFromSupplierB,
+            Amount = 100m,
+            SettlementDate = new DateOnly(2026, 3, 1)
+        });
+
+        var view = Assert.IsType<ViewResult>(result);
+        Assert.False(controller.ModelState.IsValid);
+        var err = Assert.Single(controller.ModelState["PurchaseInvoiceId"]!.Errors);
+        Assert.Contains("does not belong", err.ErrorMessage, StringComparison.OrdinalIgnoreCase);
+        var model = Assert.IsType<SettleSupplierCreditFormViewModel>(view.Model);
+        Assert.Equal(300m, model.AvailableCredit);
+    }
+
+    [Fact]
+    public async Task InvoiceDetails_And_ReturnDetails_PopulateSupplierCreditBalance()
+    {
+        var supplierId = Guid.NewGuid();
+        var invoiceId = Guid.NewGuid();
+        var returnId = Guid.NewGuid();
+
+        var purchasing = Proxy.Create<IPurchasingUseCases>((m, _) => m?.Name switch
+        {
+            nameof(IPurchasingUseCases.GetInvoiceAsync) => Task.FromResult(
+                PurchasingResult<PurchaseInvoiceDetailResult>.Success(new PurchaseInvoiceDetailResult(
+                    invoiceId, "PINV-0001", null, supplierId, "Supplier A", true,
+                    new DateOnly(2026, 2, 1), PurchaseInvoiceStatus.Approved,
+                    DiscountType.None, 0m, 100m, 0m, 100m, 0m, 0m, 100m, 100m, 0m,
+                    InvoicePaymentState.Unpaid, "EGP", null, DateTimeOffset.UtcNow, "admin-1",
+                    null, null, null, null, null, null, [], [], [], 0m, null, null))),
+            nameof(IPurchasingUseCases.GetReturnAsync) => Task.FromResult(
+                PurchasingResult<PurchaseReturnDetailResult>.Success(new PurchaseReturnDetailResult(
+                    returnId, "PRET-0001", invoiceId, "PINV-0001", supplierId, "Supplier A",
+                    new DateOnly(2026, 2, 2), PurchaseReturnStatus.Approved, "Defective", null,
+                    50m, DateTimeOffset.UtcNow, "admin-1", null, null, null, null, null, null, []))),
+            nameof(IPurchasingUseCases.GetSupplierCreditBalanceAsync) => Task.FromResult(
+                PurchasingResult<decimal>.Success(42.50m)),
+            _ => throw new NotSupportedException(m?.Name)
+        });
+
+        var controller = CreateController(purchasing);
+
+        var invView = Assert.IsType<ViewResult>(await controller.InvoiceDetails(invoiceId, CancellationToken.None));
+        Assert.Equal(42.50m, Assert.IsType<PurchaseInvoiceDetailsViewModel>(invView.Model).SupplierCreditBalance);
+
+        var retView = Assert.IsType<ViewResult>(await controller.ReturnDetails(returnId, CancellationToken.None));
+        Assert.Equal(42.50m, Assert.IsType<PurchaseReturnDetailsViewModel>(retView.Model).SupplierCreditBalance);
+    }
+
+    [Fact]
+    public async Task SettleSupplierCreditUseCase_RejectsEmptyExpectedSupplierId()
+    {
+        var store = Proxy.Create<IPurchasingStore>((_, _) => throw new NotSupportedException("Store should not be called."));
+        var useCases = new PurchasingUseCases(store, TimeProvider.System);
+
+        var result = await useCases.SettleSupplierCreditAsync(
+            new SettleSupplierCreditInput(Guid.NewGuid(), 50m, new DateOnly(2026, 3, 1), null, ExpectedSupplierId: Guid.Empty),
+            "admin-1");
+
+        Assert.Equal(PurchasingOutcome.ValidationFailed, result.Outcome);
+        Assert.Contains(result.Errors!, e => e.Code == "SupplierIdRequired");
+    }
+
+    [Fact]
+    public async Task RecordSupplierRefund_Post_ClearsReferenceNumber_WhenPaymentMethodIsCash()
+    {
+        var supplierId = Guid.NewGuid();
+        var returnId = Guid.NewGuid();
+        RecordSupplierRefundInput? captured = null;
+
+        var purchasing = Proxy.Create<IPurchasingUseCases>((m, args) => m?.Name switch
+        {
+            nameof(IPurchasingUseCases.RecordSupplierRefundAsync) => CaptureRefund((RecordSupplierRefundInput)args![0]!),
+            _ => throw new NotSupportedException(m?.Name)
+        });
+
+        Task<PurchasingResult<Guid>> CaptureRefund(RecordSupplierRefundInput input)
+        {
+            captured = input;
+            return Task.FromResult(PurchasingResult<Guid>.Success(Guid.NewGuid()));
+        }
+
+        var controller = CreateController(purchasing);
+        var result = await controller.RecordSupplierRefund(new RecordSupplierRefundFormViewModel
+        {
+            SupplierId = supplierId,
+            PurchaseReturnId = returnId,
+            Amount = 75m,
+            RefundDate = new DateOnly(2026, 3, 2),
+            PaymentMethod = PaymentMethod.Cash,
+            ReferenceNumber = "STALE-REF-123",
+            ReturnTo = "return"
+        });
+
+        Assert.NotNull(captured);
+        Assert.Null(captured!.ReferenceNumber);
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(PurchasingController.ReturnDetails), redirect.ActionName);
+        Assert.Equal(returnId, redirect.RouteValues!["id"]);
+    }
+
+    [Fact]
+    public void NewPostActions_CarryValidateAntiForgeryToken_AndInheritAdminOnly()
+    {
+        var type = typeof(PurchasingController);
+        var authorize = type.GetCustomAttribute<AuthorizeAttribute>();
+        Assert.NotNull(authorize);
+        Assert.Equal("AdminOnly", authorize!.Policy);
+
+        foreach (var methodName in new[] { nameof(PurchasingController.SettleSupplierCredit), nameof(PurchasingController.RecordSupplierRefund) })
+        {
+            var post = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+                .Single(m => m.Name == methodName && m.GetCustomAttribute<HttpPostAttribute>() is not null);
+            Assert.NotNull(post.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>());
+        }
+    }
+
+    private sealed class TestTempDataProvider : ITempDataProvider
+    {
+        private Dictionary<string, object?> _data = new();
+        public IDictionary<string, object?> LoadTempData(HttpContext context) => new Dictionary<string, object?>(_data);
+        public void SaveTempData(HttpContext context, IDictionary<string, object?> values) => _data = new(values);
+    }
+
+    public class Proxy : DispatchProxy
+    {
+        private Func<MethodInfo?, object?[]?, object?>? _handler;
+
+        public static T Create<T>(Func<MethodInfo?, object?[]?, object?> handler) where T : class
+        {
+            var proxy = DispatchProxy.Create<T, Proxy>();
+            ((Proxy)(object)proxy)._handler = handler;
+            return proxy;
+        }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
+            _handler?.Invoke(targetMethod, args);
+    }
+}

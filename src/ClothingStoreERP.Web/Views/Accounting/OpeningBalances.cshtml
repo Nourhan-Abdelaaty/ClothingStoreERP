@@ -21,7 +21,10 @@
 <partial name="_AccountingTabs" />
 <partial name="_AccountingAlerts" />
 
-<div asp-validation-summary="All" class="alert alert-danger erp-alert mb-4" role="alert"></div>
+@if (!ViewData.ModelState.IsValid)
+{
+    <div asp-validation-summary="All" class="alert alert-danger erp-alert mb-4" role="alert"></div>
+}
 
 <div class="row g-3 mb-4">
     <div class="col-lg-6">
@@ -56,8 +59,11 @@
 
     <div class="col-lg-6">
         <div class="card erp-card h-100">
-            <div class="card-header">
-                <h2 class="h6 mb-0">@Localizer["Accounting_SubledgerReconciliation"]</h2>
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h2 class="h6 mb-0">@Localizer["Accounting_CutoverReconciliationTitle"]</h2>
+                <a class="btn btn-sm btn-outline-primary"
+                   asp-controller="Accounting"
+                   asp-action="Reconciliation">@Localizer["Accounting_Reconciliation_OpenFullScreen"]</a>
             </div>
             <div class="table-responsive">
                 <table class="table table-sm align-middle mb-0">
@@ -138,6 +144,14 @@
                     </div>
                 </div>
                 <div class="small text-muted mt-2">@Localizer["Accounting_OpeningBalanceXorHint"]</div>
+                @if (Model.DefaultWarehouseMissing)
+                {
+                    <div class="alert alert-warning small mt-3 mb-0 py-2" role="alert">@Localizer["Accounting_NoDefaultWarehouseWarning"]</div>
+                }
+                @if (Model.ReferenceLookupsTruncated)
+                {
+                    <div class="alert alert-info small mt-3 mb-0 py-2" role="note">@Localizer["Accounting_LookupTruncatedWarning"]</div>
+                }
             </div>
             <div class="table-responsive">
                 <table class="table align-middle mb-0">
@@ -177,14 +191,38 @@
                                     </select>
                                 </td>
                                 <td>
-                                    <select name="Lines[@i].SubledgerType" class="form-select form-select-sm">
+                                    <select name="Lines[@i].SubledgerType" class="form-select form-select-sm" data-accounting-subledger-type>
                                         @foreach (var sl in Enum.GetValues<OpeningBalanceSubledgerType>())
                                         {
                                             <option value="@sl" selected="@(Model.Lines[i].SubledgerType == sl)">@Localizer[$"Accounting_Subledger_{sl}"]</option>
                                         }
                                     </select>
                                 </td>
-                                <td><input name="Lines[@i].ReferenceEntityId" value="@Model.Lines[i].ReferenceEntityId" class="form-control form-control-sm" dir="ltr" placeholder="GUID" /></td>
+                                <td data-accounting-ref-container>
+                                    <input type="hidden" name="Lines[@i].ReferenceEntityId" value="@(Model.Lines[i].ReferenceEntityId?.ToString() ?? string.Empty)" data-accounting-ref-value />
+                                    <span class="small text-muted" data-accounting-ref-none>@Localizer["Accounting_ReferenceNotRequired"]</span>
+                                    <select class="form-select form-select-sm d-none" data-accounting-ref-select="Customer" aria-label="@Localizer["Accounting_SelectCustomer"]">
+                                        <option value="">@Localizer["Accounting_SelectCustomer"]</option>
+                                        @foreach (var c in Model.CustomerOptions)
+                                        {
+                                            <option value="@c.Id" selected="@(Model.Lines[i].SubledgerType == OpeningBalanceSubledgerType.Customer && Model.Lines[i].ReferenceEntityId == c.Id)">@c.Label</option>
+                                        }
+                                    </select>
+                                    <select class="form-select form-select-sm d-none" data-accounting-ref-select="Supplier" aria-label="@Localizer["Accounting_SelectSupplier"]">
+                                        <option value="">@Localizer["Accounting_SelectSupplier"]</option>
+                                        @foreach (var s in Model.SupplierOptions)
+                                        {
+                                            <option value="@s.Id" selected="@(Model.Lines[i].SubledgerType == OpeningBalanceSubledgerType.Supplier && Model.Lines[i].ReferenceEntityId == s.Id)">@s.Label</option>
+                                        }
+                                    </select>
+                                    <select class="form-select form-select-sm d-none" data-accounting-ref-select="Inventory" aria-label="@Localizer["Accounting_SelectWarehouse"]" @(Model.WarehouseOptions.Count == 0 ? "disabled" : null)>
+                                        <option value="">@Localizer["Accounting_SelectWarehouse"]</option>
+                                        @foreach (var w in Model.WarehouseOptions)
+                                        {
+                                            <option value="@w.Id" selected="@(Model.Lines[i].SubledgerType == OpeningBalanceSubledgerType.Inventory && Model.Lines[i].ReferenceEntityId == w.Id)">@w.Label</option>
+                                        }
+                                    </select>
+                                </td>
                                 <td><input name="Lines[@i].Debit" value="@Model.Lines[i].Debit.ToString("F2", CultureInfo.InvariantCulture)" type="number" step="0.01" min="0" inputmode="decimal" class="form-control form-control-sm js-acc-debit" dir="ltr" /></td>
                                 <td><input name="Lines[@i].Credit" value="@Model.Lines[i].Credit.ToString("F2", CultureInfo.InvariantCulture)" type="number" step="0.01" min="0" inputmode="decimal" class="form-control form-control-sm js-acc-credit" dir="ltr" /></td>
                                 <td><button type="button" class="btn btn-sm btn-outline-danger" data-accounting-remove-line aria-label="@Localizer["Accounting_RemoveLine"]">&times;</button></td>
@@ -229,14 +267,38 @@
                         </select>
                     </td>
                     <td>
-                        <select name="Lines[0].SubledgerType" class="form-select form-select-sm">
+                        <select name="Lines[0].SubledgerType" class="form-select form-select-sm" data-accounting-subledger-type>
                             @foreach (var sl in Enum.GetValues<OpeningBalanceSubledgerType>())
                             {
                                 <option value="@sl">@Localizer[$"Accounting_Subledger_{sl}"]</option>
                             }
                         </select>
                     </td>
-                    <td><input name="Lines[0].ReferenceEntityId" value="" class="form-control form-control-sm" dir="ltr" placeholder="GUID" /></td>
+                    <td data-accounting-ref-container>
+                        <input type="hidden" name="Lines[0].ReferenceEntityId" value="" data-accounting-ref-value />
+                        <span class="small text-muted" data-accounting-ref-none>@Localizer["Accounting_ReferenceNotRequired"]</span>
+                        <select class="form-select form-select-sm d-none" data-accounting-ref-select="Customer" aria-label="@Localizer["Accounting_SelectCustomer"]">
+                            <option value="">@Localizer["Accounting_SelectCustomer"]</option>
+                            @foreach (var c in Model.CustomerOptions)
+                            {
+                                <option value="@c.Id">@c.Label</option>
+                            }
+                        </select>
+                        <select class="form-select form-select-sm d-none" data-accounting-ref-select="Supplier" aria-label="@Localizer["Accounting_SelectSupplier"]">
+                            <option value="">@Localizer["Accounting_SelectSupplier"]</option>
+                            @foreach (var s in Model.SupplierOptions)
+                            {
+                                <option value="@s.Id">@s.Label</option>
+                            }
+                        </select>
+                        <select class="form-select form-select-sm d-none" data-accounting-ref-select="Inventory" aria-label="@Localizer["Accounting_SelectWarehouse"]" @(Model.WarehouseOptions.Count == 0 ? "disabled" : null)>
+                            <option value="">@Localizer["Accounting_SelectWarehouse"]</option>
+                            @foreach (var w in Model.WarehouseOptions)
+                            {
+                                <option value="@w.Id">@w.Label</option>
+                            }
+                        </select>
+                    </td>
                     <td><input name="Lines[0].Debit" value="0.00" type="number" step="0.01" min="0" inputmode="decimal" class="form-control form-control-sm js-acc-debit" dir="ltr" /></td>
                     <td><input name="Lines[0].Credit" value="0.00" type="number" step="0.01" min="0" inputmode="decimal" class="form-control form-control-sm js-acc-credit" dir="ltr" /></td>
                     <td><button type="button" class="btn btn-sm btn-outline-danger" data-accounting-remove-line aria-label="@Localizer["Accounting_RemoveLine"]">&times;</button></td>
@@ -270,7 +332,24 @@ else
                     {
                         <tr>
                             <td>@Localizer[$"Accounting_Subledger_{rec.SubledgerType}"]</td>
-                            <td class="small text-muted" dir="ltr">@(rec.ReferenceEntityId?.ToString() ?? "-")</td>
+                            <td class="small text-muted">
+                                @if (rec.ReferenceEntityId.HasValue && Model.ReferenceEntityDisplayNames.TryGetValue(rec.ReferenceEntityId.Value, out var displayName))
+                                {
+                                    <span>@displayName</span>
+                                }
+                                else if (rec.ReferenceEntityId.HasValue)
+                                {
+                                    var fallbackKey = Model.ReferenceLookupsTruncated
+                                        ? "Accounting_ReferenceOutsideLookupLimit"
+                                        : "Accounting_ReferenceNotFound";
+                                    <span class="text-warning-emphasis">@Localizer[fallbackKey]</span>
+                                    <span class="d-block font-monospace small opacity-75" dir="ltr">@rec.ReferenceEntityId.Value</span>
+                                }
+                                else
+                                {
+                                    <span>-</span>
+                                }
+                            </td>
                             <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(rec.CutoverDate)</td>
                             <td class="erp-col-code" dir="ltr">
                                 <a asp-controller="Accounting" asp-action="JournalEntryDetails" asp-route-id="@rec.JournalEntryId">@(rec.JournalEntryNumber ?? rec.JournalEntryId.ToString())</a>

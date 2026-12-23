@@ -496,6 +496,9 @@ public sealed class InventoryCostingWebTests
         public InventoryResult SaveStocktakeResult { get; set; } = InventoryResult.Success();
         public InventoryResult PostStocktakeResult { get; set; } = InventoryResult.Success();
 
+        public Task<InventoryResult<WarehouseOptionResult?>> GetDefaultWarehouseAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult(InventoryResult<WarehouseOptionResult?>.Success(null));
+
         public Task<InventoryResult<PagedResult<VariantStockResult>>> SearchBalancesAsync(StockBalanceSearchCriteria criteria, CancellationToken cancellationToken = default)
             => Task.FromResult(InventoryResult<PagedResult<VariantStockResult>>.Success(new([], 1, 25, 0)));
 

@@ -290,6 +290,9 @@ public sealed class InventoryUseCasesTests
         public InventoryResult<ProductStockResult> ProductStockResult { get; set; } = InventoryResult<ProductStockResult>.NotFound("ProductNotFound");
         public InventoryResult PostStocktakeResult { get; set; } = InventoryResult.Success();
 
+        public Task<InventoryResult<WarehouseOptionResult?>> GetDefaultWarehouseAsync(CancellationToken cancellationToken) =>
+            Task.FromResult(InventoryResult<WarehouseOptionResult?>.Success(null));
+
         public Task<InventoryResult<PagedResult<VariantStockResult>>> SearchBalancesAsync(StockBalanceSearchCriteria criteria, CancellationToken cancellationToken)
         {
             CallCount++;

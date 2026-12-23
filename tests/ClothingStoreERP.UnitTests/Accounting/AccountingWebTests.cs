@@ -3,6 +3,8 @@ using System.Reflection;
 using System.Security.Claims;
 using ClothingStoreERP.Application.Accounting;
 using ClothingStoreERP.Application.Inventory;
+using ClothingStoreERP.Application.Purchasing;
+using ClothingStoreERP.Application.Sales;
 using ClothingStoreERP.Domain.Accounting;
 using ClothingStoreERP.Web.Controllers;
 using ClothingStoreERP.Web.Models;
@@ -30,7 +32,10 @@ public sealed class AccountingWebTests
         var provider = services.BuildServiceProvider();
         var localizer = provider.GetRequiredService<IStringLocalizer<SharedResource>>();
         var useCases = new FakeAccountingUseCases();
-        var controller = new AccountingController(useCases, localizer);
+        var sales = NoOpProxy.Create<ISalesUseCases>();
+        var purchasing = NoOpProxy.Create<IPurchasingUseCases>();
+        var inventory = NoOpProxy.Create<IInventoryUseCases>();
+        var controller = new AccountingController(useCases, sales, purchasing, inventory, localizer);
 
         var httpContext = new DefaultHttpContext
         {
@@ -60,7 +65,15 @@ public sealed class AccountingWebTests
 
         var ctor = Assert.Single(type.GetConstructors());
         var paramTypes = ctor.GetParameters().Select(p => p.ParameterType).ToArray();
-        Assert.Equal([typeof(IAccountingUseCases), typeof(IStringLocalizer<SharedResource>)], paramTypes);
+        Assert.Equal(
+            [
+                typeof(IAccountingUseCases),
+                typeof(ISalesUseCases),
+                typeof(IPurchasingUseCases),
+                typeof(IInventoryUseCases),
+                typeof(IStringLocalizer<SharedResource>)
+            ],
+            paramTypes);
 
         // No Delete action for journal entries or accounting records.
         var deleteActions = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
@@ -618,5 +631,32 @@ public sealed class AccountingWebTests
 
         public Task<AccountingResult<SubledgerReconciliationResult>> GetSubledgerReconciliationAsync(DateOnly asOfDate, CancellationToken cancellationToken = default) =>
             Task.FromResult(AccountingResult<SubledgerReconciliationResult>.Success(new SubledgerReconciliationResult(asOfDate, [])));
+    }
+
+    private class NoOpProxy : DispatchProxy
+    {
+        public static T Create<T>() where T : class => DispatchProxy.Create<T, NoOpProxy>();
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            if (targetMethod?.Name == nameof(ISalesUseCases.SearchCustomersAsync))
+            {
+                return Task.FromResult(SalesResult<PagedResult<CustomerResult>>.Success(
+                    new PagedResult<CustomerResult>([], 1, SalesDefaults.MaxPageSize, 0)));
+            }
+
+            if (targetMethod?.Name == nameof(IPurchasingUseCases.SearchSuppliersAsync))
+            {
+                return Task.FromResult(PurchasingResult<PagedResult<SupplierResult>>.Success(
+                    new PagedResult<SupplierResult>([], 1, PurchasingDefaults.MaxPageSize, 0)));
+            }
+
+            if (targetMethod?.Name == nameof(IInventoryUseCases.GetDefaultWarehouseAsync))
+            {
+                return Task.FromResult(InventoryResult<WarehouseOptionResult?>.Success(null));
+            }
+
+            throw new NotSupportedException($"Unexpected call: {targetMethod?.Name}");
+        }
     }
 }

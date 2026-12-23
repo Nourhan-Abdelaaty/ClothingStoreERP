@@ -239,8 +239,46 @@
         sync();
     }
 
+    function initSettleCreditForm(form) {
+        var selectEl = form.querySelector("#settleInvoiceSelect");
+        var hintEl = form.querySelector("#settleMaxHint");
+        var amountEl = form.querySelector("input[name='Amount']");
+        if (!selectEl || !hintEl) return;
+
+        var availableCreditCents = Math.max(0, parseScaled(form.getAttribute("data-available-credit"), 2));
+        var hintLabel = form.getAttribute("data-hint-label") || "";
+        var currencyLabel = form.getAttribute("data-currency-label") || "EGP";
+
+        function sync() {
+            var opt = selectEl.options[selectEl.selectedIndex];
+            var remainingAttr = opt ? opt.getAttribute("data-remaining") : null;
+            if (!remainingAttr) {
+                return;
+            }
+
+            var remainingCents = Math.max(0, parseScaled(remainingAttr, 2));
+            var maxCents = Math.min(availableCreditCents, remainingCents);
+            var formattedMax = formatScaled2(maxCents);
+            if (amountEl) {
+                amountEl.setAttribute("max", formattedMax);
+            }
+            hintEl.textContent = "";
+            if (hintLabel) {
+                hintEl.appendChild(document.createTextNode(hintLabel + ": "));
+            }
+            var valueSpan = document.createElement("span");
+            valueSpan.setAttribute("dir", "ltr");
+            valueSpan.textContent = formattedMax + " " + currencyLabel;
+            hintEl.appendChild(valueSpan);
+        }
+
+        selectEl.addEventListener("change", sync);
+        sync();
+    }
+
     document.addEventListener("DOMContentLoaded", function () {
         document.querySelectorAll(".js-invoice-form").forEach(initInvoiceForm);
         document.querySelectorAll(".js-payment-form").forEach(initPaymentReferenceToggle);
+        document.querySelectorAll("[data-settle-credit-form]").forEach(initSettleCreditForm);
     });
 })();

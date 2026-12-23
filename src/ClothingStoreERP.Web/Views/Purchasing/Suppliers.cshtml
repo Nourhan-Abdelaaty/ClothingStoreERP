@@ -78,7 +78,9 @@
                     foreach (var supplier in Model.Results.Items)
                     {
                         <tr>
-                            <td class="fw-semibold">@supplier.Name</td>
+                            <td class="fw-semibold">
+                                <a asp-controller="Purchasing" asp-action="SupplierDetails" asp-route-id="@supplier.Id" class="text-decoration-none">@supplier.Name</a>
+                            </td>
                             <td class="erp-col-code" dir="ltr">@(supplier.Phone ?? "-")</td>
                             <td dir="ltr">@(supplier.Email ?? "-")</td>
                             <td class="erp-col-status">
@@ -93,6 +95,7 @@
                             </td>
                             <td class="erp-col-actions">
                                 <div class="erp-row-actions">
+                                    <a class="btn btn-sm btn-outline-secondary" asp-controller="Purchasing" asp-action="SupplierDetails" asp-route-id="@supplier.Id">@Localizer["Common_ViewDetails"]</a>
                                     <a class="btn btn-sm btn-outline-primary" asp-controller="Purchasing" asp-action="EditSupplier" asp-route-id="@supplier.Id">@Localizer["Common_Edit"]</a>
                                     @if (supplier.IsActive)
                                     {
@@ -114,4 +117,19 @@
             </tbody>
         </table>
     </div>
+    @if (Model.Results is not null && Model.Results.TotalCount > 0)
+    {
+        <partial name="_Pagination" model='PaginationViewModel.Create(
+            "Purchasing",
+            "Suppliers",
+            Model.Results.PageNumber,
+            Model.Results.PageSize,
+            Model.Results.TotalCount,
+            new Dictionary<string, string?>
+            {
+                ["Name"] = Model.Name,
+                ["IsActive"] = Model.IsActive?.ToString()
+            },
+            Localizer["Purchasing_SuppliersTitle"].Value)' />
+    }
 </div>

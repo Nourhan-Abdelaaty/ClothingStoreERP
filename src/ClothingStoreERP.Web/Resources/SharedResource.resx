@@ -3957,4 +3957,367 @@
   <data name="Dashboard_Unit_Pcs" xml:space="preserve">
     <value>units</value>
   </data>
+  <data name="Common_PaginationAriaLabel" xml:space="preserve">
+    <value>Pagination</value>
+  </data>
+  <data name="Common_PaginationPrevious" xml:space="preserve">
+    <value>Previous</value>
+  </data>
+  <data name="Common_PaginationNext" xml:space="preserve">
+    <value>Next</value>
+  </data>
+  <data name="Common_PaginationSummary" xml:space="preserve">
+    <value>Showing {0}–{1} of {2} (Page {3} of {4})</value>
+  </data>
+  <data name="Common_PaginationPageLabel" xml:space="preserve">
+    <value>Page {0}</value>
+  </data>
+  <data name="Accounting_ReconciliationTitle" xml:space="preserve">
+    <value>Subledger Reconciliation</value>
+  </data>
+  <data name="Accounting_ReconciliationSubtitle" xml:space="preserve">
+    <value>Compare General Ledger control accounts against operational subledger balances as of a selected date.</value>
+  </data>
+  <data name="Accounting_TodayShortcut" xml:space="preserve">
+    <value>Today</value>
+  </data>
+  <data name="Accounting_CutoverDateShortcut" xml:space="preserve">
+    <value>Cutover Date</value>
+  </data>
+  <data name="Accounting_ReconciliationStatus_Reconciled" xml:space="preserve">
+    <value>Reconciled</value>
+  </data>
+  <data name="Accounting_ReconciliationStatus_Variance" xml:space="preserve">
+    <value>Variance</value>
+  </data>
+  <data name="Accounting_ReconciliationStatus_Pending" xml:space="preserve">
+    <value>Pending</value>
+  </data>
+  <data name="Accounting_Reconciliation_AllReconciled" xml:space="preserve">
+    <value>All Reconciled</value>
+  </data>
+  <data name="Accounting_Reconciliation_VarianceDetected" xml:space="preserve">
+    <value>Variance Detected</value>
+  </data>
+  <data name="Accounting_Reconciliation_G04NoticeTitle" xml:space="preserve">
+    <value>Important note on historical dates (G-04 / M-02 / M-03)</value>
+  </data>
+  <data name="Accounting_Reconciliation_G04NoticeBody" xml:space="preserve">
+    <value>This screen is verified for current-date operational reconciliation. Known limitations apply to past dates: Inventory (1130) reflects live stock value rather than historical valuation, customer/supplier credit ledgers filter on UTC timestamps (OccurredAtUtc), voided-payment reversals post on cancellation date, and full operational history is evaluated.</value>
+  </data>
+  <data name="Accounting_Reconciliation_HistoricalWarning" xml:space="preserve">
+    <value>You are viewing a historical date. Any variance shown may reflect expected timing differences rather than a General Ledger defect.</value>
+  </data>
+  <data name="Accounting_Reconciliation_FutureWarning" xml:space="preserve">
+    <value>You are viewing a future date. Future dates may exclude unposted transactions while Inventory (1130) continues to reflect live stock value.</value>
+  </data>
+  <data name="Accounting_Reconciliation_IntegrationInactiveNote" xml:space="preserve">
+    <value>One or more accounting integration flags are currently inactive. Variances for inactive modules are expected until accounting integration is activated via the approved operator runbook.</value>
+  </data>
+  <data name="Accounting_Reconciliation_OpenFullScreen" xml:space="preserve">
+    <value>Open Full Reconciliation</value>
+  </data>
+  <data name="Accounting_CutoverReconciliationTitle" xml:space="preserve">
+    <value>Cutover-Date Reconciliation</value>
+  </data>
+  <data name="Accounting_ViewAccountLedger" xml:space="preserve">
+    <value>View Account Ledger</value>
+  </data>
+  <data name="Accounting_SelectCustomer" xml:space="preserve">
+    <value>Select customer…</value>
+  </data>
+  <data name="Accounting_SelectSupplier" xml:space="preserve">
+    <value>Select supplier…</value>
+  </data>
+  <data name="Accounting_SelectWarehouse" xml:space="preserve">
+    <value>Select warehouse…</value>
+  </data>
+  <data name="Accounting_ReferenceNotRequired" xml:space="preserve">
+    <value>Not required</value>
+  </data>
+  <data name="Accounting_NoDefaultWarehouseWarning" xml:space="preserve">
+    <value>No active default warehouse is provisioned. Inventory opening balance lines require an active default warehouse (provision via /seed).</value>
+  </data>
+  <data name="Accounting_LookupTruncatedWarning" xml:space="preserve">
+    <value>One or more entity lists exceeded the display limit and were truncated. Please verify the selected customer or supplier before posting.</value>
+  </data>
+  <data name="Purchasing_SupplierDetailsTitle" xml:space="preserve">
+    <value>Supplier Details</value>
+  </data>
+  <data name="Purchasing_SupplierContactInfo" xml:space="preserve">
+    <value>Contact Information</value>
+  </data>
+  <data name="Purchasing_UnpaidPayableBalance" xml:space="preserve">
+    <value>Unpaid Payable Balance</value>
+  </data>
+  <data name="Purchasing_SupplierCreditBalance" xml:space="preserve">
+    <value>Supplier Credit Balance</value>
+  </data>
+  <data name="Purchasing_OpenInvoicesCount" xml:space="preserve">
+    <value>Open Invoices</value>
+  </data>
+  <data name="Purchasing_OpenPayableInvoicesTitle" xml:space="preserve">
+    <value>Open Payable Invoices</value>
+  </data>
+  <data name="Purchasing_SupplierCreditLedgerTitle" xml:space="preserve">
+    <value>Supplier Credit Ledger</value>
+  </data>
+  <data name="Purchasing_SupplierRefundsTitle" xml:space="preserve">
+    <value>Supplier Refunds</value>
+  </data>
+  <data name="Purchasing_SettleSupplierCreditTitle" xml:space="preserve">
+    <value>Settle Supplier Credit</value>
+  </data>
+  <data name="Purchasing_RecordSupplierRefundTitle" xml:space="preserve">
+    <value>Record Supplier Refund</value>
+  </data>
+  <data name="Purchasing_SettleCredit" xml:space="preserve">
+    <value>Settle Credit</value>
+  </data>
+  <data name="Purchasing_RecordRefund" xml:space="preserve">
+    <value>Record Refund</value>
+  </data>
+  <data name="Purchasing_SettlementDate" xml:space="preserve">
+    <value>Settlement Date</value>
+  </data>
+  <data name="Purchasing_RefundDate" xml:space="preserve">
+    <value>Refund Date</value>
+  </data>
+  <data name="Purchasing_RefundNumber" xml:space="preserve">
+    <value>Refund #</value>
+  </data>
+  <data name="Purchasing_AvailableCreditHint" xml:space="preserve">
+    <value>Available supplier credit</value>
+  </data>
+  <data name="Purchasing_CreditEntryType" xml:space="preserve">
+    <value>Entry Type</value>
+  </data>
+  <data name="Purchasing_CreditEntryType_ReturnOverpaymentCredit" xml:space="preserve">
+    <value>Return Overpayment Credit</value>
+  </data>
+  <data name="Purchasing_CreditEntryType_InvoiceSettlement" xml:space="preserve">
+    <value>Invoice Settlement</value>
+  </data>
+  <data name="Purchasing_CreditEntryType_RefundPayout" xml:space="preserve">
+    <value>Refund Payout</value>
+  </data>
+  <data name="Purchasing_CreditDirection" xml:space="preserve">
+    <value>Direction</value>
+  </data>
+  <data name="Purchasing_CreditDirection_Credit" xml:space="preserve">
+    <value>Credit (+)</value>
+  </data>
+  <data name="Purchasing_CreditDirection_Debit" xml:space="preserve">
+    <value>Debit (-)</value>
+  </data>
+  <data name="Purchasing_SourceDocument" xml:space="preserve">
+    <value>Source Document</value>
+  </data>
+  <data name="Purchasing_Invoice" xml:space="preserve">
+    <value>Invoice</value>
+  </data>
+  <data name="Purchasing_Return" xml:space="preserve">
+    <value>Return</value>
+  </data>
+  <data name="Purchasing_Refund" xml:space="preserve">
+    <value>Refund</value>
+  </data>
+  <data name="Purchasing_Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Purchasing_LinkedReturnOptional" xml:space="preserve">
+    <value>Linked Purchase Return (optional)</value>
+  </data>
+  <data name="Purchasing_NoOpenInvoices" xml:space="preserve">
+    <value>No open payable invoices for this supplier.</value>
+  </data>
+  <data name="Purchasing_NoCreditEntries" xml:space="preserve">
+    <value>No supplier credit ledger entries recorded.</value>
+  </data>
+  <data name="Purchasing_NoRefunds" xml:space="preserve">
+    <value>No supplier refunds recorded.</value>
+  </data>
+  <data name="Purchasing_NoAvailableSupplierCredit" xml:space="preserve">
+    <value>This supplier currently has no available credit balance.</value>
+  </data>
+  <data name="Purchasing_CreditSettledSuccess" xml:space="preserve">
+    <value>Supplier credit settled against the invoice successfully.</value>
+  </data>
+  <data name="Purchasing_RefundRecordedSuccess" xml:space="preserve">
+    <value>Supplier refund recorded successfully.</value>
+  </data>
+  <data name="Purchasing_RefundVoidNotSupportedNote" xml:space="preserve">
+    <value>Recorded supplier refunds cannot be voided through the UI in this release. Verify the amount and payment method before saving.</value>
+  </data>
+  <data name="Purchasing_Error_InsufficientSupplierCredit" xml:space="preserve">
+    <value>Settlement amount exceeds available supplier credit ({0} EGP).</value>
+  </data>
+  <data name="Purchasing_Error_RefundExceedsSupplierCredit" xml:space="preserve">
+    <value>Refund amount exceeds available supplier credit ({0} EGP).</value>
+  </data>
+  <data name="Purchasing_Error_InvalidReturnForRefund" xml:space="preserve">
+    <value>The referenced purchase return must be approved and belong to this supplier.</value>
+  </data>
+  <data name="Purchasing_Error_OriginalJournalEntryNotFound" xml:space="preserve">
+    <value>The required original accounting journal entry was not found.</value>
+  </data>
+  <data name="Common_Select" xml:space="preserve">
+    <value>Select…</value>
+  </data>
+  <data name="Navigation_ChangePassword" xml:space="preserve">
+    <value>Change Password</value>
+  </data>
+  <data name="Navigation_Users" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="Navigation_AdministrationGroup" xml:space="preserve">
+    <value>Administration</value>
+  </data>
+  <data name="Account_ChangePasswordTitle" xml:space="preserve">
+    <value>Change Password</value>
+  </data>
+  <data name="Account_ChangePasswordSubtitle" xml:space="preserve">
+    <value>Update your account password. Your current session will remain signed in.</value>
+  </data>
+  <data name="Account_CurrentPassword" xml:space="preserve">
+    <value>Current Password</value>
+  </data>
+  <data name="Account_NewPassword" xml:space="preserve">
+    <value>New Password</value>
+  </data>
+  <data name="Account_ConfirmPassword" xml:space="preserve">
+    <value>Confirm Password</value>
+  </data>
+  <data name="Account_PasswordPolicyHint" xml:space="preserve">
+    <value>Password requirements: at least 12 characters, including an uppercase letter, a lowercase letter, and a digit.</value>
+  </data>
+  <data name="Account_ChangePasswordSuccess" xml:space="preserve">
+    <value>Your password has been updated successfully.</value>
+  </data>
+  <data name="Users_Title" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="Users_Subtitle" xml:space="preserve">
+    <value>Manage Admin user accounts, activation status, and password resets.</value>
+  </data>
+  <data name="Users_AdminOnlyNotice" xml:space="preserve">
+    <value>All users created in this release hold the Admin role. Separate Cashier permissions are not enabled in V1.</value>
+  </data>
+  <data name="Users_SessionInvalidationNote" xml:space="preserve">
+    <value>Deactivating a user signs them out on their next request immediately. After a password reset or change, existing sessions on other browsers may remain valid for up to 5 minutes until the next security-stamp validation.</value>
+  </data>
+  <data name="Users_CreateUser" xml:space="preserve">
+    <value>Create User</value>
+  </data>
+  <data name="Users_UserName" xml:space="preserve">
+    <value>Username</value>
+  </data>
+  <data name="Users_Email" xml:space="preserve">
+    <value>Email</value>
+  </data>
+  <data name="Users_Role" xml:space="preserve">
+    <value>Role</value>
+  </data>
+  <data name="Users_Role_Admin" xml:space="preserve">
+    <value>Admin</value>
+  </data>
+  <data name="Users_LockoutStatus" xml:space="preserve">
+    <value>Lockout Status</value>
+  </data>
+  <data name="Users_LockedUntil" xml:space="preserve">
+    <value>Locked until</value>
+  </data>
+  <data name="Users_NotLocked" xml:space="preserve">
+    <value>Not locked</value>
+  </data>
+  <data name="Users_CurrentUserBadge" xml:space="preserve">
+    <value>You</value>
+  </data>
+  <data name="Users_NoUsers" xml:space="preserve">
+    <value>No user accounts found.</value>
+  </data>
+  <data name="Users_ResetPasswordTitle" xml:space="preserve">
+    <value>Reset Password</value>
+  </data>
+  <data name="Users_UnlockAccount" xml:space="preserve">
+    <value>Clear account lockout if currently locked</value>
+  </data>
+  <data name="Users_UserCreatedSuccess" xml:space="preserve">
+    <value>Admin user account created successfully.</value>
+  </data>
+  <data name="Users_UserActivatedSuccess" xml:space="preserve">
+    <value>User account activated.</value>
+  </data>
+  <data name="Users_UserDeactivatedSuccess" xml:space="preserve">
+    <value>User account deactivated. Their active session will end on their next request.</value>
+  </data>
+  <data name="Users_PasswordResetSuccess" xml:space="preserve">
+    <value>User password reset successfully.</value>
+  </data>
+  <data name="Users_UseChangePasswordForSelf" xml:space="preserve">
+    <value>Use Change Password to update your own password.</value>
+  </data>
+  <data name="Users_Error_NotFound" xml:space="preserve">
+    <value>User account was not found.</value>
+  </data>
+  <data name="Users_Error_DuplicateUserName" xml:space="preserve">
+    <value>That username is already in use.</value>
+  </data>
+  <data name="Users_Error_DuplicateEmail" xml:space="preserve">
+    <value>That email address is already in use.</value>
+  </data>
+  <data name="Users_Error_SelfDeactivation" xml:space="preserve">
+    <value>You cannot deactivate your own account.</value>
+  </data>
+  <data name="Users_Error_LastActiveAdmin" xml:space="preserve">
+    <value>Cannot deactivate the last active Admin account.</value>
+  </data>
+  <data name="Users_Error_PasswordMismatch" xml:space="preserve">
+    <value>The current password is incorrect.</value>
+  </data>
+  <data name="Users_Error_PasswordPolicy" xml:space="preserve">
+    <value>Password does not meet the required policy (at least 12 characters, uppercase, lowercase, and a digit).</value>
+  </data>
+  <data name="Users_Error_PasswordConfirmMismatch" xml:space="preserve">
+    <value>Password and confirmation password do not match.</value>
+  </data>
+  <data name="Users_Error_RoleMissing" xml:space="preserve">
+    <value>The Admin role is missing or could not be assigned.</value>
+  </data>
+  <data name="Users_Error_ValidationRequired" xml:space="preserve">
+    <value>This field is required.</value>
+  </data>
+  <data name="Users_Error_Generic" xml:space="preserve">
+    <value>The user management request could not be completed. Please try again.</value>
+  </data>
+  <data name="Users_ConfirmDeactivate" xml:space="preserve">
+    <value>Are you sure you want to deactivate user '{0}'? Their active session will end on their next request.</value>
+  </data>
+  <data name="Users_Error_LockTimeout" xml:space="preserve">
+    <value>Could not complete the operation due to concurrent activity. Please try again.</value>
+  </data>
+  <data name="Users_Error_UnlockFailed" xml:space="preserve">
+    <value>Password was reset, but clearing the account lockout failed. Please try unlocking again.</value>
+  </data>
+  <data name="Purchasing_Error_InvoiceSupplierMismatch" xml:space="preserve">
+    <value>The selected purchase invoice does not belong to the specified supplier.</value>
+  </data>
+  <data name="Purchasing_MaxSettlementHint" xml:space="preserve">
+    <value>Maximum settlement</value>
+  </data>
+  <data name="Common_PaginationOutOfRangeSummary" xml:space="preserve">
+    <value>Page {0} is out of range ({1} pages, {2} items)</value>
+  </data>
+  <data name="Accounting_Reconciliation_InvalidDateFallback" xml:space="preserve">
+    <value>The requested date was invalid. Showing reconciliation as of today instead.</value>
+  </data>
+  <data name="Accounting_ReferenceOutsideLookupLimit" xml:space="preserve">
+    <value>Name unavailable (outside lookup limit)</value>
+  </data>
+  <data name="Accounting_ReferenceNotFound" xml:space="preserve">
+    <value>Entity name unavailable</value>
+  </data>
+  <data name="Purchasing_Amount" xml:space="preserve">
+    <value>Amount</value>
+  </data>
 </root>

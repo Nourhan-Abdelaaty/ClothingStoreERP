@@ -31,6 +31,9 @@ public sealed class PurchasingUseCasesTests
         public Dictionary<Guid, PurchaseReturn> Returns { get; } = [];
         public Dictionary<Guid, decimal> StockByVariant { get; } = [];
 
+        public Task<PurchasingResult<SupplierPayableSummaryResult>> GetSupplierPayableSummaryAsync(Guid supplierId, CancellationToken cancellationToken) =>
+            Task.FromResult(PurchasingResult<SupplierPayableSummaryResult>.Success(new SupplierPayableSummaryResult(0m, 0, [])));
+
         public Task<PurchasingResult<PagedResult<SupplierResult>>> SearchSuppliersAsync(
             SupplierSearchCriteria criteria,
             CancellationToken cancellationToken)

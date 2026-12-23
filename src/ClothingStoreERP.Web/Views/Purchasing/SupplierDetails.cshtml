@@ -1,0 +1,319 @@
+@model SupplierDetailsViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    var supplier = Model.Supplier!;
+    ViewData["Title"] = $"{Localizer["Purchasing_SupplierDetailsTitle"]} — {supplier.Name}";
+    var hasPayable = Model.UnpaidPayableBalance > 0m;
+    var hasCredit = Model.SupplierCreditBalance > 0m;
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Purchasing" asp-action="Suppliers">@Localizer["Purchasing_SuppliersTitle"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@supplier.Name</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title mb-1">
+                @supplier.Name
+                <span class="badge @(supplier.IsActive ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary") fs-6 align-middle ms-2">
+                    @Localizer[supplier.IsActive ? "Common_Active" : "Common_Inactive"]
+                </span>
+            </h1>
+            @if (!string.IsNullOrWhiteSpace(supplier.Phone) || !string.IsNullOrWhiteSpace(supplier.Email))
+            {
+                <p class="erp-page-subtitle mb-0">
+                    @if (!string.IsNullOrWhiteSpace(supplier.Phone))
+                    {
+                        <span dir="ltr">@supplier.Phone</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(supplier.Phone) && !string.IsNullOrWhiteSpace(supplier.Email))
+                    {
+                        <span class="mx-2">|</span>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(supplier.Email))
+                    {
+                        <span dir="ltr">@supplier.Email</span>
+                    }
+                </p>
+            }
+        </div>
+        <div class="erp-page-actions d-flex flex-wrap gap-2">
+            @if (hasCredit && Model.OpenInvoiceCount > 0)
+            {
+                <a class="btn btn-success" asp-controller="Purchasing" asp-action="SettleSupplierCredit" asp-route-supplierId="@supplier.Id" asp-route-returnTo="supplier">@Localizer["Purchasing_SettleCredit"]</a>
+            }
+            @if (hasCredit)
+            {
+                <a class="btn btn-outline-success" asp-controller="Purchasing" asp-action="RecordSupplierRefund" asp-route-supplierId="@supplier.Id" asp-route-returnTo="supplier">@Localizer["Purchasing_RecordRefund"]</a>
+            }
+            <a class="btn btn-outline-primary" asp-controller="Purchasing" asp-action="CreatePayment" asp-route-supplierId="@supplier.Id">@Localizer["Purchasing_CreatePayment"]</a>
+            <a class="btn btn-outline-primary" asp-controller="Purchasing" asp-action="EditSupplier" asp-route-id="@supplier.Id">@Localizer["Common_Edit"]</a>
+            @if (supplier.IsActive)
+            {
+                <form asp-controller="Purchasing" asp-action="DeactivateSupplier" asp-route-id="@supplier.Id" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-outline-danger">@Localizer["Common_Deactivate"]</button>
+                </form>
+            }
+            else
+            {
+                <form asp-controller="Purchasing" asp-action="ActivateSupplier" asp-route-id="@supplier.Id" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-outline-success">@Localizer["Common_Activate"]</button>
+                </form>
+            }
+            <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="Suppliers">@Localizer["Common_Back"]</a>
+        </div>
+    </div>
+</header>
+
+<partial name="_PurchasingAlerts" />
+
+<section class="row g-3 mb-4" aria-label="@Localizer["Purchasing_SupplierDetailsTitle"]">
+    <div class="col-md-3 col-6">
+        <div class="card erp-card h-100">
+            <div class="card-body">
+                <div class="small text-muted mb-1">@Localizer["Purchasing_UnpaidPayableBalance"]</div>
+                <div class="h5 mb-0 fw-semibold @(hasPayable ? "text-danger" : "text-muted")" dir="ltr">
+                    @Model.UnpaidPayableBalance.ToString("F2") <span class="fs-6 fw-normal text-muted">@Localizer["Common_CurrencyEGP"]</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card erp-card border-success-subtle h-100">
+            <div class="card-body">
+                <div class="small text-muted mb-1">@Localizer["Purchasing_SupplierCreditBalance"]</div>
+                <div class="h5 mb-0 fw-semibold @(hasCredit ? "text-success" : "text-muted")" dir="ltr">
+                    @Model.SupplierCreditBalance.ToString("F2") <span class="fs-6 fw-normal text-muted">@Localizer["Common_CurrencyEGP"]</span>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card erp-card h-100">
+            <div class="card-body">
+                <div class="small text-muted mb-1">@Localizer["Purchasing_OpenInvoicesCount"]</div>
+                <div class="h5 mb-0 fw-semibold" dir="ltr">@Model.OpenInvoiceCount</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3 col-6">
+        <div class="card erp-card h-100">
+            <div class="card-body">
+                <div class="small text-muted mb-1">@Localizer["Purchasing_SupplierRefundsTitle"]</div>
+                <div class="h5 mb-0 fw-semibold" dir="ltr">@Model.Refunds.TotalCount</div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="card erp-card mb-4">
+    <div class="card-header"><strong>@Localizer["Purchasing_SupplierContactInfo"]</strong></div>
+    <div class="card-body">
+        <dl class="row mb-0 gy-2">
+            <dt class="col-sm-3 text-muted fw-normal">@Localizer["Purchasing_Phone"]</dt>
+            <dd class="col-sm-9 mb-0" dir="ltr">@(supplier.Phone ?? "—")</dd>
+
+            <dt class="col-sm-3 text-muted fw-normal">@Localizer["Purchasing_Email"]</dt>
+            <dd class="col-sm-9 mb-0" dir="ltr">@(supplier.Email ?? "—")</dd>
+
+            <dt class="col-sm-3 text-muted fw-normal">@Localizer["Purchasing_Address"]</dt>
+            <dd class="col-sm-9 mb-0">@(supplier.Address ?? "—")</dd>
+
+            <dt class="col-sm-3 text-muted fw-normal">@Localizer["Purchasing_Notes"]</dt>
+            <dd class="col-sm-9 mb-0">@(supplier.Notes ?? "—")</dd>
+        </dl>
+    </div>
+</div>
+
+<div class="card erp-card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h6 mb-0">@Localizer["Purchasing_OpenPayableInvoicesTitle"]</h2>
+        <span class="badge bg-light text-dark border" dir="ltr">@Model.OpenInvoiceCount</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table erp-table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col" class="erp-col-code">@Localizer["Purchasing_SystemInvoiceNumber"]</th>
+                    <th scope="col" class="erp-col-date">@Localizer["Purchasing_InvoiceDate"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Purchasing_FinalTotal"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Purchasing_RemainingBalance"]</th>
+                    <th scope="col" class="erp-col-actions">@Localizer["Common_Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.OpenInvoices.Count == 0)
+                {
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">@Localizer["Purchasing_NoOpenInvoices"]</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var inv in Model.OpenInvoices)
+                    {
+                        <tr>
+                            <td class="erp-col-code fw-semibold" dir="ltr">
+                                <a asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@inv.Id">@inv.InvoiceNumber</a>
+                            </td>
+                            <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(inv.InvoiceDate)</td>
+                            <td class="erp-col-num" dir="ltr">@inv.FinalTotal.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
+                            <td class="erp-col-num fw-semibold text-danger" dir="ltr">@inv.RemainingBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
+                            <td class="erp-col-actions">
+                                <div class="erp-row-actions">
+                                    @if (hasCredit)
+                                    {
+                                        <a class="btn btn-sm btn-outline-success"
+                                           asp-controller="Purchasing"
+                                           asp-action="SettleSupplierCredit"
+                                           asp-route-supplierId="@supplier.Id"
+                                           asp-route-purchaseInvoiceId="@inv.Id"
+                                           asp-route-returnTo="supplier">@Localizer["Purchasing_SettleCredit"]</a>
+                                    }
+                                    <a class="btn btn-sm btn-outline-primary" asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@inv.Id">@Localizer["Common_ViewDetails"]</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card erp-card mb-4">
+    <div class="card-header">
+        <h2 class="h6 mb-0">@Localizer["Purchasing_SupplierCreditLedgerTitle"]</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table erp-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col" class="erp-col-date">@Localizer["Purchasing_Date"]</th>
+                    <th scope="col">@Localizer["Purchasing_CreditEntryType"]</th>
+                    <th scope="col">@Localizer["Purchasing_CreditDirection"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Purchasing_Amount"]</th>
+                    <th scope="col">@Localizer["Purchasing_SourceDocument"]</th>
+                    <th scope="col">@Localizer["Purchasing_Notes"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.CreditEntries.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">@Localizer["Purchasing_NoCreditEntries"]</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var entry in Model.CreditEntries)
+                    {
+                        var isIn = entry.Direction == SupplierCreditDirection.Credit;
+                        <tr>
+                            <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDateTime(entry.OccurredAtUtc)</td>
+                            <td>@Localizer[$"Purchasing_CreditEntryType_{entry.EntryType}"]</td>
+                            <td>
+                                <span class="badge @(isIn ? "bg-success-subtle text-success" : "bg-warning-subtle text-warning-emphasis")">
+                                    @Localizer[isIn ? "Purchasing_CreditDirection_Credit" : "Purchasing_CreditDirection_Debit"]
+                                </span>
+                            </td>
+                            <td class="erp-col-num fw-semibold" dir="ltr">@entry.Amount.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
+                            <td>
+                                @if (entry.PurchaseReturnId.HasValue)
+                                {
+                                    <a asp-controller="Purchasing" asp-action="ReturnDetails" asp-route-id="@entry.PurchaseReturnId.Value">@Localizer["Purchasing_Return"]</a>
+                                }
+                                else if (entry.PurchaseInvoiceId.HasValue)
+                                {
+                                    <a asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@entry.PurchaseInvoiceId.Value">@Localizer["Purchasing_Invoice"]</a>
+                                }
+                                else if (entry.SupplierRefundId.HasValue)
+                                {
+                                    <span>@Localizer["Purchasing_Refund"]</span>
+                                }
+                                else
+                                {
+                                    <span>-</span>
+                                }
+                            </td>
+                            <td>@(entry.Notes ?? "-")</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="card erp-card">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h6 mb-0">@Localizer["Purchasing_SupplierRefundsTitle"]</h2>
+        <span class="small text-muted">@Localizer["Purchasing_RefundVoidNotSupportedNote"]</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table erp-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col" class="erp-col-code">@Localizer["Purchasing_RefundNumber"]</th>
+                    <th scope="col" class="erp-col-date">@Localizer["Purchasing_RefundDate"]</th>
+                    <th scope="col">@Localizer["Purchasing_PaymentMethod"]</th>
+                    <th scope="col" class="erp-col-code">@Localizer["Purchasing_ReferenceNumber"]</th>
+                    <th scope="col">@Localizer["Purchasing_Return"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Purchasing_Amount"]</th>
+                    <th scope="col">@Localizer["Purchasing_Notes"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Refunds.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="7" class="text-center text-muted py-4">@Localizer["Purchasing_NoRefunds"]</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var refund in Model.Refunds.Items)
+                    {
+                        <tr>
+                            <td class="erp-col-code fw-semibold" dir="ltr">@refund.RefundNumber</td>
+                            <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(refund.RefundDate)</td>
+                            <td>@Localizer[$"Purchasing_PaymentMethod_{refund.PaymentMethod}"]</td>
+                            <td class="erp-col-code" dir="ltr">@(refund.ReferenceNumber ?? "-")</td>
+                            <td>
+                                @if (refund.PurchaseReturnId.HasValue)
+                                {
+                                    <a asp-controller="Purchasing" asp-action="ReturnDetails" asp-route-id="@refund.PurchaseReturnId.Value">@Localizer["Purchasing_Return"]</a>
+                                }
+                                else
+                                {
+                                    <span>-</span>
+                                }
+                            </td>
+                            <td class="erp-col-num fw-semibold" dir="ltr">@refund.Amount.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
+                            <td>@(refund.Notes ?? "-")</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.Refunds.TotalCount > 0)
+    {
+        <partial name="_Pagination" model='PaginationViewModel.Create(
+            "Purchasing",
+            "SupplierDetails",
+            Model.Refunds.PageNumber,
+            Model.Refunds.PageSize,
+            Model.Refunds.TotalCount,
+            new Dictionary<string, string?>
+            {
+                ["id"] = supplier.Id.ToString(),
+                ["refundPageSize"] = Model.Refunds.PageSize.ToString()
+            },
+            Localizer["Purchasing_SupplierRefundsTitle"].Value)' />
+    }
+</div>

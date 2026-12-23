@@ -95,14 +95,82 @@
             }
         }
 
+        function syncReferencePicker(row, clearOnTypeChange) {
+            const typeSelect = row.querySelector("[data-accounting-subledger-type]");
+            const container = row.querySelector("[data-accounting-ref-container]");
+            if (!typeSelect || !container) {
+                return;
+            }
+
+            const hiddenInput = container.querySelector("[data-accounting-ref-value]");
+            const noneLabel = container.querySelector("[data-accounting-ref-none]");
+            const selectedType = typeSelect.value;
+
+            if (clearOnTypeChange && hiddenInput) {
+                hiddenInput.value = "";
+            }
+
+            container.querySelectorAll("[data-accounting-ref-select]").forEach((picker) => {
+                const pickerType = picker.getAttribute("data-accounting-ref-select");
+                const isMatch = pickerType === selectedType;
+                picker.classList.toggle("d-none", !isMatch);
+
+                if (isMatch) {
+                    if (clearOnTypeChange) {
+                        const nonEmptyOptions = Array.from(picker.options).filter((o) => o.value !== "");
+                        if (pickerType === "Inventory" && nonEmptyOptions.length === 1 && !picker.disabled) {
+                            picker.value = nonEmptyOptions[0].value;
+                            if (hiddenInput) {
+                                hiddenInput.value = picker.value;
+                            }
+                        } else {
+                            picker.value = "";
+                        }
+                    } else if (hiddenInput && hiddenInput.value) {
+                        picker.value = hiddenInput.value;
+                    } else if (pickerType === "Inventory" && !picker.disabled) {
+                        const nonEmptyOptions = Array.from(picker.options).filter((o) => o.value !== "");
+                        if (nonEmptyOptions.length === 1 && picker.value === nonEmptyOptions[0].value && hiddenInput) {
+                            hiddenInput.value = picker.value;
+                        }
+                    }
+                }
+            });
+
+            if (noneLabel) {
+                const isGl = selectedType !== "Customer" && selectedType !== "Supplier" && selectedType !== "Inventory";
+                noneLabel.classList.toggle("d-none", !isGl);
+            }
+        }
+
         if (addBtn && template) {
             addBtn.addEventListener("click", () => {
                 const clone = template.content.cloneNode(true);
                 tbody.appendChild(clone);
                 reindexRows();
+                const rows = tbody.querySelectorAll("[data-accounting-line-row]");
+                const addedRow = rows[rows.length - 1];
+                if (addedRow) {
+                    syncReferencePicker(addedRow, false);
+                }
                 updateTotals();
             });
         }
+
+        tbody.addEventListener("change", (event) => {
+            if (event.target.matches("[data-accounting-subledger-type]")) {
+                const row = event.target.closest("[data-accounting-line-row]");
+                if (row) {
+                    syncReferencePicker(row, true);
+                }
+            } else if (event.target.matches("[data-accounting-ref-select]")) {
+                const container = event.target.closest("[data-accounting-ref-container]");
+                const hiddenInput = container?.querySelector("[data-accounting-ref-value]");
+                if (hiddenInput) {
+                    hiddenInput.value = event.target.value || "";
+                }
+            }
+        });
 
         tbody.addEventListener("click", (event) => {
             const removeBtn = event.target.closest("[data-accounting-remove-line]");
@@ -122,6 +190,7 @@
                             field.value = "";
                         }
                     });
+                    syncReferencePicker(row, true);
                 }
             } else {
                 removeBtn.closest("[data-accounting-line-row]")?.remove();
@@ -162,6 +231,7 @@
             });
         }
 
+        tbody.querySelectorAll("[data-accounting-line-row]").forEach((row) => syncReferencePicker(row, false));
         updateTotals();
     }
 

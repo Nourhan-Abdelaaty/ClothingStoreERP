@@ -80,6 +80,10 @@ builder.Services.AddRateLimiter(options =>
             AutoReplenishment = true
         }));
 });
+builder.Services.Configure<Microsoft.AspNetCore.Identity.SecurityStampValidatorOptions>(options =>
+{
+    options.ValidationInterval = TimeSpan.FromMinutes(5);
+});
 builder.Services.ConfigureApplicationCookie(options =>
 {
     options.EventsType = typeof(ActiveUserCookieEvents);

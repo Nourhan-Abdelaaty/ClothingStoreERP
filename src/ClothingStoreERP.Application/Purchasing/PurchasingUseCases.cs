@@ -1268,6 +1268,11 @@ public sealed class PurchasingUseCases : IPurchasingUseCases
                 errors.Add(new PurchasingError("InvoiceIdRequired", nameof(input.PurchaseInvoiceId)));
             }
 
+            if (input.ExpectedSupplierId.HasValue && input.ExpectedSupplierId.Value == Guid.Empty)
+            {
+                errors.Add(new PurchasingError("SupplierIdRequired", nameof(input.ExpectedSupplierId)));
+            }
+
             if (input.Amount <= 0m || input.Amount > MoneyValidation.MaxValue || !MoneyValidation.HasValidScale(input.Amount))
             {
                 errors.Add(new PurchasingError("InvalidPaymentAmount", nameof(input.Amount)));
@@ -1347,6 +1352,25 @@ public sealed class PurchasingUseCases : IPurchasingUseCases
         catch (OperationCanceledException)
         {
             return PurchasingResult<Guid>.Cancelled();
+        }
+    }
+
+    public async Task<PurchasingResult<SupplierPayableSummaryResult>> GetSupplierPayableSummaryAsync(
+        Guid supplierId,
+        CancellationToken cancellationToken = default)
+    {
+        if (supplierId == Guid.Empty)
+        {
+            return PurchasingResult<SupplierPayableSummaryResult>.NotFound("SupplierNotFound", nameof(supplierId));
+        }
+
+        try
+        {
+            return EnsureSucceededHasValue(await _store.GetSupplierPayableSummaryAsync(supplierId, cancellationToken));
+        }
+        catch (OperationCanceledException)
+        {
+            return PurchasingResult<SupplierPayableSummaryResult>.Cancelled();
         }
     }
 
