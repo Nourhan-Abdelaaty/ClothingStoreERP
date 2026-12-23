@@ -59,7 +59,11 @@ internal sealed class DashboardStore : IDashboardStore
                 inventorySummary.UncostedPositiveStockCount,
                 cancellationToken);
 
-            var financialSnapshot = await LoadFinancialSnapshotAsync(fromDate, toDate, cancellationToken);
+            var (financialSnapshot, isCancelled) = await LoadFinancialSnapshotAsync(fromDate, toDate, cancellationToken);
+            if (isCancelled || financialSnapshot is null)
+            {
+                return DashboardResult<DashboardSummaryResult>.Cancelled();
+            }
 
             var recentActivity = await LoadRecentActivityAsync(cancellationToken);
 
@@ -131,7 +135,8 @@ internal sealed class DashboardStore : IDashboardStore
             {
                 g.Key,
                 Count = g.Count(),
-                Total = g.Sum(x => x.TotalReturnAmount)
+                Total = g.Sum(x => x.TotalReturnAmount),
+                CashRefundTotal = g.Sum(x => x.CashRefundAmount)
             })
             .ToListAsync(cancellationToken);
 
@@ -151,15 +156,16 @@ internal sealed class DashboardStore : IDashboardStore
 
         var grossApprovedSales = MoneyValidation.Round2(invoiceBuckets.Sum(x => x.Total));
         var approvedReturns = MoneyValidation.Round2(returnBuckets.Sum(x => x.Total));
+        var cashRefunds = MoneyValidation.Round2(returnBuckets.Sum(x => x.CashRefundTotal));
         var netSales = MoneyValidation.Round2(grossApprovedSales - approvedReturns);
         var invoiceCount = invoiceBuckets.Sum(x => x.Count);
         var returnCount = returnBuckets.Sum(x => x.Count);
         var cashSales = MoneyValidation.Round2(invoiceBuckets.Where(x => x.SaleType == SaleType.Cash).Sum(x => x.Total));
         var creditSales = MoneyValidation.Round2(invoiceBuckets.Where(x => x.SaleType == SaleType.Credit).Sum(x => x.Total));
-        var totalCollections = MoneyValidation.Round2(methodTotalsRaw.Sum(x => x.Total));
 
-        var paymentMethods = DashboardCalculations.CalculatePaymentMethodBreakdown(
-            methodTotalsRaw.Select(x => (x.Method, x.Total)).ToList());
+        var (cashCollections, customerCreditApplied, paymentMethods) =
+            DashboardCalculations.SummarizeSalesPayments(
+                methodTotalsRaw.Select(x => (x.Method, x.Total)).ToList());
 
         var invoicesByDate = invoiceBuckets
             .GroupBy(x => x.InvoiceDate)
@@ -179,7 +185,9 @@ internal sealed class DashboardStore : IDashboardStore
             DashboardCalculations.CalculateAverageOrderValue(netSales, invoiceCount),
             cashSales,
             creditSales,
-            totalCollections);
+            cashCollections,
+            customerCreditApplied,
+            cashRefunds);
 
         return (summary, invoicesByDate, returnsByDate, paymentMethods);
     }
@@ -225,6 +233,23 @@ internal sealed class DashboardStore : IDashboardStore
                         && p.PaymentDate <= toDate)
             .SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0m);
 
+        // Match AccountingStore.GetSubledgerReconciliationAsync UTC day-boundary convention for credit ledgers.
+        var fromStartUtc = new DateTimeOffset(fromDate.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+        var toEndExclusiveUtc = new DateTimeOffset(toDate.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+        var supplierCreditMovementsRaw = await _dbContext.SupplierCreditEntries
+            .AsNoTracking()
+            .Where(c => (c.EntryType == SupplierCreditEntryType.InvoiceSettlement
+                         || c.EntryType == SupplierCreditEntryType.RefundPayout)
+                        && c.OccurredAtUtc >= fromStartUtc
+                        && c.OccurredAtUtc < toEndExclusiveUtc)
+            .GroupBy(c => c.EntryType)
+            .Select(g => new { EntryType = g.Key, Total = g.Sum(x => x.Amount) })
+            .ToListAsync(cancellationToken);
+
+        var (supplierCreditSettlements, supplierRefunds) =
+            DashboardCalculations.SummarizeSupplierCreditMovements(
+                supplierCreditMovementsRaw.Select(x => (x.EntryType, x.Total)).ToList());
+
         var grossPurchases = MoneyValidation.Round2(invoiceBuckets.Sum(x => x.Total));
         var approvedReturns = MoneyValidation.Round2(returnBuckets.Sum(x => x.Total));
         var netPurchases = MoneyValidation.Round2(grossPurchases - approvedReturns);
@@ -237,7 +262,9 @@ internal sealed class DashboardStore : IDashboardStore
             netPurchases,
             invoiceCount,
             returnCount,
-            paymentsOut);
+            paymentsOut,
+            supplierCreditSettlements,
+            supplierRefunds);
 
         var invoicesByDate = invoiceBuckets.Select(x => (x.Key, x.Total)).ToList();
         var returnsByDate = returnBuckets.Select(x => (x.Key, x.Total)).ToList();
@@ -575,7 +602,7 @@ internal sealed class DashboardStore : IDashboardStore
             uncostedPositiveStockVariants);
     }
 
-    private async Task<DashboardFinancialSnapshot> LoadFinancialSnapshotAsync(
+    private async Task<(DashboardFinancialSnapshot? Snapshot, bool IsCancelled)> LoadFinancialSnapshotAsync(
         DateOnly fromDate,
         DateOnly toDate,
         CancellationToken cancellationToken)
@@ -590,7 +617,7 @@ internal sealed class DashboardStore : IDashboardStore
 
         if (!hasPosted)
         {
-            return new DashboardFinancialSnapshot(
+            return (new DashboardFinancialSnapshot(
                 HasPostedJournalEntries: false,
                 IsCutoverDateSet: settings?.CutoverDate.HasValue == true,
                 IsSalesIntegrationActive: settings?.IsSalesIntegrationActive == true,
@@ -599,23 +626,30 @@ internal sealed class DashboardStore : IDashboardStore
                 CashAndBankBalance: 0m,
                 GrossProfit: 0m,
                 OperatingExpenses: 0m,
-                NetIncome: 0m);
+                NetIncome: 0m,
+                IsIncomeStatementAvailable: true), false);
         }
 
-        // Reuse existing GL-only Income Statement calculation.
+        // Reuse existing GL-only Income Statement calculation; never mask failures as zero figures.
         var incomeStatementResult = await _accountingStore.GetIncomeStatementAsync(
             new IncomeStatementCriteria(fromDate, toDate, IncludeZeroBalances: false),
             cancellationToken);
 
-        decimal grossProfit = 0m;
-        decimal operatingExpenses = 0m;
-        decimal netIncome = 0m;
+        var (isCancelled, isIncomeStatementAvailable, grossProfit, operatingExpenses, netIncome) =
+            DashboardCalculations.ResolveIncomeStatementSnapshot(incomeStatementResult);
 
-        if (incomeStatementResult.Succeeded && incomeStatementResult.Value is not null)
+        if (isCancelled)
         {
-            grossProfit = incomeStatementResult.Value.AdjustedGrossProfit;
-            operatingExpenses = incomeStatementResult.Value.TotalOperatingExpenses;
-            netIncome = incomeStatementResult.Value.NetIncome;
+            return (null, true);
+        }
+
+        if (!isIncomeStatementAvailable)
+        {
+            _logger.LogWarning(
+                "Income statement snapshot unavailable for Dashboard period {FromDate} to {ToDate} (outcome: {Outcome}).",
+                fromDate,
+                toDate,
+                incomeStatementResult.Outcome);
         }
 
         // Resolve Cash & Bank scope dynamically from AccountMappings (zero hardcoded GL codes).
@@ -670,7 +704,7 @@ internal sealed class DashboardStore : IDashboardStore
                 .SumAsync(x => (decimal?)x, cancellationToken) ?? 0m);
         }
 
-        return new DashboardFinancialSnapshot(
+        return (new DashboardFinancialSnapshot(
             HasPostedJournalEntries: true,
             IsCutoverDateSet: settings?.CutoverDate.HasValue == true,
             IsSalesIntegrationActive: settings?.IsSalesIntegrationActive == true,
@@ -679,7 +713,8 @@ internal sealed class DashboardStore : IDashboardStore
             CashAndBankBalance: cashAndBankBalance,
             GrossProfit: grossProfit,
             OperatingExpenses: operatingExpenses,
-            NetIncome: netIncome);
+            NetIncome: netIncome,
+            IsIncomeStatementAvailable: isIncomeStatementAvailable), false);
     }
 
     private async Task<IReadOnlyList<DashboardRecentActivityItem>> LoadRecentActivityAsync(

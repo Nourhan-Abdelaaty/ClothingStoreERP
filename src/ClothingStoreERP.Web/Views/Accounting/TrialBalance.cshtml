@@ -51,6 +51,10 @@
 @if (Model.Result is not null)
 {
     var tb = Model.Result;
+    if (tb.PeriodWarning is not null)
+    {
+        <partial name="_ReportPeriodWarning" model="tb.PeriodWarning" />
+    }
     <div class="alert @(tb.IsBalanced ? "alert-success" : "alert-danger") erp-alert mb-4" role="status">
         @(tb.IsBalanced ? Localizer["Accounting_TrialBalanceBalanced"] : Localizer["Accounting_TrialBalanceUnbalanced"])
     </div>
@@ -96,12 +100,12 @@
                                 </td>
                                 <td>@(isArabic ? line.NameAr : line.NameEn)</td>
                                 <td>@Localizer[$"Accounting_AccountType_{line.AccountType}"]</td>
-                                <td class="erp-col-num" dir="ltr">@line.OpeningDebit.ToString("F2")</td>
-                                <td class="erp-col-num" dir="ltr">@line.OpeningCredit.ToString("F2")</td>
-                                <td class="erp-col-num" dir="ltr">@line.PeriodDebit.ToString("F2")</td>
-                                <td class="erp-col-num" dir="ltr">@line.PeriodCredit.ToString("F2")</td>
-                                <td class="erp-col-num fw-semibold" dir="ltr">@line.ClosingDebit.ToString("F2")</td>
-                                <td class="erp-col-num fw-semibold" dir="ltr">@line.ClosingCredit.ToString("F2")</td>
+                                <td class="erp-col-num" dir="ltr">@line.OpeningDebit.ToString("N2")</td>
+                                <td class="erp-col-num" dir="ltr">@line.OpeningCredit.ToString("N2")</td>
+                                <td class="erp-col-num" dir="ltr">@line.PeriodDebit.ToString("N2")</td>
+                                <td class="erp-col-num" dir="ltr">@line.PeriodCredit.ToString("N2")</td>
+                                <td class="erp-col-num fw-semibold" dir="ltr">@line.ClosingDebit.ToString("N2")</td>
+                                <td class="erp-col-num fw-semibold" dir="ltr">@line.ClosingCredit.ToString("N2")</td>
                             </tr>
                         }
                     }
@@ -109,12 +113,12 @@
                 <tfoot>
                     <tr class="table-light fw-semibold">
                         <td colspan="3" class="text-end">@Localizer["Accounting_Totals"]</td>
-                        <td class="erp-col-num" dir="ltr">@tb.TotalOpeningDebit.ToString("F2")</td>
-                        <td class="erp-col-num" dir="ltr">@tb.TotalOpeningCredit.ToString("F2")</td>
-                        <td class="erp-col-num" dir="ltr">@tb.TotalPeriodDebit.ToString("F2")</td>
-                        <td class="erp-col-num" dir="ltr">@tb.TotalPeriodCredit.ToString("F2")</td>
-                        <td class="erp-col-num" dir="ltr">@tb.TotalClosingDebit.ToString("F2")</td>
-                        <td class="erp-col-num" dir="ltr">@tb.TotalClosingCredit.ToString("F2")</td>
+                        <td class="erp-col-num" dir="ltr">@tb.TotalOpeningDebit.ToString("N2")</td>
+                        <td class="erp-col-num" dir="ltr">@tb.TotalOpeningCredit.ToString("N2")</td>
+                        <td class="erp-col-num" dir="ltr">@tb.TotalPeriodDebit.ToString("N2")</td>
+                        <td class="erp-col-num" dir="ltr">@tb.TotalPeriodCredit.ToString("N2")</td>
+                        <td class="erp-col-num" dir="ltr">@tb.TotalClosingDebit.ToString("N2")</td>
+                        <td class="erp-col-num" dir="ltr">@tb.TotalClosingCredit.ToString("N2")</td>
                     </tr>
                 </tfoot>
             </table>

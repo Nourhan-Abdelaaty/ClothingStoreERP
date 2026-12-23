@@ -2354,6 +2354,8 @@ internal sealed class InventoryStore : IInventoryStore
         string fieldName,
         string? sku = null)
     {
+        _ = isInventoryIntegrationActive;
+
         if (totalValue < 0m)
         {
             return InventoryResult.Validation(new InventoryError(
@@ -2363,18 +2365,8 @@ internal sealed class InventoryStore : IInventoryStore
                 sku));
         }
 
-        // DEC-09-02 (Option B): When Inventory GL integration is active, positive-quantity additions must have TotalValue > 0.
-        if (isInventoryIntegrationActive && totalValue <= 0m)
-        {
-            return InventoryResult.Validation(new InventoryError(
-                "TotalValueMustBePositive",
-                fieldName,
-                string.IsNullOrWhiteSpace(sku)
-                    ? "Total value must be greater than zero when Inventory accounting integration is active."
-                    : $"Total value must be greater than zero for SKU '{sku}' when Inventory accounting integration is active.",
-                sku));
-        }
-
+        // Approved V1 zero-cost inventory policy (superseding DEC-09-02 Option B):
+        // TotalValue == 0.00 is valid regardless of IsInventoryIntegrationActive.
         return null;
     }
 

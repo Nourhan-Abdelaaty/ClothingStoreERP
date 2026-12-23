@@ -1,3 +1,4 @@
+using ClothingStoreERP.Application.Accounting;
 using ClothingStoreERP.Domain.Purchasing;
 using ClothingStoreERP.Domain.Sales;
 
@@ -95,6 +96,73 @@ public static class DashboardCalculations
         }
 
         return items;
+    }
+
+    public static (
+        decimal CashCollections,
+        decimal CustomerCreditApplied,
+        IReadOnlyList<DashboardPaymentMethodItem> CashMethodBreakdown)
+        SummarizeSalesPayments(IReadOnlyList<(SalesPaymentMethod Method, decimal Amount)> totals)
+    {
+        ArgumentNullException.ThrowIfNull(totals);
+
+        var cashRows = totals
+            .Where(t => t.Method != SalesPaymentMethod.CustomerCredit && t.Amount > 0m)
+            .ToList();
+
+        var cashCollections = MoneyValidation.Round2(cashRows.Sum(t => t.Amount));
+        var customerCreditApplied = MoneyValidation.Round2(
+            totals
+                .Where(t => t.Method == SalesPaymentMethod.CustomerCredit && t.Amount > 0m)
+                .Sum(t => t.Amount));
+
+        return (cashCollections, customerCreditApplied, CalculatePaymentMethodBreakdown(cashRows));
+    }
+
+    public static (decimal SupplierCreditSettlements, decimal SupplierRefunds)
+        SummarizeSupplierCreditMovements(IReadOnlyList<(SupplierCreditEntryType EntryType, decimal Amount)> totals)
+    {
+        ArgumentNullException.ThrowIfNull(totals);
+
+        var settlements = MoneyValidation.Round2(
+            totals
+                .Where(t => t.EntryType == SupplierCreditEntryType.InvoiceSettlement && t.Amount > 0m)
+                .Sum(t => t.Amount));
+
+        var refunds = MoneyValidation.Round2(
+            totals
+                .Where(t => t.EntryType == SupplierCreditEntryType.RefundPayout && t.Amount > 0m)
+                .Sum(t => t.Amount));
+
+        return (settlements, refunds);
+    }
+
+    public static (
+        bool IsCancelled,
+        bool IsAvailable,
+        decimal GrossProfit,
+        decimal OperatingExpenses,
+        decimal NetIncome)
+        ResolveIncomeStatementSnapshot(AccountingResult<IncomeStatementResult> result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+
+        if (result.Outcome == AccountingOutcome.Cancelled)
+        {
+            return (true, false, 0m, 0m, 0m);
+        }
+
+        if (!result.Succeeded || result.Value is null)
+        {
+            return (false, false, 0m, 0m, 0m);
+        }
+
+        return (
+            false,
+            true,
+            result.Value.AdjustedGrossProfit,
+            result.Value.TotalOperatingExpenses,
+            result.Value.NetIncome);
     }
 
     public static DashboardTrendSeries BuildTrendSeries(

@@ -81,7 +81,12 @@ public sealed record DashboardSalesSummary(
     decimal AverageOrderValue,
     decimal CashSalesTotal,
     decimal CreditSalesTotal,
-    decimal TotalCollections);
+    decimal TotalCollections,
+    decimal CustomerCreditApplied = 0m,
+    decimal CashRefunds = 0m)
+{
+    public decimal NetCashMovement => MoneyValidation.Round2(TotalCollections - CashRefunds);
+}
 
 public sealed record DashboardPurchasingSummary(
     decimal GrossApprovedPurchases,
@@ -89,7 +94,9 @@ public sealed record DashboardPurchasingSummary(
     decimal NetPurchases,
     int ApprovedInvoiceCount,
     int ApprovedReturnCount,
-    decimal TotalPaymentsOut);
+    decimal TotalPaymentsOut,
+    decimal SupplierCreditSettlements = 0m,
+    decimal SupplierRefunds = 0m);
 
 public sealed record DashboardBalancesSummary(
     decimal CustomerReceivables,
@@ -151,7 +158,8 @@ public sealed record DashboardFinancialSnapshot(
     decimal CashAndBankBalance,
     decimal GrossProfit,
     decimal OperatingExpenses,
-    decimal NetIncome)
+    decimal NetIncome,
+    bool IsIncomeStatementAvailable = true)
 {
     public bool AllIntegrationsActive =>
         IsSalesIntegrationActive

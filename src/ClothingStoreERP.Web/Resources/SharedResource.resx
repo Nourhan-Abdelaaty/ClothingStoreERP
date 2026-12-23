@@ -3772,7 +3772,10 @@
     <value>Out-of-stock active variants</value>
   </data>
   <data name="Dashboard_Attention_Uncosted" xml:space="preserve">
-    <value>Uncosted stock items</value>
+    <value>Zero-cost stock items</value>
+  </data>
+  <data name="Dashboard_Attention_UncostedHint" xml:space="preserve">
+    <value>These items are allowed with zero cost (all warehouses, including inactive items). Sales may record zero COGS and higher reported gross profit.</value>
   </data>
   <data name="Dashboard_Inventory_Title" xml:space="preserve">
     <value>Inventory Health</value>
@@ -3808,16 +3811,31 @@
     <value>Sales Collections</value>
   </data>
   <data name="Dashboard_Payments_Subtitle" xml:space="preserve">
-    <value>Active payments by method in period</value>
+    <value>Cash, bank &amp; wallet receipts in period</value>
   </data>
   <data name="Dashboard_Payments_Empty" xml:space="preserve">
-    <value>No active sales payments recorded in this period.</value>
+    <value>No active cash, bank, or wallet receipts in this period.</value>
   </data>
   <data name="Dashboard_Payments_Collected" xml:space="preserve">
-    <value>Collected</value>
+    <value>Cash collections</value>
   </data>
   <data name="Dashboard_Payments_PaidOut" xml:space="preserve">
     <value>Supplier payments</value>
+  </data>
+  <data name="Dashboard_Payments_CustomerCreditApplied" xml:space="preserve">
+    <value>Customer credit applied</value>
+  </data>
+  <data name="Dashboard_Payments_CashRefunds" xml:space="preserve">
+    <value>Cash refunds (sales returns)</value>
+  </data>
+  <data name="Dashboard_Payments_NetCashMovement" xml:space="preserve">
+    <value>Net cash movement</value>
+  </data>
+  <data name="Dashboard_Payments_SupplierCreditSettlements" xml:space="preserve">
+    <value>Supplier credit settlements</value>
+  </data>
+  <data name="Dashboard_Payments_SupplierRefunds" xml:space="preserve">
+    <value>Supplier refunds received</value>
   </data>
   <data name="Dashboard_Payments_ViewSales" xml:space="preserve">
     <value>Sales payments</value>
@@ -3842,6 +3860,9 @@
   </data>
   <data name="Dashboard_Financial_NoPostedEntries" xml:space="preserve">
     <value>No posted journal entries yet. Financial indicators appear once accounting entries are posted.</value>
+  </data>
+  <data name="Dashboard_Financial_IncomeStatementUnavailable" xml:space="preserve">
+    <value>Income statement figures are currently unavailable.</value>
   </data>
   <data name="Dashboard_Financial_Integrated" xml:space="preserve">
     <value>GL Active</value>

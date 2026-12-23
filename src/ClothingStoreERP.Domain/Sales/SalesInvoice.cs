@@ -279,6 +279,13 @@ public sealed class SalesInvoice
         Status = SalesInvoiceStatus.Cancelled;
     }
 
+    public void SetDraftSaleType(SaleType saleType)
+    {
+        EnsureDraft();
+        ValidateSaleTypeAndCustomer(saleType, CustomerId);
+        SaleType = saleType;
+    }
+
     public SalesInvoiceBalance CalculateBalance(
         decimal totalReturned,
         decimal totalActivePaid,

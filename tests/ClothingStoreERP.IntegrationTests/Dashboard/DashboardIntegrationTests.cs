@@ -49,6 +49,8 @@ public sealed class DashboardIntegrationTests : IClassFixture<DashboardWebApplic
         var monthStart = new DateOnly(today.Year, today.Month, 1);
         Assert.Contains("href=\"/Sales/Pos\"", html);
         Assert.Contains("href=\"/Inventory?StockState=OutOfStock\"", html);
+        Assert.Contains("أصناف برصيد موجب بتكلفة صفرية", html);
+        Assert.Contains("هذه الأصناف مسموح بها بتكلفة صفرية (جميع المخازن بما في ذلك الأصناف غير النشطة). قد تسجّل المبيعات تكلفة مبيعات صفرية وربحًا إجماليًا أعلى.", html);
         Assert.Contains($"FromDate={monthStart:yyyy-MM-dd}", html);
         Assert.Contains($"AsOfDate={today:yyyy-MM-dd}", html);
         Assert.DoesNotContain("%E2%80%8F", html);
@@ -71,8 +73,13 @@ public sealed class DashboardIntegrationTests : IClassFixture<DashboardWebApplic
         Assert.Contains("Customer Receivables", html);
         Assert.Contains("Supplier Payables", html);
         Assert.Contains("Needs Attention", html);
+        Assert.Contains("Zero-cost stock items", html);
+        Assert.Contains("These items are allowed with zero cost (all warehouses, including inactive items). Sales may record zero COGS and higher reported gross profit.", html);
+        Assert.Contains("href=\"/Inventory\"", html);
         Assert.Contains("Inventory Health", html);
+        Assert.Contains(">320<", html);
         Assert.Contains("Sales Collections", html);
+        Assert.Contains("Cash collections", html);
         Assert.Contains("Financial Snapshot (GL)", html);
         Assert.Contains("Recent Activity", html);
         Assert.Contains("Out-of-Stock Items", html);
@@ -90,7 +97,9 @@ public sealed class DashboardIntegrationTests : IClassFixture<DashboardWebApplic
 
         Assert.Contains("No approved sales or purchases recorded during this period.", html);
         Assert.Contains("All caught up. No pending actions or alerts.", html);
-        Assert.Contains("No active sales payments recorded in this period.", html);
+        Assert.DoesNotContain("Zero-cost stock items", html);
+        Assert.DoesNotContain("These items are allowed with zero cost", html);
+        Assert.Contains("No active cash, bank, or wallet receipts in this period.", html);
         Assert.Contains("No posted journal entries yet.", html);
         Assert.Contains("Manual GL Only", html);
         Assert.Contains("GL integration inactive for: Sales, Purchasing, Inventory.", html);
@@ -124,6 +133,148 @@ public sealed class DashboardIntegrationTests : IClassFixture<DashboardWebApplic
         var html = await GetHtmlAsync(client, "/", english: true);
 
         Assert.Contains("Unable to load dashboard figures right now.", html);
+    }
+
+    [Fact]
+    public async Task AdminDashboard_RendersUnavailableIncomeStatementWithoutZeroRows()
+    {
+        var summary = BuildPopulatedSummary() with
+        {
+            Financial = new DashboardFinancialSnapshot(
+                HasPostedJournalEntries: true,
+                IsCutoverDateSet: true,
+                IsSalesIntegrationActive: true,
+                IsPurchasingIntegrationActive: true,
+                IsInventoryIntegrationActive: true,
+                CashAndBankBalance: 18500m,
+                GrossProfit: 0m,
+                OperatingExpenses: 0m,
+                NetIncome: 0m,
+                IsIncomeStatementAvailable: false)
+        };
+        _factory.Dashboard.NextResult = DashboardResult<DashboardSummaryResult>.Success(summary);
+        using var client = CreateClient(admin: true);
+
+        var html = await GetHtmlAsync(client, "/", english: true);
+
+        Assert.Contains("18,500.00", html);
+        Assert.Contains("Income statement figures are currently unavailable.", html);
+        Assert.DoesNotContain("Adjusted Gross Profit", html);
+    }
+
+    [Fact]
+    public async Task AdminDashboard_RendersRealZeroProfitWhenIncomeStatementAvailable()
+    {
+        var summary = BuildPopulatedSummary() with
+        {
+            Financial = new DashboardFinancialSnapshot(
+                HasPostedJournalEntries: true,
+                IsCutoverDateSet: true,
+                IsSalesIntegrationActive: true,
+                IsPurchasingIntegrationActive: true,
+                IsInventoryIntegrationActive: true,
+                CashAndBankBalance: 1000m,
+                GrossProfit: 0m,
+                OperatingExpenses: 0m,
+                NetIncome: 0m,
+                IsIncomeStatementAvailable: true)
+        };
+        _factory.Dashboard.NextResult = DashboardResult<DashboardSummaryResult>.Success(summary);
+        using var client = CreateClient(admin: true);
+
+        var html = await GetHtmlAsync(client, "/", english: true);
+
+        Assert.Contains("Adjusted Gross Profit", html);
+        Assert.DoesNotContain("Income statement figures are currently unavailable.", html);
+    }
+
+    [Fact]
+    public async Task AdminDashboard_RendersSeparatedCashCreditRefundMetricsAndFilteredPaymentLinks()
+    {
+        var summary = BuildPopulatedSummary() with
+        {
+            Sales = new DashboardSalesSummary(13000m, 550.40m, 12449.60m, 18, 2, 691.64m, 9350m, 3650m, 11000m, CustomerCreditApplied: 800m, CashRefunds: 250.25m),
+            Purchasing = new DashboardPurchasingSummary(6500m, 300.75m, 6199.25m, 4, 1, 5000m, SupplierCreditSettlements: 400m, SupplierRefunds: 125m)
+        };
+        _factory.Dashboard.NextResult = DashboardResult<DashboardSummaryResult>.Success(summary);
+        using var client = CreateClient(admin: true);
+
+        var html = await GetHtmlAsync(client, "/?preset=Custom&fromDate=2026-12-05&toDate=2026-12-18", english: true);
+
+        Assert.Contains("Cash collections", html);
+        Assert.Contains("11,000.00", html);
+        Assert.Contains("Cash refunds (sales returns)", html);
+        Assert.Contains("250.25", html);
+        Assert.Contains("Net cash movement", html);
+        Assert.Contains("10,749.75", html);
+        Assert.Contains("Customer credit applied", html);
+        Assert.Contains("800.00", html);
+        Assert.Contains("Supplier credit settlements", html);
+        Assert.Contains("400.00", html);
+        Assert.Contains("Supplier refunds received", html);
+        Assert.Contains("125.00", html);
+        Assert.Contains("href=\"/Sales/Payments?FromDate=2026-12-05&ToDate=2026-12-18&Status=Active\"", html);
+        Assert.Contains("href=\"/Purchasing/Payments?FromDate=2026-12-05&ToDate=2026-12-18&Status=Active\"", html);
+    }
+
+    [Fact]
+    public async Task AdminDashboard_RendersSeparatedCashCreditRefundMetricsInArabicRtl()
+    {
+        var summary = BuildPopulatedSummary() with
+        {
+            Sales = new DashboardSalesSummary(13000m, 550.40m, 12449.60m, 18, 2, 691.64m, 9350m, 3650m, 11000m, CustomerCreditApplied: 800m, CashRefunds: 250.25m),
+            Purchasing = new DashboardPurchasingSummary(6500m, 300.75m, 6199.25m, 4, 1, 5000m, SupplierCreditSettlements: 400m, SupplierRefunds: 125m)
+        };
+        _factory.Dashboard.NextResult = DashboardResult<DashboardSummaryResult>.Success(summary);
+        using var client = CreateClient(admin: true);
+
+        var html = await GetHtmlAsync(client, "/?preset=Custom&fromDate=2026-12-05&toDate=2026-12-18", english: false);
+
+        Assert.Contains("التحصيلات النقدية", html);
+        Assert.Contains("مرتجعات نقدية للعملاء", html);
+        Assert.Contains("صافي الحركة النقدية", html);
+        Assert.Contains("رصيد عملاء مُستخدم", html);
+        Assert.Contains("تسويات رصيد موردين", html);
+        Assert.Contains("مبالغ مستردة من الموردين", html);
+    }
+
+    [Fact]
+    public async Task AdminDashboard_FormatsDecimalAmountsAndFractionalUnitsWithoutRounding()
+    {
+        var summary = BuildPopulatedSummary() with
+        {
+            Sales = new DashboardSalesSummary(13000.95m, 550.40m, 12450.55m, 18, 2, 691.70m, 9350m, 3650.95m, 11800m),
+            Purchasing = new DashboardPurchasingSummary(6500.50m, 300.25m, 6200.25m, 4, 1, 5000m),
+            Inventory = new DashboardInventorySummary(48500m, 12.500m, 24, 96, 88, 8, 1)
+        };
+        _factory.Dashboard.NextResult = DashboardResult<DashboardSummaryResult>.Success(summary);
+        using var client = CreateClient(admin: true);
+
+        var html = await GetHtmlAsync(client, "/", english: true);
+
+        Assert.Contains("Avg 691.70", html);
+        Assert.Contains("Returns: 550.40", html);
+        Assert.Contains("Returns: 300.25", html);
+        Assert.Contains("12,450.55", html);
+        Assert.Contains("6,200.25", html);
+        Assert.Contains(">12.5<", html);
+    }
+
+    [Fact]
+    public void DashboardStylesheet_SetsLtrDirectionOnSvgChart()
+    {
+        var cssPath = Path.Combine(
+            Directory.GetCurrentDirectory(),
+            "..", "..", "..", "..", "..",
+            "src", "ClothingStoreERP.Web", "wwwroot", "css", "site.css");
+        var css = File.ReadAllText(Path.GetFullPath(cssPath));
+
+        var selectorIndex = css.IndexOf(".dash-chart-svg {", StringComparison.Ordinal);
+        Assert.True(selectorIndex >= 0, "Could not locate .dash-chart-svg rule in site.css.");
+        var blockEnd = css.IndexOf('}', selectorIndex);
+        Assert.True(blockEnd > selectorIndex);
+        var ruleBody = css[selectorIndex..blockEnd];
+        Assert.Contains("direction: ltr;", ruleBody);
     }
 
     [Fact]

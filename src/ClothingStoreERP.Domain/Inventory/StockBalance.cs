@@ -144,7 +144,7 @@ public sealed class StockBalance
 
     /// <summary>
     /// Increases quantity and blends the exact net acquisition/total value into the MWAC pool.
-    /// Rejects blending into a legacy uncosted stock pool (QuantityOnHand &gt; 0 and RemainingValue == 0).
+    /// Zero-value additions and blending into zero-cost stock are valid under V1 policy.
     /// </summary>
     public StockMovementCostResult ApplyIncreaseWithValue(
         decimal quantity,
@@ -153,12 +153,6 @@ public sealed class StockBalance
     {
         QuantityValidation.EnsurePositive(quantity, nameof(quantity));
         MoneyValidation.EnsureNonNegative(totalValue, nameof(totalValue));
-
-        if (QuantityOnHand > 0m && RemainingValue <= 0m)
-        {
-            throw new InvalidInventoryCostStateException(
-                "Cannot blend costed receipt into uncosted legacy stock with positive quantity and zero remaining value.");
-        }
 
         if (quantity > QuantityValidation.MaxValue - QuantityOnHand)
         {
@@ -192,10 +186,10 @@ public sealed class StockBalance
     {
         QuantityValidation.EnsurePositive(quantity, nameof(quantity));
 
-        if (QuantityOnHand <= 0m || RemainingValue <= 0m)
+        if (QuantityOnHand <= 0m)
         {
             throw new InvalidInventoryCostStateException(
-                "Current MWAC is unavailable because quantity or remaining value is zero.");
+                "Current MWAC is unavailable because quantity on hand is zero.");
         }
 
         var fullPrecisionMwac = RemainingValue / QuantityOnHand;
@@ -216,12 +210,6 @@ public sealed class StockBalance
         if (quantity > QuantityOnHand)
         {
             throw new InsufficientStockException(quantity, QuantityOnHand);
-        }
-
-        if (RemainingValue <= 0m)
-        {
-            throw new InvalidInventoryCostStateException(
-                "Cannot deduct uncosted stock with positive quantity and zero remaining value. Cost basis must be established first.");
         }
 
         var newQuantity = QuantityOnHand - quantity;

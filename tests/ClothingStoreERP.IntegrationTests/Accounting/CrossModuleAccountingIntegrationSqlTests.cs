@@ -575,10 +575,11 @@ public sealed class CrossModuleAccountingIntegrationSqlTests
                 var inventory = scope.ServiceProvider.GetRequiredService<IInventoryUseCases>();
                 var accounting = scope.ServiceProvider.GetRequiredService<IAccountingUseCases>();
 
-                // Zero-cost increase MUST be rejected when flag is ON (DEC-09-02).
-                var zeroInc = await inventory.PostManualAdjustmentAsync(
-                    new ManualAdjustmentInput(altVarId, StockMovementDirection.Increase, 1m, "Zero test", TotalValue: 0m), adminId);
-                Assert.Equal(InventoryOutcome.ValidationFailed, zeroInc.Outcome);
+                // Negative-cost increase MUST still be rejected when flag is ON.
+                var negInc = await inventory.PostManualAdjustmentAsync(
+                    new ManualAdjustmentInput(altVarId, StockMovementDirection.Increase, 1m, "Neg test", TotalValue: -1m), adminId);
+                Assert.Equal(InventoryOutcome.ValidationFailed, negInc.Outcome);
+                Assert.Contains(negInc.Errors!, e => e.Code == "InvalidTotalValue");
 
                 // Manual Increase (+2 altVarId, TotalValue 100.00 -> Dr 1130 / Cr 5220).
                 Assert.Equal(InventoryOutcome.Succeeded, (await inventory.PostManualAdjustmentAsync(
@@ -671,7 +672,7 @@ public sealed class CrossModuleAccountingIntegrationSqlTests
                 var inventory = scope.ServiceProvider.GetRequiredService<IInventoryUseCases>();
                 var accounting = scope.ServiceProvider.GetRequiredService<IAccountingUseCases>();
 
-                // Legacy uncosted stock (flag-off pre-setup): blocks SalesIssue with InvalidInventoryCostState.
+                // Zero-cost stock (Qty > 0, RemainingValue == 0.00): allowed under V1 zero-cost policy with 0.00 COGS & skipped InvoiceCogs JE.
                 var uncostBal = StockBalance.Create(warehouseId, (await db.ProductVariants.AsNoTracking().Where(v => v.Id == legacyUncostedVarId).Select(v => EF.Property<Guid>(v, "ProductId")).SingleAsync()), legacyUncostedVarId, BaseClockUtc);
                 uncostBal.ApplyMovement(StockMovementDirection.Increase, 2m, BaseClockUtc);
                 db.StockBalances.Add(uncostBal);
@@ -683,9 +684,10 @@ public sealed class CrossModuleAccountingIntegrationSqlTests
                         [new SalesInvoiceLineInput(legacyUncostedVarId, 1m)],
                         [new PaymentMethodAllocationInput(SalesPaymentMethod.Cash, 90m)]),
                     adminId);
-                Assert.Equal(SalesOutcome.Conflict, uncostSale.Outcome);
-                Assert.Contains(uncostSale.Errors!, e => e.Code == "InvalidInventoryCostState");
-                Assert.Equal(2m, await db.StockBalances.AsNoTracking().Where(b => b.ProductVariantId == legacyUncostedVarId).Select(b => b.QuantityOnHand).SingleAsync());
+                Assert.Equal(SalesOutcome.Succeeded, uncostSale.Outcome);
+                Assert.Equal(1m, await db.StockBalances.AsNoTracking().Where(b => b.ProductVariantId == legacyUncostedVarId).Select(b => b.QuantityOnHand).SingleAsync());
+                Assert.Equal(0m, await db.StockBalances.AsNoTracking().Where(b => b.ProductVariantId == legacyUncostedVarId).Select(b => b.RemainingValue).SingleAsync());
+                Assert.False(await db.JournalEntries.AsNoTracking().AnyAsync(e => e.SourceDocumentId == uncostSale.Value && e.PostingKey == SalesPostingKeys.InvoiceCogs));
 
                 // Closed monthly period (July 2026): Purchasing, Sales, and Inventory roll back atomically!
                 var julyPeriodId = await db.AccountingPeriods.AsNoTracking()

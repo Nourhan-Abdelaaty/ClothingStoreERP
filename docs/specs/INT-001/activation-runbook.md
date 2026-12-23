@@ -425,10 +425,10 @@ WHERE i.Status = 2 AND l.CogsAmount IS NULL;
 
 ---
 
-### 1.6 Inventory Valuation & Stock Health Checks (`BLOCKER` if active SKUs affected — **P-05**)
+### 1.6 Inventory Valuation & Stock Health Checks (`BLOCKER` for `P-05b`; informational for `P-05a` — **P-05**)
 
 ```sql
--- [READ-ONLY] P-05a: Positive-quantity stock with missing/zero value (blocks SalesIssue / decreases / shortages).
+-- [READ-ONLY] P-05a: Positive-quantity stock with zero remaining value (valid under Phase 2 V1 zero-cost policy; review for COGS/gross-profit awareness).
 SELECT WarehouseId, ProductVariantId, QuantityOnHand, RemainingValue
 FROM [StockBalances]
 WHERE QuantityOnHand > 0 AND RemainingValue <= 0;
@@ -450,8 +450,8 @@ GROUP BY MovementType, SourceType
 ORDER BY MovementType, SourceType;
 ```
 
-- **Expected Result:** `P-05b` returns **0** rows (enforced by SQL `CHECK` constraints in `InventoryMwacCosting`). `P-05a` returns **0** rows (or any legacy uncosted rows are explicitly documented, quarantined, or excluded from live sales before activation — do **not** fabricate `0.00` costs). `P-05c` is informational for pre-Phase-7 history; post-Phase-7 movements must always populate cost snapshots.
-- **Failure Condition:** Any row in `P-05b` (schema/data corruption blocker), or unaddressed active-SKU rows in `P-05a`.
+- **Expected Result:** `P-05b` returns **0** rows (enforced by SQL `CHECK` constraints in `InventoryMwacCosting`). `P-05a` is **informational / non-blocking** under the approved Phase 2 V1 zero-cost inventory policy (free supplier goods and legacy unknown-cost stock carry `0.00` value, `0.00` MWAC, and trigger a non-blocking Dashboard warning noting potential `0.00` COGS / higher gross profit). `P-05c` is informational for pre-Phase-7 history; post-Phase-7 movements must always populate cost snapshots.
+- **Failure Condition:** Any row in `P-05b` (schema/data corruption blocker).
 
 ---
 

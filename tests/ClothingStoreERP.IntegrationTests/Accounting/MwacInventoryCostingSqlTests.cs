@@ -192,14 +192,16 @@ public sealed class MwacInventoryCostingSqlTests
         Assert.Equal(4m, stBal.QuantityOnHand);
         Assert.Equal(200.00m, stBal.RemainingValue);
 
-        // 3. Legacy uncosted stock (Qty > 0, RemainingValue = 0.00) must be blocked cleanly.
+        // 3. Zero-value stock (Qty > 0, RemainingValue = 0.00) is valid under V1 zero-cost inventory policy.
         db.StockBalances.Add(StockBalance.Create(warehouseId, prodId, lgVar, DateTimeOffset.UtcNow, initialQuantity: 5m, initialValue: 0m));
         await db.SaveChangesAsync();
-        var legacyDec = await inventory.PostManualAdjustmentAsync(
-            new ManualAdjustmentInput(lgVar, StockMovementDirection.Decrease, 1m, "Attempt uncosted"),
+        var zeroCostDec = await inventory.PostManualAdjustmentAsync(
+            new ManualAdjustmentInput(lgVar, StockMovementDirection.Decrease, 1m, "Zero-cost decrease"),
             adminId);
-        Assert.Equal(InventoryOutcome.Conflict, legacyDec.Outcome);
-        Assert.Contains(legacyDec.Errors!, e => e.Code == "InvalidInventoryCostState");
+        Assert.Equal(InventoryOutcome.Succeeded, zeroCostDec.Outcome);
+        var lgBal = await db.StockBalances.AsNoTracking().SingleAsync(b => b.WarehouseId == warehouseId && b.ProductVariantId == lgVar);
+        Assert.Equal(4m, lgBal.QuantityOnHand);
+        Assert.Equal(0.00m, lgBal.RemainingValue);
 
         // All 3 integration flags remain false.
         var settings = await db.AccountingSettings.AsNoTracking().SingleAsync(s => s.Id == AccountingSettings.SingletonId);

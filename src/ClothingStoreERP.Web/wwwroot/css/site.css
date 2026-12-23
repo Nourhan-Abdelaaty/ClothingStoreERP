@@ -3306,6 +3306,7 @@ html[dir="rtl"] .dash-kpi-value {
     width: 100%;
     height: auto;
     max-height: 270px;
+    direction: ltr;
 }
 
 .dash-grid-line {

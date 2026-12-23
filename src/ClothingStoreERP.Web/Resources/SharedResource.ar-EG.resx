@@ -3772,7 +3772,10 @@
     <value>أصناف نشطة نفدت من المخزون</value>
   </data>
   <data name="Dashboard_Attention_Uncosted" xml:space="preserve">
-    <value>أصناف برصيد موجب بدون تكلفة</value>
+    <value>أصناف برصيد موجب بتكلفة صفرية</value>
+  </data>
+  <data name="Dashboard_Attention_UncostedHint" xml:space="preserve">
+    <value>هذه الأصناف مسموح بها بتكلفة صفرية (جميع المخازن بما في ذلك الأصناف غير النشطة). قد تسجّل المبيعات تكلفة مبيعات صفرية وربحًا إجماليًا أعلى.</value>
   </data>
   <data name="Dashboard_Inventory_Title" xml:space="preserve">
     <value>حالة المخزون</value>
@@ -3808,16 +3811,31 @@
     <value>تحصيلات المبيعات</value>
   </data>
   <data name="Dashboard_Payments_Subtitle" xml:space="preserve">
-    <value>المدفوعات النشطة حسب طريقة الدفع</value>
+    <value>التحصيلات النقدية والبنكية والمحافظ خلال الفترة</value>
   </data>
   <data name="Dashboard_Payments_Empty" xml:space="preserve">
-    <value>لا توجد مدفوعات مبيعات نشطة خلال هذه الفترة.</value>
+    <value>لا توجد تحصيلات نقدية أو بنكية أو محافظ نشطة خلال هذه الفترة.</value>
   </data>
   <data name="Dashboard_Payments_Collected" xml:space="preserve">
-    <value>إجمالي التحصيل</value>
+    <value>التحصيلات النقدية</value>
   </data>
   <data name="Dashboard_Payments_PaidOut" xml:space="preserve">
     <value>مدفوعات الموردين</value>
+  </data>
+  <data name="Dashboard_Payments_CustomerCreditApplied" xml:space="preserve">
+    <value>رصيد عملاء مُستخدم</value>
+  </data>
+  <data name="Dashboard_Payments_CashRefunds" xml:space="preserve">
+    <value>مرتجعات نقدية للعملاء</value>
+  </data>
+  <data name="Dashboard_Payments_NetCashMovement" xml:space="preserve">
+    <value>صافي الحركة النقدية</value>
+  </data>
+  <data name="Dashboard_Payments_SupplierCreditSettlements" xml:space="preserve">
+    <value>تسويات رصيد موردين</value>
+  </data>
+  <data name="Dashboard_Payments_SupplierRefunds" xml:space="preserve">
+    <value>مبالغ مستردة من الموردين</value>
   </data>
   <data name="Dashboard_Payments_ViewSales" xml:space="preserve">
     <value>مدفوعات العملاء</value>
@@ -3842,6 +3860,9 @@
   </data>
   <data name="Dashboard_Financial_NoPostedEntries" xml:space="preserve">
     <value>لا توجد قيود يومية مرحّلة بعد. ستظهر المؤشرات المالية عند ترحيل القيود المحاسبية.</value>
+  </data>
+  <data name="Dashboard_Financial_IncomeStatementUnavailable" xml:space="preserve">
+    <value>بيانات قائمة الدخل غير متاحة حاليًا.</value>
   </data>
   <data name="Dashboard_Financial_Integrated" xml:space="preserve">
     <value>التكامل مفعّل</value>

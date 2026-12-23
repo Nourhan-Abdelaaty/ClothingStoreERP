@@ -1090,6 +1090,9 @@ public sealed class AccountingUseCases : IAccountingUseCases
         return normalized;
     }
 
+    public static bool IsBalanceSheetAccountType(AccountType accountType) =>
+        accountType is AccountType.Asset or AccountType.Liability or AccountType.Equity;
+
     private static List<AccountingOpeningBalanceLineInput> ValidateOpeningBalanceLines(
         IReadOnlyList<AccountingOpeningBalanceLineInput>? lines,
         List<AccountingError> errors)

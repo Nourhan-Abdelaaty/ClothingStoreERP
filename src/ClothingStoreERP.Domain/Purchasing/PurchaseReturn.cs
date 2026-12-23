@@ -202,19 +202,37 @@ public sealed class PurchaseReturn
             throw new InvalidOperationException("Previously reversed discount exceeds the original invoice discount.");
         }
 
-        var currentReturnQty = _lines.Sum(l => l.ReturnQuantity);
-        var isFinalReturn = (alreadyReturnedQuantity + currentReturnQty) == totalInvoiceAcceptedQuantity;
+        var currentPositiveReturnQty = _lines
+            .Where(l => l.GrossReturnAmount > 0m)
+            .Sum(l => l.ReturnQuantity);
+        var isFinalReturn = totalInvoiceAcceptedQuantity > 0m
+            && (alreadyReturnedQuantity + currentPositiveReturnQty) == totalInvoiceAcceptedQuantity;
 
         var orderedLines = _lines.OrderBy(l => l.PurchaseInvoiceLineId).ToList();
+        var lastPositiveLineIndex = -1;
+        for (var i = 0; i < orderedLines.Count; i++)
+        {
+            if (orderedLines[i].GrossReturnAmount > 0m)
+            {
+                lastPositiveLineIndex = i;
+            }
+        }
+
         decimal allocatedSoFar = 0m;
 
         for (var i = 0; i < orderedLines.Count; i++)
         {
             var line = orderedLines[i];
-            var isLastLine = i == orderedLines.Count - 1;
+            if (line.GrossReturnAmount <= 0m)
+            {
+                line.ApplyDiscountProration(0m);
+                continue;
+            }
+
+            var isLastPositiveLine = i == lastPositiveLineIndex;
             decimal share;
 
-            if (isFinalReturn && isLastLine)
+            if (isFinalReturn && isLastPositiveLine)
             {
                 share = MoneyValidation.Round2(remainingDiscount - allocatedSoFar);
             }

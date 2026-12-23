@@ -73,6 +73,19 @@ internal sealed class AccountingSeedProvisioner : IAccountingSeedProvisioner
         new("5300", "Operating Expenses", "المصروفات التشغيلية", AccountType.Expense, NormalBalance.Debit, false, false, "5000", null)
     ];
 
+    internal static AccountType? GetExpectedAccountTypeForMappingKey(string normalizedMappingKey)
+    {
+        if (string.IsNullOrWhiteSpace(normalizedMappingKey))
+        {
+            return null;
+        }
+
+        var def = DefaultAccounts.FirstOrDefault(
+            d => d.MappingKey is not null
+                 && string.Equals(d.MappingKey, normalizedMappingKey.Trim(), StringComparison.OrdinalIgnoreCase));
+        return def?.Type;
+    }
+
     public AccountingSeedProvisioner(
         ApplicationDbContext dbContext,
         TimeProvider timeProvider,

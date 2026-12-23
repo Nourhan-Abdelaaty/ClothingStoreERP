@@ -189,16 +189,18 @@ public sealed class SalesAccountingSqlTests
             Assert.Equal(100m, GetLineAmount(promoCogs, "5100", debit: true));
             Assert.Equal(100m, GetLineAmount(promoCogs, "1130", debit: false));
 
-            // 6. Zero-value/uncosted stock balance blocks atomically with InvalidInventoryCostState (no silent 0-cost sale or GL entry).
+            // 6. Zero-value stock balance sells cleanly with 0.00 COGS and skips zero-total JEs under V1 zero-cost policy.
             var sampleRes = await sales.CompletePosSaleAsync(
                 new CompletePosSaleInput(
                     null, SaleType.Cash, Today, DiscountType.None, 0m,
                     [new SalesInvoiceLineInput(varSampleId, 1m)],
                     []),
                 adminId);
-            Assert.Equal(SalesOutcome.Conflict, sampleRes.Outcome);
-            Assert.Contains(sampleRes.Errors!, e => e.Code == "InvalidInventoryCostState");
-            Assert.False(await db.JournalEntries.AsNoTracking().AnyAsync(e => e.Description.Contains("S8-SAMP")));
+            Assert.Equal(SalesOutcome.Succeeded, sampleRes.Outcome);
+            var sampleBal = await db.StockBalances.AsNoTracking().SingleAsync(b => b.ProductVariantId == varSampleId);
+            Assert.Equal(1m, sampleBal.QuantityOnHand);
+            Assert.Equal(0.00m, sampleBal.RemainingValue);
+            Assert.False(await db.JournalEntries.AsNoTracking().AnyAsync(e => e.SourceDocumentId == sampleRes.Value));
 
             // Verify incremental AR & Customer Credit variances are EXACT 0.00 (excluding the deliberate flag-off sale above).
             var afterRecon = await GetReconMapAsync(accounting, Today);

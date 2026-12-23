@@ -147,17 +147,17 @@ public sealed class InventoryAccountingIntegrationTests
         }
     }
 
-    // --- Task 9.1d: Zero-Cost Validation & Localization (DEC-09-02) ---
+    // --- Approved V1 Zero-Cost Inventory Policy (superseding DEC-09-02 Option B) ---
 
     [Theory]
-    [InlineData(true, 0.00, InventoryOutcome.ValidationFailed, "TotalValueMustBePositive")]
+    [InlineData(true, 0.00, null, null)]
     [InlineData(true, -0.01, InventoryOutcome.ValidationFailed, "InvalidTotalValue")]
     [InlineData(true, 0.01, null, null)]
     [InlineData(true, 250.00, null, null)]
     [InlineData(false, 0.00, null, null)]
     [InlineData(false, -1.00, InventoryOutcome.ValidationFailed, "InvalidTotalValue")]
     [InlineData(false, 10.00, null, null)]
-    public void ValidatePositiveTotalValueWhenActive_EnforcesFlagAwareDec0902(
+    public void ValidatePositiveTotalValueWhenActive_AllowsZeroAndRejectsNegative(
         bool isActive,
         double totalValueDouble,
         InventoryOutcome? expectedOutcome,

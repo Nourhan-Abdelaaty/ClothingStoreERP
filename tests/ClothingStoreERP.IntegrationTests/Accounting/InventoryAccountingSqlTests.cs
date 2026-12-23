@@ -629,37 +629,38 @@ public sealed class InventoryAccountingSqlTests
             // --- Flag ON ---
             await SetInventoryFlagAsync(db, true);
 
-            // 1. Positive-qty Opening Balance with TotalValue = 0.00 -> TotalValueMustBePositive.
+            // 1. Positive-qty Opening Balance with TotalValue = 0.00 is now valid under V1 zero-cost policy.
             _factory.Clock.SetUtcNow(new DateTimeOffset(2025, 12, 31, 10, 0, 0, TimeSpan.Zero));
             var obZero = await inventory.PostOpeningBalanceBatchAsync(
                 new CreateOpeningBalanceBatchInput([new OpeningBalanceLineInput(obOnVar, 5m, TotalValue: 0m)]), adminId);
-            Assert.Equal(InventoryOutcome.ValidationFailed, obZero.Outcome);
-            Assert.Contains(obZero.Errors!, e => e.Code == "TotalValueMustBePositive");
+            Assert.Equal(InventoryOutcome.Succeeded, obZero.Outcome);
+            tracker.OpeningBalanceBatchIds.Add(obZero.Value);
+            Assert.False(await db.JournalEntries.AsNoTracking().AnyAsync(e => e.SourceDocumentId == obZero.Value));
 
             var obNeg = await inventory.PostOpeningBalanceBatchAsync(
                 new CreateOpeningBalanceBatchInput([new OpeningBalanceLineInput(obOnVar, 5m, TotalValue: -1m)]), adminId);
             Assert.Equal(InventoryOutcome.ValidationFailed, obNeg.Outcome);
             Assert.Contains(obNeg.Errors!, e => e.Code == "InvalidTotalValue");
 
-            // 2. Manual Adjustment Increase with TotalValue = 0.00 -> TotalValueMustBePositive.
+            // 2. Manual Adjustment Increase with TotalValue = 0.00 is now valid and skips zero-total JE.
             _factory.Clock.SetUtcNow(DefaultClockUtc);
             var adjZero = await inventory.PostManualAdjustmentAsync(
                 new ManualAdjustmentInput(adjOnVar, StockMovementDirection.Increase, 2m, $"Zero-{tracker.Tag}", TotalValue: 0m), adminId);
-            Assert.Equal(InventoryOutcome.ValidationFailed, adjZero.Outcome);
-            Assert.Contains(adjZero.Errors!, e => e.Code == "TotalValueMustBePositive");
+            Assert.Equal(InventoryOutcome.Succeeded, adjZero.Outcome);
+            Assert.False(await db.JournalEntries.AsNoTracking().AnyAsync(e => e.SourceDocumentId == adjZero.Value));
 
             var adjNeg = await inventory.PostManualAdjustmentAsync(
                 new ManualAdjustmentInput(adjOnVar, StockMovementDirection.Increase, 2m, $"Neg-{tracker.Tag}", TotalValue: -1m), adminId);
             Assert.Equal(InventoryOutcome.ValidationFailed, adjNeg.Outcome);
             Assert.Contains(adjNeg.Errors!, e => e.Code == "InvalidTotalValue");
 
-            // Positive value succeeds.
+            // Positive value blends cleanly into zero-cost stock (2 @ 0.00 + 2 @ 100.00 => 4 @ 100.00, MWAC 25.00).
             var adjPos = await inventory.PostManualAdjustmentAsync(
                 new ManualAdjustmentInput(adjOnVar, StockMovementDirection.Increase, 2m, $"Pos-{tracker.Tag}", TotalValue: 100m), adminId);
             Assert.Equal(InventoryOutcome.Succeeded, adjPos.Outcome);
             tracker.JournalEntryIds.Add((await GetSingleJeForSourceAsync(db, "ManualAdjustment", adjPos.Value)).Id);
 
-            // 3. Zero-stock Stocktake Surplus with TotalValue = 0.00 -> TotalValueMustBePositive.
+            // 3. Zero-stock Stocktake Surplus with TotalValue = 0.00 is now valid and skips zero-total JE.
             var stOn = (await inventory.CreateStocktakeDraftAsync(
                 new CreateStocktakeInput(StocktakeScopeType.Subset, ProductVariantIds: [stOnVar]), adminId)).Value;
             tracker.StocktakeSessionIds.Add(stOn);
@@ -671,8 +672,8 @@ public sealed class InventoryAccountingSqlTests
             Assert.Equal(InventoryOutcome.Succeeded, (await inventory.SaveStocktakeCountsAsync(
                 new SaveStocktakeCountsInput(stOn, [new StocktakeCountLineInput(stOnVar, 2m, TotalValue: 0m)]))).Outcome);
             var stZeroPost = await inventory.PostStocktakeAsync(stOn, adminId);
-            Assert.Equal(InventoryOutcome.ValidationFailed, stZeroPost.Outcome);
-            Assert.Contains(stZeroPost.Errors!, e => e.Code == "TotalValueMustBePositive");
+            Assert.Equal(InventoryOutcome.Succeeded, stZeroPost.Outcome);
+            Assert.Empty(await db.JournalEntries.AsNoTracking().Where(e => e.SourceDocumentId == stOn).ToListAsync());
 
             // 4. Zero-variance Stocktake line (0 -> 0, null/0 TotalValue) remains valid!
             var stZeroVariance = (await inventory.CreateStocktakeDraftAsync(
@@ -752,9 +753,11 @@ public sealed class InventoryAccountingSqlTests
 
             var legacyDec = await inventory.PostManualAdjustmentAsync(
                 new ManualAdjustmentInput(legacyVarId, StockMovementDirection.Decrease, 1m, $"LegacyDec-{tracker.Tag}"), adminId);
-            Assert.Equal(InventoryOutcome.Conflict, legacyDec.Outcome);
-            Assert.Contains(legacyDec.Errors!, e => e.Code == "InvalidInventoryCostState");
-            Assert.False(await db.StockMovements.AsNoTracking().AnyAsync(m => m.ProductVariantId == legacyVarId));
+            Assert.Equal(InventoryOutcome.Succeeded, legacyDec.Outcome);
+            var legacyBal = await db.StockBalances.AsNoTracking().SingleAsync(b => b.WarehouseId == warehouseId && b.ProductVariantId == legacyVarId);
+            Assert.Equal(4m, legacyBal.QuantityOnHand);
+            Assert.Equal(0.00m, legacyBal.RemainingValue);
+            Assert.False(await db.JournalEntries.AsNoTracking().AnyAsync(e => e.SourceDocumentId == legacyDec.Value));
 
             // 2. Closed-period rollback: close 2026-12, verify full rollback (zero balance/movement/JE).
             var decPeriod = await db.AccountingPeriods.AsNoTracking()

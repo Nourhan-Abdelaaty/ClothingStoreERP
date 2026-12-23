@@ -47,15 +47,30 @@ public static class InventoryCosting
         }
 
         var ordered = acceptedLines.OrderBy(l => l.LineId).ToList();
+        var lastPositiveLineIndex = -1;
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            if (ordered[i].LineTotal > 0m)
+            {
+                lastPositiveLineIndex = i;
+            }
+        }
+
         decimal allocatedSoFar = 0m;
 
         for (var i = 0; i < ordered.Count; i++)
         {
             var line = ordered[i];
-            var isLast = i == ordered.Count - 1;
+            if (line.LineTotal <= 0m)
+            {
+                result[line.LineId] = 0m;
+                continue;
+            }
+
+            var isLastPositive = i == lastPositiveLineIndex;
             decimal netCost;
 
-            if (isLast)
+            if (isLastPositive)
             {
                 netCost = MoneyValidation.Round2(invoiceFinalTotal - allocatedSoFar);
             }

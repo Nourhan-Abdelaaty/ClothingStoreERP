@@ -373,6 +373,16 @@ internal sealed class AccountingStore : IAccountingStore
             }
             else
             {
+                var isMapped = !account.IsSystemAccount
+                    && await _dbContext.AccountMappings
+                        .AsNoTracking()
+                        .AnyAsync(m => m.AccountId == accountId, cancellationToken);
+                var mappingGuardError = EvaluateDeactivationMappingGuard(account.IsSystemAccount, isMapped);
+                if (mappingGuardError is not null)
+                {
+                    return AccountingResult.Conflict(mappingGuardError.Code, mappingGuardError.Field, mappingGuardError.Message);
+                }
+
                 account.Deactivate(timestampUtc, performedByUserId);
             }
 
@@ -585,6 +595,11 @@ internal sealed class AccountingStore : IAccountingStore
             _dbContext.ChangeTracker.Clear();
             return AccountingResult.Conflict("ConcurrencyConflict");
         }
+        catch (DbUpdateException ex)
+        {
+            _dbContext.ChangeTracker.Clear();
+            return MapDbUpdateFailure("ClosePeriod", ex);
+        }
         catch (DbException ex)
         {
             _dbContext.ChangeTracker.Clear();
@@ -642,6 +657,11 @@ internal sealed class AccountingStore : IAccountingStore
         {
             _dbContext.ChangeTracker.Clear();
             return AccountingResult.Conflict("ConcurrencyConflict");
+        }
+        catch (DbUpdateException ex)
+        {
+            _dbContext.ChangeTracker.Clear();
+            return MapDbUpdateFailure("ReopenPeriod", ex);
         }
         catch (DbException ex)
         {
@@ -1235,6 +1255,15 @@ internal sealed class AccountingStore : IAccountingStore
                 }
             }
 
+            // P5-F02: Restrict Opening Balance journal entries to balance-sheet accounts (Asset, Liability, Equity).
+            var accountTypeError = await ValidateOpeningBalanceAccountTypesAsync(input.Lines, cancellationToken);
+            if (accountTypeError is not null)
+            {
+                await AccountingPostingEngine.RollbackSafelyAsync(tx);
+                _dbContext.ChangeTracker.Clear();
+                return AccountingResult<Guid>.Validation(accountTypeError);
+            }
+
             // Phase 9 (Task 9.1b / DEC-09-01 Option A): Enforce canonical WarehouseId & symmetric Inventory guard.
             var inventoryGuardError = await ValidateAccountingInventoryOpeningBalanceGuardAsync(input, cancellationToken);
             if (inventoryGuardError is not null)
@@ -1417,6 +1446,12 @@ internal sealed class AccountingStore : IAccountingStore
                     "Mapped target account must exist, be active, and be postable.");
             }
 
+            var typeError = ValidateMappingAccountType(normalizedKey, account.AccountType);
+            if (typeError is not null)
+            {
+                return AccountingResult.Conflict(typeError.Code, typeError.Field, typeError.Message);
+            }
+
             mapping.RemapAccount(account.Id, timestampUtc, performedByUserId);
             await _dbContext.SaveChangesAsync(cancellationToken);
             return AccountingResult.Success();
@@ -1430,6 +1465,11 @@ internal sealed class AccountingStore : IAccountingStore
         {
             _dbContext.ChangeTracker.Clear();
             return AccountingResult.Conflict("ConcurrencyConflict");
+        }
+        catch (DbUpdateException ex)
+        {
+            _dbContext.ChangeTracker.Clear();
+            return MapDbUpdateFailure("RemapAccount", ex);
         }
         catch (DbException ex)
         {
@@ -1635,6 +1675,7 @@ internal sealed class AccountingStore : IAccountingStore
             totalCloseCr = MoneyValidation.Round2(totalCloseCr);
 
             var isBalanced = totalOpenDr == totalOpenCr && totalPerDr == totalPerCr && totalCloseDr == totalCloseCr;
+            var periodWarning = await BuildPeriodWarningAsync(criteria.FromDate, criteria.ToDate, cancellationToken);
 
             return AccountingResult<TrialBalanceResult>.Success(new TrialBalanceResult(
                 criteria.FromDate,
@@ -1646,7 +1687,8 @@ internal sealed class AccountingStore : IAccountingStore
                 totalCloseDr,
                 totalCloseCr,
                 isBalanced,
-                resultLines));
+                resultLines,
+                periodWarning));
         }
         catch (OperationCanceledException)
         {
@@ -2612,6 +2654,135 @@ internal sealed class AccountingStore : IAccountingStore
             PostingOutcome.Conflict => new AccountingResult<T>(AccountingOutcome.Conflict, default, errors),
             _ => new AccountingResult<T>(AccountingOutcome.Failure, default, errors)
         };
+    }
+
+    internal static AccountingError? ValidateMappingAccountType(
+        string normalizedMappingKey,
+        AccountType actualAccountType)
+    {
+        var expectedType = AccountingSeedProvisioner.GetExpectedAccountTypeForMappingKey(normalizedMappingKey);
+        if (expectedType.HasValue && actualAccountType != expectedType.Value)
+        {
+            return new AccountingError(
+                "AccountTypeMismatch",
+                nameof(RemapAccountInput.AccountId),
+                $"Mapping '{normalizedMappingKey}' requires account type {expectedType.Value}, not {actualAccountType}.");
+        }
+
+        return null;
+    }
+
+    internal static AccountingError? ValidateOpeningBalanceAccountType(
+        int lineIndex,
+        AccountType accountType)
+    {
+        if (!AccountingUseCases.IsBalanceSheetAccountType(accountType))
+        {
+            return new AccountingError(
+                "OpeningBalanceAccountTypeNotAllowed",
+                $"Lines[{lineIndex}]",
+                $"Opening balance entries may only use Asset, Liability, or Equity accounts (found {accountType}).");
+        }
+
+        return null;
+    }
+
+    internal static AccountingError? EvaluateDeactivationMappingGuard(bool isSystemAccount, bool isMapped)
+    {
+        if (!isSystemAccount && isMapped)
+        {
+            return new AccountingError(
+                "AccountMappedCannotDeactivate",
+                "accountId",
+                "An account currently referenced by an account mapping cannot be deactivated.");
+        }
+
+        return null;
+    }
+
+    private async Task<AccountingError?> ValidateOpeningBalanceAccountTypesAsync(
+        IReadOnlyList<AccountingOpeningBalanceLineInput> lines,
+        CancellationToken cancellationToken)
+    {
+        var accountIds = lines
+            .Where(l => l.AccountId.HasValue && l.AccountId.Value != Guid.Empty)
+            .Select(l => l.AccountId!.Value)
+            .Distinct()
+            .ToList();
+
+        var mappingKeys = lines
+            .Where(l => !string.IsNullOrWhiteSpace(l.MappingKey))
+            .Select(l => l.MappingKey!.Trim().ToUpperInvariant())
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        var accountTypesById = accountIds.Count > 0
+            ? await _dbContext.Accounts
+                .AsNoTracking()
+                .Where(a => accountIds.Contains(a.Id))
+                .ToDictionaryAsync(a => a.Id, a => a.AccountType, cancellationToken)
+            : [];
+
+        var mappedAccountIdsByKey = mappingKeys.Count > 0
+            ? await _dbContext.AccountMappings
+                .AsNoTracking()
+                .Where(m => mappingKeys.Contains(EF.Property<string>(m, AccountingModelConstants.NormalizedMappingKeyColumn)))
+                .Select(m => new
+                {
+                    Key = EF.Property<string>(m, AccountingModelConstants.NormalizedMappingKeyColumn),
+                    m.AccountId
+                })
+                .ToDictionaryAsync(x => x.Key, x => x.AccountId, StringComparer.Ordinal, cancellationToken)
+            : [];
+
+        var missingMappedIds = mappedAccountIdsByKey.Values
+            .Where(id => !accountTypesById.ContainsKey(id))
+            .Distinct()
+            .ToList();
+
+        if (missingMappedIds.Count > 0)
+        {
+            var extraTypes = await _dbContext.Accounts
+                .AsNoTracking()
+                .Where(a => missingMappedIds.Contains(a.Id))
+                .ToDictionaryAsync(a => a.Id, a => a.AccountType, cancellationToken);
+            foreach (var kvp in extraTypes)
+            {
+                accountTypesById[kvp.Key] = kvp.Value;
+            }
+        }
+
+        for (var i = 0; i < lines.Count; i++)
+        {
+            var line = lines[i];
+            Guid resolvedId = Guid.Empty;
+            if (line.AccountId.HasValue && line.AccountId.Value != Guid.Empty)
+            {
+                resolvedId = line.AccountId.Value;
+            }
+            else if (!string.IsNullOrWhiteSpace(line.MappingKey)
+                     && mappedAccountIdsByKey.TryGetValue(line.MappingKey.Trim().ToUpperInvariant(), out var mappedId))
+            {
+                resolvedId = mappedId;
+            }
+
+            if (resolvedId != Guid.Empty && accountTypesById.TryGetValue(resolvedId, out var accountType))
+            {
+                var error = ValidateOpeningBalanceAccountType(i, accountType);
+                if (error is not null)
+                {
+                    return error;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    internal AccountingResult MapDbUpdateFailure(string operation, DbUpdateException exception)
+    {
+        LogFailure(operation, exception);
+        return AccountingResult.Failure("AccountingPersistenceFailure");
     }
 
     private void LogFailure(string operation, Exception exception)

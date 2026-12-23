@@ -519,6 +519,34 @@
         syncCustomerCreditOption();
     }
 
+    let isSubmitting = false;
+    form.addEventListener("submit", e => {
+        if (isSubmitting) {
+            e.preventDefault();
+            return;
+        }
+        if (e.defaultPrevented) {
+            return;
+        }
+        if (window.jQuery && window.jQuery.fn.valid && window.jQuery(form).data("validator") && !window.jQuery(form).valid()) {
+            return;
+        }
+        isSubmitting = true;
+        form.setAttribute("aria-busy", "true");
+        form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(btn => {
+            btn.disabled = true;
+        });
+    });
+    window.addEventListener("pageshow", e => {
+        if (e.persisted) {
+            isSubmitting = false;
+            form.removeAttribute("aria-busy");
+            form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(btn => {
+                btn.disabled = false;
+            });
+        }
+    });
+
     body.querySelectorAll("tr[data-variant-id]").forEach(bindRow);
     recalc();
 })();

@@ -1589,6 +1589,12 @@ internal sealed class PurchasingStore : IPurchasingStore
                 _dbContext.ChangeTracker.Clear();
                 return PurchasingResult.Cancelled();
             }
+            catch (DbUpdateConcurrencyException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return PurchasingResult.Conflict("ConcurrencyConflict", null, "The payment changed concurrently. Please retry.");
+            }
             catch (DbUpdateException exception)
             {
                 await RollbackSafelyAsync(transaction);
@@ -2184,8 +2190,16 @@ internal sealed class PurchasingStore : IPurchasingStore
                         "Original invoice subtotal must be positive when prorating an invoice-level discount."));
                 }
 
-                var totalInvoiceAcceptedQty = invoice.Lines.Sum(l => l.AcceptedQuantity);
-                var alreadyReturnedQty = returnedByLine.Values.Sum();
+                var positiveInvoiceLineIds = invoice.Lines
+                    .Where(l => l.AcceptedQuantity > 0m && l.LineTotal > 0m)
+                    .Select(l => l.Id)
+                    .ToHashSet();
+                var totalInvoicePositiveAcceptedQty = invoice.Lines
+                    .Where(l => positiveInvoiceLineIds.Contains(l.Id))
+                    .Sum(l => l.AcceptedQuantity);
+                var alreadyReturnedPositiveQty = returnedByLine
+                    .Where(kvp => positiveInvoiceLineIds.Contains(kvp.Key))
+                    .Sum(kvp => kvp.Value);
                 var previouslyReversedDiscount = await _dbContext.PurchaseReturnLines
                     .AsNoTracking()
                     .Join(
@@ -2199,8 +2213,8 @@ internal sealed class PurchasingStore : IPurchasingStore
                 purchaseReturn.ApplyDiscountProration(
                     invoice.Subtotal,
                     invoice.DiscountAmount,
-                    totalInvoiceAcceptedQty,
-                    alreadyReturnedQty,
+                    totalInvoicePositiveAcceptedQty,
+                    alreadyReturnedPositiveQty,
                     previouslyReversedDiscount);
 
                 foreach (var line in purchaseReturn.Lines)
@@ -2580,7 +2594,7 @@ internal sealed class PurchasingStore : IPurchasingStore
         }
     }
 
-    private PurchasingResult MapDbUpdateException(string operation, DbUpdateException exception)
+    internal PurchasingResult MapDbUpdateException(string operation, DbUpdateException exception)
     {
         if (exception.InnerException is SqlException sqlException)
         {
@@ -2823,6 +2837,12 @@ internal sealed class PurchasingStore : IPurchasingStore
                 _dbContext.ChangeTracker.Clear();
                 return PurchasingResult<Guid>.Cancelled();
             }
+            catch (DbUpdateConcurrencyException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return PurchasingResult<Guid>.Conflict("ConcurrencyConflict", null, "The invoice or supplier credit changed concurrently. Please retry.");
+            }
             catch (DbUpdateException exception)
             {
                 await RollbackSafelyAsync(transaction);
@@ -2956,6 +2976,12 @@ internal sealed class PurchasingStore : IPurchasingStore
                 await RollbackSafelyAsync(transaction);
                 _dbContext.ChangeTracker.Clear();
                 return PurchasingResult<Guid>.Cancelled();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return PurchasingResult<Guid>.Conflict("ConcurrencyConflict", null, "The supplier credit or refund changed concurrently. Please retry.");
             }
             catch (DbUpdateException exception)
             {

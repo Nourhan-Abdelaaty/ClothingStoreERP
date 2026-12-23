@@ -377,7 +377,8 @@ public sealed record TrialBalanceResult(
     decimal TotalClosingDebit,
     decimal TotalClosingCredit,
     bool IsBalanced,
-    IReadOnlyList<TrialBalanceLineDto> Lines);
+    IReadOnlyList<TrialBalanceLineDto> Lines,
+    FinancialReportPeriodWarningDto? PeriodWarning = null);
 
 public sealed record PurchaseDiscountReportCriteria(
     DateOnly FromDate,

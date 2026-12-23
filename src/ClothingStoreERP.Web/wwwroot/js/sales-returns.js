@@ -402,6 +402,34 @@
         }
     });
 
+    let isSubmitting = false;
+    form.addEventListener("submit", function (e) {
+        if (isSubmitting) {
+            e.preventDefault();
+            return;
+        }
+        if (e.defaultPrevented) {
+            return;
+        }
+        if (window.jQuery && window.jQuery.fn.valid && window.jQuery(form).data("validator") && !window.jQuery(form).valid()) {
+            return;
+        }
+        isSubmitting = true;
+        form.setAttribute("aria-busy", "true");
+        form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (btn) {
+            btn.disabled = true;
+        });
+    });
+    window.addEventListener("pageshow", function (e) {
+        if (e.persisted) {
+            isSubmitting = false;
+            form.removeAttribute("aria-busy");
+            form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(function (btn) {
+                btn.disabled = false;
+            });
+        }
+    });
+
     toggleExchangeSection();
     recalculatePreview();
 })();

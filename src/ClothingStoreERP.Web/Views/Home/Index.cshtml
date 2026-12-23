@@ -110,6 +110,8 @@
 
     @{
         var s = Model.Summary;
+        var fromDateIso = Model.FromDate.ToString("yyyy-MM-dd", numberFormat);
+        var toDateIso = Model.ToDate.ToString("yyyy-MM-dd", numberFormat);
         var hasTrendData = s.Trend.Buckets.Any(b => b.NetSales != 0m || b.NetPurchases != 0m);
         var trendSubtitleKey = s.Trend.Granularity switch
         {
@@ -143,10 +145,10 @@
                     <span class="dash-kpi-unit">@currency</span>
                 </div>
                 <div class="dash-kpi-meta">
-                    <span>@string.Format(Localizer["Dashboard_Kpi_NetSalesMeta"].Value, s.Sales.ApprovedInvoiceCount.ToString("N0", numberFormat), s.Sales.AverageOrderValue.ToString("N0", numberFormat))</span>
+                    <span>@string.Format(Localizer["Dashboard_Kpi_NetSalesMeta"].Value, s.Sales.ApprovedInvoiceCount.ToString("N0", numberFormat), s.Sales.AverageOrderValue.ToString("N2", numberFormat))</span>
                     @if (s.Sales.ApprovedReturns > 0m)
                     {
-                        <span class="dash-kpi-chip is-muted">@string.Format(Localizer["Dashboard_Kpi_ReturnsHint"].Value, s.Sales.ApprovedReturns.ToString("N0", numberFormat))</span>
+                        <span class="dash-kpi-chip is-muted">@string.Format(Localizer["Dashboard_Kpi_ReturnsHint"].Value, s.Sales.ApprovedReturns.ToString("N2", numberFormat))</span>
                     }
                 </div>
             </article>
@@ -170,7 +172,7 @@
                     <span>@string.Format(Localizer["Dashboard_Kpi_NetPurchasesMeta"].Value, s.Purchasing.ApprovedInvoiceCount.ToString("N0", numberFormat))</span>
                     @if (s.Purchasing.ApprovedReturns > 0m)
                     {
-                        <span class="dash-kpi-chip is-muted">@string.Format(Localizer["Dashboard_Kpi_ReturnsHint"].Value, s.Purchasing.ApprovedReturns.ToString("N0", numberFormat))</span>
+                        <span class="dash-kpi-chip is-muted">@string.Format(Localizer["Dashboard_Kpi_ReturnsHint"].Value, s.Purchasing.ApprovedReturns.ToString("N2", numberFormat))</span>
                     }
                 </div>
             </article>
@@ -232,12 +234,12 @@
                         <span class="dash-legend-item">
                             <span class="dash-legend-dot is-sales"></span>
                             <span>@Localizer["Dashboard_Kpi_NetSales"]</span>
-                            <strong dir="ltr">@s.Sales.NetSales.ToString("N0", numberFormat)</strong>
+                            <strong dir="ltr">@s.Sales.NetSales.ToString("N2", numberFormat)</strong>
                         </span>
                         <span class="dash-legend-item">
                             <span class="dash-legend-dot is-purchases"></span>
                             <span>@Localizer["Dashboard_Kpi_NetPurchases"]</span>
-                            <strong dir="ltr">@s.Purchasing.NetPurchases.ToString("N0", numberFormat)</strong>
+                            <strong dir="ltr">@s.Purchasing.NetPurchases.ToString("N2", numberFormat)</strong>
                         </span>
                     </div>
                 </div>
@@ -405,15 +407,15 @@
                 </div>
                 <div class="erp-panel-body p-2">
                     @{
-                        var alerts = new List<(string Label, int Count, string Controller, string Action, string? RouteKey, string? RouteValue, string Tone)>
+                        var alerts = new List<(string Label, string? Hint, int Count, string Controller, string Action, string? RouteKey, string? RouteValue, string Tone)>
                         {
-                            (Localizer["Dashboard_Attention_OutOfStock"].Value, s.PendingActions.OutOfStockActiveVariants, "Inventory", "Index", "StockState", nameof(StockFilterState.OutOfStock), "danger"),
-                            (Localizer["Dashboard_Attention_Uncosted"].Value, s.PendingActions.UncostedPositiveStockVariants, "Inventory", "Index", null, null, "warning"),
-                            (Localizer["Dashboard_Attention_DraftSales"].Value, s.PendingActions.DraftSalesInvoices, "Sales", "Invoices", "Status", nameof(SalesInvoiceStatus.Draft), "accent"),
-                            (Localizer["Dashboard_Attention_DraftPurchases"].Value, s.PendingActions.DraftPurchaseInvoices, "Purchasing", "Invoices", "Status", nameof(PurchaseInvoiceStatus.Draft), "accent"),
-                            (Localizer["Dashboard_Attention_DraftPurchaseReturns"].Value, s.PendingActions.DraftPurchaseReturns, "Purchasing", "Returns", "Status", nameof(PurchaseReturnStatus.Draft), "accent"),
-                            (Localizer["Dashboard_Attention_DraftStocktakes"].Value, s.PendingActions.DraftStocktakes, "Inventory", "Stocktakes", "Status", nameof(StocktakeStatus.Draft), "info"),
-                            (Localizer["Dashboard_Attention_DraftJournals"].Value, s.PendingActions.DraftJournalEntries, "Accounting", "JournalEntries", "Status", nameof(JournalEntryStatus.Draft), "info")
+                            (Localizer["Dashboard_Attention_OutOfStock"].Value, null, s.PendingActions.OutOfStockActiveVariants, "Inventory", "Index", "StockState", nameof(StockFilterState.OutOfStock), "danger"),
+                            (Localizer["Dashboard_Attention_Uncosted"].Value, Localizer["Dashboard_Attention_UncostedHint"].Value, s.PendingActions.UncostedPositiveStockVariants, "Inventory", "Index", null, null, "warning"),
+                            (Localizer["Dashboard_Attention_DraftSales"].Value, null, s.PendingActions.DraftSalesInvoices, "Sales", "Invoices", "Status", nameof(SalesInvoiceStatus.Draft), "accent"),
+                            (Localizer["Dashboard_Attention_DraftPurchases"].Value, null, s.PendingActions.DraftPurchaseInvoices, "Purchasing", "Invoices", "Status", nameof(PurchaseInvoiceStatus.Draft), "accent"),
+                            (Localizer["Dashboard_Attention_DraftPurchaseReturns"].Value, null, s.PendingActions.DraftPurchaseReturns, "Purchasing", "Returns", "Status", nameof(PurchaseReturnStatus.Draft), "accent"),
+                            (Localizer["Dashboard_Attention_DraftStocktakes"].Value, null, s.PendingActions.DraftStocktakes, "Inventory", "Stocktakes", "Status", nameof(StocktakeStatus.Draft), "info"),
+                            (Localizer["Dashboard_Attention_DraftJournals"].Value, null, s.PendingActions.DraftJournalEntries, "Accounting", "JournalEntries", "Status", nameof(JournalEntryStatus.Draft), "info")
                         };
                         var visibleAlerts = alerts.Where(a => a.Count > 0).ToList();
                     }
@@ -440,7 +442,13 @@
                                 <li>
                                     <a href="@url" class="dash-action-item">
                                         <span class="dash-action-dot is-@alert.Tone" aria-hidden="true"></span>
-                                        <span class="dash-action-label">@alert.Label</span>
+                                        <span class="dash-action-label">
+                                            @alert.Label
+                                            @if (!string.IsNullOrWhiteSpace(alert.Hint))
+                                            {
+                                                <span class="d-block small text-muted fw-normal mt-1">@alert.Hint</span>
+                                            }
+                                        </span>
                                         <span class="dash-action-count is-@alert.Tone" dir="ltr">@alert.Count</span>
                                         <span class="dash-action-chevron" aria-hidden="true">
                                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
@@ -477,7 +485,7 @@
                     <div class="dash-mini-metrics">
                         <div class="dash-mini-metric">
                             <span class="dash-mini-label">@Localizer["Dashboard_Inventory_UnitsOnHand"]</span>
-                            <strong class="dash-mini-value" dir="ltr">@s.Inventory.TotalUnitsOnHand.ToString("N0", numberFormat)</strong>
+                            <strong class="dash-mini-value" dir="ltr">@s.Inventory.TotalUnitsOnHand.ToString("#,##0.###", numberFormat)</strong>
                         </div>
                         <div class="dash-mini-metric">
                             <span class="dash-mini-label">@Localizer["Dashboard_Inventory_ActiveProducts"]</span>
@@ -561,15 +569,66 @@
                     }
 
                     <div class="dash-payments-footer mt-auto">
-                        <a class="dash-summary-link" asp-controller="Sales" asp-action="Payments">
+                        <a class="dash-summary-link"
+                           asp-controller="Sales"
+                           asp-action="Payments"
+                           asp-route-FromDate="@fromDateIso"
+                           asp-route-ToDate="@toDateIso"
+                           asp-route-Status="Active">
                             <span class="small text-muted">@Localizer["Dashboard_Payments_Collected"]</span>
                             <strong class="dash-tabular" dir="ltr">@s.Sales.TotalCollections.ToString("N2", numberFormat) @currency</strong>
                         </a>
-                        <a class="dash-summary-link" asp-controller="Purchasing" asp-action="Payments">
+                        <a class="dash-summary-link"
+                           asp-controller="Purchasing"
+                           asp-action="Payments"
+                           asp-route-FromDate="@fromDateIso"
+                           asp-route-ToDate="@toDateIso"
+                           asp-route-Status="Active">
                             <span class="small text-muted">@Localizer["Dashboard_Payments_PaidOut"]</span>
                             <strong class="dash-tabular" dir="ltr">@s.Purchasing.TotalPaymentsOut.ToString("N2", numberFormat) @currency</strong>
                         </a>
                     </div>
+
+                    @if (s.Sales.CustomerCreditApplied > 0m
+                         || s.Sales.CashRefunds > 0m
+                         || s.Purchasing.SupplierCreditSettlements > 0m
+                         || s.Purchasing.SupplierRefunds > 0m)
+                    {
+                        <dl class="dash-fin-list mt-2 mb-0">
+                            @if (s.Sales.CashRefunds > 0m)
+                            {
+                                <div class="dash-fin-row">
+                                    <dt>@Localizer["Dashboard_Payments_CashRefunds"]</dt>
+                                    <dd dir="ltr">@s.Sales.CashRefunds.ToString("N2", numberFormat) @currency</dd>
+                                </div>
+                                <div class="dash-fin-row">
+                                    <dt>@Localizer["Dashboard_Payments_NetCashMovement"]</dt>
+                                    <dd dir="ltr">@s.Sales.NetCashMovement.ToString("N2", numberFormat) @currency</dd>
+                                </div>
+                            }
+                            @if (s.Sales.CustomerCreditApplied > 0m)
+                            {
+                                <div class="dash-fin-row">
+                                    <dt>@Localizer["Dashboard_Payments_CustomerCreditApplied"]</dt>
+                                    <dd dir="ltr">@s.Sales.CustomerCreditApplied.ToString("N2", numberFormat) @currency</dd>
+                                </div>
+                            }
+                            @if (s.Purchasing.SupplierCreditSettlements > 0m)
+                            {
+                                <div class="dash-fin-row">
+                                    <dt>@Localizer["Dashboard_Payments_SupplierCreditSettlements"]</dt>
+                                    <dd dir="ltr">@s.Purchasing.SupplierCreditSettlements.ToString("N2", numberFormat) @currency</dd>
+                                </div>
+                            }
+                            @if (s.Purchasing.SupplierRefunds > 0m)
+                            {
+                                <div class="dash-fin-row">
+                                    <dt>@Localizer["Dashboard_Payments_SupplierRefunds"]</dt>
+                                    <dd dir="ltr">@s.Purchasing.SupplierRefunds.ToString("N2", numberFormat) @currency</dd>
+                                </div>
+                            }
+                        </dl>
+                    }
                 </div>
             </section>
         </div>
@@ -587,8 +646,6 @@
                         if (!s.Financial.IsPurchasingIntegrationActive) inactiveModules.Add(Localizer["Dashboard_Module_Purchasing"].Value);
                         if (!s.Financial.IsInventoryIntegrationActive) inactiveModules.Add(Localizer["Dashboard_Module_Inventory"].Value);
                         var glSeparator = isArabic ? "، " : ", ";
-                        var toDateIso = Model.ToDate.ToString("yyyy-MM-dd", numberFormat);
-                        var fromDateIso = Model.FromDate.ToString("yyyy-MM-dd", numberFormat);
                     }
                     @if (s.Financial.AllIntegrationsActive)
                     {
@@ -620,20 +677,29 @@
                             </div>
                         </div>
 
-                        <dl class="dash-fin-list mb-3">
-                            <div class="dash-fin-row">
-                                <dt>@Localizer["Dashboard_Financial_GrossProfit"]</dt>
-                                <dd dir="ltr">@s.Financial.GrossProfit.ToString("N2", numberFormat)</dd>
-                            </div>
-                            <div class="dash-fin-row">
-                                <dt>@Localizer["Dashboard_Financial_OperatingExpenses"]</dt>
-                                <dd dir="ltr">@s.Financial.OperatingExpenses.ToString("N2", numberFormat)</dd>
-                            </div>
-                            <div class="dash-fin-row is-total">
-                                <dt>@Localizer["Dashboard_Financial_NetIncome"]</dt>
-                                <dd dir="ltr" class="@(s.Financial.NetIncome < 0m ? "text-danger" : null)">@s.Financial.NetIncome.ToString("N2", numberFormat)</dd>
-                            </div>
-                        </dl>
+                        @if (!s.Financial.IsIncomeStatementAvailable)
+                        {
+                            <p class="dash-gl-notice mb-3" role="status">
+                                @Localizer["Dashboard_Financial_IncomeStatementUnavailable"]
+                            </p>
+                        }
+                        else
+                        {
+                            <dl class="dash-fin-list mb-3">
+                                <div class="dash-fin-row">
+                                    <dt>@Localizer["Dashboard_Financial_GrossProfit"]</dt>
+                                    <dd dir="ltr">@s.Financial.GrossProfit.ToString("N2", numberFormat)</dd>
+                                </div>
+                                <div class="dash-fin-row">
+                                    <dt>@Localizer["Dashboard_Financial_OperatingExpenses"]</dt>
+                                    <dd dir="ltr">@s.Financial.OperatingExpenses.ToString("N2", numberFormat)</dd>
+                                </div>
+                                <div class="dash-fin-row is-total">
+                                    <dt>@Localizer["Dashboard_Financial_NetIncome"]</dt>
+                                    <dd dir="ltr" class="@(s.Financial.NetIncome < 0m ? "text-danger" : null)">@s.Financial.NetIncome.ToString("N2", numberFormat)</dd>
+                                </div>
+                            </dl>
+                        }
                     }
 
                     @if (inactiveModules.Count > 0)

@@ -746,6 +746,11 @@ internal sealed class SalesStore : ISalesStore
             _dbContext.ChangeTracker.Clear();
             return SalesResult<Guid>.Validation(new SalesError("InvoiceValidationFailed", ex.ParamName, ex.Message));
         }
+        catch (DbUpdateException ex)
+        {
+            _dbContext.ChangeTracker.Clear();
+            return MapDbUpdateFailure<Guid>("CreateInvoiceDraft", ex);
+        }
         catch (Exception ex) when (ex is DbException)
         {
             _dbContext.ChangeTracker.Clear();
@@ -838,6 +843,12 @@ internal sealed class SalesStore : ISalesStore
                 await RollbackSafelyAsync(transaction);
                 _dbContext.ChangeTracker.Clear();
                 return SalesResult.Conflict("ConcurrencyConflict");
+            }
+            catch (DbUpdateException ex)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return MapDbUpdateFailure("UpdateInvoiceDraft", ex);
             }
             catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
             {
@@ -1048,6 +1059,12 @@ internal sealed class SalesStore : ISalesStore
                 _dbContext.ChangeTracker.Clear();
                 return SalesResult.Conflict("ConcurrencyConflict");
             }
+            catch (DbUpdateException ex)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return MapDbUpdateFailure("ApproveInvoiceDraft", ex);
+            }
             catch (OriginalCostUnavailableException origEx)
             {
                 await RollbackSafelyAsync(transaction);
@@ -1123,6 +1140,12 @@ internal sealed class SalesStore : ISalesStore
                 await RollbackSafelyAsync(transaction);
                 _dbContext.ChangeTracker.Clear();
                 return SalesResult.Conflict("ConcurrencyConflict");
+            }
+            catch (DbUpdateException ex)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return MapDbUpdateFailure("CancelInvoiceDraft", ex);
             }
             catch (DbException ex)
             {
@@ -1298,6 +1321,12 @@ internal sealed class SalesStore : ISalesStore
                 await RollbackSafelyAsync(transaction);
                 _dbContext.ChangeTracker.Clear();
                 return SalesResult<Guid>.Conflict("ConcurrencyConflict");
+            }
+            catch (DbUpdateException ex)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return MapDbUpdateFailure<Guid>("CompletePosSale", ex);
             }
             catch (OriginalCostUnavailableException origEx)
             {
@@ -1568,6 +1597,12 @@ internal sealed class SalesStore : ISalesStore
                 _dbContext.ChangeTracker.Clear();
                 return SalesResult<Guid>.Conflict("ConcurrencyConflict");
             }
+            catch (DbUpdateException ex)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return MapDbUpdateFailure<Guid>("RecordPayment", ex);
+            }
             catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
             {
                 await RollbackSafelyAsync(transaction);
@@ -1648,6 +1683,26 @@ internal sealed class SalesStore : ISalesStore
                     return SalesResult.Conflict("PaymentAlreadyVoided", null, "Sales payment is already voided.");
                 }
 
+                // P4-F02: Prevent voiding a Walk-in payment when remaining active paid amount would drop below cash refunds already issued.
+                if (!payment.CustomerId.HasValue)
+                {
+                    var activePaidBeforeVoid = await _dbContext.SalesPayments.AsNoTracking()
+                        .Where(p => p.SalesInvoiceId == payment.SalesInvoiceId && p.Status == SalesPaymentStatus.Active)
+                        .SumAsync(p => (decimal?)p.TotalAmount, cancellationToken) ?? 0m;
+                    var approvedCashRefunded = await _dbContext.SalesReturns.AsNoTracking()
+                        .Where(r => r.SalesInvoiceId == payment.SalesInvoiceId && r.Status == SalesReturnStatus.Approved)
+                        .SumAsync(r => (decimal?)r.CashRefundAmount, cancellationToken) ?? 0m;
+
+                    if (!CanVoidWalkInPayment(activePaidBeforeVoid, payment.TotalAmount, approvedCashRefunded))
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        return SalesResult.Conflict(
+                            "PaymentCoversCashRefund",
+                            null,
+                            "Cannot void a walk-in payment that has already been refunded in cash.");
+                    }
+                }
+
                 payment.Void(input.Reason, timestampUtc, performedByUserId);
 
                 // UD-06 / UD-07: Restore any CustomerCredit allocation atomically via immutable reversal entry.
@@ -1721,6 +1776,12 @@ internal sealed class SalesStore : ISalesStore
                 await RollbackSafelyAsync(transaction);
                 _dbContext.ChangeTracker.Clear();
                 return SalesResult.Conflict("ConcurrencyConflict");
+            }
+            catch (DbUpdateException ex)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return MapDbUpdateFailure("VoidPayment", ex);
             }
             catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
             {
@@ -2295,11 +2356,15 @@ internal sealed class SalesStore : ISalesStore
                             $"Exchange payment ({replacementPaid}) exceeds amount due ({differenceDue})."));
                     }
 
-                    if (replacementInvoice.CustomerId.HasValue)
+                    var unpaidDifference = differenceDue - replacementPaid;
+                    if (RequiresCustomerCreditValidation(
+                        replacementInvoice.CustomerId.HasValue,
+                        unpaidDifference,
+                        replacementCreditPaid))
                     {
                         var checkResult = await ValidateCustomerCreditUnderLockAsync(
-                            replacementInvoice.CustomerId.Value,
-                            unpaidAmount: differenceDue - replacementPaid,
+                            replacementInvoice.CustomerId!.Value,
+                            unpaidAmount: unpaidDifference,
                             replacementCreditPaid,
                             cancellationToken);
                         if (checkResult.Outcome != SalesOutcome.Succeeded)
@@ -2308,6 +2373,15 @@ internal sealed class SalesStore : ISalesStore
                             _dbContext.ChangeTracker.Clear();
                             return MapToGeneric<Guid>(checkResult);
                         }
+                    }
+
+                    var targetSaleType = ResolveReplacementInvoiceSaleType(
+                        replacementInvoice.CustomerId.HasValue,
+                        invoice.SaleType,
+                        unpaidDifference);
+                    if (replacementInvoice.SaleType != targetSaleType)
+                    {
+                        replacementInvoice.SetDraftSaleType(targetSaleType);
                     }
 
                     foreach (var repLine in replacementInvoice.Lines)
@@ -2427,19 +2501,16 @@ internal sealed class SalesStore : ISalesStore
                         }
                     }
 
-                    decimal originalInvoiceCogs = 0m;
-                    foreach (var origInvLine in invoice.Lines)
+                    var (costsValid, originalInvoiceCogs) = ValidateOriginalLineCostsForReturn(
+                        invoice.Lines,
+                        origLineIds.ToHashSet());
+                    if (!costsValid)
                     {
-                        if (!origInvLine.CogsAmount.HasValue)
-                        {
-                            await RollbackSafelyAsync(transaction);
-                            _dbContext.ChangeTracker.Clear();
-                            return SalesResult<Guid>.Conflict(
-                                "OriginalCostUnavailable",
-                                message: "Cannot process sales return because the original sales invoice lacks captured COGS amounts.");
-                        }
-
-                        originalInvoiceCogs += origInvLine.CogsAmount.Value;
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return SalesResult<Guid>.Conflict(
+                            "OriginalCostUnavailable",
+                            message: "Cannot process sales return because the original sales invoice lacks captured COGS amounts.");
                     }
 
                     if (MoneyValidation.Round2(originalInvoiceCogs) > 0m)
@@ -2528,6 +2599,12 @@ internal sealed class SalesStore : ISalesStore
                 await RollbackSafelyAsync(transaction);
                 _dbContext.ChangeTracker.Clear();
                 return SalesResult<Guid>.Conflict("ConcurrencyConflict");
+            }
+            catch (DbUpdateException ex)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return MapDbUpdateFailure<Guid>("CreateAndApproveReturn", ex);
             }
             catch (OriginalCostUnavailableException origEx)
             {
@@ -3118,13 +3195,64 @@ internal sealed class SalesStore : ISalesStore
         }
     }
 
-    private SalesResult MapDbUpdateFailure(string operation, DbUpdateException exception)
+    internal static (bool Succeeded, decimal KnownOriginalInvoiceCogs) ValidateOriginalLineCostsForReturn(
+        IEnumerable<SalesInvoiceLine> invoiceLines,
+        IReadOnlySet<Guid> returnedLineIds)
+    {
+        decimal originalInvoiceCogs = 0m;
+        foreach (var origInvLine in invoiceLines)
+        {
+            if (!origInvLine.CogsAmount.HasValue)
+            {
+                if (returnedLineIds.Contains(origInvLine.Id))
+                {
+                    return (false, 0m);
+                }
+
+                continue;
+            }
+
+            originalInvoiceCogs += origInvLine.CogsAmount.Value;
+        }
+
+        return (true, originalInvoiceCogs);
+    }
+
+    internal static bool RequiresCustomerCreditValidation(
+        bool hasCustomer,
+        decimal unpaidDifference,
+        decimal replacementCreditPaid) =>
+        hasCustomer && (unpaidDifference > 0m || replacementCreditPaid > 0m);
+
+    internal static SaleType ResolveReplacementInvoiceSaleType(
+        bool hasCustomer,
+        SaleType originalSaleType,
+        decimal unpaidDifference)
+    {
+        if (!hasCustomer)
+        {
+            return SaleType.Cash;
+        }
+
+        return unpaidDifference > 0m ? SaleType.Credit : originalSaleType;
+    }
+
+    internal static bool CanVoidWalkInPayment(
+        decimal activePaidBeforeVoid,
+        decimal paymentAmountToVoid,
+        decimal approvedCashRefunded)
+    {
+        var activePaidAfterVoid = MoneyValidation.Round2(activePaidBeforeVoid - paymentAmountToVoid);
+        return activePaidAfterVoid >= MoneyValidation.Round2(approvedCashRefunded);
+    }
+
+    internal SalesResult MapDbUpdateFailure(string operation, DbUpdateException exception)
     {
         LogPersistenceFailure(operation, exception);
         return SalesResult.Conflict("ConcurrencyConflict", null, "A uniqueness or persistence conflict occurred.");
     }
 
-    private SalesResult<T> MapDbUpdateFailure<T>(string operation, DbUpdateException exception)
+    internal SalesResult<T> MapDbUpdateFailure<T>(string operation, DbUpdateException exception)
     {
         LogPersistenceFailure(operation, exception);
         return SalesResult<T>.Conflict("ConcurrencyConflict", null, "A uniqueness or persistence conflict occurred.");

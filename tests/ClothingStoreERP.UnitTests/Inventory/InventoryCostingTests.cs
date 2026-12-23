@@ -1,5 +1,9 @@
+using ClothingStoreERP.Application.Accounting;
 using ClothingStoreERP.Application.Inventory;
+using ClothingStoreERP.Application.Purchasing;
+using ClothingStoreERP.Application.Sales;
 using ClothingStoreERP.Domain.Inventory;
+using ClothingStoreERP.Domain.Purchasing;
 using ClothingStoreERP.Domain.Sales;
 
 namespace ClothingStoreERP.UnitTests.Inventory;
@@ -60,7 +64,7 @@ public sealed class InventoryCostingTests
     }
 
     [Fact]
-    public void NegativeValueAndResidualAtZeroQuantityAndLegacyUncostedStockAreBlocked()
+    public void NegativeValueAndResidualAtZeroQuantityAndZeroQtyMwacRemainBlocked()
     {
         // Case 1: Return deduction exceeds remaining value -> NegativeInventoryValueException.
         var pool = StockBalance.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), BaseUtc, initialQuantity: 5m, initialValue: 100.00m);
@@ -69,12 +73,161 @@ public sealed class InventoryCostingTests
         // Case 2: Exhausting last unit leaves non-zero residual -> NegativeInventoryValueException.
         Assert.Throws<NegativeInventoryValueException>(() => pool.ApplyDecreaseWithExactValue(5m, 90.00m, BaseUtc));
 
-        // Case 3: Legacy uncosted stock (Qty > 0, RemainingValue == 0) is NEVER treated as free stock.
-        var legacy = StockBalance.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), BaseUtc, initialQuantity: 5m, initialValue: 0m);
-        Assert.Throws<InvalidInventoryCostStateException>(() => legacy.ApplyDecreaseAtCurrentMwac(1m, BaseUtc));
-        Assert.Throws<InvalidInventoryCostStateException>(() => legacy.ApplyIncreaseWithValue(2m, 100m, BaseUtc));
-        Assert.Throws<InvalidInventoryCostStateException>(() => legacy.ApplyIncreaseAtCurrentMwac(1m, BaseUtc));
-        Assert.Throws<InvalidInventoryCostStateException>(() => legacy.ApplyDecreaseWithExactValue(1m, 50m, BaseUtc));
+        // Case 3: Negative quantity / negative value rejected; zero qty with non-zero value rejected.
+        Assert.Throws<NegativeInventoryValueException>(() =>
+            StockBalance.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), BaseUtc, initialQuantity: 0m, initialValue: 50.00m));
+        Assert.ThrowsAny<ArgumentException>(() => pool.ApplyIncreaseWithValue(0m, 10.00m, BaseUtc));
+        Assert.ThrowsAny<ArgumentException>(() => pool.ApplyIncreaseWithValue(-1m, 10.00m, BaseUtc));
+        Assert.ThrowsAny<ArgumentException>(() => pool.ApplyIncreaseWithValue(1m, -0.01m, BaseUtc));
+        Assert.ThrowsAny<ArgumentException>(() => pool.ApplyDecreaseAtCurrentMwac(0m, BaseUtc));
+        Assert.Throws<InsufficientStockException>(() => pool.ApplyDecreaseAtCurrentMwac(10m, BaseUtc));
+
+        // Case 4: ApplyIncreaseAtCurrentMwac with zero quantity still throws InvalidInventoryCostStateException.
+        var empty = StockBalance.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), BaseUtc, initialQuantity: 0m, initialValue: 0m);
+        Assert.Throws<InvalidInventoryCostStateException>(() => empty.ApplyIncreaseAtCurrentMwac(1m, BaseUtc));
+
+        // Case 5: Positive exact-cost deduction from zero-value stock remains blocked.
+        var zeroCost = StockBalance.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), BaseUtc, initialQuantity: 5m, initialValue: 0m);
+        Assert.Throws<InvalidInventoryCostStateException>(() => zeroCost.ApplyDecreaseWithExactValue(1m, 50m, BaseUtc));
+    }
+
+    [Fact]
+    public void ZeroCostInventory_SupportsFullV1LifecycleAcrossBlendingSalesReturnsAdjustmentsStocktakesAndPostings()
+    {
+        var warehouseId = Guid.NewGuid();
+        var productId = Guid.NewGuid();
+        var variantId = Guid.NewGuid();
+        var date = DateOnly.FromDateTime(BaseUtc.UtcDateTime);
+
+        // 1. Free receipt into empty stock (10 units @ 0.00 -> Qty 10, Val 0.00, MWAC 0.00)
+        var balance = StockBalance.Create(warehouseId, productId, variantId, BaseUtc);
+        var freeReceipt = balance.ApplyIncreaseWithValue(10m, 0.00m, BaseUtc);
+        Assert.Equal(10m, freeReceipt.BalanceAfter);
+        Assert.Equal(0.00m, freeReceipt.ValueBalanceAfter);
+        Assert.Equal(0.000000m, freeReceipt.UnitCostSnapshot);
+        Assert.Equal(0.00m, balance.CurrentUnitCost);
+
+        // 3. Paid receipt into zero-cost stock (10 units @ 1,000.00 -> Qty 20, Val 1,000.00, MWAC 50.00)
+        var paidIntoZero = balance.ApplyIncreaseWithValue(10m, 1000.00m, BaseUtc);
+        Assert.Equal(20m, paidIntoZero.BalanceAfter);
+        Assert.Equal(1000.00m, paidIntoZero.ValueBalanceAfter);
+        Assert.Equal(50.00m, balance.CurrentUnitCost);
+
+        // 5. Sale of blended stock (4 units @ MWAC 50.00 -> COGS 200.00, Qty 16, Val 800.00, MWAC 50.00)
+        var blendedSale = balance.ApplyDecreaseAtCurrentMwac(4m, BaseUtc);
+        Assert.Equal(16m, blendedSale.BalanceAfter);
+        Assert.Equal(800.00m, blendedSale.ValueBalanceAfter);
+        Assert.Equal(200.00m, blendedSale.TotalCost);
+        Assert.Equal(50.00m, balance.CurrentUnitCost);
+
+        // 2. Free receipt into positive-cost stock (4 units @ 0.00 -> Qty 20, Val 800.00, MWAC 40.00)
+        var freeIntoPaid = balance.ApplyIncreaseWithValue(4m, 0.00m, BaseUtc);
+        Assert.Equal(20m, freeIntoPaid.BalanceAfter);
+        Assert.Equal(800.00m, freeIntoPaid.ValueBalanceAfter);
+        Assert.Equal(40.00m, balance.CurrentUnitCost);
+
+        // Reduce blended pool to zero quantity cleanly
+        var exhaustBlended = balance.ApplyDecreaseAtCurrentMwac(20m, BaseUtc);
+        Assert.Equal(0m, exhaustBlended.BalanceAfter);
+        Assert.Equal(0.00m, exhaustBlended.ValueBalanceAfter);
+        Assert.Equal(800.00m, exhaustBlended.TotalCost);
+        Assert.Null(balance.CurrentUnitCost);
+
+        // 12. Positive-cost receipt after reaching zero -> Qty 5, Val 500.00, MWAC 100.00
+        var reopen = balance.ApplyIncreaseWithValue(5m, 500.00m, BaseUtc);
+        Assert.Equal(5m, reopen.BalanceAfter);
+        Assert.Equal(500.00m, reopen.ValueBalanceAfter);
+        Assert.Equal(100.00m, balance.CurrentUnitCost);
+
+        // Standalone zero-cost pool for scenarios 4, 6, 7, 8, 9, 10, 11
+        var z = StockBalance.Create(warehouseId, productId, variantId, BaseUtc, initialQuantity: 10m, initialValue: 0.00m);
+
+        // 6. Purchase return of zero-cost goods (3 units @ exact 0.00 -> Qty 7, Val 0.00, MWAC 0.00)
+        var zPurRet = z.ApplyDecreaseWithExactValue(3m, 0.00m, BaseUtc);
+        Assert.Equal(7m, zPurRet.BalanceAfter);
+        Assert.Equal(0.00m, zPurRet.TotalCost);
+        Assert.Equal(0.00m, zPurRet.ValueBalanceAfter);
+        Assert.Equal(0.00m, z.CurrentUnitCost);
+
+        // 4. Sale of zero-cost stock (2 units -> COGS 0.00, Qty 5, Val 0.00, MWAC 0.00)
+        var zSale = z.ApplyDecreaseAtCurrentMwac(2m, BaseUtc);
+        Assert.Equal(5m, zSale.BalanceAfter);
+        Assert.Equal(0.00m, zSale.TotalCost);
+        Assert.Equal(0.00m, zSale.ValueBalanceAfter);
+        Assert.Equal(0.00m, z.CurrentUnitCost);
+
+        // 7. Sales return into zero-cost stock (zero orig COGS -> Qty 6, Val 0.00, MWAC 0.00)
+        var revZero = InventoryCosting.ComputeSalesReturnReversedCogs(0.00m, 2m, 0m, 0m, 1m);
+        Assert.Equal(0.00m, revZero);
+        var zSaleRet = z.ApplyIncreaseWithValue(1m, revZero, BaseUtc);
+        Assert.Equal(6m, zSaleRet.BalanceAfter);
+        Assert.Equal(0.00m, zSaleRet.ValueBalanceAfter);
+        Assert.Equal(0.00m, z.CurrentUnitCost);
+
+        // 8. Manual issue of zero-cost stock (1 unit -> Qty 5, Val 0.00) + skips JE
+        var zAdj = z.ApplyDecreaseAtCurrentMwac(1m, BaseUtc);
+        Assert.Equal(5m, zAdj.BalanceAfter);
+        Assert.Equal(0.00m, zAdj.TotalCost);
+        var zAdjMov = StockMovement.CreateManualAdjustment(
+            warehouseId, productId, variantId, "SKU-Z", StockMovementDirection.Decrease,
+            1m, zAdj.BalanceAfter, "Damaged free stock", BaseUtc, "admin-1", cost: zAdj, adjustmentCategory: AdjustmentCategory.WriteOff);
+        Assert.Null(InventoryPostingBuilder.BuildManualAdjustmentRequest(zAdjMov, BaseUtc, "admin-1"));
+
+        // 9. Stocktake surplus (+2) on zero-cost stock -> Qty 7, Val 0.00, MWAC 0.00, JE skipped
+        var zSurplus = z.ApplyIncreaseAtCurrentMwac(2m, BaseUtc);
+        Assert.Equal(7m, zSurplus.BalanceAfter);
+        Assert.Equal(0.00m, zSurplus.TotalCost);
+        Assert.Equal(0.00m, zSurplus.ValueBalanceAfter);
+        Assert.Equal(0.00m, z.CurrentUnitCost);
+
+        // 10. Stocktake shortage (-2) on zero-cost stock -> Qty 5, Val 0.00, MWAC 0.00, JE skipped
+        var zShortage = z.ApplyDecreaseAtCurrentMwac(2m, BaseUtc);
+        Assert.Equal(5m, zShortage.BalanceAfter);
+        Assert.Equal(0.00m, zShortage.TotalCost);
+        Assert.Equal(0.00m, zShortage.ValueBalanceAfter);
+
+        var stSessionId = Guid.NewGuid();
+        var stSession = StocktakeSession.CreateDraft(stSessionId, warehouseId, "ST-ZERO", BaseUtc, "admin-1",
+            [StocktakeLine.Create(stSessionId, productId, variantId, 5m)]);
+        var stSurpMov = StockMovement.CreateStocktakeVariance(
+            warehouseId, productId, variantId, "SKU-Z", StockMovementDirection.Increase, 2m, 7m, stSessionId, BaseUtc, "admin-1", cost: zSurplus);
+        var stShortMov = StockMovement.CreateStocktakeVariance(
+            warehouseId, productId, variantId, "SKU-Z", StockMovementDirection.Decrease, 2m, 5m, stSessionId, BaseUtc, "admin-1", cost: zShortage);
+        Assert.Empty(InventoryPostingBuilder.BuildStocktakeRequests(stSession, [stSurpMov, stShortMov], BaseUtc, "admin-1"));
+
+        // 11. Reduce zero-cost stock to zero quantity -> Qty 0, Val 0.00, MWAC null
+        var zExhaust = z.ApplyDecreaseAtCurrentMwac(5m, BaseUtc);
+        Assert.Equal(0m, zExhaust.BalanceAfter);
+        Assert.Equal(0.00m, zExhaust.ValueBalanceAfter);
+        Assert.Equal(0.00m, zExhaust.TotalCost);
+        Assert.Null(z.CurrentUnitCost);
+
+        // 13a. Zero-cost COGS skips InvoiceCogs JE; 100%-discounted purchase invoice posts balanced Stage 1 + Stage 2
+        var sInvId = Guid.NewGuid();
+        var sLine = SalesInvoiceLine.Create(sInvId, productId, variantId, "SKU-Z", "Free Shirt", 2m, 200m);
+        sLine.RecordCogsAmount(0.00m);
+        var sInv = SalesInvoice.CreateDraft(sInvId, "SINV-ZERO", null, SaleType.Cash, date, DiscountType.None, 0m, BaseUtc, "admin-1", [sLine]);
+        Assert.Null(SalesPostingBuilder.BuildInvoiceCogsRequest(sInv, BaseUtc, "admin-1"));
+
+        var pInvId = Guid.NewGuid();
+        var pLine = PurchaseInvoiceLine.Create(pInvId, productId, variantId, "SKU-Z", 10m, 10m, 0m, 100m);
+        var pInv = PurchaseInvoice.CreateDraft(pInvId, "PINV-FREE", Guid.NewGuid(), date, DiscountType.Percentage, 100m, BaseUtc, "admin-1", [pLine]);
+        pInv.Approve(BaseUtc, "admin-1");
+        var rec = PurchasingPostingBuilder.BuildInvoiceRecognitionRequest(pInv, BaseUtc, "admin-1")!;
+        var alloc = PurchasingPostingBuilder.BuildImmediateDiscountAllocationRequest(pInv, Guid.NewGuid(), BaseUtc, "admin-1");
+        Assert.Equal(rec.Lines.Sum(l => l.Debit), rec.Lines.Sum(l => l.Credit));
+        Assert.Equal(alloc.Lines.Sum(l => l.Debit), alloc.Lines.Sum(l => l.Credit));
+        Assert.DoesNotContain(rec.Lines, l => l.MappingKey == AccountingMappingKeys.AccountsPayable);
+        Assert.Equal(0m, rec.Lines.Concat(alloc.Lines).Where(l => l.MappingKey == AccountingMappingKeys.PurchaseDiscounts).Sum(l => l.Debit - l.Credit));
+        Assert.Equal(0m, rec.Lines.Concat(alloc.Lines).Where(l => l.MappingKey == AccountingMappingKeys.Inventory).Sum(l => l.Debit - l.Credit));
+
+        // 13b. NULL cost / unavailable original cost protections remain intact
+        var nullCostMov = StockMovement.CreateManualAdjustment(
+            warehouseId, productId, variantId, "SKU-NULL", StockMovementDirection.Decrease, 1m, 0m, "Missing cost", BaseUtc, "admin-1", cost: null);
+        Assert.Throws<InvalidInventoryCostStateException>(() =>
+            InventoryPostingBuilder.BuildManualAdjustmentRequest(nullCostMov, BaseUtc, "admin-1"));
+        Assert.Throws<OriginalCostUnavailableException>(() =>
+            InventoryCosting.ComputeSalesReturnReversedCogs(null, 2m, 0m, 0m, 1m));
     }
 
     [Fact]
