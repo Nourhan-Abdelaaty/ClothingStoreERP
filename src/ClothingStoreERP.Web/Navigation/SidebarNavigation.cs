@@ -418,12 +418,6 @@ public static class SidebarNavigation
                     IsAccountingAction(controllerName, actionName, AccountingTrialBalanceActions),
                     SectionLabelResourceKey: "Sidebar_Section_Operations"),
                 new(
-                    "Accounting_ReconciliationTitle",
-                    "Accounting",
-                    "Reconciliation",
-                    IsAccountingAction(controllerName, actionName, AccountingReconciliationActions),
-                    SectionLabelResourceKey: "Sidebar_Section_Operations"),
-                new(
                     "Accounting_IncomeStatementTitle",
                     "Accounting",
                     "IncomeStatement",

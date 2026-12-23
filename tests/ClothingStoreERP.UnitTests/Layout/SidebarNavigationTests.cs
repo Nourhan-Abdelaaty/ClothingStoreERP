@@ -89,7 +89,7 @@ public sealed class SidebarNavigationTests
 
         // Every implemented screen appears exactly once with no duplicate routes
         var allItems = groups.SelectMany(g => g.Items).ToList();
-        Assert.Equal(29, allItems.Count);
+        Assert.Equal(28, allItems.Count);
         var distinctRoutes = allItems
             .Select(i => $"{i.Controller}/{i.Action}".ToUpperInvariant())
             .Distinct(StringComparer.Ordinal)
@@ -114,7 +114,6 @@ public sealed class SidebarNavigationTests
                 "JournalEntries",
                 "AccountLedger",
                 "TrialBalance",
-                "Reconciliation",
                 "IncomeStatement",
                 "BalanceSheet",
                 "CashFlowStatement",
@@ -322,7 +321,6 @@ public sealed class SidebarNavigationTests
                 "accounting-journals",
                 "accounting-ledger",
                 "accounting-trial-balance",
-                "accounting-reconciliation",
                 "accounting-income-statement",
                 "accounting-balance-sheet",
                 "accounting-cash-flow",
@@ -407,11 +405,10 @@ public sealed class SidebarNavigationTests
 
         // English query while viewing Arabic UI
         var enInAr = SidebarNavigation.Search(admin, "ledger", ar);
-        Assert.Equal(2, enInAr.Count);
-        var ledger = enInAr.Single(r => r.Item.Action == "AccountLedger");
+        var ledger = Assert.Single(enInAr);
         Assert.Equal("Accounting", ledger.Item.Controller);
+        Assert.Equal("AccountLedger", ledger.Item.Action);
         Assert.Equal("دفتر الأستاذ للحساب", ledger.Label);
-        Assert.Contains(enInAr, r => r.Item.Action == "Reconciliation");
     }
 
     [Fact]
@@ -421,8 +418,8 @@ public sealed class SidebarNavigationTests
         var en = CultureInfo.GetCultureInfo("en-US");
         var ar = CultureInfo.GetCultureInfo("ar-EG");
 
-        Assert.Equal(11, SidebarNavigation.Search(admin, "Accounting", en).Count);
-        Assert.Equal(11, SidebarNavigation.Search(admin, "الحسابات", ar).Count);
+        Assert.Equal(10, SidebarNavigation.Search(admin, "Accounting", en).Count);
+        Assert.Equal(10, SidebarNavigation.Search(admin, "الحسابات", ar).Count);
         Assert.Equal(5, SidebarNavigation.Search(admin, "Sales", en).Count);
     }
 

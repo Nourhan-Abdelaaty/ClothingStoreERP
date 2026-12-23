@@ -4539,4 +4539,238 @@
   <data name="InitialSetup_Integration_Error_PostCutoverActivityExists" xml:space="preserve">
     <value>تم حجب الإيقاف لوجود نشاط تشغيلي بعد تاريخ القطع.</value>
   </data>
+  <data name="Accounting_Error_AccountAndMappingMutuallyExclusive" xml:space="preserve">
+    <value>يجب تحديد الحساب أو مفتاح الربط في كل سطر، وليس كلاهما.</value>
+  </data>
+  <data name="Accounting_Error_AccountCannotBeOwnParent" xml:space="preserve">
+    <value>لا يمكن أن يكون الحساب حسابًا رئيسيًا لنفسه.</value>
+  </data>
+  <data name="Accounting_Error_AccountHierarchyCycle" xml:space="preserve">
+    <value>لا يمكن ربط الحساب لأن ذلك ينشئ حلقة دائرية في شجرة الحسابات.</value>
+  </data>
+  <data name="Accounting_Error_AccountIdRequired" xml:space="preserve">
+    <value>يجب تحديد الحساب.</value>
+  </data>
+  <data name="Accounting_Error_AccountInactiveOrNonPostable" xml:space="preserve">
+    <value>الحساب المحدد غير نشط أو غير قابل للترحيل.</value>
+  </data>
+  <data name="Accounting_Error_AccountingInvalidStoreResult" xml:space="preserve">
+    <value>حدث خطأ غير متوقع أثناء معالجة العملية المحاسبية.</value>
+  </data>
+  <data name="Accounting_Error_AccountingPersistenceFailure" xml:space="preserve">
+    <value>تعذر حفظ البيانات المحاسبية. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Accounting_Error_AccountingSettingsNotFound" xml:space="preserve">
+    <value>لم يتم تهيئة إعدادات المحاسبة الأساسية بعد.</value>
+  </data>
+  <data name="Accounting_Error_AccountMappedCannotDeactivate" xml:space="preserve">
+    <value>لا يمكن تعطيل هذا الحساب لأنه مرتبط بتكامل محاسبي نشط.</value>
+  </data>
+  <data name="Accounting_Error_AccountMappingMissing" xml:space="preserve">
+    <value>ربط الحساب المطلوب غير موجود.</value>
+  </data>
+  <data name="Accounting_Error_AccountMappingNotFound" xml:space="preserve">
+    <value>لم يتم العثور على ربط الحساب المحدد.</value>
+  </data>
+  <data name="Accounting_Error_AccountNotFound" xml:space="preserve">
+    <value>لم يتم العثور على الحساب المحدد.</value>
+  </data>
+  <data name="Accounting_Error_AccountOrMappingRequired" xml:space="preserve">
+    <value>يجب تحديد الحساب لكل سطر.</value>
+  </data>
+  <data name="Accounting_Error_AccountRuleViolation" xml:space="preserve">
+    <value>تعذر تنفيذ العملية لمخالفة قواعد الحساب.</value>
+  </data>
+  <data name="Accounting_Error_AccountTypeMismatch" xml:space="preserve">
+    <value>نوع الحساب لا يتطابق مع المطلوب.</value>
+  </data>
+  <data name="Accounting_Error_AtLeastTwoLinesRequired" xml:space="preserve">
+    <value>يجب إدخال سطرين على الأقل في القيد.</value>
+  </data>
+  <data name="Accounting_Error_ConcurrencyConflict" xml:space="preserve">
+    <value>تم تعديل البيانات بالتزامن من جلسة أخرى. يرجى إعادة تحميل الصفحة والمحاولة مرة أخرى.</value>
+  </data>
+  <data name="Accounting_Error_DuplicateInventoryOpeningBalance" xml:space="preserve">
+    <value>تم ترحيل رصيد افتتاحي للمخزون بالفعل لهذا المخزن.</value>
+  </data>
+  <data name="Accounting_Error_DuplicateOpeningBalanceSubledgerReference" xml:space="preserve">
+    <value>تم تكرار نفس المرجع (العميل أو المورد أو المخزن) في أكثر من سطر.</value>
+  </data>
+  <data name="Accounting_Error_GeneralLedgerReferenceNotAllowed" xml:space="preserve">
+    <value>لا يجب تحديد مرجع لسطور الأستاذ العام.</value>
+  </data>
+  <data name="Accounting_Error_InvalidAccountId" xml:space="preserve">
+    <value>معرّف الحساب غير صالح.</value>
+  </data>
+  <data name="Accounting_Error_InvalidAccountType" xml:space="preserve">
+    <value>نوع الحساب غير صالح.</value>
+  </data>
+  <data name="Accounting_Error_InvalidCreditAmount" xml:space="preserve">
+    <value>المبلغ الدائن غير صالح.</value>
+  </data>
+  <data name="Accounting_Error_InvalidCustomerId" xml:space="preserve">
+    <value>معرّف العميل غير صالح.</value>
+  </data>
+  <data name="Accounting_Error_InvalidDate" xml:space="preserve">
+    <value>التاريخ غير صالح.</value>
+  </data>
+  <data name="Accounting_Error_InvalidDebitAmount" xml:space="preserve">
+    <value>المبلغ المدين غير صالح.</value>
+  </data>
+  <data name="Accounting_Error_InvalidFiscalYear" xml:space="preserve">
+    <value>السنة المالية غير صالحة.</value>
+  </data>
+  <data name="Accounting_Error_InvalidInventoryOpeningBalanceReference" xml:space="preserve">
+    <value>يجب اختيار مخزن صحيح لسطور الرصيد الافتتاحي للمخزون.</value>
+  </data>
+  <data name="Accounting_Error_InvalidJournalEntryStatus" xml:space="preserve">
+    <value>حالة القيد غير صالحة.</value>
+  </data>
+  <data name="Accounting_Error_InvalidJournalEntryType" xml:space="preserve">
+    <value>نوع القيد غير صالح.</value>
+  </data>
+  <data name="Accounting_Error_InvalidNormalBalance" xml:space="preserve">
+    <value>طبيعة الرصيد غير صالحة.</value>
+  </data>
+  <data name="Accounting_Error_InvalidPageNumber" xml:space="preserve">
+    <value>رقم الصفحة غير صالح.</value>
+  </data>
+  <data name="Accounting_Error_InvalidPageSize" xml:space="preserve">
+    <value>حجم الصفحة غير صالح.</value>
+  </data>
+  <data name="Accounting_Error_InvalidParentAccountId" xml:space="preserve">
+    <value>الحساب الرئيسي المحدد غير صالح.</value>
+  </data>
+  <data name="Accounting_Error_InvalidSubledgerType" xml:space="preserve">
+    <value>نوع الدفتر الفرعي غير صالح.</value>
+  </data>
+  <data name="Accounting_Error_InvalidSupplierId" xml:space="preserve">
+    <value>معرّف المورد غير صالح.</value>
+  </data>
+  <data name="Accounting_Error_InvalidTaxAmount" xml:space="preserve">
+    <value>مبلغ الضريبة غير صالح.</value>
+  </data>
+  <data name="Accounting_Error_InventoryOpeningBalanceAlreadyPostedInGl" xml:space="preserve">
+    <value>تم ترحيل رصيد افتتاحي للمخزون بالفعل عبر وحدة المخزون. لا يمكن ترحيل رصيد مخزون افتتاحي مرة أخرى من الحسابات.</value>
+  </data>
+  <data name="Accounting_Error_JournalEntryIdRequired" xml:space="preserve">
+    <value>يجب تحديد القيد اليومي.</value>
+  </data>
+  <data name="Accounting_Error_JournalEntryNotFound" xml:space="preserve">
+    <value>لم يتم العثور على القيد اليومي.</value>
+  </data>
+  <data name="Accounting_Error_LineMustBeSingleSided" xml:space="preserve">
+    <value>يجب إدخال المبلغ في خانة المدين أو الدائن فقط لكل سطر، وليس كلاهما.</value>
+  </data>
+  <data name="Accounting_Error_LineRequired" xml:space="preserve">
+    <value>بيانات السطر مطلوبة.</value>
+  </data>
+  <data name="Accounting_Error_MappingKeyRequired" xml:space="preserve">
+    <value>مفتاح الربط مطلوب.</value>
+  </data>
+  <data name="Accounting_Error_OpeningBalanceAccountTypeNotAllowed" xml:space="preserve">
+    <value>يُسمح فقط بحسابات الميزانية (الأصول أو الالتزامات أو حقوق الملكية) في الأرصدة الافتتاحية.</value>
+  </data>
+  <data name="Accounting_Error_OpeningBalanceOwnershipAmbiguous" xml:space="preserve">
+    <value>يوجد سجل رصيد افتتاحي للمخزون غير مرتبط بمخزن واضح. يرجى مراجعته قبل الترحيل.</value>
+  </data>
+  <data name="Accounting_Error_ParentAccountNotFound" xml:space="preserve">
+    <value>لم يتم العثور على الحساب الرئيسي.</value>
+  </data>
+  <data name="Accounting_Error_PeriodIdRequired" xml:space="preserve">
+    <value>يجب تحديد الفترة المحاسبية.</value>
+  </data>
+  <data name="Accounting_Error_PeriodNotFound" xml:space="preserve">
+    <value>لم يتم العثور على الفترة المحاسبية.</value>
+  </data>
+  <data name="Accounting_Error_PeriodRuleViolation" xml:space="preserve">
+    <value>تعذر تنفيذ العملية لمخالفة قواعد الفترة المحاسبية.</value>
+  </data>
+  <data name="Accounting_Error_ReferenceEntityIdRequired" xml:space="preserve">
+    <value>يجب اختيار المرجع (العميل أو المورد أو المخزن) لهذا السطر.</value>
+  </data>
+  <data name="Sales_Error_CreditLimitExceeded" xml:space="preserve">
+    <value>تم تجاوز حد الائتمان المسموح به للعميل.</value>
+  </data>
+  <data name="Sales_Error_CustomerInactive" xml:space="preserve">
+    <value>العميل المحدد غير نشط.</value>
+  </data>
+  <data name="Sales_Error_CustomerNotFound" xml:space="preserve">
+    <value>لم يتم العثور على العميل المحدد.</value>
+  </data>
+  <data name="Sales_Error_DiscountPercentageOutOfRange" xml:space="preserve">
+    <value>نسبة الخصم يجب أن تكون بين 0 و 100.</value>
+  </data>
+  <data name="Sales_Error_DuplicateReturnLine" xml:space="preserve">
+    <value>لا يمكن تكرار نفس الصنف في أكثر من سطر مرتجع.</value>
+  </data>
+  <data name="Sales_Error_InsufficientStock" xml:space="preserve">
+    <value>الرصيد المتاح في المخزون غير كافٍ لإتمام العملية.</value>
+  </data>
+  <data name="Sales_Error_InvalidDateRange" xml:space="preserve">
+    <value>لا يمكن أن يكون تاريخ البداية بعد تاريخ النهاية.</value>
+  </data>
+  <data name="Sales_Error_InvalidDiscountType" xml:space="preserve">
+    <value>نوع الخصم غير صالح.</value>
+  </data>
+  <data name="Sales_Error_InvalidPageNumber" xml:space="preserve">
+    <value>رقم الصفحة غير صالح.</value>
+  </data>
+  <data name="Sales_Error_InvalidPageSize" xml:space="preserve">
+    <value>حجم الصفحة غير صالح.</value>
+  </data>
+  <data name="Sales_Error_InvalidPaymentMethod" xml:space="preserve">
+    <value>طريقة الدفع غير صالحة.</value>
+  </data>
+  <data name="Sales_Error_InvalidPaymentMethodLine" xml:space="preserve">
+    <value>بيانات سطر الدفع غير صالحة.</value>
+  </data>
+  <data name="Sales_Error_InvalidReturnLine" xml:space="preserve">
+    <value>بيانات سطر المرتجع غير صالحة.</value>
+  </data>
+  <data name="Sales_Error_InvalidReturnType" xml:space="preserve">
+    <value>نوع المرتجع غير صالح.</value>
+  </data>
+  <data name="Sales_Error_InvalidSaleType" xml:space="preserve">
+    <value>نوع البيع غير صالح.</value>
+  </data>
+  <data name="Sales_Error_InvalidUserId" xml:space="preserve">
+    <value>معرّف المستخدم غير صالح.</value>
+  </data>
+  <data name="Sales_Error_InvoiceApprovalFailed" xml:space="preserve">
+    <value>تعذر اعتماد فاتورة المبيعات.</value>
+  </data>
+  <data name="Sales_Error_InvoiceLineNotFound" xml:space="preserve">
+    <value>لم يتم العثور على سطر الفاتورة.</value>
+  </data>
+  <data name="Sales_Error_InvoiceLinesRequired" xml:space="preserve">
+    <value>يجب إضافة صنف واحد على الأقل للفاتورة.</value>
+  </data>
+  <data name="Sales_Error_InvoiceNotFound" xml:space="preserve">
+    <value>لم يتم العثور على فاتورة المبيعات.</value>
+  </data>
+  <data name="Sales_Error_InvoiceValidationFailed" xml:space="preserve">
+    <value>بيانات فاتورة المبيعات غير مكتملة أو غير صالحة.</value>
+  </data>
+  <data name="Sales_Error_PaymentExceedsTotal" xml:space="preserve">
+    <value>مبلغ الدفع يتجاوز إجمالي الفاتورة المستحق.</value>
+  </data>
+  <data name="Sales_Error_PaymentFailed" xml:space="preserve">
+    <value>تعذر تسجيل الدفعة.</value>
+  </data>
+  <data name="Sales_Error_PosSaleFailed" xml:space="preserve">
+    <value>تعذر إتمام عملية البيع.</value>
+  </data>
+  <data name="Sales_Error_QueryRequired" xml:space="preserve">
+    <value>يرجى إدخال كلمة بحث.</value>
+  </data>
+  <data name="Sales_Error_ReturnFailed" xml:space="preserve">
+    <value>تعذر تسجيل المرتجع.</value>
+  </data>
+  <data name="Sales_Error_VariantRequired" xml:space="preserve">
+    <value>يجب اختيار الصنف.</value>
+  </data>
+  <data name="Sales_Error_VoidPaymentFailed" xml:space="preserve">
+    <value>تعذر إلغاء الدفعة.</value>
+  </data>
 </root>
