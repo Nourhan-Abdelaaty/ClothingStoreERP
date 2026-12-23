@@ -189,7 +189,7 @@ public sealed class InitialSetupController : Controller
         {
             var invalidModel = await BuildIndexModelAsync(cancellationToken);
             invalidModel.AccountingIntegrationIsError = true;
-            invalidModel.AccountingIntegrationStatusMessage = _localizer["InitialSetup_Integration_Error_ReasonTooLong"].Value;
+            invalidModel.AccountingIntegrationStatusMessage = ResolveIntegrationModelStateError();
             invalidModel.IntegrationPurchasingActive = form.IntegrationPurchasingActive;
             invalidModel.IntegrationSalesActive = form.IntegrationSalesActive;
             invalidModel.IntegrationInventoryActive = form.IntegrationInventoryActive;
@@ -313,6 +313,23 @@ public sealed class InitialSetupController : Controller
         }
 
         return string.Join(" ", messages);
+    }
+
+    private string ResolveIntegrationModelStateError()
+    {
+        if (ModelState.TryGetValue(nameof(AccountingIntegrationSetupFormModel.IntegrationReason), out var reasonState)
+            && reasonState.Errors.Count > 0)
+        {
+            return _localizer["InitialSetup_Integration_Error_ReasonTooLong"].Value;
+        }
+
+        if (ModelState.TryGetValue(nameof(AccountingIntegrationSetupFormModel.IntegrationRowVersionBase64), out var versionState)
+            && versionState.Errors.Count > 0)
+        {
+            return _localizer["InitialSetup_Integration_Error_ConcurrencyConflict"].Value;
+        }
+
+        return _localizer["InitialSetup_Integration_Error_Generic"].Value;
     }
 
     private void ApplyAvailability(

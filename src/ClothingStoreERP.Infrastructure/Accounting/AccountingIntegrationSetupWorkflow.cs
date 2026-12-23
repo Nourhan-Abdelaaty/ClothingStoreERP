@@ -530,11 +530,17 @@ internal sealed class AccountingIntegrationSetupWorkflow : IAccountingIntegratio
     {
         var currentUtcDate = DateOnly.FromDateTime(nowUtc.UtcDateTime);
 
-        var settings = await _dbContext.AccountingSettings
+        var settingsRow = await _dbContext.AccountingSettings
             .AsNoTracking()
-            .FirstOrDefaultAsync(s => s.Id == AccountingSettings.SingletonId, cancellationToken);
+            .Where(s => s.Id == AccountingSettings.SingletonId)
+            .Select(s => new
+            {
+                Settings = s,
+                RowVersion = EF.Property<byte[]>(s, AccountingModelConstants.RowVersionColumn)
+            })
+            .FirstOrDefaultAsync(cancellationToken);
 
-        if (settings is null)
+        if (settingsRow is null)
         {
             return new AccountingIntegrationReadinessDto(
                 HasSettingsRow: false,
@@ -558,10 +564,10 @@ internal sealed class AccountingIntegrationSetupWorkflow : IAccountingIntegratio
                 RecentAuditLogs: []);
         }
 
-        var rowVersion = _dbContext.Entry(settings)
-            .Property<byte[]>(AccountingModelConstants.RowVersionColumn)
-            .CurrentValue;
-        var rowVersionBase64 = rowVersion is { Length: > 0 } ? Convert.ToBase64String(rowVersion) : string.Empty;
+        var settings = settingsRow.Settings;
+        var rowVersionBase64 = settingsRow.RowVersion is { Length: > 0 }
+            ? Convert.ToBase64String(settingsRow.RowVersion)
+            : string.Empty;
 
         // Periods
         var cutoverDate = settings.CutoverDate;
