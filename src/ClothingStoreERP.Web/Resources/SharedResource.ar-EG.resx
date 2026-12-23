@@ -4327,7 +4327,7 @@
     <value>لا يمكن تنفيذ مرتجع المبيعات لأن الفاتورة الأصلية تفتقر إلى قيم التكلفة المسجلة.</value>
   </data>
   <data name="Accounting_Error_CutoverDateLocked" xml:space="preserve">
-    <value>لا يمكن تغيير تاريخ القطع المحاسبي بعد تفعيل التكامل المحاسبي أو ترحيل قيود تكامل.</value>
+    <value>لا يمكن تغيير تاريخ القطع المحاسبي بعد وجود أرصدة افتتاحية أو تفعيل التكامل المحاسبي أو ترحيل قيود تكامل.</value>
   </data>
   <data name="Accounting_Error_CutoverDateLockUnavailable" xml:space="preserve">
     <value>تعذر الحصول على القفل الحصري لإعدادات المحاسبة. يرجى المحاولة مرة أخرى.</value>

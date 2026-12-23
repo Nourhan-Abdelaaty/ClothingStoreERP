@@ -4327,7 +4327,7 @@
     <value>Cannot process this sales return because the original sales invoice lacks captured cost amounts.</value>
   </data>
   <data name="Accounting_Error_CutoverDateLocked" xml:space="preserve">
-    <value>The accounting cutover date cannot be changed once accounting integration is active or integration journal entries have been posted.</value>
+    <value>The accounting cutover date cannot be changed once opening balances exist, accounting integration is active, or integration journal entries have been posted.</value>
   </data>
   <data name="Accounting_Error_CutoverDateLockUnavailable" xml:space="preserve">
     <value>Could not acquire the exclusive accounting settings lock. Please retry.</value>

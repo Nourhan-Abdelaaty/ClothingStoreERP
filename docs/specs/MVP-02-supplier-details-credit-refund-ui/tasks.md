@@ -9,7 +9,7 @@
 
 ## Ordered Implementation Tasks
 
-- **Implementation note:** `Purchasing_Amount` key added after live browser QA caught raw key display. `ExpectedSupplierId` cross-supplier check added to `SettleSupplierCreditInput`, `PurchasingUseCases`, `PurchasingStore`, and `PurchasingController`. `ComputePaymentState(totalPaid + totalSettled, balance.RemainingBalance)` fixed for partial credit settlements in `GetInvoiceAsync` and `GetSupplierPayableSummaryAsync`. `SearchInvoicesAsync` remains unchanged (pre-existing gap).
+- **Implementation note:** `Purchasing_Amount` key added after live browser QA caught raw key display. `ExpectedSupplierId` cross-supplier check added to `SettleSupplierCreditInput`, `PurchasingUseCases`, `PurchasingStore`, and `PurchasingController`. `ComputePaymentState(totalPaid + totalSettled, balance.RemainingBalance)` fixed for partial credit settlements in `GetInvoiceAsync` and `GetSupplierPayableSummaryAsync`. **Follow-up (2026-12-23):** `SearchInvoicesAsync` updated to use grouped `SupplierCreditEntry` settlement + return overpayment credit queries and `ComputeInvoiceSummaryBalance` (reusing `ComputeEffectiveReturnedPayableReduction` and `ComputePaymentState`) so the invoice list matches `GetInvoiceAsync` and `GetSupplierPayableSummaryAsync`.
 
 ### [x] MVP-02-T01 — Audit Exact Enum Members, Limits & Error Codes
 - **Files (Read-Only):** `Domain/Purchasing/SupplierCreditEntry.cs`, `Domain/Purchasing/SupplierRefund.cs`, `Infrastructure/Purchasing/PurchasingStore.cs`

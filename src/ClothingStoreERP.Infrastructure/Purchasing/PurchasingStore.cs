@@ -367,27 +367,70 @@ internal sealed class PurchasingStore : IPurchasingStore
                 .ToListAsync(cancellationToken);
 
             var invoiceIds = pageRows.Select(r => r.Id).ToList();
-            var returnedByInvoice = await _dbContext.PurchaseReturns
-                .AsNoTracking()
-                .Where(r => invoiceIds.Contains(r.PurchaseInvoiceId) && r.Status == PurchaseReturnStatus.Approved)
-                .GroupBy(r => r.PurchaseInvoiceId)
-                .Select(g => new { InvoiceId = g.Key, Total = g.Sum(r => r.TotalReturnAmount) })
-                .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
+            Dictionary<Guid, decimal> returnedByInvoice;
+            Dictionary<Guid, decimal> paidByInvoice;
+            Dictionary<Guid, decimal> creditSettledByInvoice;
+            Dictionary<Guid, decimal> returnCreditsByInvoice;
 
-            var paidByInvoice = await _dbContext.SupplierPayments
-                .AsNoTracking()
-                .Where(p => invoiceIds.Contains(p.PurchaseInvoiceId) && p.Status == SupplierPaymentStatus.Active)
-                .GroupBy(p => p.PurchaseInvoiceId)
-                .Select(g => new { InvoiceId = g.Key, Total = g.Sum(p => p.Amount) })
-                .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
+            if (invoiceIds.Count == 0)
+            {
+                returnedByInvoice = [];
+                paidByInvoice = [];
+                creditSettledByInvoice = [];
+                returnCreditsByInvoice = [];
+            }
+            else
+            {
+                returnedByInvoice = await _dbContext.PurchaseReturns
+                    .AsNoTracking()
+                    .Where(r => invoiceIds.Contains(r.PurchaseInvoiceId) && r.Status == PurchaseReturnStatus.Approved)
+                    .GroupBy(r => r.PurchaseInvoiceId)
+                    .Select(g => new { InvoiceId = g.Key, Total = g.Sum(r => r.TotalReturnAmount) })
+                    .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
+
+                paidByInvoice = await _dbContext.SupplierPayments
+                    .AsNoTracking()
+                    .Where(p => invoiceIds.Contains(p.PurchaseInvoiceId) && p.Status == SupplierPaymentStatus.Active)
+                    .GroupBy(p => p.PurchaseInvoiceId)
+                    .Select(g => new { InvoiceId = g.Key, Total = g.Sum(p => p.Amount) })
+                    .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
+
+                creditSettledByInvoice = await _dbContext.SupplierCreditEntries
+                    .AsNoTracking()
+                    .Where(c => c.EntryType == SupplierCreditEntryType.InvoiceSettlement
+                                && c.PurchaseInvoiceId != null
+                                && invoiceIds.Contains(c.PurchaseInvoiceId.Value))
+                    .GroupBy(c => c.PurchaseInvoiceId!.Value)
+                    .Select(g => new { InvoiceId = g.Key, Total = g.Sum(c => c.Amount) })
+                    .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
+
+                returnCreditsByInvoice = await (
+                    from entry in _dbContext.SupplierCreditEntries.AsNoTracking()
+                    join ret in _dbContext.PurchaseReturns.AsNoTracking()
+                        on entry.PurchaseReturnId equals ret.Id
+                    where entry.EntryType == SupplierCreditEntryType.ReturnOverpaymentCredit
+                          && entry.PurchaseReturnId != null
+                          && entry.SupplierId == ret.SupplierId
+                          && invoiceIds.Contains(ret.PurchaseInvoiceId)
+                          && ret.Status == PurchaseReturnStatus.Approved
+                    group entry by ret.PurchaseInvoiceId into g
+                    select new { InvoiceId = g.Key, Total = g.Sum(c => c.Amount) })
+                    .ToDictionaryAsync(x => x.InvoiceId, x => x.Total, cancellationToken);
+            }
 
             var items = pageRows.Select(r =>
             {
                 var totalReturned = returnedByInvoice.GetValueOrDefault(r.Id);
                 var totalPaid = paidByInvoice.GetValueOrDefault(r.Id);
-                var remaining = Math.Max(0m, r.FinalTotal - totalReturned - totalPaid);
-                var creditDue = Math.Max(0m, totalReturned + totalPaid - r.FinalTotal);
-                var paymentState = ComputePaymentState(totalPaid, remaining);
+                var totalCreditSettled = creditSettledByInvoice.GetValueOrDefault(r.Id);
+                var returnCreditsIssued = returnCreditsByInvoice.GetValueOrDefault(r.Id);
+
+                var summaryBalance = ComputeInvoiceSummaryBalance(
+                    r.FinalTotal,
+                    totalReturned,
+                    totalPaid,
+                    totalCreditSettled,
+                    returnCreditsIssued);
 
                 return new PurchaseInvoiceSummaryResult(
                     r.Id,
@@ -400,9 +443,9 @@ internal sealed class PurchasingStore : IPurchasingStore
                     r.FinalTotal,
                     totalReturned,
                     totalPaid,
-                    remaining,
-                    creditDue,
-                    paymentState,
+                    summaryBalance.RemainingBalance,
+                    summaryBalance.CreditDueInformational,
+                    summaryBalance.PaymentState,
                     r.Currency,
                     r.LineCount,
                     r.CreatedAtUtc,
@@ -3160,6 +3203,32 @@ internal sealed class PurchasingStore : IPurchasingStore
     {
         var effective = MoneyValidation.Round2(totalApprovedReturned - returnOverpaymentCreditsIssued);
         return Math.Max(0m, effective);
+    }
+
+    internal readonly record struct InvoiceSummaryBalance(
+        decimal NetPayable,
+        decimal RemainingBalance,
+        decimal CreditDueInformational,
+        InvoicePaymentState PaymentState);
+
+    internal static InvoiceSummaryBalance ComputeInvoiceSummaryBalance(
+        decimal finalTotal,
+        decimal totalReturned,
+        decimal totalPaid,
+        decimal totalCreditSettled,
+        decimal returnOverpaymentCreditsIssued)
+    {
+        var effectiveReturned = ComputeEffectiveReturnedPayableReduction(totalReturned, returnOverpaymentCreditsIssued);
+        var totalApplied = MoneyValidation.Round2(totalPaid + totalCreditSettled);
+        MoneyValidation.EnsureNonNegative(effectiveReturned, nameof(totalReturned));
+        MoneyValidation.EnsureNonNegative(totalApplied, nameof(totalPaid));
+
+        var netPayable = Math.Max(0m, finalTotal - effectiveReturned);
+        var remainingBalance = Math.Max(0m, finalTotal - effectiveReturned - totalApplied);
+        var creditDueInformational = Math.Max(0m, effectiveReturned + totalApplied - finalTotal);
+        var paymentState = ComputePaymentState(totalApplied, remainingBalance);
+
+        return new InvoiceSummaryBalance(netPayable, remainingBalance, creditDueInformational, paymentState);
     }
 
     private async Task<decimal> CalculateSupplierCreditBalanceAsync(Guid supplierId, CancellationToken cancellationToken)

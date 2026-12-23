@@ -540,6 +540,113 @@ public sealed class PurchasingAccountingIntegrationTests
             .ComputeEffectiveReturnedPayableReduction(100m, 150m));
     }
 
+    [Fact]
+    public void SearchInvoicesSummaryBalance_OrdinaryPaymentsOnly_MatchesDetailAndPayableSummary()
+    {
+        var invoice = CreateSampleInvoice(qty: 10m, unitPrice: 100m, DiscountType.None, 0m);
+        invoice.Approve(BaseTimestamp, AdminUserId);
+
+        // Partial ordinary payment (400 / 1000)
+        var partialSummary = ClothingStoreERP.Infrastructure.Purchasing.PurchasingStore.ComputeInvoiceSummaryBalance(
+            invoice.FinalTotal, totalReturned: 0m, totalPaid: 400m, totalCreditSettled: 0m, returnOverpaymentCreditsIssued: 0m);
+        var partialDetail = invoice.CalculateBalance(totalReturned: 0m, totalPaid: 400m);
+        Assert.Equal(partialDetail.NetPayable, partialSummary.NetPayable);
+        Assert.Equal(partialDetail.RemainingBalance, partialSummary.RemainingBalance);
+        Assert.Equal(partialDetail.CreditDueInformational, partialSummary.CreditDueInformational);
+        Assert.Equal(600m, partialSummary.RemainingBalance);
+        Assert.Equal(0m, partialSummary.CreditDueInformational);
+        Assert.Equal(InvoicePaymentState.PartiallyPaid, partialSummary.PaymentState);
+
+        // Full ordinary payment (1000 / 1000)
+        var fullSummary = ClothingStoreERP.Infrastructure.Purchasing.PurchasingStore.ComputeInvoiceSummaryBalance(
+            invoice.FinalTotal, totalReturned: 0m, totalPaid: 1000m, totalCreditSettled: 0m, returnOverpaymentCreditsIssued: 0m);
+        var fullDetail = invoice.CalculateBalance(totalReturned: 0m, totalPaid: 1000m);
+        Assert.Equal(fullDetail.RemainingBalance, fullSummary.RemainingBalance);
+        Assert.Equal(0m, fullSummary.RemainingBalance);
+        Assert.Equal(InvoicePaymentState.Paid, fullSummary.PaymentState);
+    }
+
+    [Fact]
+    public void SearchInvoicesSummaryBalance_PartialAndFullSupplierCreditSettlement_MatchesDetailAndPayableSummary()
+    {
+        var invoice = CreateSampleInvoice(qty: 10m, unitPrice: 100m, DiscountType.None, 0m);
+        invoice.Approve(BaseTimestamp, AdminUserId);
+
+        // Partial supplier credit settlement with zero cash payment (300 / 1000) -> PartiallyPaid
+        var partial = ClothingStoreERP.Infrastructure.Purchasing.PurchasingStore.ComputeInvoiceSummaryBalance(
+            invoice.FinalTotal, totalReturned: 0m, totalPaid: 0m, totalCreditSettled: 300m, returnOverpaymentCreditsIssued: 0m);
+        var partialDetail = invoice.CalculateBalance(totalReturned: 0m, totalPaid: 300m);
+        Assert.Equal(partialDetail.NetPayable, partial.NetPayable);
+        Assert.Equal(partialDetail.RemainingBalance, partial.RemainingBalance);
+        Assert.Equal(partialDetail.CreditDueInformational, partial.CreditDueInformational);
+        Assert.Equal(700m, partial.RemainingBalance);
+        Assert.Equal(0m, partial.CreditDueInformational);
+        Assert.Equal(InvoicePaymentState.PartiallyPaid, partial.PaymentState);
+
+        // Full settlement via ordinary payment (400) + credit settlement (600) -> Paid
+        var full = ClothingStoreERP.Infrastructure.Purchasing.PurchasingStore.ComputeInvoiceSummaryBalance(
+            invoice.FinalTotal, totalReturned: 0m, totalPaid: 400m, totalCreditSettled: 600m, returnOverpaymentCreditsIssued: 0m);
+        var fullDetail = invoice.CalculateBalance(totalReturned: 0m, totalPaid: 400m + 600m);
+        Assert.Equal(fullDetail.RemainingBalance, full.RemainingBalance);
+        Assert.Equal(0m, full.RemainingBalance);
+        Assert.Equal(0m, full.CreditDueInformational);
+        Assert.Equal(InvoicePaymentState.Paid, full.PaymentState);
+    }
+
+    [Fact]
+    public void SearchInvoicesSummaryBalance_ReturnOverpaymentCreditAndCreditSettlement_MatchesDetailAndPayableSummary()
+    {
+        var invoice = CreateSampleInvoice(qty: 10m, unitPrice: 100m, DiscountType.FixedAmount, 100m);
+        invoice.Approve(BaseTimestamp, AdminUserId);
+        Assert.Equal(900m, invoice.FinalTotal);
+
+        // FinalTotal = 900, approved returns = 630 (180 payable reduction + 450 overpayment credit issued).
+        // After voiding 400 payment, active paid = 320 => remaining MUST be 400 (NOT 0, NOT credit due).
+        var afterVoid = ClothingStoreERP.Infrastructure.Purchasing.PurchasingStore.ComputeInvoiceSummaryBalance(
+            invoice.FinalTotal,
+            totalReturned: 630m,
+            totalPaid: 320m,
+            totalCreditSettled: 0m,
+            returnOverpaymentCreditsIssued: 450m);
+        var effectiveReturned = ClothingStoreERP.Infrastructure.Purchasing.PurchasingStore
+            .ComputeEffectiveReturnedPayableReduction(630m, 450m);
+        var afterVoidDetail = invoice.CalculateBalance(effectiveReturned, totalPaid: 320m);
+        Assert.Equal(afterVoidDetail.NetPayable, afterVoid.NetPayable);
+        Assert.Equal(afterVoidDetail.RemainingBalance, afterVoid.RemainingBalance);
+        Assert.Equal(afterVoidDetail.CreditDueInformational, afterVoid.CreditDueInformational);
+        Assert.Equal(720m, afterVoid.NetPayable);
+        Assert.Equal(400m, afterVoid.RemainingBalance);
+        Assert.Equal(0m, afterVoid.CreditDueInformational);
+        Assert.Equal(InvoicePaymentState.PartiallyPaid, afterVoid.PaymentState);
+
+        // Partial credit settlement of 150 against the 400 remaining => 250 remaining, PartiallyPaid.
+        var afterPartialSettle = ClothingStoreERP.Infrastructure.Purchasing.PurchasingStore.ComputeInvoiceSummaryBalance(
+            invoice.FinalTotal,
+            totalReturned: 630m,
+            totalPaid: 320m,
+            totalCreditSettled: 150m,
+            returnOverpaymentCreditsIssued: 450m);
+        var afterPartialDetail = invoice.CalculateBalance(effectiveReturned, totalPaid: 320m + 150m);
+        Assert.Equal(afterPartialDetail.RemainingBalance, afterPartialSettle.RemainingBalance);
+        Assert.Equal(250m, afterPartialSettle.RemainingBalance);
+        Assert.Equal(0m, afterPartialSettle.CreditDueInformational);
+        Assert.Equal(InvoicePaymentState.PartiallyPaid, afterPartialSettle.PaymentState);
+
+        // Full settlement with remaining 250 credit => 0 remaining, 0 credit due, Paid.
+        var afterFullSettle = ClothingStoreERP.Infrastructure.Purchasing.PurchasingStore.ComputeInvoiceSummaryBalance(
+            invoice.FinalTotal,
+            totalReturned: 630m,
+            totalPaid: 320m,
+            totalCreditSettled: 400m,
+            returnOverpaymentCreditsIssued: 450m);
+        var afterFullDetail = invoice.CalculateBalance(effectiveReturned, totalPaid: 320m + 400m);
+        Assert.Equal(afterFullDetail.RemainingBalance, afterFullSettle.RemainingBalance);
+        Assert.Equal(afterFullDetail.CreditDueInformational, afterFullSettle.CreditDueInformational);
+        Assert.Equal(0m, afterFullSettle.RemainingBalance);
+        Assert.Equal(0m, afterFullSettle.CreditDueInformational);
+        Assert.Equal(InvoicePaymentState.Paid, afterFullSettle.PaymentState);
+    }
+
     private sealed class NoOpPurchasingStore : IPurchasingStore
     {
         public RecordSupplierRefundInput? LastRefundInput { get; private set; }

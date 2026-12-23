@@ -550,4 +550,105 @@ public sealed class AccountingIntegrationSetupTests
                 : AccountingIntegrationSetupResult.Success());
         }
     }
+
+    // --- CutoverDate Opening Balance Protection Regression Tests ---
+
+    [Theory]
+    [InlineData(false, false, false, false, false)]
+    [InlineData(true, false, false, false, true)]
+    [InlineData(false, true, false, false, true)]
+    [InlineData(false, false, true, false, true)]
+    [InlineData(false, false, false, true, true)]
+    public void IsCutoverDateLocked_EnforcesAllApprovedLockConditions(
+        bool hasActiveIntegration,
+        bool hasIntegrationJournalEntries,
+        bool hasOpeningBalanceRecords,
+        bool hasNonIntegrationOpeningBalanceJournalEntries,
+        bool expectedLocked)
+    {
+        var locked = AccountingStore.IsCutoverDateLocked(
+            hasActiveIntegration,
+            hasIntegrationJournalEntries,
+            hasOpeningBalanceRecords,
+            hasNonIntegrationOpeningBalanceJournalEntries);
+
+        Assert.Equal(expectedLocked, locked);
+    }
+
+    [Fact]
+    public void NonIntegrationOpeningBalanceJournalEntryPredicate_MatchesOnlyPostedNonIntegrationOpeningBalances()
+    {
+        var matches = AccountingStore.NonIntegrationOpeningBalanceJournalEntryPredicate.Compile();
+        var periodId = Guid.NewGuid();
+        var debitAccountId = Guid.NewGuid();
+        var creditAccountId = Guid.NewGuid();
+
+        JournalEntryLine[] BuildLines(Guid entryId) =>
+        [
+            JournalEntryLine.Create(entryId, 1, debitAccountId, "1110", "Cash", 100m, 0m),
+            JournalEntryLine.Create(entryId, 2, creditAccountId, "3900", "Opening Balance Equity", 0m, 100m)
+        ];
+
+        // Posted non-integration OpeningBalance JEs -> MUST lock CutoverDate.
+        var accountingOpeningId = Guid.NewGuid();
+        var accountingOpening = JournalEntry.CreatePostedAutomatic(
+            accountingOpeningId, "JE-2026-000001", Cutover, periodId,
+            JournalEntryType.OpeningBalance, "Opening", "Accounting", "OpeningBalance",
+            Guid.NewGuid(), "OB-20260601", "OpeningBalance:20260601", BaseUtc, AdminUserId, BuildLines(accountingOpeningId));
+        Assert.True(matches(accountingOpening));
+
+        var customOpeningId = Guid.NewGuid();
+        var customOpening = JournalEntry.CreatePostedAutomatic(
+            customOpeningId, "JE-2026-000002", Cutover, periodId,
+            JournalEntryType.OpeningBalance, "Legacy Opening", "LegacyMigration", "Opening",
+            Guid.NewGuid(), "LEG-1", "LegacyOpening:1", BaseUtc, AdminUserId, BuildLines(customOpeningId));
+        Assert.True(matches(customOpening));
+
+        // Null SourceModule OpeningBalance JE -> MUST lock CutoverDate.
+        var nullSourceOpeningId = Guid.NewGuid();
+        var nullSourceOpening = JournalEntry.CreatePostedAutomatic(
+            nullSourceOpeningId, "JE-2026-000003", Cutover, periodId,
+            JournalEntryType.OpeningBalance, "Null Source Opening", "Accounting", "OpeningBalance",
+            Guid.NewGuid(), "OB-NULL", "OpeningBalance:Null", BaseUtc, AdminUserId, BuildLines(nullSourceOpeningId));
+        typeof(JournalEntry).GetProperty(nameof(JournalEntry.SourceModule))!
+            .SetValue(nullSourceOpening, null);
+        Assert.True(matches(nullSourceOpening));
+
+        // Integration OpeningBalance JEs -> handled by integration JE guard, NOT by non-integration predicate.
+        foreach (var module in new[] { "Purchasing", "Sales", "Inventory" })
+        {
+            var id = Guid.NewGuid();
+            var integrationOb = JournalEntry.CreatePostedAutomatic(
+                id, $"JE-2026-{module}", Cutover, periodId,
+                JournalEntryType.OpeningBalance, $"{module} OB", module, "Batch",
+                Guid.NewGuid(), "B-1", $"{module}:OB", BaseUtc, AdminUserId, BuildLines(id));
+            Assert.False(matches(integrationOb));
+        }
+
+        // Unrelated journal entries (Manual Draft, Manual Posted, Manual Cancelled, Reversal, non-OB Automatic) -> MUST NOT trigger OB guard.
+        var draftId = Guid.NewGuid();
+        var manualDraft = JournalEntry.CreateManualDraft(draftId, Cutover, periodId, "Draft", BaseUtc, AdminUserId, BuildLines(draftId));
+        Assert.False(matches(manualDraft));
+
+        var postedManualId = Guid.NewGuid();
+        var postedManual = JournalEntry.CreateManualDraft(postedManualId, Cutover, periodId, "Manual", BaseUtc, AdminUserId, BuildLines(postedManualId));
+        postedManual.Post("JE-2026-000010", BaseUtc, AdminUserId);
+        Assert.False(matches(postedManual));
+
+        var cancelledManualId = Guid.NewGuid();
+        var cancelledManual = JournalEntry.CreateManualDraft(cancelledManualId, Cutover, periodId, "Cancelled", BaseUtc, AdminUserId, BuildLines(cancelledManualId));
+        cancelledManual.CancelDraft(BaseUtc, AdminUserId);
+        Assert.False(matches(cancelledManual));
+
+        var autoId = Guid.NewGuid();
+        var nonObAuto = JournalEntry.CreatePostedAutomatic(
+            autoId, "JE-2026-000011", Cutover, periodId,
+            JournalEntryType.Automatic, "Manual-like auto", "Accounting", "Adjustment",
+            Guid.NewGuid(), "ADJ-1", "Adj:1", BaseUtc, AdminUserId, BuildLines(autoId));
+        Assert.False(matches(nonObAuto));
+
+        var reversal = JournalEntry.CreatePostedReversal(
+            Guid.NewGuid(), accountingOpening, "JE-2026-000012", Cutover, periodId, "Test reversal", BaseUtc, AdminUserId);
+        Assert.False(matches(reversal));
+    }
 }

@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Linq.Expressions;
 using ClothingStoreERP.Application.Accounting;
 using ClothingStoreERP.Application.Inventory;
 using ClothingStoreERP.Domain.Accounting;
@@ -1079,14 +1080,26 @@ internal sealed class AccountingStore : IAccountingStore
                                  || e.SourceModule == AccountingIntegrationSetupWorkflow.InventoryModuleKey),
                         cancellationToken);
 
-                if (hasActiveIntegration || hasIntegrationJournalEntries)
+                var hasOpeningBalanceRecords = await _dbContext.OpeningBalanceRecords
+                    .AsNoTracking()
+                    .AnyAsync(cancellationToken);
+
+                var hasNonIntegrationOpeningBalanceJournalEntries = await _dbContext.JournalEntries
+                    .AsNoTracking()
+                    .AnyAsync(NonIntegrationOpeningBalanceJournalEntryPredicate, cancellationToken);
+
+                if (IsCutoverDateLocked(
+                        hasActiveIntegration,
+                        hasIntegrationJournalEntries,
+                        hasOpeningBalanceRecords,
+                        hasNonIntegrationOpeningBalanceJournalEntries))
                 {
                     await AccountingPostingEngine.RollbackSafelyAsync(transaction);
                     _dbContext.ChangeTracker.Clear();
                     return AccountingResult.Conflict(
                         "CutoverDateLocked",
                         nameof(cutoverDate),
-                        "Cutover date cannot be changed once accounting integration is active or integration journal entries have been posted.");
+                        "Cutover date cannot be changed once opening balances exist, accounting integration is active, or integration journal entries have been posted.");
                 }
 
                 settings.SetCutoverDate(cutoverDate, timestampUtc, performedByUserId);
@@ -1115,6 +1128,24 @@ internal sealed class AccountingStore : IAccountingStore
             }
         }
     }
+
+    internal static readonly Expression<Func<JournalEntry, bool>> NonIntegrationOpeningBalanceJournalEntryPredicate =
+        e => e.Status == JournalEntryStatus.Posted
+             && e.EntryType == JournalEntryType.OpeningBalance
+             && (e.SourceModule == null
+                 || (e.SourceModule != AccountingIntegrationSetupWorkflow.PurchasingModuleKey
+                     && e.SourceModule != AccountingIntegrationSetupWorkflow.SalesModuleKey
+                     && e.SourceModule != AccountingIntegrationSetupWorkflow.InventoryModuleKey));
+
+    internal static bool IsCutoverDateLocked(
+        bool hasActiveIntegration,
+        bool hasIntegrationJournalEntries,
+        bool hasOpeningBalanceRecords,
+        bool hasNonIntegrationOpeningBalanceJournalEntries) =>
+        hasActiveIntegration
+        || hasIntegrationJournalEntries
+        || hasOpeningBalanceRecords
+        || hasNonIntegrationOpeningBalanceJournalEntries;
 
     public async Task<AccountingResult<IReadOnlyList<OpeningBalanceRecordDto>>> GetOpeningBalanceRecordsAsync(
         CancellationToken cancellationToken)
