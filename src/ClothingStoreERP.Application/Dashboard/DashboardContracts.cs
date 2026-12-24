@@ -152,20 +152,11 @@ public sealed record DashboardPaymentMethodItem(
 public sealed record DashboardFinancialSnapshot(
     bool HasPostedJournalEntries,
     bool IsCutoverDateSet,
-    bool IsSalesIntegrationActive,
-    bool IsPurchasingIntegrationActive,
-    bool IsInventoryIntegrationActive,
     decimal CashAndBankBalance,
     decimal GrossProfit,
     decimal OperatingExpenses,
     decimal NetIncome,
-    bool IsIncomeStatementAvailable = true)
-{
-    public bool AllIntegrationsActive =>
-        IsSalesIntegrationActive
-        && IsPurchasingIntegrationActive
-        && IsInventoryIntegrationActive;
-}
+    bool IsIncomeStatementAvailable = true);
 
 public sealed record DashboardRecentActivityItem(
     DashboardRecentActivityType Type,

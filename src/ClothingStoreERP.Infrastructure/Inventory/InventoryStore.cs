@@ -915,7 +915,7 @@ internal sealed class InventoryStore : IInventoryStore
 
                 var isInventoryAccountingActive = false;
                 var accountingSettings = await GetInventoryAccountingSettingsAsync(cancellationToken);
-                isInventoryAccountingActive = accountingSettings?.IsInventoryIntegrationActive == true;
+                isInventoryAccountingActive = accountingSettings?.CutoverDate.HasValue == true;
 
                 StockMovementCostResult costResult;
                 AdjustmentCategory? resolvedCategory = null;
@@ -1167,17 +1167,13 @@ internal sealed class InventoryStore : IInventoryStore
                     return new InventoryResult<Guid>(InventoryOutcome.Conflict, default, conflicts);
                 }
 
-                // Phase 9 (Task 9.1b / DEC-09-01 Option A + Option 1): Enforce opening-balance date ownership before any writes.
-                // Flag-off preserves existing behavior. When active:
-                // - entryDate < CutoverDate: operational OpeningBalanceBatch only (zero GL posting; skips builder & posting engine).
-                // - entryDate == CutoverDate: rejected (OpeningBalanceOwnedByAccounting).
-                // - entryDate > CutoverDate: always rejected (OpeningBalanceNotAllowedAfterCutover).
+                // Always-on unified integration: Inventory Opening Balance owns both the Inventory Ledger
+                // and its GL journal entry (Dr INVENTORY / Cr OPENING_BALANCE_EQUITY) in one atomic transaction.
                 var accountingSettings = await GetInventoryAccountingSettingsAsync(cancellationToken);
-                var isInventoryAccountingActive = accountingSettings?.IsInventoryIntegrationActive == true;
-                if (isInventoryAccountingActive)
+                var entryDate = DateOnly.FromDateTime(operationTimestampUtc.UtcDateTime);
+                if (accountingSettings is not null)
                 {
-                    var entryDate = DateOnly.FromDateTime(operationTimestampUtc.UtcDateTime);
-                    var ownershipGuardError = ValidateInventoryOpeningBalanceOwnership(entryDate, accountingSettings!);
+                    var ownershipGuardError = ValidateInventoryOpeningBalanceOwnership(entryDate, accountingSettings);
                     if (ownershipGuardError is not null)
                     {
                         await RollbackSafelyAsync(transaction);
@@ -1185,6 +1181,7 @@ internal sealed class InventoryStore : IInventoryStore
                         return MapNonSuccessResult<Guid>(ownershipGuardError);
                     }
                 }
+                var isInventoryAccountingActive = accountingSettings?.CutoverDate.HasValue == true;
 
                 var existingBalances = await _dbContext.StockBalances
                     .Where(b => b.WarehouseId == warehouseId.Value && variantIds.Contains(b.ProductVariantId))
@@ -1274,9 +1271,45 @@ internal sealed class InventoryStore : IInventoryStore
 
                 _dbContext.OpeningBalanceBatches.Add(batch);
                 await _dbContext.SaveChangesAsync(cancellationToken);
-                // Note: Under DEC-09-01 Option A + Option 1, the only permitted active-flag path here is pre-cutover
-                // (entryDate < CutoverDate), which creates operational inventory records only with zero GL posting.
-                // InventoryPostingBuilder.BuildOpeningBalanceBatchRequest and IAccountingPostingEngine.PostAsync are NOT invoked.
+
+                if (isInventoryAccountingActive)
+                {
+                    JournalPostingRequest? postingRequest;
+                    try
+                    {
+                        postingRequest = InventoryPostingBuilder.BuildOpeningBalanceBatchRequest(
+                            batch,
+                            operationTimestampUtc,
+                            performedByUserId);
+                    }
+                    catch (InvalidInventoryCostStateException costStateEx)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return InventoryResult<Guid>.Conflict("InvalidInventoryCostState", nameof(input.Lines), costStateEx.Message);
+                    }
+
+                    if (postingRequest is not null)
+                    {
+                        // If entered before the cutover date, align the GL entry date to CutoverDate so PostingEngine accepts it.
+                        var effectiveEntryDate = accountingSettings!.CutoverDate!.Value > entryDate
+                            ? accountingSettings.CutoverDate.Value
+                            : entryDate;
+                        if (postingRequest.EntryDate != effectiveEntryDate)
+                        {
+                            postingRequest = postingRequest with { EntryDate = effectiveEntryDate };
+                        }
+
+                        var postResult = await _postingEngine.PostAsync(postingRequest, cancellationToken);
+                        if (!postResult.Succeeded)
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            _dbContext.ChangeTracker.Clear();
+                            return MapPostingFailure<Guid>(postResult);
+                        }
+                    }
+                }
+
                 await transaction.CommitAsync(cancellationToken);
 
                 return InventoryResult<Guid>.Success(batch.Id);
@@ -1776,7 +1809,7 @@ internal sealed class InventoryStore : IInventoryStore
                 }
 
                 var accountingSettings = await GetInventoryAccountingSettingsAsync(cancellationToken);
-                var isInventoryAccountingActive = accountingSettings?.IsInventoryIntegrationActive == true;
+                var isInventoryAccountingActive = accountingSettings?.CutoverDate.HasValue == true;
 
                 var movementIdsByVariant = new Dictionary<Guid, Guid>();
                 var varianceMovements = new List<StockMovement>();
@@ -2374,6 +2407,8 @@ internal sealed class InventoryStore : IInventoryStore
         DateOnly entryDate,
         AccountingSettings settings)
     {
+        _ = entryDate;
+
         if (!settings.CutoverDate.HasValue)
         {
             return InventoryResult.Conflict(
@@ -2382,26 +2417,10 @@ internal sealed class InventoryStore : IInventoryStore
                 "Accounting cutover date must be configured before processing inventory opening balances.");
         }
 
-        // Pre-cutover: allow operational inventory batch creation only; zero GL posting.
-        if (entryDate < settings.CutoverDate.Value)
-        {
-            return null;
-        }
-
-        // At cutover: AccountingStore.PostOpeningBalancesAsync exclusively owns cutover GL posting.
-        if (entryDate == settings.CutoverDate.Value)
-        {
-            return InventoryResult.Conflict(
-                "OpeningBalanceOwnedByAccounting",
-                null,
-                "Cutover opening balances are owned exclusively by Accounting Opening Balances.");
-        }
-
-        // Post-cutover (Option 1): always reject OpeningBalanceBatch even if no Accounting Inventory opening balance exists.
-        return InventoryResult.Conflict(
-            "OpeningBalanceNotAllowedAfterCutover",
-            null,
-            "Inventory opening balance batches are not allowed after the accounting cutover date. Use Manual Adjustment Increase or Purchase Invoice.");
+        // Always-on unified integration: Inventory Opening Balance owns both the Inventory Ledger
+        // and its GL entry (Dr INVENTORY / Cr OPENING_BALANCE_EQUITY). Duplicate SKUs are blocked separately
+        // by OpeningBalanceExists.
+        return null;
     }
 
     internal static InventoryResult MapPostingFailure(PostingResult postingResult)

@@ -3262,9 +3262,7 @@ internal sealed class SalesStore : ISalesStore
     {
         return await _dbContext.AccountingSettings
             .AsNoTracking()
-            .Where(s => s.Id == AccountingSettings.SingletonId)
-            .Select(s => s.IsSalesIntegrationActive)
-            .FirstOrDefaultAsync(cancellationToken);
+            .AnyAsync(s => s.Id == AccountingSettings.SingletonId && s.CutoverDate != null, cancellationToken);
     }
 
     private async Task<SalesResult?> PostSalesInvoiceEntriesAsync(

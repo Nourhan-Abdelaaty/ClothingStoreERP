@@ -3255,6 +3255,21 @@
   <data name="Accounting_PeriodAuditAction_Reopened" xml:space="preserve">
     <value>Reopened</value>
   </data>
+  <data name="InitialSetup_Integration_AlwaysActiveBanner" xml:space="preserve">
+    <value>Accounting integration is always active for Purchasing, Sales, and Inventory. Every operational transaction automatically posts to the General Ledger.</value>
+  </data>
+  <data name="Accounting_Integration_AlwaysActiveBadge" xml:space="preserve">
+    <value>Accounting integration: Always active</value>
+  </data>
+  <data name="Accounting_InventoryOpeningBalanceNotice" xml:space="preserve">
+    <value>Inventory opening balances are entered exclusively from Inventory Opening Balances, which automatically posts both the Inventory Ledger and the General Ledger entry (Dr Inventory / Cr Opening Balance Equity).</value>
+  </data>
+  <data name="Accounting_GoToInventoryOpeningBalances" xml:space="preserve">
+    <value>Open Inventory Opening Balances</value>
+  </data>
+  <data name="Accounting_Error_InventoryOpeningBalanceOwnedByInventory" xml:space="preserve">
+    <value>Inventory opening balances must be entered from Inventory Opening Balances so the Inventory Ledger and General Ledger stay unified.</value>
+  </data>
   <data name="Accounting_OpeningBalancesTitle" xml:space="preserve">
     <value>Opening Balances</value>
   </data>

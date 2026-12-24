@@ -143,9 +143,10 @@ public sealed class Mvp01To05IsolatedSqlTests
             await Int001SqlServerFactAttribute.AssertConnectedToDedicatedTestDatabaseAsync(db);
 
             var settings = await db.AccountingSettings.AsNoTracking().SingleAsync(s => s.Id == AccountingSettings.SingletonId);
-            origPurchasingFlag = settings.IsPurchasingIntegrationActive;
-            origSalesFlag = settings.IsSalesIntegrationActive;
-            origInventoryFlag = settings.IsInventoryIntegrationActive;
+            _ = settings;
+            origPurchasingFlag = true;
+            origSalesFlag = true;
+            origInventoryFlag = true;
 
             var admin = await db.Users.FirstAsync(u => u.UserName == "int001admin");
             adminId = admin.Id;

@@ -28,9 +28,6 @@ internal sealed class AccountingSettingsConfiguration : IEntityTypeConfiguration
         builder.Property(settings => settings.CutoverDate).IsRequired(false);
         builder.Property(settings => settings.FiscalYearStartMonth).IsRequired();
         builder.Property(settings => settings.Currency).IsRequired().HasMaxLength(AccountingSettings.CurrencyMaxLength);
-        builder.Property(settings => settings.IsPurchasingIntegrationActive).IsRequired();
-        builder.Property(settings => settings.IsSalesIntegrationActive).IsRequired();
-        builder.Property(settings => settings.IsInventoryIntegrationActive).IsRequired();
         builder.Property(settings => settings.UpdatedAtUtc).IsRequired();
         builder.Property(settings => settings.UpdatedByUserId).IsRequired().HasMaxLength(AccountingSettings.UserIdMaxLength);
 

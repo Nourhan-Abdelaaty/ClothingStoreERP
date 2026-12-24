@@ -341,15 +341,6 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                     b.Property<int>("FiscalYearStartMonth")
                         .HasColumnType("int");
 
-                    b.Property<bool>("IsInventoryIntegrationActive")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IsPurchasingIntegrationActive")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IsSalesIntegrationActive")
-                        .HasColumnType("bit");
-
                     b.Property<byte[]>("RowVersion")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()

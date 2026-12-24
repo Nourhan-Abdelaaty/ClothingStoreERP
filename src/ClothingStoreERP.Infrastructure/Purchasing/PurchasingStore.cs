@@ -3193,9 +3193,7 @@ internal sealed class PurchasingStore : IPurchasingStore
     {
         return await _dbContext.AccountingSettings
             .AsNoTracking()
-            .Where(s => s.Id == AccountingSettings.SingletonId)
-            .Select(s => s.IsPurchasingIntegrationActive)
-            .FirstOrDefaultAsync(cancellationToken);
+            .AnyAsync(s => s.Id == AccountingSettings.SingletonId && s.CutoverDate != null, cancellationToken);
     }
 
     private async Task<decimal> GetCreditSettledForInvoiceAsync(

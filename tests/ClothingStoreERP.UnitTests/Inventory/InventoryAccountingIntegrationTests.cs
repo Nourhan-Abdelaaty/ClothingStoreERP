@@ -300,31 +300,20 @@ public sealed class InventoryAccountingIntegrationTests
     // --- Task 9.1b: Opening Balance Date Scenarios (DEC-09-01 Option A + Option 1) ---
 
     [Fact]
-    public void ValidateInventoryOpeningBalanceOwnership_EnforcesAllThreeDateScenariosAndMissingCutover()
+    public void ValidateInventoryOpeningBalanceOwnership_AllowsOpeningBalanceWithDefaultOrConfiguredCutover()
     {
-        var noCutover = AccountingSettings.CreateDefault(Timestamp, ActorUserId);
-        var noCutoverResult = InventoryStore.ValidateInventoryOpeningBalanceOwnership(new DateOnly(2026, 6, 15), noCutover);
-        Assert.NotNull(noCutoverResult);
-        Assert.Equal(InventoryOutcome.Conflict, noCutoverResult.Outcome);
-        Assert.Contains(noCutoverResult.Errors!, e => e.Code == "CutoverDateNotConfigured");
+        var defaultSettings = AccountingSettings.CreateDefault(Timestamp, ActorUserId);
+        Assert.Equal(new DateOnly(Timestamp.Year, 1, 1), defaultSettings.CutoverDate);
+        Assert.Null(InventoryStore.ValidateInventoryOpeningBalanceOwnership(new DateOnly(2026, 6, 15), defaultSettings));
 
         var settings = AccountingSettings.CreateDefault(Timestamp, ActorUserId);
         settings.SetCutoverDate(new DateOnly(2026, 6, 15), Timestamp, ActorUserId);
 
-        // Pre-cutover: allowed (operational only; zero GL posting).
+        // Always-on unified integration: allowed on any date once CutoverDate is configured
+        // (Inventory Opening Balance owns both Inventory Ledger and GL Dr INVENTORY / Cr OPENING_BALANCE_EQUITY).
         Assert.Null(InventoryStore.ValidateInventoryOpeningBalanceOwnership(new DateOnly(2026, 6, 14), settings));
-
-        // At cutover: rejected (AccountingStore owns cutover GL).
-        var atCutover = InventoryStore.ValidateInventoryOpeningBalanceOwnership(new DateOnly(2026, 6, 15), settings);
-        Assert.NotNull(atCutover);
-        Assert.Equal(InventoryOutcome.Conflict, atCutover.Outcome);
-        Assert.Contains(atCutover.Errors!, e => e.Code == "OpeningBalanceOwnedByAccounting");
-
-        // Post-cutover (Option 1): unconditionally rejected.
-        var postCutover = InventoryStore.ValidateInventoryOpeningBalanceOwnership(new DateOnly(2026, 6, 16), settings);
-        Assert.NotNull(postCutover);
-        Assert.Equal(InventoryOutcome.Conflict, postCutover.Outcome);
-        Assert.Contains(postCutover.Errors!, e => e.Code == "OpeningBalanceNotAllowedAfterCutover");
+        Assert.Null(InventoryStore.ValidateInventoryOpeningBalanceOwnership(new DateOnly(2026, 6, 15), settings));
+        Assert.Null(InventoryStore.ValidateInventoryOpeningBalanceOwnership(new DateOnly(2026, 6, 16), settings));
     }
 
     // --- Posting Engine Validation & Failure Mapping ---

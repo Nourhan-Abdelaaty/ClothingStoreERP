@@ -637,28 +637,6 @@
             <section class="erp-panel h-100 dash-card-panel d-flex flex-column">
                 <div class="erp-panel-header dash-panel-header">
                     <h2 class="erp-panel-title">@Localizer["Dashboard_Financial_Title"]</h2>
-                    @{
-                        var anyIntegrationActive = s.Financial.IsSalesIntegrationActive
-                            || s.Financial.IsPurchasingIntegrationActive
-                            || s.Financial.IsInventoryIntegrationActive;
-                        var inactiveModules = new List<string>();
-                        if (!s.Financial.IsSalesIntegrationActive) inactiveModules.Add(Localizer["Dashboard_Module_Sales"].Value);
-                        if (!s.Financial.IsPurchasingIntegrationActive) inactiveModules.Add(Localizer["Dashboard_Module_Purchasing"].Value);
-                        if (!s.Financial.IsInventoryIntegrationActive) inactiveModules.Add(Localizer["Dashboard_Module_Inventory"].Value);
-                        var glSeparator = isArabic ? "، " : ", ";
-                    }
-                    @if (s.Financial.AllIntegrationsActive)
-                    {
-                        <span class="dash-status-pill is-success">@Localizer["Dashboard_Financial_Integrated"]</span>
-                    }
-                    else if (anyIntegrationActive)
-                    {
-                        <span class="dash-status-pill is-warning">@Localizer["Dashboard_Financial_PartialIntegration"]</span>
-                    }
-                    else
-                    {
-                        <span class="dash-status-pill is-muted">@Localizer["Dashboard_Financial_ManualOnly"]</span>
-                    }
                 </div>
                 <div class="erp-panel-body flex-grow-1 d-flex flex-column">
                     @if (!s.Financial.HasPostedJournalEntries)
@@ -700,13 +678,6 @@
                                 </div>
                             </dl>
                         }
-                    }
-
-                    @if (inactiveModules.Count > 0)
-                    {
-                        <p class="dash-gl-notice mb-2">
-                            @string.Format(Localizer["Dashboard_Financial_InactiveNotice"].Value, string.Join(glSeparator, inactiveModules))
-                        </p>
                     }
 
                     @if (s.Balances.CustomerCreditLiability > 0m || s.Balances.SupplierCreditAdvances > 0m)

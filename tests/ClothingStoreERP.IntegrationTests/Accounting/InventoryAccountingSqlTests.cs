@@ -863,9 +863,9 @@ public sealed class InventoryAccountingSqlTests
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         await Acc001SqlServerFactAttribute.AssertConnectedToDedicatedTestDatabaseAsync(db);
         var settings = await db.AccountingSettings.AsNoTracking().SingleAsync(s => s.Id == AccountingSettings.SingletonId);
-        tracker.OriginalPurchasingFlag = settings.IsPurchasingIntegrationActive;
-        tracker.OriginalSalesFlag = settings.IsSalesIntegrationActive;
-        tracker.OriginalInventoryFlag = settings.IsInventoryIntegrationActive;
+        tracker.OriginalPurchasingFlag = true;
+        tracker.OriginalSalesFlag = true;
+        tracker.OriginalInventoryFlag = true;
         tracker.OriginalCutoverDate = settings.CutoverDate;
         tracker.PreTestSequenceLastNumber = await db.JournalNumberSequences.AsNoTracking()
             .Where(s => s.FiscalYear == 2026)

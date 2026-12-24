@@ -620,9 +620,6 @@ internal sealed class DashboardStore : IDashboardStore
             return (new DashboardFinancialSnapshot(
                 HasPostedJournalEntries: false,
                 IsCutoverDateSet: settings?.CutoverDate.HasValue == true,
-                IsSalesIntegrationActive: settings?.IsSalesIntegrationActive == true,
-                IsPurchasingIntegrationActive: settings?.IsPurchasingIntegrationActive == true,
-                IsInventoryIntegrationActive: settings?.IsInventoryIntegrationActive == true,
                 CashAndBankBalance: 0m,
                 GrossProfit: 0m,
                 OperatingExpenses: 0m,
@@ -707,9 +704,6 @@ internal sealed class DashboardStore : IDashboardStore
         return (new DashboardFinancialSnapshot(
             HasPostedJournalEntries: true,
             IsCutoverDateSet: settings?.CutoverDate.HasValue == true,
-            IsSalesIntegrationActive: settings?.IsSalesIntegrationActive == true,
-            IsPurchasingIntegrationActive: settings?.IsPurchasingIntegrationActive == true,
-            IsInventoryIntegrationActive: settings?.IsInventoryIntegrationActive == true,
             CashAndBankBalance: cashAndBankBalance,
             GrossProfit: grossProfit,
             OperatingExpenses: operatingExpenses,

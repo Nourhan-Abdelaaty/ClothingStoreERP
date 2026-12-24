@@ -639,9 +639,10 @@ public sealed class SalesAccountingSqlTests
         await Acc001SqlServerFactAttribute.AssertConnectedToDedicatedTestDatabaseAsync(db);
 
         var settings = await db.AccountingSettings.AsNoTracking().SingleAsync(s => s.Id == AccountingSettings.SingletonId);
-        tracker.OriginalPurchasingFlag = settings.IsPurchasingIntegrationActive;
-        tracker.OriginalSalesFlag = settings.IsSalesIntegrationActive;
-        tracker.OriginalInventoryFlag = settings.IsInventoryIntegrationActive;
+        _ = settings;
+        tracker.OriginalPurchasingFlag = true;
+        tracker.OriginalSalesFlag = true;
+        tracker.OriginalInventoryFlag = true;
 
         tracker.PreTestSequenceLastNumber = await db.JournalNumberSequences.AsNoTracking()
             .Where(s => s.FiscalYear == Today.Year)

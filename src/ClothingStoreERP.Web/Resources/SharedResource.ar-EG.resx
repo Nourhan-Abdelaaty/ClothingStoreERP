@@ -3255,6 +3255,21 @@
   <data name="Accounting_PeriodAuditAction_Reopened" xml:space="preserve">
     <value>إعادة فتح</value>
   </data>
+  <data name="InitialSetup_Integration_AlwaysActiveBanner" xml:space="preserve">
+    <value>التكامل المحاسبي نشط دائمًا للمشتريات والمبيعات والمخزون. أي حركة تشغيلية تُرحَّل تلقائيًا إلى الأستاذ العام (GL).</value>
+  </data>
+  <data name="Accounting_Integration_AlwaysActiveBadge" xml:space="preserve">
+    <value>التكامل المحاسبي: نشط دائمًا</value>
+  </data>
+  <data name="Accounting_InventoryOpeningBalanceNotice" xml:space="preserve">
+    <value>الأرصدة الافتتاحية للمخزون تُسجَّل حصريًا من شاشة الأرصدة الافتتاحية للمخزون، وهي تُرحِّل تلقائيًا حركة المخزون والقيد المحاسبي معًا (مدين المخزون / دائن الأرصدة الافتتاحية).</value>
+  </data>
+  <data name="Accounting_GoToInventoryOpeningBalances" xml:space="preserve">
+    <value>الانتقال إلى الأرصدة الافتتاحية للمخزون</value>
+  </data>
+  <data name="Accounting_Error_InventoryOpeningBalanceOwnedByInventory" xml:space="preserve">
+    <value>يجب إدخال الأرصدة الافتتاحية للمخزون من شاشة الأرصدة الافتتاحية للمخزون حتى يظل دفتر المخزون والأستاذ العام موحّدين.</value>
+  </data>
   <data name="Accounting_OpeningBalancesTitle" xml:space="preserve">
     <value>الأرصدة الافتتاحية</value>
   </data>

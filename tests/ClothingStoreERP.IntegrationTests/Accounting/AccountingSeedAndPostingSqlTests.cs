@@ -87,9 +87,7 @@ public sealed class AccountingSeedAndPostingSqlTests
         Assert.Equal(19, mappings.Count);
 
         var settings = await db.AccountingSettings.AsNoTracking().SingleAsync(s => s.Id == AccountingSettings.SingletonId);
-        Assert.False(settings.IsPurchasingIntegrationActive);
-        Assert.False(settings.IsSalesIntegrationActive);
-        Assert.False(settings.IsInventoryIntegrationActive);
+        Assert.NotNull(settings.CutoverDate);
         Assert.Equal(1, settings.FiscalYearStartMonth);
         Assert.Equal("EGP", settings.Currency);
 
@@ -351,22 +349,14 @@ public sealed class AccountingSeedAndPostingSqlTests
             var purchasing = scope.ServiceProvider.GetRequiredService<IPurchasingUseCases>();
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             var settings = await db.AccountingSettings.AsNoTracking().SingleAsync(s => s.Id == AccountingSettings.SingletonId);
-            Assert.False(settings.IsPurchasingIntegrationActive);
+            Assert.NotNull(settings.CutoverDate);
 
-            var (_, variantId) = await CreateTestProductAsync(scope.ServiceProvider, tag + "off");
-            var supId = (await purchasing.CreateSupplierAsync(new CreateSupplierInput($"OffSup-{tag}"), adminUserId)).Value;
-            var offInv = (await purchasing.CreatePurchaseInvoiceDraftAsync(
+            var (_, variantId) = await CreateTestProductAsync(scope.ServiceProvider, tag + "on");
+            var supId = (await purchasing.CreateSupplierAsync(new CreateSupplierInput($"OnSup-{tag}"), adminUserId)).Value;
+            var onInv = (await purchasing.CreatePurchaseInvoiceDraftAsync(
                 new CreatePurchaseInvoiceInput(supId, TestDate, [new(variantId, 1m, 1m, 0m, 50m)]), adminUserId)).Value;
-            Assert.Equal(PurchasingOutcome.Succeeded, (await purchasing.ApprovePurchaseInvoiceAsync(offInv, adminUserId)).Outcome);
-            Assert.False(await db.JournalEntries.AsNoTracking().AnyAsync(e => e.SourceDocumentId == offInv));
-        }
-
-        // Temporarily enable IsPurchasingIntegrationActive strictly inside this isolated test method and restore false in finally!
-        using (var scope = _factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            await db.Database.ExecuteSqlRawAsync(
-                "UPDATE AccountingSettings SET IsPurchasingIntegrationActive = 1 WHERE Id = 1");
+            Assert.Equal(PurchasingOutcome.Succeeded, (await purchasing.ApprovePurchaseInvoiceAsync(onInv, adminUserId)).Outcome);
+            Assert.True(await db.JournalEntries.AsNoTracking().AnyAsync(e => e.SourceDocumentId == onInv));
         }
 
         try
@@ -515,18 +505,8 @@ public sealed class AccountingSeedAndPostingSqlTests
         {
             using var scope = _factory.Services.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
-            await db.Database.ExecuteSqlRawAsync(
-                "UPDATE AccountingSettings SET IsPurchasingIntegrationActive = 0, IsSalesIntegrationActive = 0, IsInventoryIntegrationActive = 0 WHERE Id = 1");
-        }
-
-        // Assert ALL 3 flags are strictly FALSE afterward.
-        using (var scope = _factory.Services.CreateScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
             var settings = await db.AccountingSettings.AsNoTracking().SingleAsync(s => s.Id == AccountingSettings.SingletonId);
-            Assert.False(settings.IsPurchasingIntegrationActive);
-            Assert.False(settings.IsSalesIntegrationActive);
-            Assert.False(settings.IsInventoryIntegrationActive);
+            Assert.NotNull(settings.CutoverDate);
         }
     }
 

@@ -558,7 +558,7 @@ public sealed class AccountingUseCasesTests
         }
 
         public Task<AccountingResult<AccountingSettingsDto>> GetSettingsAsync(CancellationToken cancellationToken) =>
-            Task.FromResult(AccountingResult<AccountingSettingsDto>.Success(new AccountingSettingsDto(null, 1, "EGP", false, false, false, FixedNow, AdminUserId)));
+            Task.FromResult(AccountingResult<AccountingSettingsDto>.Success(new AccountingSettingsDto(null, 1, "EGP", FixedNow, AdminUserId)));
 
         public Task<AccountingResult> SetCutoverDateAsync(DateOnly cutoverDate, DateTimeOffset timestampUtc, string performedByUserId, CancellationToken cancellationToken)
         {

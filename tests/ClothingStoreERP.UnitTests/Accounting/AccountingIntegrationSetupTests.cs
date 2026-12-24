@@ -36,35 +36,14 @@ public sealed class AccountingIntegrationSetupTests
     // --- 1. Domain & Configuration Invariant Tests ---
 
     [Fact]
-    public void AccountingSettingsSetIntegrationFlagsEnforcesAllOffOrAllOnAndCutoverDate()
+    public void AccountingSettingsDefaultsCutoverDateToStartOfFiscalYear()
     {
         var settings = AccountingSettings.CreateDefault(BaseUtc, AdminUserId);
-
-        Assert.Throws<InvalidOperationException>(() =>
-            settings.SetIntegrationFlags(true, true, true, BaseUtc, AdminUserId));
+        Assert.Equal(new DateOnly(BaseUtc.Year, 1, 1), settings.CutoverDate);
 
         settings.SetCutoverDate(Cutover, BaseUtc, AdminUserId);
-
-        // Reject every mixed combination.
-        Assert.Throws<InvalidOperationException>(() => settings.SetIntegrationFlags(true, false, false, BaseUtc, AdminUserId));
-        Assert.Throws<InvalidOperationException>(() => settings.SetIntegrationFlags(false, true, false, BaseUtc, AdminUserId));
-        Assert.Throws<InvalidOperationException>(() => settings.SetIntegrationFlags(false, false, true, BaseUtc, AdminUserId));
-        Assert.Throws<InvalidOperationException>(() => settings.SetIntegrationFlags(true, true, false, BaseUtc, AdminUserId));
-        Assert.Throws<InvalidOperationException>(() => settings.SetIntegrationFlags(true, false, true, BaseUtc, AdminUserId));
-        Assert.Throws<InvalidOperationException>(() => settings.SetIntegrationFlags(false, true, true, BaseUtc, AdminUserId));
-
-        // All ON accepted.
-        settings.SetIntegrationFlags(true, true, true, BaseUtc, AdminUserId);
-        Assert.True(settings.IsPurchasingIntegrationActive);
-        Assert.True(settings.IsSalesIntegrationActive);
-        Assert.True(settings.IsInventoryIntegrationActive);
+        Assert.Equal(Cutover, settings.CutoverDate);
         Assert.Equal(AdminUserId, settings.UpdatedByUserId);
-
-        // All OFF accepted.
-        settings.SetIntegrationFlags(false, false, false, BaseUtc.AddMinutes(5), AdminUserId);
-        Assert.False(settings.IsPurchasingIntegrationActive);
-        Assert.False(settings.IsSalesIntegrationActive);
-        Assert.False(settings.IsInventoryIntegrationActive);
     }
 
     [Theory]
@@ -317,7 +296,7 @@ public sealed class AccountingIntegrationSetupTests
         var html = await getResp.Content.ReadAsStringAsync();
         Assert.Equal(HttpStatusCode.OK, getResp.StatusCode);
         Assert.Contains("accounting-integration-heading", html, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("/seed/accounting-integration", html, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("/seed/accounting-integration", html, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(2, factory.IntegrationWorkflow.ReadinessCalls);
 
         using var postResp = await client.PostAsync(

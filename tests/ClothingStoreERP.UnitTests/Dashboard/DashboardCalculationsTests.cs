@@ -311,7 +311,7 @@ public sealed class DashboardCalculationsTests
                 new DashboardPendingActions(0, 0, 0, 0, 0, 0, 0),
                 new DashboardTrendSeries(DashboardTrendGranularity.Daily, []),
                 [],
-                new DashboardFinancialSnapshot(false, false, false, false, false, 0m, 0m, 0m, 0m),
+                new DashboardFinancialSnapshot(false, false, 0m, 0m, 0m, 0m),
                 [],
                 []);
             return Task.FromResult(DashboardResult<DashboardSummaryResult>.Success(empty));

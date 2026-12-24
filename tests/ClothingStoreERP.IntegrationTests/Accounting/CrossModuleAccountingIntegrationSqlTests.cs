@@ -53,9 +53,7 @@ public sealed class CrossModuleAccountingIntegrationSqlTests
             // Confirm fresh baseline before activating flags inside this isolated test DB.
             var initialSettings = await db.AccountingSettings.AsNoTracking()
                 .SingleAsync(s => s.Id == AccountingSettings.SingletonId);
-            Assert.False(initialSettings.IsPurchasingIntegrationActive);
-            Assert.False(initialSettings.IsSalesIntegrationActive);
-            Assert.False(initialSettings.IsInventoryIntegrationActive);
+            Assert.NotNull(initialSettings.CutoverDate);
             Assert.Equal(0, await db.JournalEntries.CountAsync());
         }
 
@@ -834,10 +832,6 @@ public sealed class CrossModuleAccountingIntegrationSqlTests
                 var dash = (await dashboard.GetSummaryAsync(new DashboardCriteria(CutoverDate, finalDate))).Value!;
                 Assert.True(dash.Financial.HasPostedJournalEntries);
                 Assert.True(dash.Financial.IsCutoverDateSet);
-                Assert.True(dash.Financial.AllIntegrationsActive);
-                Assert.True(dash.Financial.IsSalesIntegrationActive);
-                Assert.True(dash.Financial.IsPurchasingIntegrationActive);
-                Assert.True(dash.Financial.IsInventoryIntegrationActive);
 
                 var glCashTotal =
                     await GetGlBalanceByCodeAsync(db, "1110", finalDate)
@@ -868,9 +862,7 @@ public sealed class CrossModuleAccountingIntegrationSqlTests
 
             var finalSettings = await db.AccountingSettings.AsNoTracking()
                 .SingleAsync(s => s.Id == AccountingSettings.SingletonId);
-            Assert.False(finalSettings.IsPurchasingIntegrationActive);
-            Assert.False(finalSettings.IsSalesIntegrationActive);
-            Assert.False(finalSettings.IsInventoryIntegrationActive);
+            Assert.NotNull(finalSettings.CutoverDate);
         }
     }
 

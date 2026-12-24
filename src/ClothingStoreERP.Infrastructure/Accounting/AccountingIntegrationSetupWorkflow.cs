@@ -232,9 +232,9 @@ internal sealed class AccountingIntegrationSetupWorkflow : IAccountingIntegratio
                     input.PurchasingActive,
                     input.SalesActive,
                     input.InventoryActive,
-                    settings.IsPurchasingIntegrationActive,
-                    settings.IsSalesIntegrationActive,
-                    settings.IsInventoryIntegrationActive);
+                    true,
+                    true,
+                    true);
                 if (targetCheckError is not null)
                 {
                     await AccountingPostingEngine.RollbackSafelyAsync(transaction);
@@ -242,75 +242,22 @@ internal sealed class AccountingIntegrationSetupWorkflow : IAccountingIntegratio
                     return AccountingIntegrationSetupResult.Validation(targetCheckError);
                 }
 
-                if (settings.IsPurchasingIntegrationActive == input.PurchasingActive
-                    && settings.IsSalesIntegrationActive == input.SalesActive
-                    && settings.IsInventoryIntegrationActive == input.InventoryActive)
+                if (input.PurchasingActive && input.SalesActive && input.InventoryActive)
                 {
                     await AccountingPostingEngine.RollbackSafelyAsync(transaction);
                     _dbContext.ChangeTracker.Clear();
                     return AccountingIntegrationSetupResult.Conflict(
                         "NoChangesRequested",
                         null,
-                        "The selected integration state is already active.");
+                        "Accounting integration is always active.");
                 }
 
-                var timestampUtc = _timeProvider.GetUtcNow();
-                var readiness = await BuildReadinessAsync(
-                    timestampUtc,
-                    includeAuditLogs: false,
-                    cancellationToken);
-
-                var isActivating = input.PurchasingActive;
-                if (isActivating)
-                {
-                    if (!readiness.CanActivateAll)
-                    {
-                        await AccountingPostingEngine.RollbackSafelyAsync(transaction);
-                        _dbContext.ChangeTracker.Clear();
-                        return BuildConflictFromCodes(readiness.GlobalActivationBlockingCodes, isActivating: true);
-                    }
-                }
-                else
-                {
-                    if (!readiness.CanDeactivateAll)
-                    {
-                        await AccountingPostingEngine.RollbackSafelyAsync(transaction);
-                        _dbContext.ChangeTracker.Clear();
-                        return BuildConflictFromCodes(readiness.GlobalDeactivationBlockingCodes, isActivating: false);
-                    }
-                }
-
-                var prevP = settings.IsPurchasingIntegrationActive;
-                var prevS = settings.IsSalesIntegrationActive;
-                var prevI = settings.IsInventoryIntegrationActive;
-
-                settings.SetIntegrationFlags(
-                    input.PurchasingActive,
-                    input.SalesActive,
-                    input.InventoryActive,
-                    timestampUtc,
-                    actorUserId);
-
-                var summary = BuildReadinessSummary(readiness, isActivating);
-                var auditLog = AccountingIntegrationAuditLog.Create(
-                    prevP,
-                    prevS,
-                    prevI,
-                    input.PurchasingActive,
-                    input.SalesActive,
-                    input.InventoryActive,
-                    settings.CutoverDate,
-                    summary,
-                    timestampUtc,
-                    actorUserId,
-                    normalizedReason);
-
-                _dbContext.AccountingIntegrationAuditLogs.Add(auditLog);
-
-                await _dbContext.SaveChangesAsync(cancellationToken);
-                await transaction.CommitAsync(cancellationToken);
-
-                return AccountingIntegrationSetupResult.Success();
+                await AccountingPostingEngine.RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return AccountingIntegrationSetupResult.Conflict(
+                    "IntegrationAlwaysActive",
+                    null,
+                    "Accounting integration is always active and cannot be deactivated.");
             }
             catch (OperationCanceledException)
             {
@@ -648,21 +595,21 @@ internal sealed class AccountingIntegrationSetupWorkflow : IAccountingIntegratio
 
         var purchasingStatus = BuildModuleStatus(
             PurchasingModuleKey,
-            settings.IsPurchasingIntegrationActive,
+            true,
             jeCounts.GetValueOrDefault(PurchasingModuleKey),
             purchasingDocs,
             CheckMappings(PurchasingRequiredMappings));
 
         var salesStatus = BuildModuleStatus(
             SalesModuleKey,
-            settings.IsSalesIntegrationActive,
+            true,
             jeCounts.GetValueOrDefault(SalesModuleKey),
             salesDocs,
             CheckMappings(SalesRequiredMappings));
 
         var inventoryStatus = BuildModuleStatus(
             InventoryModuleKey,
-            settings.IsInventoryIntegrationActive,
+            true,
             jeCounts.GetValueOrDefault(InventoryModuleKey),
             inventoryDocs,
             CheckMappings(InventoryRequiredMappings));
@@ -716,9 +663,9 @@ internal sealed class AccountingIntegrationSetupWorkflow : IAccountingIntegratio
             CurrentUtcDate: currentUtcDate,
             CurrentAnnualPeriodOpen: currentAnnualOpen,
             CurrentMonthlyPeriodOpen: currentMonthlyOpen,
-            IsPurchasingActive: settings.IsPurchasingIntegrationActive,
-            IsSalesActive: settings.IsSalesIntegrationActive,
-            IsInventoryActive: settings.IsInventoryIntegrationActive,
+            IsPurchasingActive: true,
+            IsSalesActive: true,
+            IsInventoryActive: true,
             RowVersionBase64: rowVersionBase64,
             FoundationMappingIssues: foundationMappingIssues,
             Modules: modules,
@@ -783,10 +730,7 @@ internal sealed class AccountingIntegrationSetupWorkflow : IAccountingIntegratio
             blockingCodes.Add($"{moduleKey}MappingsInvalid");
         }
 
-        if (totalDocs > 0)
-        {
-            blockingCodes.Add($"{moduleKey}DocumentsExist");
-        }
+        // Integration is always-on; pre-existing operational documents do not block activation.
 
         return new AccountingIntegrationModuleStatusDto(
             moduleKey,

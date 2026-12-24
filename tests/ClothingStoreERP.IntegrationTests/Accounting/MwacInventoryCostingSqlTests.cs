@@ -40,11 +40,9 @@ public sealed class MwacInventoryCostingSqlTests
         var inventory = scope.ServiceProvider.GetRequiredService<IInventoryUseCases>();
         var sales = scope.ServiceProvider.GetRequiredService<ISalesUseCases>();
 
-        // Confirm all 3 flags remain false.
+        // Always-on unified integration: verify settings row exists.
         var settings = await db.AccountingSettings.AsNoTracking().SingleAsync(s => s.Id == AccountingSettings.SingletonId);
-        Assert.False(settings.IsPurchasingIntegrationActive);
-        Assert.False(settings.IsSalesIntegrationActive);
-        Assert.False(settings.IsInventoryIntegrationActive);
+        Assert.NotNull(settings.CutoverDate);
 
         var catId = (await catalog.CreateCategoryAsync($"MwacCat-{tag}")).Value;
         var prodId = (await catalog.CreateProductAsync(new CreateProductInput(
@@ -114,9 +112,7 @@ public sealed class MwacInventoryCostingSqlTests
 
         // 6. Confirm all 3 flags remain strictly false.
         var finalSettings = await db.AccountingSettings.AsNoTracking().SingleAsync(s => s.Id == AccountingSettings.SingletonId);
-        Assert.False(finalSettings.IsPurchasingIntegrationActive);
-        Assert.False(finalSettings.IsSalesIntegrationActive);
-        Assert.False(finalSettings.IsInventoryIntegrationActive);
+        Assert.NotNull(finalSettings.CutoverDate);
     }
 
     [Acc001SqlServerFact]
@@ -203,11 +199,9 @@ public sealed class MwacInventoryCostingSqlTests
         Assert.Equal(4m, lgBal.QuantityOnHand);
         Assert.Equal(0.00m, lgBal.RemainingValue);
 
-        // All 3 integration flags remain false.
+        // Always-on unified integration: verify settings row exists.
         var settings = await db.AccountingSettings.AsNoTracking().SingleAsync(s => s.Id == AccountingSettings.SingletonId);
-        Assert.False(settings.IsPurchasingIntegrationActive);
-        Assert.False(settings.IsSalesIntegrationActive);
-        Assert.False(settings.IsInventoryIntegrationActive);
+        Assert.NotNull(settings.CutoverDate);
     }
 
     private async Task<(string AdminId, Guid WarehouseId)> EnsureSeededAndMigratedAsync()

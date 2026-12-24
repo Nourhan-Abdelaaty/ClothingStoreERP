@@ -61,7 +61,7 @@ public sealed class AccountingReconciliationControllerTests
         var handler = new StubHandler
         {
             Settings = AccountingResult<AccountingSettingsDto>.Success(new AccountingSettingsDto(
-                cutover, 1, "EGP", true, true, true, DateTimeOffset.UtcNow, "admin-1")),
+                cutover, 1, "EGP", DateTimeOffset.UtcNow, "admin-1")),
             Accounts = AccountingResult<IReadOnlyList<AccountDto>>.Success(
             [
                 MakeAccount(arId, "1120", "Accounts Receivable", "العملاء"),
@@ -87,7 +87,6 @@ public sealed class AccountingReconciliationControllerTests
         Assert.False(model.IsFutureDate);
         Assert.True(model.HasAvailableItems);
         Assert.False(model.HasAnyVariance);
-        Assert.False(model.HasAnyInactiveIntegration);
         Assert.Equal(arId, model.AccountIdsByCode["1120"]);
         Assert.Equal(invId, model.AccountIdsByCode["1130"]);
     }
@@ -99,7 +98,7 @@ public sealed class AccountingReconciliationControllerTests
         var handler = new StubHandler
         {
             Settings = AccountingResult<AccountingSettingsDto>.Success(new AccountingSettingsDto(
-                new DateOnly(2026, 1, 1), 1, "EGP", false, true, true, DateTimeOffset.UtcNow, "admin-1")),
+                new DateOnly(2026, 1, 1), 1, "EGP", DateTimeOffset.UtcNow, "admin-1")),
             ReconciliationFactory = date => AccountingResult<SubledgerReconciliationResult>.Success(
                 new SubledgerReconciliationResult(
                     date,
@@ -119,7 +118,6 @@ public sealed class AccountingReconciliationControllerTests
         Assert.False(model.IsFutureDate);
         Assert.True(model.HasAnyVariance);
         Assert.True(model.HasAnyUnavailableSubledger);
-        Assert.True(model.HasAnyInactiveIntegration);
     }
 
     [Fact]
@@ -141,7 +139,6 @@ public sealed class AccountingReconciliationControllerTests
         Assert.True(model.IsFutureDate);
         Assert.Null(model.Reconciliation);
         Assert.False(model.HasAvailableItems);
-        Assert.True(model.HasAnyInactiveIntegration);
         Assert.False(controller.ModelState.IsValid);
     }
 

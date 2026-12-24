@@ -583,7 +583,7 @@ public sealed class AccountingWebTests
 
         public Task<AccountingResult<AccountingSettingsDto>> GetSettingsAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(AccountingResult<AccountingSettingsDto>.Success(
-                new AccountingSettingsDto(BaseDate, 1, "EGP", false, false, false, BaseUtc, AdminId)));
+                new AccountingSettingsDto(BaseDate, 1, "EGP", BaseUtc, AdminId)));
 
         public Task<AccountingResult> SetCutoverDateAsync(SetCutoverDateInput input, string performedByUserId, CancellationToken cancellationToken = default) =>
             Task.FromResult(AccountingResult.Success());

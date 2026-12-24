@@ -201,10 +201,6 @@
                                 </div>
                             }
 
-                            <div class="alert alert-warning py-2 px-3 small mb-3" role="note">
-                                @Localizer["InitialSetup_Integration_AllOrNothingWarning"]
-                            </div>
-
                             @foreach (var mod in r.Modules)
                             {
                                 var modTitle = mod.ModuleKey switch
@@ -262,75 +258,6 @@
                                     }
                                 </div>
                             }
-
-                            @if (r.AllInactive && !r.CanActivateAll)
-                            {
-                                <div class="alert alert-danger py-2 px-3 small mb-2" role="alert">
-                                    <strong>@Localizer["InitialSetup_Integration_ActivationBlockedTitle"]</strong>
-                                    <ul class="mb-0 mt-1 ps-3">
-                                        @foreach (var code in r.GlobalActivationBlockingCodes)
-                                        {
-                                            var loc = Localizer[$"InitialSetup_Integration_Error_{code}"];
-                                            <li>@(loc.ResourceNotFound ? code : loc.Value)</li>
-                                        }
-                                    </ul>
-                                </div>
-                            }
-                            else if (r.AllActive && !r.CanDeactivateAll)
-                            {
-                                <div class="alert alert-warning py-2 px-3 small mb-2" role="alert">
-                                    <strong>@Localizer["InitialSetup_Integration_DeactivationBlockedTitle"]</strong>
-                                    <ul class="mb-0 mt-1 ps-3">
-                                        @foreach (var code in r.GlobalDeactivationBlockingCodes)
-                                        {
-                                            var loc = Localizer[$"InitialSetup_Integration_Error_{code}"];
-                                            <li>@(loc.ResourceNotFound ? code : loc.Value)</li>
-                                        }
-                                    </ul>
-                                </div>
-                            }
-
-                            @{
-                                var canChange = (r.AllInactive && r.CanActivateAll) || (r.AllActive && r.CanDeactivateAll) || (r.IsMixedState && r.CanDeactivateAll);
-                            }
-
-                            <form asp-controller="InitialSetup" asp-action="ConfigureAccountingIntegration" method="post" class="mt-2">
-                                <input type="hidden" name="IntegrationRowVersionBase64" value="@Model.IntegrationRowVersionBase64" />
-
-                                <div class="mb-2 small">
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="IntegrationPurchasingActive" name="IntegrationPurchasingActive" value="true" checked="@Model.IntegrationPurchasingActive" disabled="@(!canChange)" />
-                                        <label class="form-check-label" for="IntegrationPurchasingActive">@Localizer["Accounting_PurchasingIntegration"]</label>
-                                    </div>
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="IntegrationSalesActive" name="IntegrationSalesActive" value="true" checked="@Model.IntegrationSalesActive" disabled="@(!canChange)" />
-                                        <label class="form-check-label" for="IntegrationSalesActive">@Localizer["Accounting_SalesIntegration"]</label>
-                                    </div>
-                                    <div class="form-check">
-                                        <input class="form-check-input" type="checkbox" id="IntegrationInventoryActive" name="IntegrationInventoryActive" value="true" checked="@Model.IntegrationInventoryActive" disabled="@(!canChange)" />
-                                        <label class="form-check-label" for="IntegrationInventoryActive">@Localizer["Accounting_InventoryIntegration"]</label>
-                                    </div>
-                                </div>
-
-                                @if (canChange)
-                                {
-                                    <div class="mb-2">
-                                        <label for="IntegrationReason" class="form-label small mb-1">@Localizer["InitialSetup_Integration_ReasonLabel"]</label>
-                                        <textarea id="IntegrationReason" name="IntegrationReason" class="form-control form-control-sm" rows="2" maxlength="500">@Model.IntegrationReason</textarea>
-                                    </div>
-
-                                    <div class="form-check mb-3 small">
-                                        <input class="form-check-input" type="checkbox" id="IntegrationConfirmed" name="IntegrationConfirmed" value="true" checked="@Model.IntegrationConfirmed" required />
-                                        <label class="form-check-label" for="IntegrationConfirmed">@Localizer["InitialSetup_Integration_ConfirmLabel"]</label>
-                                    </div>
-
-                                    <button type="submit" class="btn btn-outline-primary w-100 seed-secondary-btn">@Localizer["InitialSetup_Integration_Submit"]</button>
-                                }
-                                else
-                                {
-                                    <button type="button" class="btn btn-outline-secondary w-100 seed-secondary-btn" disabled>@Localizer["InitialSetup_Integration_ActionDisabled"]</button>
-                                }
-                            </form>
 
                             @if (r.RecentAuditLogs.Count > 0)
                             {

@@ -263,9 +263,6 @@ public sealed record AccountingSettingsDto(
     DateOnly? CutoverDate,
     int FiscalYearStartMonth,
     string Currency,
-    bool IsPurchasingIntegrationActive,
-    bool IsSalesIntegrationActive,
-    bool IsInventoryIntegrationActive,
     DateTimeOffset UpdatedAtUtc,
     string UpdatedByUserId);
 

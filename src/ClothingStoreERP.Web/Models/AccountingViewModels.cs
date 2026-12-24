@@ -348,10 +348,4 @@ public sealed class SubledgerReconciliationViewModel
 
     public bool HasAnyUnavailableSubledger =>
         Reconciliation is not null && Reconciliation.Items.Any(i => !i.SubledgerAvailable);
-
-    public bool HasAnyInactiveIntegration =>
-        Settings is null
-        || !Settings.IsSalesIntegrationActive
-        || !Settings.IsPurchasingIntegrationActive
-        || !Settings.IsInventoryIntegrationActive;
 }

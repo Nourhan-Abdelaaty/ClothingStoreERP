@@ -108,19 +108,18 @@ public sealed class DashboardIntegrationTests : IClassFixture<DashboardWebApplic
     }
 
     [Fact]
-    public async Task AdminDashboard_ShowsPartialGlBadgeAndInactiveModules()
+    public async Task AdminDashboard_ShowsCashAndBankBalance()
     {
-        var partial = BuildEmptySummary() with
+        var summary = BuildEmptySummary() with
         {
-            Financial = new DashboardFinancialSnapshot(true, true, true, false, false, 5000m, 1200m, 300m, 900m)
+            Financial = new DashboardFinancialSnapshot(true, true, 5000m, 1200m, 300m, 900m)
         };
-        _factory.Dashboard.NextResult = DashboardResult<DashboardSummaryResult>.Success(partial);
+        _factory.Dashboard.NextResult = DashboardResult<DashboardSummaryResult>.Success(summary);
         using var client = CreateClient(admin: true);
 
         var html = await GetHtmlAsync(client, "/", english: true);
 
-        Assert.Contains("Partial GL", html);
-        Assert.Contains("GL integration inactive for: Purchasing, Inventory.", html);
+        Assert.Contains("5,000.00", html);
         Assert.Contains("Cash & bank balance (as of", html);
     }
 
@@ -143,9 +142,6 @@ public sealed class DashboardIntegrationTests : IClassFixture<DashboardWebApplic
             Financial = new DashboardFinancialSnapshot(
                 HasPostedJournalEntries: true,
                 IsCutoverDateSet: true,
-                IsSalesIntegrationActive: true,
-                IsPurchasingIntegrationActive: true,
-                IsInventoryIntegrationActive: true,
                 CashAndBankBalance: 18500m,
                 GrossProfit: 0m,
                 OperatingExpenses: 0m,
@@ -170,9 +166,6 @@ public sealed class DashboardIntegrationTests : IClassFixture<DashboardWebApplic
             Financial = new DashboardFinancialSnapshot(
                 HasPostedJournalEntries: true,
                 IsCutoverDateSet: true,
-                IsSalesIntegrationActive: true,
-                IsPurchasingIntegrationActive: true,
-                IsInventoryIntegrationActive: true,
                 CashAndBankBalance: 1000m,
                 GrossProfit: 0m,
                 OperatingExpenses: 0m,
@@ -359,7 +352,7 @@ public sealed class DashboardIntegrationTests : IClassFixture<DashboardWebApplic
                 new DashboardPaymentMethodItem(SalesPaymentMethod.VodafoneCash, 3000m, 25.4m),
                 new DashboardPaymentMethodItem(SalesPaymentMethod.BankTransfer, 2000m, 17.0m)
             ],
-            new DashboardFinancialSnapshot(true, true, true, true, true, 18500m, 4900m, 1200m, 3700m),
+            new DashboardFinancialSnapshot(true, true, 18500m, 4900m, 1200m, 3700m),
             [
                 new DashboardRecentActivityItem(
                     DashboardRecentActivityType.SalesInvoice,
@@ -396,7 +389,7 @@ public sealed class DashboardIntegrationTests : IClassFixture<DashboardWebApplic
             new DashboardPendingActions(0, 0, 0, 0, 0, 0, 0),
             new DashboardTrendSeries(DashboardTrendGranularity.Daily, []),
             [],
-            new DashboardFinancialSnapshot(false, false, false, false, false, 0m, 0m, 0m, 0m),
+            new DashboardFinancialSnapshot(false, false, 0m, 0m, 0m, 0m),
             [],
             []);
     }
@@ -435,7 +428,7 @@ public sealed class FakeDashboardUseCases : IDashboardUseCases
                 new DashboardPendingActions(0, 0, 0, 0, 0, 0, 0),
                 new DashboardTrendSeries(DashboardTrendGranularity.Daily, []),
                 [],
-                new DashboardFinancialSnapshot(false, false, false, false, false, 0m, 0m, 0m, 0m),
+                new DashboardFinancialSnapshot(false, false, 0m, 0m, 0m, 0m),
                 [],
                 []));
         return Task.FromResult(result);

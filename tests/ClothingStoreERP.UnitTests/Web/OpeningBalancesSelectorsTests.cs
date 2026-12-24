@@ -81,7 +81,7 @@ public sealed class OpeningBalancesSelectorsTests
         {
             nameof(IAccountingUseCases.GetSettingsAsync) => Task.FromResult(
                 AccountingResult<AccountingSettingsDto>.Success(
-                    new AccountingSettingsDto(new DateOnly(2026, 1, 1), 1, "EGP", false, false, false, DateTimeOffset.UtcNow, "admin-1"))),
+                    new AccountingSettingsDto(new DateOnly(2026, 1, 1), 1, "EGP", DateTimeOffset.UtcNow, "admin-1"))),
             nameof(IAccountingUseCases.GetOpeningBalanceRecordsAsync) => Task.FromResult(
                 AccountingResult<IReadOnlyList<OpeningBalanceRecordDto>>.Success(
                 [

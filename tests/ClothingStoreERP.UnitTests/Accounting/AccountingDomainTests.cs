@@ -475,20 +475,10 @@ public sealed class AccountingDomainTests
         Assert.Equal(AccountingSettings.SingletonId, settings.Id);
         Assert.Equal("EGP", settings.Currency);
         Assert.Equal(1, settings.FiscalYearStartMonth);
-        Assert.False(settings.IsPurchasingIntegrationActive);
-        Assert.False(settings.IsSalesIntegrationActive);
-        Assert.False(settings.IsInventoryIntegrationActive);
-
-        Assert.Throws<InvalidOperationException>(() =>
-            settings.SetPurchasingIntegrationActive(true, BaseTimestamp, AdminUserId));
-        Assert.Throws<InvalidOperationException>(() =>
-            settings.SetSalesIntegrationActive(true, BaseTimestamp, AdminUserId));
-        Assert.Throws<InvalidOperationException>(() =>
-            settings.SetInventoryIntegrationActive(true, BaseTimestamp, AdminUserId));
+        Assert.Equal(new DateOnly(BaseTimestamp.Year, 1, 1), settings.CutoverDate);
 
         settings.SetCutoverDate(new DateOnly(2026, 1, 1), BaseTimestamp, AdminUserId);
-        settings.SetPurchasingIntegrationActive(true, BaseTimestamp, AdminUserId);
-        Assert.True(settings.IsPurchasingIntegrationActive);
+        Assert.Equal(new DateOnly(2026, 1, 1), settings.CutoverDate);
     }
 
     [Fact]

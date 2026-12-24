@@ -1025,9 +1025,6 @@ internal sealed class AccountingStore : IAccountingStore
                 settings.CutoverDate,
                 settings.FiscalYearStartMonth,
                 settings.Currency,
-                settings.IsPurchasingIntegrationActive,
-                settings.IsSalesIntegrationActive,
-                settings.IsInventoryIntegrationActive,
                 settings.UpdatedAtUtc,
                 settings.UpdatedByUserId));
         }
@@ -1087,10 +1084,6 @@ internal sealed class AccountingStore : IAccountingStore
                     return AccountingResult.NotFound("AccountingSettingsNotFound");
                 }
 
-                var hasActiveIntegration = settings.IsPurchasingIntegrationActive
-                    || settings.IsSalesIntegrationActive
-                    || settings.IsInventoryIntegrationActive;
-
                 var hasIntegrationJournalEntries = await _dbContext.JournalEntries
                     .AsNoTracking()
                     .AnyAsync(
@@ -1109,7 +1102,7 @@ internal sealed class AccountingStore : IAccountingStore
                     .AnyAsync(NonIntegrationOpeningBalanceJournalEntryPredicate, cancellationToken);
 
                 if (IsCutoverDateLocked(
-                        hasActiveIntegration,
+                        hasActiveIntegration: false,
                         hasIntegrationJournalEntries,
                         hasOpeningBalanceRecords,
                         hasNonIntegrationOpeningBalanceJournalEntries))
@@ -1119,7 +1112,7 @@ internal sealed class AccountingStore : IAccountingStore
                     return AccountingResult.Conflict(
                         "CutoverDateLocked",
                         nameof(cutoverDate),
-                        "Cutover date cannot be changed once opening balances exist, accounting integration is active, or integration journal entries have been posted.");
+                        "Cutover date cannot be changed once opening balances exist or integration journal entries have been posted.");
                 }
 
                 settings.SetCutoverDate(cutoverDate, timestampUtc, performedByUserId);
@@ -2207,8 +2200,7 @@ internal sealed class AccountingStore : IAccountingStore
                 var subBal = MoneyValidation.Round2(subEntries.Sum(e => e.Direction == CustomerCreditDirection.Credit ? e.Amount : -e.Amount));
                 var variance = MoneyValidation.Round2(glBal - subBal);
                 items.Add(new SubledgerReconciliationItemDto(
-                    AccountingMappingKeys.CustomerCreditLiability, ccAcc.Code, ccAcc.NameEn, ccAcc.NameAr, glBal, subBal, variance, variance == 0m, true,
-                    settings?.IsSalesIntegrationActive == true ? null : "Sales integration is not yet active."));
+                    AccountingMappingKeys.CustomerCreditLiability, ccAcc.Code, ccAcc.NameEn, ccAcc.NameAr, glBal, subBal, variance, variance == 0m, true, null));
             }
 
             // Accounts Receivable (Sales invoices - active payments - return balance reductions - verified exchange offsets per C-02 / UQ-03)
@@ -2253,8 +2245,7 @@ internal sealed class AccountingStore : IAccountingStore
                 var subBal = MoneyValidation.Round2(invTotal - payTotal - retTotal - exchangeOffsetTotal);
                 var variance = MoneyValidation.Round2(glBal - subBal);
                 items.Add(new SubledgerReconciliationItemDto(
-                    AccountingMappingKeys.AccountsReceivable, arAcc.Code, arAcc.NameEn, arAcc.NameAr, glBal, subBal, variance, variance == 0m, true,
-                    settings?.IsSalesIntegrationActive == true ? null : "Sales integration is not yet active."));
+                    AccountingMappingKeys.AccountsReceivable, arAcc.Code, arAcc.NameEn, arAcc.NameAr, glBal, subBal, variance, variance == 0m, true, null));
             }
 
             // Accounts Payable (Purchase invoices - active payments - credit settlements - approved returns + return overpayment credits)
@@ -2281,8 +2272,7 @@ internal sealed class AccountingStore : IAccountingStore
                 var subBal = MoneyValidation.Round2(invTotal - payTotal - creditSettled - retTotal + creditIssued);
                 var variance = MoneyValidation.Round2(glBal - subBal);
                 items.Add(new SubledgerReconciliationItemDto(
-                    AccountingMappingKeys.AccountsPayable, apAcc.Code, apAcc.NameEn, apAcc.NameAr, glBal, subBal, variance, variance == 0m, true,
-                    settings?.IsPurchasingIntegrationActive == true ? null : "Purchasing integration is not yet active."));
+                    AccountingMappingKeys.AccountsPayable, apAcc.Code, apAcc.NameEn, apAcc.NameAr, glBal, subBal, variance, variance == 0m, true, null));
             }
 
             // Supplier Credits / Advances (Phase 4 SupplierCreditEntries ledger)
@@ -2296,8 +2286,7 @@ internal sealed class AccountingStore : IAccountingStore
                 var subBal = MoneyValidation.Round2(scEntries.Sum(e => e.Direction == SupplierCreditDirection.Credit ? e.Amount : -e.Amount));
                 var variance = MoneyValidation.Round2(glBal - subBal);
                 items.Add(new SubledgerReconciliationItemDto(
-                    AccountingMappingKeys.SupplierCreditReceivable, scAcc.Code, scAcc.NameEn, scAcc.NameAr, glBal, subBal, variance, variance == 0m, true,
-                    settings?.IsPurchasingIntegrationActive == true ? null : "Purchasing integration is not yet active."));
+                    AccountingMappingKeys.SupplierCreditReceivable, scAcc.Code, scAcc.NameEn, scAcc.NameAr, glBal, subBal, variance, variance == 0m, true, null));
             }
 
             // Merchandise Inventory (Phase 7 MWAC RemainingValue subledger)
@@ -2309,8 +2298,7 @@ internal sealed class AccountingStore : IAccountingStore
                         .SumAsync(b => (decimal?)b.RemainingValue, cancellationToken) ?? 0m);
                 var variance = MoneyValidation.Round2(glBal - subBal);
                 items.Add(new SubledgerReconciliationItemDto(
-                    AccountingMappingKeys.Inventory, invAcc.Code, invAcc.NameEn, invAcc.NameAr, glBal, subBal, variance, variance == 0m, true,
-                    settings?.IsInventoryIntegrationActive == true ? null : "Inventory GL integration is not yet active."));
+                    AccountingMappingKeys.Inventory, invAcc.Code, invAcc.NameEn, invAcc.NameAr, glBal, subBal, variance, variance == 0m, true, null));
             }
 
             return AccountingResult<SubledgerReconciliationResult>.Success(new SubledgerReconciliationResult(asOfDate, items));
@@ -2381,93 +2369,12 @@ internal sealed class AccountingStore : IAccountingStore
             return null;
         }
 
-        // Fail closed if the logical INVENTORY mapping cannot be resolved safely when checking overlap.
-        if (!inventoryAccountId.HasValue)
-        {
-            var error = inventoryMappingResult.Errors?.FirstOrDefault();
-            return AccountingResult<Guid>.Conflict(
-                error?.Code ?? "AccountMappingMissing",
-                nameof(input.Lines),
-                error?.Message ?? "Inventory account mapping is missing or inactive.");
-        }
-
-        // Fail closed on any existing ambiguous/legacy Inventory OpeningBalanceRecord or cross-cutover duplicate for the same warehouse.
-        var existingInventoryRecords = await _dbContext.OpeningBalanceRecords
-            .AsNoTracking()
-            .Where(r => r.SubledgerType == OpeningBalanceSubledgerType.Inventory)
-            .Select(r => new { r.ReferenceEntityId, r.CutoverDate })
-            .ToListAsync(cancellationToken);
-
-        if (existingInventoryRecords.Count > 0)
-        {
-            var existingRefIds = existingInventoryRecords
-                .Where(r => r.ReferenceEntityId.HasValue)
-                .Select(r => r.ReferenceEntityId!.Value)
-                .Distinct()
-                .ToList();
-
-            var validExistingWarehouseIds = await _dbContext.Warehouses
-                .AsNoTracking()
-                .Where(w => existingRefIds.Contains(w.Id))
-                .Select(w => w.Id)
-                .ToListAsync(cancellationToken);
-
-            if (existingInventoryRecords.Any(r => !r.ReferenceEntityId.HasValue || !validExistingWarehouseIds.Contains(r.ReferenceEntityId.Value)))
-            {
-                return AccountingResult<Guid>.Conflict(
-                    "OpeningBalanceOwnershipAmbiguous",
-                    nameof(input.Lines),
-                    "An existing Inventory opening balance record cannot be safely matched to a warehouse. Resolve the ambiguous record before posting.");
-            }
-
-            if (inventorySubledgerLines.Any(l =>
-                    existingInventoryRecords.Any(r => r.ReferenceEntityId == l.ReferenceEntityId)))
-            {
-                return AccountingResult<Guid>.Conflict(
-                    "DuplicateOpeningBalanceSubledgerReference",
-                    nameof(input.Lines),
-                    "An Inventory opening balance record already exists for this warehouse.");
-            }
-        }
-
-        // Symmetric cross-check: block if InventoryStore already posted any OpeningBalanceBatch JE.
-        var inventoryBatchJeExists = await _dbContext.JournalEntries
-            .AsNoTracking()
-            .AnyAsync(
-                e => e.Status == JournalEntryStatus.Posted
-                     && !e.IsReversal
-                     && e.SourceModule == InventoryPostingKeys.SourceModule
-                     && e.SourceDocumentType == InventoryPostingKeys.OpeningBalanceBatchDocType,
-                cancellationToken);
-
-        if (inventoryBatchJeExists)
-        {
-            return AccountingResult<Guid>.Conflict(
-                "InventoryOpeningBalanceAlreadyPostedInGl",
-                nameof(input.Lines),
-                "Inventory opening balance journal entries have already been posted through Inventory. Duplicate cutover Inventory posting is blocked.");
-        }
-
-        // Prevent a duplicate Accounting OpeningBalance JE targeting INVENTORY (even across different cutover dates or GeneralLedger-tagged lines).
-        var existingAccountingInventoryOpeningJe = await _dbContext.JournalEntries
-            .AsNoTracking()
-            .AnyAsync(
-                e => e.Status == JournalEntryStatus.Posted
-                     && !e.IsReversal
-                     && e.EntryType == JournalEntryType.OpeningBalance
-                     && e.SourceModule != InventoryPostingKeys.SourceModule
-                     && e.Lines.Any(l => l.AccountId == inventoryAccountId.Value),
-                cancellationToken);
-
-        if (existingAccountingInventoryOpeningJe)
-        {
-            return AccountingResult<Guid>.Conflict(
-                "DuplicateInventoryOpeningBalance",
-                nameof(input.Lines),
-                "An Accounting opening balance journal entry already posts to Inventory.");
-        }
-
-        return null;
+        // Single source of truth: Inventory opening balances must be posted through Inventory Opening Balances
+        // (which atomically updates both the Inventory Ledger and GL Dr INVENTORY / Cr OPENING_BALANCE_EQUITY).
+        return AccountingResult<Guid>.Conflict(
+            "InventoryOpeningBalanceOwnedByInventory",
+            nameof(input.Lines),
+            "Inventory opening balances must be entered from Inventory Opening Balances so the Inventory Ledger and General Ledger stay unified.");
     }
 
     internal sealed record OpeningBalanceSubledgerSummary(

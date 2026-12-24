@@ -44,18 +44,6 @@
                     <span class="badge bg-danger-subtle text-danger">@Localizer["InitialSetup_Integration_Missing"]</span>
                 }
             </span>
-            @if (Model.Settings is not null)
-            {
-                <span class="text-muted d-none d-md-inline">|</span>
-                <span class="d-inline-flex flex-wrap align-items-center gap-2 text-muted">
-                    <span>@Localizer["Accounting_PurchasingIntegration"]:
-                        <span class="badge @(Model.Settings.IsPurchasingIntegrationActive ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">@(Model.Settings.IsPurchasingIntegrationActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])</span></span>
-                    <span>@Localizer["Accounting_SalesIntegration"]:
-                        <span class="badge @(Model.Settings.IsSalesIntegrationActive ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">@(Model.Settings.IsSalesIntegrationActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])</span></span>
-                    <span>@Localizer["Accounting_InventoryIntegration"]:
-                        <span class="badge @(Model.Settings.IsInventoryIntegrationActive ? "bg-success-subtle text-success" : "bg-secondary-subtle text-secondary")">@(Model.Settings.IsInventoryIntegrationActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])</span></span>
-                </span>
-            }
         </div>
         @if (!hasCutoverDate)
         {
@@ -154,6 +142,12 @@
                     </div>
                 </div>
                 <div class="small text-muted mt-2">@Localizer["Accounting_OpeningBalanceXorHint"]</div>
+                <div class="alert alert-info small mt-3 mb-0 py-2 d-flex flex-wrap align-items-center justify-content-between gap-2" role="note">
+                    <span>@Localizer["Accounting_InventoryOpeningBalanceNotice"]</span>
+                    <a class="btn btn-sm btn-outline-primary"
+                       asp-controller="Inventory"
+                       asp-action="OpeningBalances">@Localizer["Accounting_GoToInventoryOpeningBalances"]</a>
+                </div>
                 @if (Model.DefaultWarehouseMissing)
                 {
                     <div class="alert alert-warning small mt-3 mb-0 py-2" role="alert">@Localizer["Accounting_NoDefaultWarehouseWarning"]</div>
@@ -189,6 +183,10 @@
                                             var optionSubledgerType = Model.AccountSubledgerTypes.TryGetValue(opt.Id, out var mappedSl)
                                                 ? mappedSl
                                                 : OpeningBalanceSubledgerType.GeneralLedger;
+                                            if (optionSubledgerType == OpeningBalanceSubledgerType.Inventory)
+                                            {
+                                                continue;
+                                            }
                                             <option value="@opt.Id" data-subledger-type="@optionSubledgerType" selected="@(Model.Lines[i].AccountId == opt.Id)">@opt.DisplayLabel(isArabic)</option>
                                         }
                                     </select>
@@ -261,6 +259,10 @@
                                 var optionSubledgerType = Model.AccountSubledgerTypes.TryGetValue(opt.Id, out var mappedSl)
                                     ? mappedSl
                                     : OpeningBalanceSubledgerType.GeneralLedger;
+                                if (optionSubledgerType == OpeningBalanceSubledgerType.Inventory)
+                                {
+                                    continue;
+                                }
                                 <option value="@opt.Id" data-subledger-type="@optionSubledgerType">@opt.DisplayLabel(isArabic)</option>
                             }
                         </select>

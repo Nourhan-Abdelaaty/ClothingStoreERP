@@ -24,9 +24,6 @@ public sealed class AccountingSettings
         CutoverDate = cutoverDate;
         FiscalYearStartMonth = CalendarFiscalYearStartMonth;
         Currency = DefaultCurrency;
-        IsPurchasingIntegrationActive = false;
-        IsSalesIntegrationActive = false;
-        IsInventoryIntegrationActive = false;
         UpdatedAtUtc = updatedAtUtc;
         UpdatedByUserId = updatedByUserId;
     }
@@ -39,12 +36,6 @@ public sealed class AccountingSettings
 
     public string Currency { get; private set; }
 
-    public bool IsPurchasingIntegrationActive { get; private set; }
-
-    public bool IsSalesIntegrationActive { get; private set; }
-
-    public bool IsInventoryIntegrationActive { get; private set; }
-
     public DateTimeOffset UpdatedAtUtc { get; private set; }
 
     public string UpdatedByUserId { get; private set; }
@@ -53,7 +44,7 @@ public sealed class AccountingSettings
     {
         return new AccountingSettings(
             SingletonId,
-            cutoverDate: null,
+            cutoverDate: new DateOnly(updatedAtUtc.Year, CalendarFiscalYearStartMonth, 1),
             updatedAtUtc,
             ValidateUserId(updatedByUserId));
     }
@@ -73,66 +64,6 @@ public sealed class AccountingSettings
         }
 
         CutoverDate = cutoverDate;
-        UpdatedAtUtc = updatedAtUtc;
-        UpdatedByUserId = ValidateUserId(updatedByUserId);
-    }
-
-    public void SetIntegrationFlags(
-        bool isPurchasingActive,
-        bool isSalesActive,
-        bool isInventoryActive,
-        DateTimeOffset updatedAtUtc,
-        string updatedByUserId)
-    {
-        if (isPurchasingActive != isSalesActive || isSalesActive != isInventoryActive)
-        {
-            throw new InvalidOperationException("Accounting integration flags must all be active or all be inactive.");
-        }
-
-        if (isPurchasingActive && !CutoverDate.HasValue)
-        {
-            throw new InvalidOperationException("Accounting cutover date must be configured before activating accounting integration.");
-        }
-
-        IsPurchasingIntegrationActive = isPurchasingActive;
-        IsSalesIntegrationActive = isSalesActive;
-        IsInventoryIntegrationActive = isInventoryActive;
-        UpdatedAtUtc = updatedAtUtc;
-        UpdatedByUserId = ValidateUserId(updatedByUserId);
-    }
-
-    public void SetPurchasingIntegrationActive(bool isActive, DateTimeOffset updatedAtUtc, string updatedByUserId)
-    {
-        if (isActive && !CutoverDate.HasValue)
-        {
-            throw new InvalidOperationException("Accounting cutover date must be configured before activating Purchasing integration.");
-        }
-
-        IsPurchasingIntegrationActive = isActive;
-        UpdatedAtUtc = updatedAtUtc;
-        UpdatedByUserId = ValidateUserId(updatedByUserId);
-    }
-
-    public void SetSalesIntegrationActive(bool isActive, DateTimeOffset updatedAtUtc, string updatedByUserId)
-    {
-        if (isActive && !CutoverDate.HasValue)
-        {
-            throw new InvalidOperationException("Accounting cutover date must be configured before activating Sales integration.");
-        }
-
-        IsSalesIntegrationActive = isActive;
-        UpdatedAtUtc = updatedAtUtc;
-        UpdatedByUserId = ValidateUserId(updatedByUserId);
-    }
-
-    public void SetInventoryIntegrationActive(bool isActive, DateTimeOffset updatedAtUtc, string updatedByUserId)
-    {
-        if (isActive && !CutoverDate.HasValue)
-        {
-            throw new InvalidOperationException("Accounting cutover date must be configured before activating Inventory integration.");
-        }
-
-        IsInventoryIntegrationActive = isActive;
         UpdatedAtUtc = updatedAtUtc;
         UpdatedByUserId = ValidateUserId(updatedByUserId);
     }
