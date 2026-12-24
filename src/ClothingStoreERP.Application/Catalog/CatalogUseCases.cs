@@ -1,9 +1,14 @@
+using System.Security.Cryptography;
 using ClothingStoreERP.Domain.Catalog;
 
 namespace ClothingStoreERP.Application.Catalog;
 
 public sealed class CatalogUseCases : ICatalogUseCases
 {
+    private const string GeneratedSkuAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private const int GeneratedSkuLength = 6;
+    private const int MaxSkuGenerationAttempts = 20;
+
     private readonly ICatalogStore _store;
 
     public CatalogUseCases(ICatalogStore store)
@@ -55,13 +60,13 @@ public sealed class CatalogUseCases : ICatalogUseCases
                 {
                     ArgumentNullException.ThrowIfNull(variantInput);
 
-                    var sku = ResolveSku(variantInput.Sku);
+                    var sku = await ResolveUniqueSkuAsync(variantInput.Sku, skuKeys, cancellationToken);
                     if (!skuKeys.Add(sku.Trim()))
                     {
                         errors.Add(new CatalogError("DuplicateSku", nameof(variantInput.Sku), "Duplicate SKUs are not allowed within the initial Variants."));
                     }
 
-                    if (await _store.SkuExistsAsync(sku, null, cancellationToken))
+                    if (!string.IsNullOrWhiteSpace(variantInput.Sku) && await _store.SkuExistsAsync(sku, null, cancellationToken))
                     {
                         errors.Add(new CatalogError("SkuConflict", nameof(variantInput.Sku), "The SKU is already used in the catalog."));
                     }
@@ -248,8 +253,8 @@ public sealed class CatalogUseCases : ICatalogUseCases
                 return CatalogResult<Guid>.NotFound("ProductNotFound");
             }
 
-            var sku = ResolveSku(input.Sku);
-            if (await _store.SkuExistsAsync(sku, null, cancellationToken))
+            var sku = await ResolveUniqueSkuAsync(input.Sku, null, cancellationToken);
+            if (!string.IsNullOrWhiteSpace(input.Sku) && await _store.SkuExistsAsync(sku, null, cancellationToken))
             {
                 return CatalogResult<Guid>.Conflict("SkuConflict", nameof(input.Sku), "The SKU is already used in the catalog.");
             }
@@ -710,13 +715,31 @@ public sealed class CatalogUseCases : ICatalogUseCases
         return result;
     }
 
-    private static string ResolveSku(string? suppliedSku)
+    private async Task<string> ResolveUniqueSkuAsync(
+        string? suppliedSku,
+        ISet<string>? reservedSkus,
+        CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(suppliedSku))
+        if (!string.IsNullOrWhiteSpace(suppliedSku))
         {
-            return $"SKU-{Guid.NewGuid():D}";
+            return suppliedSku.Trim();
         }
 
-        return suppliedSku.Trim();
+        string candidate = string.Empty;
+        for (var attempt = 0; attempt < MaxSkuGenerationAttempts; attempt++)
+        {
+            candidate = RandomNumberGenerator.GetString(GeneratedSkuAlphabet, GeneratedSkuLength);
+            if (reservedSkus is not null && reservedSkus.Contains(candidate))
+            {
+                continue;
+            }
+
+            if (!await _store.SkuExistsAsync(candidate, null, cancellationToken))
+            {
+                return candidate;
+            }
+        }
+
+        return candidate;
     }
 }

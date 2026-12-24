@@ -99,7 +99,7 @@ public sealed class ApplicationLayoutIntegrationTests : IClassFixture<Applicatio
         Assert.Contains("href=\"/Catalog\"", html);
         Assert.Contains("href=\"/Catalog/Categories\"", html);
         Assert.Contains("href=\"/Catalog/Brands\"", html);
-        Assert.Contains(">الكتالوج</a>", html);
+        Assert.Contains(">المنتجات</a>", html);
         Assert.Contains(">الفئات</a>", html);
         Assert.Contains(">العلامات التجارية</a>", html);
         Assert.Contains("id=\"app-sidebar-search\"", html);
@@ -195,7 +195,7 @@ public sealed class ApplicationLayoutIntegrationTests : IClassFixture<Applicatio
         Assert.Contains("Search screens...", html);
         Assert.Contains("No matching screens found", html);
         Assert.Contains(">Product Catalog<", html);
-        Assert.Contains(">Catalog</a>", html);
+        Assert.Contains(">Products</a>", html);
         Assert.Contains(">Categories</a>", html);
         Assert.Contains(">Brands</a>", html);
         Assert.Contains(">Log out<", html);

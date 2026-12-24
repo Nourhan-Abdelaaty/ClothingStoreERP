@@ -70,7 +70,7 @@
             reindexAdditionalVariants();
             rebindValidation();
 
-            const firstInput = newCard.querySelector("input");
+            const firstInput = newCard.querySelector("input:not([disabled])");
             if (firstInput instanceof HTMLInputElement) {
                 firstInput.focus();
             }

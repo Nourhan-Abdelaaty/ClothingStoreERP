@@ -220,7 +220,7 @@ public static class SidebarNavigation
     ];
 
     /// <summary>
-    /// Builds the authorized navigation hierarchy ordered by real clothing-store ERP daily workflows:
+    /// Builds the authorized navigation hierarchy ordered by real retail ERP daily workflows:
     /// Home (direct) -> Sales &amp; POS -> Inventory -> Purchasing -> Product Catalog -> Accounting.
     /// </summary>
     public static IReadOnlyList<SidebarNavigationGroup> Build(

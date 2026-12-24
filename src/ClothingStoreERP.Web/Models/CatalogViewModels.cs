@@ -157,8 +157,6 @@ public sealed class EditVariantViewModel
 
     public string ProductName { get; set; } = string.Empty;
 
-    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_SkuRequired))]
-    [StringLength(200, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength200))]
     public string Sku { get; set; } = string.Empty;
 
     [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_PriceRequired))]

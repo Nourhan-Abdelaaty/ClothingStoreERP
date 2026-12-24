@@ -141,7 +141,7 @@ public sealed class CatalogController : Controller
         var initialVariants = new List<CreateVariantInput>
         {
             new(
-                string.IsNullOrWhiteSpace(model.InitialSku) ? null : model.InitialSku,
+                null,
                 model.InitialSellingPrice!.Value,
                 NormalizeOptional(model.InitialBarcode),
                 NormalizeOptional(model.InitialSize),
@@ -158,7 +158,7 @@ public sealed class CatalogController : Controller
                 }
 
                 initialVariants.Add(new CreateVariantInput(
-                    string.IsNullOrWhiteSpace(extra.Sku) ? null : extra.Sku,
+                    null,
                     extra.SellingPrice!.Value,
                     NormalizeOptional(extra.Barcode),
                     NormalizeOptional(extra.Size),
@@ -351,6 +351,21 @@ public sealed class CatalogController : Controller
     public async Task<IActionResult> EditVariant(EditVariantViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
+
+        var existingVariant = await _catalog.GetVariantAsync(model.ProductId, model.VariantId, cancellationToken);
+        if (existingVariant.Outcome == CatalogOutcome.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (existingVariant.Outcome != CatalogOutcome.Succeeded || existingVariant.Value is null)
+        {
+            TempData["Error"] = LocalizeFirstError(existingVariant.Errors);
+            return RedirectToAction(nameof(Details), new { id = model.ProductId });
+        }
+
+        model.Sku = existingVariant.Value.Sku;
+
         if (!ModelState.IsValid)
         {
             await ReloadVariantContextAsync(model, cancellationToken);
@@ -360,7 +375,7 @@ public sealed class CatalogController : Controller
         var result = await _catalog.UpdateVariantAsync(new UpdateVariantInput(
             model.ProductId,
             model.VariantId,
-            model.Sku,
+            existingVariant.Value.Sku,
             model.SellingPrice!.Value,
             NormalizeOptional(model.Barcode),
             NormalizeOptional(model.Size),

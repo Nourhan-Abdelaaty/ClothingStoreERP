@@ -68,12 +68,18 @@
             <div class="erp-panel-body">
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label asp-for="Sku" class="form-label">
+                        <label for="Sku" class="form-label">
                             @Localizer["Catalog_Sku"]
-                            <span class="erp-required-mark" aria-hidden="true">*</span>
                         </label>
-                        <input asp-for="Sku" class="form-control" aria-describedby="Sku-help Sku-error" />
-                        <span id="Sku-help" class="erp-field-hint">@Localizer["Catalog_SkuEditHint"]</span>
+                        <input id="Sku" type="text" class="form-control bg-body-secondary text-muted" value="@Model.Sku" readonly disabled aria-describedby="Sku-help Sku-error" />
+                        <span id="Sku-help" class="erp-field-hint text-primary d-flex align-items-center gap-1">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="flex-shrink-0">
+                                <circle cx="12" cy="12" r="10" />
+                                <line x1="12" y1="16" x2="12" y2="12" />
+                                <line x1="12" y1="8" x2="12.01" y2="8" />
+                            </svg>
+                            <span>@Localizer["Catalog_SkuEditHint"]</span>
+                        </span>
                         <span asp-validation-for="Sku" id="Sku-error" class="field-validation-error small" aria-live="polite"></span>
                     </div>
                     <div class="col-md-6">

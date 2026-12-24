@@ -66,7 +66,7 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
         Assert.Contains("تضمين غير النشط", arabicHtml);
         Assert.Contains("إنشاء منتج", arabicHtml);
         Assert.Contains("href=\"/Catalog\"", arabicHtml);
-        Assert.Contains(">الكتالوج</a>", arabicHtml);
+        Assert.Contains(">المنتجات</a>", arabicHtml);
 
         using var englishRequest = new HttpRequestMessage(HttpMethod.Get, "/Catalog");
         englishRequest.Headers.TryAddWithoutValidation("Cookie", "ClothingStoreERP.Language=en-US");
@@ -78,7 +78,7 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
         Assert.Contains("Search products", englishHtml);
         Assert.Contains("Create product", englishHtml);
         Assert.Contains("Include inactive", englishHtml);
-        Assert.Contains(">Catalog</a>", englishHtml);
+        Assert.Contains(">Products</a>", englishHtml);
     }
 
     [Fact]
@@ -156,7 +156,10 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("name=\"Name\"", html);
         Assert.Contains("name=\"CategoryId\"", html);
-        Assert.Contains("name=\"InitialSku\"", html);
+        Assert.DoesNotContain("name=\"InitialSku\"", html);
+        Assert.Contains("id=\"InitialSku\"", html);
+        Assert.Contains("disabled", html);
+        Assert.Contains("يتم توليد رمز المنتج (SKU) تلقائيًا بواسطة النظام ولا يمكن إدخاله يدويًا.", html);
         Assert.Contains("name=\"InitialSellingPrice\"", html);
         Assert.Contains("name=\"InitialBarcode\"", html);
         Assert.Contains("name=\"InitialSize\"", html);
@@ -255,7 +258,7 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
         Assert.Null(created.Description);
         Assert.Null(created.BrandId);
         var variant = Assert.Single(created.InitialVariants);
-        Assert.Equal("SKU-1", variant.Sku);
+        Assert.Null(variant.Sku);
         Assert.Equal(100.50m, variant.SellingPrice);
         Assert.Null(variant.Barcode);
         Assert.Equal("M", variant.Size);
@@ -344,7 +347,9 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
         using var editVariantGet = await client.GetAsync($"/Catalog/EditVariant?productId={productId}&variantId={variantId}");
         var editVariantHtml = WebUtility.HtmlDecode(await editVariantGet.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.OK, editVariantGet.StatusCode);
+        Assert.DoesNotContain("name=\"Sku\"", editVariantHtml);
         Assert.Contains("value=\"SKU-1\"", editVariantHtml);
+        Assert.Contains("رمز المنتج (SKU) ثابت يتم توليده بواسطة النظام ولا يمكن تعديله.", editVariantHtml);
         Assert.Contains("value=\"BAR-1\"", editVariantHtml);
 
         var variantToken = await GetAntiforgeryTokenAsync(client, $"/Catalog/EditVariant?productId={productId}&variantId={variantId}");
@@ -364,7 +369,7 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
         }));
         Assert.Equal(HttpStatusCode.Redirect, editVariantPost.StatusCode);
         var updateVariant = Assert.Single(_factory.Catalog.UpdateVariantCalls);
-        Assert.Equal("SKU-1-REV", updateVariant.Sku);
+        Assert.Equal("SKU-1", updateVariant.Sku);
         Assert.Equal(149.95m, updateVariant.SellingPrice);
         Assert.Null(updateVariant.Barcode);
         Assert.Equal("L", updateVariant.Size);
@@ -455,9 +460,9 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
         var created = Assert.Single(_factory.Catalog.CreateProductCalls);
         Assert.Equal(2, created.InitialVariants.Count);
-        Assert.Equal("OX-M-WHT", created.InitialVariants[0].Sku);
+        Assert.Null(created.InitialVariants[0].Sku);
         Assert.Equal(250.00m, created.InitialVariants[0].SellingPrice);
-        Assert.Equal("OX-L-BLU", created.InitialVariants[1].Sku);
+        Assert.Null(created.InitialVariants[1].Sku);
         Assert.Equal(265.00m, created.InitialVariants[1].SellingPrice);
         Assert.Equal("L", created.InitialVariants[1].Size);
         Assert.Equal("Blue", created.InitialVariants[1].Color);
