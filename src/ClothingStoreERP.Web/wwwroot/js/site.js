@@ -668,3 +668,206 @@ document.querySelectorAll("[data-skip-link]").forEach((link) => {
         target.scrollIntoView({ block: "start" });
     });
 });
+
+// Global searchable dropdowns powered by Tom Select
+(function () {
+    if (typeof window.TomSelect !== "function") {
+        return;
+    }
+
+    const searchPlaceholder = passwordToggleScript?.dataset.selectSearchPlaceholder ?? "Search...";
+    const noResultsText = passwordToggleScript?.dataset.selectNoResults ?? "No results found";
+
+    function shouldEnhance(select) {
+        if (!(select instanceof HTMLSelectElement)) {
+            return false;
+        }
+        if (!select.isConnected || select.tomselect || select.classList.contains("tomselected")) {
+            return false;
+        }
+        if (select.hasAttribute("data-no-search") || select.dataset.noSearch === "true") {
+            return false;
+        }
+        if (select.multiple || select.hasAttribute("data-erp-multiselect")) {
+            return false;
+        }
+        if (select.closest("template")) {
+            return false;
+        }
+        return true;
+    }
+
+    function syncWrapperSizeClasses(select, wrapper) {
+        if (!wrapper) {
+            return;
+        }
+        if (select.classList.contains("form-select-sm")) {
+            wrapper.classList.add("form-select-sm", "ts-sm");
+        }
+        if (select.classList.contains("form-select-lg")) {
+            wrapper.classList.add("form-select-lg", "ts-lg");
+        }
+        if (select.classList.contains("w-auto")) {
+            wrapper.classList.add("ts-w-auto");
+        }
+        if (select.classList.contains("is-invalid")) {
+            wrapper.classList.add("is-invalid");
+        }
+        if (select.classList.contains("is-valid")) {
+            wrapper.classList.add("is-valid");
+        }
+        if (select.classList.contains("d-none")) {
+            wrapper.classList.add("d-none");
+        }
+    }
+
+    function enhanceSelect(select) {
+        if (!shouldEnhance(select)) {
+            return null;
+        }
+
+        const inModal = Boolean(select.closest(".modal"));
+        const emptyOpt = Array.from(select.options).find((o) => o.value === "");
+        const placeholder = select.getAttribute("data-placeholder")
+            || select.getAttribute("placeholder")
+            || (emptyOpt ? emptyOpt.text.trim() : "")
+            || searchPlaceholder;
+
+        const instance = new window.TomSelect(select, {
+            plugins: ["dropdown_input"],
+            create: false,
+            allowEmptyOption: true,
+            maxOptions: null,
+            closeAfterSelect: true,
+            hideSelected: false,
+            dropdownParent: inModal ? undefined : "body",
+            placeholder: placeholder,
+            sortField: { field: "$order" },
+            render: {
+                no_results: function (_data, escape) {
+                    return `<div class="no-results">${escape(noResultsText)}</div>`;
+                }
+            },
+            onChange: function () {
+                if (typeof window.jQuery === "function") {
+                    const $el = window.jQuery(select);
+                    if ($el.data("validator") || select.form && window.jQuery(select.form).data("validator")) {
+                        $el.valid();
+                    }
+                }
+            }
+        });
+
+        if (instance.control_input instanceof HTMLInputElement) {
+            instance.control_input.setAttribute("placeholder", searchPlaceholder);
+        }
+
+        syncWrapperSizeClasses(select, instance.wrapper);
+
+        // Keep disabled state in sync if scripts toggle select.disabled directly
+        const stateObserver = new MutationObserver(() => {
+            if (!select.tomselect) {
+                stateObserver.disconnect();
+                return;
+            }
+            if (select.disabled && !instance.isDisabled) {
+                instance.disable();
+            } else if (!select.disabled && instance.isDisabled) {
+                instance.enable();
+            }
+            instance.wrapper.classList.toggle("is-invalid", select.classList.contains("is-invalid"));
+            instance.wrapper.classList.toggle("is-valid", select.classList.contains("is-valid"));
+            instance.wrapper.classList.toggle("d-none", select.classList.contains("d-none"));
+        });
+        stateObserver.observe(select, { attributes: true, attributeFilter: ["disabled", "class"] });
+
+        return instance;
+    }
+
+    function enhanceAll(root) {
+        const scope = root && typeof root.querySelectorAll === "function" ? root : document;
+        scope.querySelectorAll("select").forEach(enhanceSelect);
+    }
+
+    function refreshSelect(select) {
+        if (!(select instanceof HTMLSelectElement)) {
+            return;
+        }
+        if (select.tomselect) {
+            select.tomselect.sync();
+            syncWrapperSizeClasses(select, select.tomselect.wrapper);
+        } else {
+            enhanceSelect(select);
+        }
+    }
+
+    // Handle native form resets cleanly
+    document.addEventListener("reset", (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement)) {
+            return;
+        }
+        setTimeout(() => {
+            form.querySelectorAll("select.tomselected").forEach((select) => {
+                if (select.tomselect) {
+                    select.tomselect.setValue(select.value, true);
+                }
+            });
+        }, 0);
+    });
+
+    // Enhance existing selects once DOM is ready
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => enhanceAll(document));
+    } else {
+        enhanceAll(document);
+    }
+
+    // Automatically enhance dynamically added selects (invoice lines, journal lines, etc.)
+    const pendingRoots = new Set();
+    let flushScheduled = false;
+
+    const flushPending = () => {
+        flushScheduled = false;
+        const roots = Array.from(pendingRoots);
+        pendingRoots.clear();
+        roots.forEach((node) => {
+            if (node instanceof HTMLSelectElement) {
+                enhanceSelect(node);
+            } else if (node instanceof Element) {
+                enhanceAll(node);
+            }
+        });
+    };
+
+    const domObserver = new MutationObserver((mutations) => {
+        for (const mutation of mutations) {
+            for (const node of mutation.addedNodes) {
+                if (!(node instanceof Element)) {
+                    continue;
+                }
+                if (node.tagName === "SELECT" || node.querySelector("select")) {
+                    pendingRoots.add(node);
+                }
+            }
+        }
+        if (pendingRoots.size > 0 && !flushScheduled) {
+            flushScheduled = true;
+            queueMicrotask(flushPending);
+        }
+    });
+
+    if (document.body) {
+        domObserver.observe(document.body, { childList: true, subtree: true });
+    } else {
+        document.addEventListener("DOMContentLoaded", () => {
+            domObserver.observe(document.body, { childList: true, subtree: true });
+        });
+    }
+
+    window.erpSearchableSelect = {
+        init: enhanceSelect,
+        initAll: enhanceAll,
+        refresh: refreshSelect
+    };
+})();

@@ -134,6 +134,9 @@
                             hiddenInput.value = picker.value;
                         }
                     }
+                    if (picker.tomselect) {
+                        picker.tomselect.setValue(picker.value, true);
+                    }
                 }
             });
 
@@ -230,6 +233,9 @@
                             field.value = "0.00";
                         } else if (field.tagName === "SELECT") {
                             field.selectedIndex = 0;
+                            if (field.tomselect) {
+                                field.tomselect.setValue(field.value, true);
+                            }
                         } else {
                             field.value = "";
                         }

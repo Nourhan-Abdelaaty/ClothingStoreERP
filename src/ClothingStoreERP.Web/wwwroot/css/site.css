@@ -3871,3 +3871,209 @@ html[dir="rtl"] .dash-action-chevron svg {
         grid-template-columns: 1fr;
     }
 }
+
+/* =====================================================================
+   Tom Select (Global Searchable Dropdowns) - Nour ERP & RTL Theme
+   ===================================================================== */
+.ts-wrapper.single {
+    width: 100%;
+    min-width: 0;
+}
+
+.ts-wrapper.single.ts-w-auto {
+    width: auto;
+    min-width: 7.5rem;
+}
+
+.ts-wrapper.single .ts-control {
+    min-height: 2.375rem;
+    padding: 0.375rem 2.25rem 0.375rem 0.75rem;
+    border-color: #ced4da;
+    border-radius: 0.375rem;
+    background-color: var(--erp-surface, #fff);
+    color: var(--erp-ink, #1f2933);
+    box-shadow: none;
+    background-position: right 0.75rem center;
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    cursor: pointer;
+    flex-wrap: nowrap;
+}
+
+.ts-wrapper.single.ts-sm .ts-control {
+    min-height: 1.9375rem;
+    padding: 0.2rem 2rem 0.2rem 0.5rem;
+    font-size: 0.875rem;
+    border-radius: 0.25rem;
+}
+
+.ts-wrapper.single.ts-lg .ts-control {
+    min-height: 3rem;
+    padding: 0.5rem 2.5rem 0.5rem 1rem;
+    font-size: 1.125rem;
+}
+
+html[dir="rtl"] .ts-wrapper.single .ts-control {
+    padding: 0.375rem 0.75rem 0.375rem 2.25rem;
+    background-position: left 0.75rem center;
+    text-align: right;
+}
+
+html[dir="rtl"] .ts-wrapper.single.ts-sm .ts-control {
+    padding: 0.2rem 0.5rem 0.2rem 2rem;
+}
+
+html[dir="rtl"] .ts-wrapper.single.ts-lg .ts-control {
+    padding: 0.5rem 1rem 0.5rem 2.5rem;
+}
+
+.ts-wrapper.single .ts-control .item {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ts-wrapper.single .ts-control > input {
+    min-width: 1ch !important;
+    color: var(--erp-ink, #1f2933);
+}
+
+.ts-wrapper.focus .ts-control {
+    border-color: var(--erp-navy, #172536);
+    box-shadow: 0 0 0 0.2rem rgb(23 37 54 / 15%);
+}
+
+.ts-wrapper.is-invalid .ts-control {
+    border-color: #dc3545;
+}
+
+.ts-wrapper.is-invalid.focus .ts-control {
+    box-shadow: 0 0 0 0.2rem rgb(220 53 69 / 20%);
+}
+
+.ts-wrapper.is-valid .ts-control {
+    border-color: #198754;
+}
+
+.ts-wrapper.disabled .ts-control {
+    background-color: #e9ecef;
+    opacity: 0.8;
+    cursor: not-allowed;
+}
+
+.ts-dropdown {
+    z-index: 1060;
+    border: 1px solid var(--erp-line, #d5dae0);
+    border-radius: 0.5rem;
+    background-color: var(--erp-surface, #fff);
+    box-shadow: 0 10px 24px rgb(17 28 41 / 12%);
+    color: var(--erp-ink, #1f2933);
+    font-size: 0.9rem;
+    margin-top: 0.2rem;
+    overflow: hidden;
+}
+
+.modal .ts-dropdown {
+    z-index: 1065;
+}
+
+.ts-dropdown .ts-dropdown-content {
+    max-height: 260px;
+    padding: 0.25rem;
+}
+
+.ts-dropdown .dropdown-input-wrap {
+    padding: 0.45rem;
+    border-bottom: 1px solid var(--erp-line-subtle, #e9ecef);
+    background-color: var(--erp-surface, #fff);
+}
+
+.ts-dropdown .dropdown-input {
+    display: block;
+    width: 100%;
+    padding: 0.35rem 0.65rem;
+    font-size: 0.875rem;
+    line-height: 1.45;
+    color: var(--erp-ink, #1f2933);
+    background-color: var(--erp-surface-subtle, #f8f9fa);
+    border: 1px solid var(--erp-line, #ced4da);
+    border-radius: 0.375rem;
+    outline: none;
+    box-shadow: none;
+    transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+}
+
+.ts-dropdown .dropdown-input:focus {
+    background-color: var(--erp-surface, #fff);
+    border-color: var(--erp-navy, #172536);
+    box-shadow: 0 0 0 0.18rem rgb(23 37 54 / 14%);
+}
+
+.ts-dropdown .dropdown-input::placeholder {
+    color: var(--erp-muted, #6c7985);
+}
+
+.ts-wrapper.plugin-dropdown_input .ts-control .item[data-value=""] {
+    color: var(--erp-muted, #6c7985);
+}
+
+.ts-wrapper.plugin-dropdown_input .ts-control > input {
+    display: none;
+}
+
+.ts-dropdown .option {
+    padding: 0.45rem 0.7rem;
+    border-radius: 0.35rem;
+    cursor: pointer;
+    line-height: 1.35;
+}
+
+.ts-dropdown .option:hover,
+.ts-dropdown .option.active {
+    background-color: var(--erp-surface-subtle, #f4f6f8);
+    color: var(--erp-navy, #172536);
+}
+
+.ts-dropdown .option.selected {
+    background-color: rgb(23 37 54 / 10%);
+    color: var(--erp-navy, #172536);
+    font-weight: 600;
+}
+
+.ts-dropdown .option.selected.active {
+    background-color: rgb(23 37 54 / 16%);
+}
+
+.ts-dropdown .no-results {
+    padding: 0.6rem 0.75rem;
+    color: var(--erp-muted, #6c7985);
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+html[dir="rtl"] .ts-dropdown {
+    direction: rtl;
+    text-align: right;
+}
+
+.input-group > .ts-wrapper {
+    flex: 1 1 auto;
+    width: 1%;
+    min-width: 0;
+}
+
+.input-group > .ts-wrapper:not(:last-child) .ts-control {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+}
+
+.input-group > .ts-wrapper:not(:first-child) .ts-control {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+}
+
+@media print {
+    .ts-dropdown {
+        display: none !important;
+    }
+}

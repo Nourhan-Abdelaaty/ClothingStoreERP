@@ -179,6 +179,9 @@
                     sel.value = "Cash";
                     toggleDraftPayRef(sel.closest(".js-draft-pay-row"));
                 }
+                if (sel.tomselect) {
+                    sel.tomselect.sync();
+                }
             }
         });
     }

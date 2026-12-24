@@ -23,6 +23,7 @@
     <title>@(string.IsNullOrWhiteSpace(pageTitle) ? Localizer["Layout_Footer"] : pageTitle) - @Localizer["Layout_Footer"]</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="@bootstrapCss" asp-append-version="true" />
+    <link rel="stylesheet" href="~/lib/tom-select/css/tom-select.bootstrap5.min.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/ClothingStoreERP.Web.styles.css" asp-append-version="true" />
 </head>
@@ -66,11 +67,14 @@
     }
     <script src="~/lib/jquery/dist/jquery.min.js" asp-append-version="true"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js" asp-append-version="true"></script>
+    <script src="~/lib/tom-select/js/tom-select.complete.min.js" asp-append-version="true"></script>
     <script src="~/js/site.js" asp-append-version="true"
             data-password-show="@Localizer["Password_Show"]"
             data-password-hide="@Localizer["Password_Hide"]"
             data-password-show-label="@Localizer["Password_ShowAccessible"]"
-            data-password-hide-label="@Localizer["Password_HideAccessible"]"></script>
+            data-password-hide-label="@Localizer["Password_HideAccessible"]"
+            data-select-search-placeholder="@Localizer["Select_SearchPlaceholder"]"
+            data-select-no-results="@Localizer["Select_NoResults"]"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>
