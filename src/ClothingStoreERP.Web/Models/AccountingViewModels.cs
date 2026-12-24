@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using ClothingStoreERP.Application.Accounting;
 using ClothingStoreERP.Application.Inventory;
 using ClothingStoreERP.Domain.Accounting;
+using ClothingStoreERP.Web.Resources;
 
 namespace ClothingStoreERP.Web.Models;
 
@@ -109,11 +110,11 @@ public sealed class JournalEntrySearchViewModel
 
 public sealed class ManualJournalEntryLineViewModel
 {
-    public Guid AccountId { get; set; }
+    public Guid? AccountId { get; set; }
     public decimal Debit { get; set; }
     public decimal Credit { get; set; }
 
-    [StringLength(JournalEntryLine.DescriptionMaxLength)]
+    [StringLength(JournalEntryLine.DescriptionMaxLength, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Accounting_Error_LineDescriptionMaxLength))]
     public string? Description { get; set; }
 
     public Guid? CustomerId { get; set; }
@@ -124,14 +125,14 @@ public sealed class ManualJournalEntryFormViewModel
 {
     public Guid? Id { get; set; }
 
-    [Required]
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Accounting_Error_EntryDateRequired))]
     public DateOnly EntryDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
 
-    [Required]
-    [StringLength(JournalEntry.DescriptionMaxLength)]
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Accounting_Error_DescriptionRequired))]
+    [StringLength(JournalEntry.DescriptionMaxLength, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Accounting_Error_DescriptionMaxLength))]
     public string Description { get; set; } = string.Empty;
 
-    [StringLength(JournalEntry.NotesMaxLength)]
+    [StringLength(JournalEntry.NotesMaxLength, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Accounting_Error_NotesMaxLength))]
     public string? Notes { get; set; }
 
     public List<ManualJournalEntryLineViewModel> Lines { get; set; } =
@@ -151,14 +152,14 @@ public sealed class ReverseJournalEntryViewModel
     [Required]
     public Guid OriginalJournalEntryId { get; set; }
 
-    [Required]
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Accounting_Error_ReversalDateRequired))]
     public DateOnly ReversalDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
 
-    [Required]
-    [StringLength(JournalEntry.ReversalReasonMaxLength)]
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Accounting_Error_ReversalReasonRequired))]
+    [StringLength(JournalEntry.ReversalReasonMaxLength, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Accounting_Error_ReversalReasonMaxLength))]
     public string ReversalReason { get; set; } = string.Empty;
 
-    [StringLength(JournalEntry.NotesMaxLength)]
+    [StringLength(JournalEntry.NotesMaxLength, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Accounting_Error_NotesMaxLength))]
     public string? Notes { get; set; }
 }
 

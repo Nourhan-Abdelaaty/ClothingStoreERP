@@ -5049,4 +5049,25 @@
   <data name="Confirm_Proceed" xml:space="preserve">
     <value>Confirm</value>
   </data>
+  <data name="Accounting_Error_EntryDateRequired" xml:space="preserve">
+    <value>Entry date is required.</value>
+  </data>
+  <data name="Accounting_Error_DescriptionRequired" xml:space="preserve">
+    <value>Description is required.</value>
+  </data>
+  <data name="Accounting_Error_DescriptionMaxLength" xml:space="preserve">
+    <value>Description cannot exceed 500 characters.</value>
+  </data>
+  <data name="Accounting_Error_NotesMaxLength" xml:space="preserve">
+    <value>Notes cannot exceed 1000 characters.</value>
+  </data>
+  <data name="Accounting_Error_LineDescriptionMaxLength" xml:space="preserve">
+    <value>Line description cannot exceed 300 characters.</value>
+  </data>
+  <data name="Accounting_Error_ReversalReasonMaxLength" xml:space="preserve">
+    <value>Reversal reason cannot exceed 500 characters.</value>
+  </data>
+  <data name="Accounting_Error_ReversalDateRequired" xml:space="preserve">
+    <value>Reversal date is required.</value>
+  </data>
 </root>

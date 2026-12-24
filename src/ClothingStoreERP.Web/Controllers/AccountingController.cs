@@ -346,8 +346,8 @@ public sealed class AccountingController : Controller
         }
 
         var lines = model.Lines
-            .Where(l => l.AccountId != Guid.Empty || l.Debit != 0m || l.Credit != 0m)
-            .Select(l => new JournalEntryLineInput(l.AccountId, l.Debit, l.Credit, l.Description, l.CustomerId, l.SupplierId))
+            .Where(l => (l.AccountId.HasValue && l.AccountId.Value != Guid.Empty) || l.Debit != 0m || l.Credit != 0m)
+            .Select(l => new JournalEntryLineInput(l.AccountId ?? Guid.Empty, l.Debit, l.Credit, l.Description, l.CustomerId, l.SupplierId))
             .ToList();
 
         var result = await _accounting.CreateManualJournalEntryDraftAsync(
@@ -425,8 +425,8 @@ public sealed class AccountingController : Controller
         }
 
         var lines = model.Lines
-            .Where(l => l.AccountId != Guid.Empty || l.Debit != 0m || l.Credit != 0m)
-            .Select(l => new JournalEntryLineInput(l.AccountId, l.Debit, l.Credit, l.Description, l.CustomerId, l.SupplierId))
+            .Where(l => (l.AccountId.HasValue && l.AccountId.Value != Guid.Empty) || l.Debit != 0m || l.Credit != 0m)
+            .Select(l => new JournalEntryLineInput(l.AccountId ?? Guid.Empty, l.Debit, l.Credit, l.Description, l.CustomerId, l.SupplierId))
             .ToList();
 
         var result = await _accounting.UpdateManualJournalEntryDraftAsync(

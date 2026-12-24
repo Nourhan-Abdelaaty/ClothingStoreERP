@@ -476,7 +476,7 @@ public sealed class AccountingUseCases : IAccountingUseCases
                 "DescriptionMaxLength",
                 errors);
             var notes = ValidateOptionalText(input.Notes, JournalEntry.NotesMaxLength, nameof(input.Notes), "NotesMaxLength", errors);
-            var lines = ValidateManualLines(input.Lines, requireBalancedForPosting: false, errors);
+            var lines = ValidateManualLines(input.Lines, requireBalancedForPosting: true, errors);
 
             if (errors.Count > 0)
             {
@@ -519,7 +519,7 @@ public sealed class AccountingUseCases : IAccountingUseCases
                 "DescriptionMaxLength",
                 errors);
             var notes = ValidateOptionalText(input.Notes, JournalEntry.NotesMaxLength, nameof(input.Notes), "NotesMaxLength", errors);
-            var lines = ValidateManualLines(input.Lines, requireBalancedForPosting: false, errors);
+            var lines = ValidateManualLines(input.Lines, requireBalancedForPosting: true, errors);
 
             if (errors.Count > 0)
             {

@@ -5049,4 +5049,25 @@
   <data name="Confirm_Proceed" xml:space="preserve">
     <value>تأكيد</value>
   </data>
+  <data name="Accounting_Error_EntryDateRequired" xml:space="preserve">
+    <value>تاريخ القيد مطلوب.</value>
+  </data>
+  <data name="Accounting_Error_DescriptionRequired" xml:space="preserve">
+    <value>الوصف مطلوب.</value>
+  </data>
+  <data name="Accounting_Error_DescriptionMaxLength" xml:space="preserve">
+    <value>الوصف لا يمكن أن يتجاوز 500 حرف.</value>
+  </data>
+  <data name="Accounting_Error_NotesMaxLength" xml:space="preserve">
+    <value>الملاحظات لا يمكن أن تتجاوز 1000 حرف.</value>
+  </data>
+  <data name="Accounting_Error_LineDescriptionMaxLength" xml:space="preserve">
+    <value>بيان السطر لا يمكن أن يتجاوز 300 حرف.</value>
+  </data>
+  <data name="Accounting_Error_ReversalReasonMaxLength" xml:space="preserve">
+    <value>سبب العكس لا يمكن أن يتجاوز 500 حرف.</value>
+  </data>
+  <data name="Accounting_Error_ReversalDateRequired" xml:space="preserve">
+    <value>تاريخ العكس مطلوب.</value>
+  </data>
 </root>

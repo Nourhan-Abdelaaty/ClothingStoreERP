@@ -42,12 +42,10 @@
                 <div class="col-md-3">
                     <label asp-for="EntryDate" class="form-label">@Localizer["Accounting_EntryDate"] <span class="text-danger">*</span></label>
                     <input asp-for="EntryDate" type="date" class="form-control" dir="ltr" />
-                    <span asp-validation-for="EntryDate" class="text-danger small"></span>
                 </div>
                 <div class="col-md-9">
                     <label asp-for="Description" class="form-label">@Localizer["Accounting_Description"] <span class="text-danger">*</span></label>
                     <input asp-for="Description" class="form-control" maxlength="500" />
-                    <span asp-validation-for="Description" class="text-danger small"></span>
                 </div>
                 <div class="col-12">
                     <label asp-for="Notes" class="form-label">@Localizer["Accounting_Notes"]</label>
