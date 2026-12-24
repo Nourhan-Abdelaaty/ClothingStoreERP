@@ -291,7 +291,7 @@ public sealed class SalesController : Controller
         model.VariantPickerUsesLiveSearch = usesLiveSearch;
 
         var lineInputs = model.Lines
-            .Select(l => new SalesInvoiceLineInput(l.ProductVariantId, l.Quantity, l.LineDiscountType, l.LineDiscountValue))
+            .Select(l => new SalesInvoiceLineInput(l.ProductVariantId, l.Quantity, l.LineDiscountType, l.LineDiscountValue, l.UnitPrice))
             .ToList();
         var paymentInputs = model.Payments
             .Where(p => p.Amount > 0m)
@@ -373,7 +373,7 @@ public sealed class SalesController : Controller
         model.VariantPickerUsesLiveSearch = usesLiveSearch;
 
         var lineInputs = model.Lines
-            .Select(l => new SalesInvoiceLineInput(l.ProductVariantId, l.Quantity, l.LineDiscountType, l.LineDiscountValue))
+            .Select(l => new SalesInvoiceLineInput(l.ProductVariantId, l.Quantity, l.LineDiscountType, l.LineDiscountValue, l.UnitPrice))
             .ToList();
 
         var initialPayments = (model.InitialPayments ?? [])
@@ -498,7 +498,7 @@ public sealed class SalesController : Controller
         }
 
         var lineInputs = model.Lines
-            .Select(l => new SalesInvoiceLineInput(l.ProductVariantId, l.Quantity, l.LineDiscountType, l.LineDiscountValue))
+            .Select(l => new SalesInvoiceLineInput(l.ProductVariantId, l.Quantity, l.LineDiscountType, l.LineDiscountValue, l.UnitPrice))
             .ToList();
 
         var result = await _sales.UpdateInvoiceDraftAsync(

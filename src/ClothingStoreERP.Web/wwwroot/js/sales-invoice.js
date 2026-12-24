@@ -81,7 +81,8 @@
         let lineDiscounts = 0;
 
         body.querySelectorAll("tr[data-variant-id]").forEach(tr => {
-            const price = parseFloat(tr.dataset.price) || 0;
+            const priceEl = tr.querySelector('[data-field="UnitPrice"]');
+            const price = parseFloat(priceEl ? priceEl.value : tr.dataset.price) || 0;
             const qty = parseFloat(tr.querySelector('[data-field="Quantity"]')?.value) || 0;
             const dTypeEl = tr.querySelector('[data-field="LineDiscountType"]');
             const dValEl = tr.querySelector('[data-field="LineDiscountValue"]');
@@ -228,10 +229,6 @@
         hiddenName.type = "hidden";
         hiddenName.dataset.field = "ProductName";
         hiddenName.value = v.productName || "";
-        const hiddenPrice = document.createElement("input");
-        hiddenPrice.type = "hidden";
-        hiddenPrice.dataset.field = "UnitPrice";
-        hiddenPrice.value = Number(v.sellingPrice).toFixed(2);
         const skuDiv = document.createElement("div");
         skuDiv.className = "fw-semibold";
         skuDiv.dir = "ltr";
@@ -239,7 +236,7 @@
         const nameDiv = document.createElement("div");
         nameDiv.className = "small text-muted";
         nameDiv.textContent = v.productName;
-        tdSku.append(hiddenId, hiddenSku, hiddenName, hiddenPrice, skuDiv, nameDiv);
+        tdSku.append(hiddenId, hiddenSku, hiddenName, skuDiv, nameDiv);
 
         const tdStock = document.createElement("td");
         tdStock.className = "text-end text-nowrap";
@@ -247,9 +244,15 @@
         tdStock.textContent = Number(v.quantityOnHand || 0).toFixed(3);
 
         const tdPrice = document.createElement("td");
-        tdPrice.className = "text-end text-nowrap";
-        tdPrice.dir = "ltr";
-        tdPrice.textContent = Number(v.sellingPrice).toFixed(2);
+        const priceInput = document.createElement("input");
+        priceInput.type = "number";
+        priceInput.step = "0.01";
+        priceInput.min = "0";
+        priceInput.value = Number(v.sellingPrice).toFixed(2);
+        priceInput.dataset.field = "UnitPrice";
+        priceInput.className = "form-control form-control-sm text-end";
+        priceInput.dir = "ltr";
+        tdPrice.appendChild(priceInput);
 
         const tdQty = document.createElement("td");
         const qtyInput = document.createElement("input");

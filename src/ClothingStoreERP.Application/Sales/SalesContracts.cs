@@ -260,7 +260,8 @@ public sealed record SalesInvoiceLineInput(
     Guid ProductVariantId,
     decimal Quantity,
     DiscountType LineDiscountType = DiscountType.None,
-    decimal LineDiscountValue = 0m);
+    decimal LineDiscountValue = 0m,
+    decimal? UnitPrice = null);
 
 public sealed record CreateSalesInvoiceDraftInput(
     Guid? CustomerId,

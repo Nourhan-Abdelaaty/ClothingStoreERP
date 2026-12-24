@@ -88,7 +88,8 @@
         let lineDiscounts = 0;
 
         linesBody.querySelectorAll('tr[data-variant-id]').forEach(tr => {
-            const price = parseFloat(tr.dataset.price) || 0;
+            const priceEl = tr.querySelector('[data-field="UnitPrice"]');
+            const price = parseFloat(priceEl ? priceEl.value : tr.dataset.price) || 0;
             const qty = parseFloat(tr.querySelector('[data-field="Quantity"]').value) || 0;
             const dTypeEl = tr.querySelector('[data-field="LineDiscountType"]');
             const dValEl = tr.querySelector('[data-field="LineDiscountValue"]');
@@ -216,7 +217,6 @@
         addHidden('ProductVariantId', variant.productVariantId);
         addHidden('Sku', variant.sku);
         addHidden('ProductName', variant.productName);
-        addHidden('UnitPrice', Number(variant.sellingPrice).toFixed(2));
         addHidden('QuantityOnHand', Number(variant.quantityOnHand).toFixed(3));
 
         const nameDiv = document.createElement('div');
@@ -242,9 +242,16 @@
         tr.appendChild(tdSku);
 
         const tdPrice = document.createElement('td');
-        tdPrice.className = 'text-end text-nowrap pos-col-price';
-        tdPrice.dir = 'ltr';
-        tdPrice.textContent = Number(variant.sellingPrice).toFixed(2);
+        tdPrice.className = 'pos-col-price';
+        const priceInput = document.createElement('input');
+        priceInput.type = 'number';
+        priceInput.step = '0.01';
+        priceInput.min = '0';
+        priceInput.value = Number(variant.sellingPrice).toFixed(2);
+        priceInput.dataset.field = 'UnitPrice';
+        priceInput.className = 'form-control form-control-sm text-end pos-price-input';
+        priceInput.dir = 'ltr';
+        tdPrice.appendChild(priceInput);
         tr.appendChild(tdPrice);
 
         const tdQty = document.createElement('td');

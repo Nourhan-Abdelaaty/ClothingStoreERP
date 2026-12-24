@@ -2262,6 +2262,9 @@
   <data name="Sales_Error_InvalidQuantity" xml:space="preserve">
     <value>يجب أن تكون الكمية أكبر من صفر.</value>
   </data>
+  <data name="Sales_Error_InvalidUnitPrice" xml:space="preserve">
+    <value>يجب أن يكون سعر الوحدة صفراً أو أكبر.</value>
+  </data>
   <data name="Sales_Error_InvalidDiscountValue" xml:space="preserve">
     <value>قيمة الخصم غير صالحة.</value>
   </data>

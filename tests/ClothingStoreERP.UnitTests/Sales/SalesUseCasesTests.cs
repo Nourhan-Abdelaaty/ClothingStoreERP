@@ -265,6 +265,35 @@ public sealed class SalesUseCasesTests
     }
 
     [Fact]
+    public async Task CreateInvoiceDraftAndPosRejectNegativeUnitPriceAndForwardValidOverride()
+    {
+        var (sut, store) = CreateSut();
+        var variantId = Guid.NewGuid();
+        var invalidLines = new[] { new SalesInvoiceLineInput(variantId, 1m, UnitPrice: -5m) };
+
+        var badDraft = await sut.CreateInvoiceDraftAsync(
+            new CreateSalesInvoiceDraftInput(null, SaleType.Cash, Today, DiscountType.None, 0m, invalidLines),
+            ActingUserId);
+        Assert.Equal(SalesOutcome.ValidationFailed, badDraft.Outcome);
+        Assert.Contains(badDraft.Errors!, e => e.Code == "InvalidUnitPrice");
+
+        var badPos = await sut.CompletePosSaleAsync(
+            new CompletePosSaleInput(null, SaleType.Cash, Today, DiscountType.None, 0m, invalidLines, []),
+            ActingUserId);
+        Assert.Equal(SalesOutcome.ValidationFailed, badPos.Outcome);
+        Assert.Contains(badPos.Errors!, e => e.Code == "InvalidUnitPrice");
+        Assert.Equal(0, store.Calls);
+
+        var validLines = new[] { new SalesInvoiceLineInput(variantId, 2m, UnitPrice: 175.50m) };
+        var okPos = await sut.CompletePosSaleAsync(
+            new CompletePosSaleInput(null, SaleType.Cash, Today, DiscountType.None, 0m, validLines, []),
+            ActingUserId);
+        Assert.Equal(SalesOutcome.Succeeded, okPos.Outcome);
+        var saved = Assert.IsType<CompletePosSaleInput>(store.LastInput);
+        Assert.Equal(175.50m, saved.Lines[0].UnitPrice);
+    }
+
+    [Fact]
     public async Task CompletePosSaleRejectsWalkInCreditAndWalkInCustomerCreditPaymentAndClearsCashRefs()
     {
         var (sut, store) = CreateSut();

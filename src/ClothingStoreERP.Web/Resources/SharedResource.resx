@@ -2262,6 +2262,9 @@
   <data name="Sales_Error_InvalidQuantity" xml:space="preserve">
     <value>Quantity must be greater than zero.</value>
   </data>
+  <data name="Sales_Error_InvalidUnitPrice" xml:space="preserve">
+    <value>Unit price must be zero or greater.</value>
+  </data>
   <data name="Sales_Error_InvalidDiscountValue" xml:space="preserve">
     <value>Invalid discount value.</value>
   </data>

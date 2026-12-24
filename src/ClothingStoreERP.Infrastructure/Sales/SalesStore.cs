@@ -2820,6 +2820,7 @@ internal sealed class SalesStore : ISalesStore
                     $"SKU '{variant.Sku}' is inactive and cannot be sold."));
             }
 
+            var unitPrice = lineInput.UnitPrice ?? variant.SellingPrice;
             built.Add(SalesInvoiceLine.Create(
                 invoiceId,
                 variant.ProductId,
@@ -2827,7 +2828,7 @@ internal sealed class SalesStore : ISalesStore
                 variant.Sku,
                 variant.ProductName,
                 lineInput.Quantity,
-                variant.SellingPrice,
+                unitPrice,
                 lineInput.LineDiscountType,
                 lineInput.LineDiscountValue));
         }

@@ -75,6 +75,7 @@ public sealed class SalesInvoiceLineFormItem
 
     public string? Sku { get; set; }
     public string? ProductName { get; set; }
+    [Range(0, double.MaxValue, ErrorMessage = "Sales_Error_InvalidUnitPrice")]
     public decimal UnitPrice { get; set; }
     public decimal QuantityOnHand { get; set; }
 

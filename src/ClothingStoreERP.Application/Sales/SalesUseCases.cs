@@ -851,6 +851,10 @@ public sealed class SalesUseCases : ISalesUseCases
             }
 
             ValidatePositiveQuantity(line.Quantity, $"{fieldPrefix}[{i}].Quantity", errors);
+            if (line.UnitPrice.HasValue)
+            {
+                ValidateNonNegativeMoney(line.UnitPrice.Value, "InvalidUnitPrice", $"{fieldPrefix}[{i}].UnitPrice", errors);
+            }
             ValidateDiscount(line.LineDiscountType, line.LineDiscountValue, $"{fieldPrefix}[{i}].LineDiscountValue", errors);
         }
     }
