@@ -40,7 +40,10 @@
             {
                 <a class="btn btn-outline-primary" asp-action="EditInvoice" asp-route-id="@inv.Id">@Localizer["Common_Edit"]</a>
                 <form asp-action="CancelInvoice" asp-route-id="@inv.Id" method="post" class="d-inline"
-                      onsubmit="return confirm(@Html.Raw(Json.Serialize(Localizer["Sales_ConfirmCancelInvoice"].Value)));">
+                      data-confirm-message="@Localizer["Sales_ConfirmCancelInvoice"]"
+                      data-confirm-title="@Localizer["Sales_CancelInvoice"]"
+                      data-confirm-ok-text="@Localizer["Sales_CancelInvoice"]"
+                      data-confirm-variant="danger">
                     <button type="submit" class="btn btn-outline-danger">@Localizer["Sales_CancelInvoice"]</button>
                 </form>
             }
@@ -210,7 +213,10 @@
                     </div>
                     <div class="col-md-3">
                         <button type="submit" class="btn btn-success w-100"
-                                onclick="return confirm(@Html.Raw(Json.Serialize(Localizer["Sales_ConfirmApproveInvoice"].Value)));">
+                                data-confirm-message="@Localizer["Sales_ConfirmApproveInvoice"]"
+                                data-confirm-title="@Localizer["Sales_ApproveInvoice"]"
+                                data-confirm-ok-text="@Localizer["Sales_ApproveInvoice"]"
+                                data-confirm-variant="success">
                             @Localizer["Sales_ApproveInvoice"]
                         </button>
                     </div>
@@ -354,7 +360,11 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@Localizer["Common_Cancel"]</button>
-                    <button type="submit" class="btn btn-danger" onclick="return confirm('@Localizer["Sales_ConfirmVoidPayment"]');">@Localizer["Sales_VoidPayment"]</button>
+                    <button type="submit" class="btn btn-danger"
+                            data-confirm-message="@Localizer["Sales_ConfirmVoidPayment"]"
+                            data-confirm-title="@Localizer["Sales_VoidPayment"]"
+                            data-confirm-ok-text="@Localizer["Sales_VoidPayment"]"
+                            data-confirm-variant="danger">@Localizer["Sales_VoidPayment"]</button>
                 </div>
             </form>
         </div>

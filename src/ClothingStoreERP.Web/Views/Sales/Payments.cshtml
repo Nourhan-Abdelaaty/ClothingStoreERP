@@ -206,7 +206,11 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@Localizer["Common_Cancel"]</button>
-                    <button type="submit" class="btn btn-danger" onclick="return confirm('@Localizer["Sales_ConfirmVoidPayment"]');">@Localizer["Sales_VoidPayment"]</button>
+                    <button type="submit" class="btn btn-danger"
+                            data-confirm-message="@Localizer["Sales_ConfirmVoidPayment"]"
+                            data-confirm-title="@Localizer["Sales_VoidPayment"]"
+                            data-confirm-ok-text="@Localizer["Sales_VoidPayment"]"
+                            data-confirm-variant="danger">@Localizer["Sales_VoidPayment"]</button>
                 </div>
             </form>
         </div>

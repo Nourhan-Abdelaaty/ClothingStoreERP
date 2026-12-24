@@ -39,11 +39,17 @@
             {
                 <a class="btn btn-outline-primary" asp-controller="Purchasing" asp-action="EditInvoice" asp-route-id="@invoice.Id">@Localizer["Common_Edit"]</a>
                 <form asp-controller="Purchasing" asp-action="ApproveInvoice" asp-route-id="@invoice.Id" method="post" class="d-inline"
-                      onsubmit="return confirm('@Localizer["Purchasing_ConfirmApproveInvoice"]');">
+                      data-confirm-message="@Localizer["Purchasing_ConfirmApproveInvoice"]"
+                      data-confirm-title="@Localizer["Purchasing_ApproveInvoice"]"
+                      data-confirm-ok-text="@Localizer["Purchasing_ApproveInvoice"]"
+                      data-confirm-variant="success">
                     <button type="submit" class="btn btn-success">@Localizer["Purchasing_ApproveInvoice"]</button>
                 </form>
                 <form asp-controller="Purchasing" asp-action="CancelInvoice" asp-route-id="@invoice.Id" method="post" class="d-inline"
-                      onsubmit="return confirm('@Localizer["Purchasing_ConfirmCancelInvoice"]');">
+                      data-confirm-message="@Localizer["Purchasing_ConfirmCancelInvoice"]"
+                      data-confirm-title="@Localizer["Purchasing_CancelInvoice"]"
+                      data-confirm-ok-text="@Localizer["Purchasing_CancelInvoice"]"
+                      data-confirm-variant="danger">
                     <button type="submit" class="btn btn-outline-danger">@Localizer["Purchasing_CancelInvoice"]</button>
                 </form>
             }
@@ -228,10 +234,10 @@
                                 <td class="erp-col-actions">
                                     @if (payment.Status == SupplierPaymentStatus.Active)
                                     {
-                                        <form asp-controller="Purchasing" asp-action="VoidPayment" method="post" class="d-flex gap-1">
+                                        <form asp-controller="Purchasing" asp-action="VoidPayment" method="post" class="d-flex gap-1 justify-content-end">
                                             <input type="hidden" name="PaymentId" value="@payment.Id" />
                                             <input type="hidden" name="ReturnInvoiceId" value="@invoice.Id" />
-                                            <input name="Reason" class="form-control form-control-sm" placeholder="@Localizer["Purchasing_VoidReason"]" maxlength="500" required />
+                                            <input name="Reason" class="form-control form-control-sm" style="min-width: 9rem;" placeholder="@Localizer["Purchasing_VoidReason"]" maxlength="500" required />
                                             <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap">@Localizer["Purchasing_VoidPayment"]</button>
                                         </form>
                                     }

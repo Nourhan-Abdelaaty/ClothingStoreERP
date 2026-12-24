@@ -111,7 +111,9 @@
                                         <a class="btn btn-sm btn-outline-primary" asp-controller="Users" asp-action="ResetPassword" asp-route-id="@user.Id">@Localizer["Users_ResetPasswordTitle"]</a>
                                         <form asp-controller="Users" asp-action="SetActive" method="post" class="d-inline"
                                               data-confirm-message="@(user.IsActive ? string.Format(Localizer["Users_ConfirmDeactivate"].Value, user.UserName) : string.Empty)"
-                                              onsubmit="var msg = this.getAttribute('data-confirm-message'); return !msg || window.confirm(msg);">
+                                              data-confirm-title="@Localizer["Common_Deactivate"]"
+                                              data-confirm-ok-text="@Localizer["Common_Deactivate"]"
+                                              data-confirm-variant="danger">
                                             <input type="hidden" name="id" value="@user.Id" />
                                             <input type="hidden" name="isActive" value="@(!user.IsActive)" />
                                             <button type="submit" class="btn btn-sm @(user.IsActive ? "btn-outline-danger" : "btn-outline-success")">

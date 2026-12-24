@@ -871,3 +871,286 @@ document.querySelectorAll("[data-skip-link]").forEach((link) => {
         refresh: refreshSelect
     };
 })();
+
+// ======================================================================
+// Global Styled Confirmation Modal (replaces native window.confirm)
+// ======================================================================
+(() => {
+    const scriptEl = passwordToggleScript || document.querySelector('script[src*="site.js"]');
+    const defaults = {
+        title: scriptEl?.dataset.confirmTitle || "Confirm Action",
+        okText: scriptEl?.dataset.confirmOk || "Confirm",
+        cancelText: scriptEl?.dataset.confirmCancel || "Cancel"
+    };
+
+    const icons = {
+        primary: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+        success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+        danger: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+        warning: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>'
+    };
+
+    const buttonClasses = {
+        primary: "btn btn-primary",
+        success: "btn btn-success",
+        danger: "btn btn-danger",
+        warning: "btn btn-warning"
+    };
+
+    let modalEl = null;
+    let bsModal = null;
+    let iconEl = null;
+    let titleEl = null;
+    let messageEl = null;
+    let okBtn = null;
+    let cancelBtn = null;
+    let activeResolve = null;
+    let pendingResult = false;
+    let lastTriggerEl = null;
+
+    const ensureModal = () => {
+        if (modalEl) {
+            return true;
+        }
+        if (typeof bootstrap === "undefined" || typeof bootstrap.Modal !== "function") {
+            return false;
+        }
+
+        modalEl = document.createElement("div");
+        modalEl.className = "modal fade erp-confirm-modal";
+        modalEl.id = "erpConfirmModal";
+        modalEl.tabIndex = -1;
+        modalEl.setAttribute("role", "alertdialog");
+        modalEl.setAttribute("aria-modal", "true");
+        modalEl.setAttribute("aria-labelledby", "erpConfirmModalTitle");
+        modalEl.setAttribute("aria-describedby", "erpConfirmModalMessage");
+        modalEl.setAttribute("data-variant", "primary");
+
+        modalEl.innerHTML = [
+            '<div class="modal-dialog modal-dialog-centered">',
+            '  <div class="modal-content">',
+            '    <div class="modal-body">',
+            '      <div class="erp-confirm-icon" data-confirm-icon></div>',
+            '      <h5 class="erp-confirm-title" id="erpConfirmModalTitle" data-confirm-title></h5>',
+            '      <p class="erp-confirm-message" id="erpConfirmModalMessage" data-confirm-message></p>',
+            '    </div>',
+            '    <div class="modal-footer">',
+            '      <button type="button" class="btn btn-primary" data-confirm-ok></button>',
+            '      <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal" data-confirm-cancel></button>',
+            '    </div>',
+            '  </div>',
+            '</div>'
+        ].join("");
+
+        document.body.appendChild(modalEl);
+
+        iconEl = modalEl.querySelector("[data-confirm-icon]");
+        titleEl = modalEl.querySelector("[data-confirm-title]");
+        messageEl = modalEl.querySelector("[data-confirm-message]");
+        okBtn = modalEl.querySelector("[data-confirm-ok]");
+        cancelBtn = modalEl.querySelector("[data-confirm-cancel]");
+
+        bsModal = new bootstrap.Modal(modalEl, {
+            backdrop: true,
+            keyboard: true,
+            focus: true
+        });
+
+        okBtn.addEventListener("click", () => {
+            pendingResult = true;
+            bsModal.hide();
+        });
+
+        modalEl.addEventListener("shown.bs.modal", () => {
+            // Ensure stacked backdrop sits cleanly above any underlying Bootstrap modal
+            const backdrops = document.querySelectorAll(".modal-backdrop");
+            if (backdrops.length > 1) {
+                backdrops[backdrops.length - 1].classList.add("erp-confirm-backdrop");
+            }
+            if (okBtn instanceof HTMLButtonElement) {
+                okBtn.focus();
+            }
+        });
+
+        modalEl.addEventListener("hidden.bs.modal", () => {
+            const resolve = activeResolve;
+            const confirmed = pendingResult;
+            const trigger = lastTriggerEl;
+
+            activeResolve = null;
+            pendingResult = false;
+            lastTriggerEl = null;
+
+            // Keep body scroll lock intact if another Bootstrap modal is still open underneath
+            if (document.querySelector(".modal.show")) {
+                document.body.classList.add("modal-open");
+            }
+
+            if (!confirmed && trigger instanceof HTMLElement && document.contains(trigger)) {
+                trigger.focus();
+            }
+
+            if (typeof resolve === "function") {
+                resolve(confirmed);
+            }
+        });
+
+        return true;
+    };
+
+    const normalizeVariant = (variant) => {
+        if (variant && Object.prototype.hasOwnProperty.call(icons, variant)) {
+            return variant;
+        }
+        return "primary";
+    };
+
+    const inferVariantFromElement = (el) => {
+        if (!(el instanceof Element)) {
+            return "primary";
+        }
+        const explicit = el.getAttribute("data-confirm-variant");
+        if (explicit) {
+            return normalizeVariant(explicit);
+        }
+        const cls = el.classList;
+        if (cls.contains("btn-danger") || cls.contains("btn-outline-danger")) {
+            return "danger";
+        }
+        if (cls.contains("btn-success") || cls.contains("btn-outline-success")) {
+            return "success";
+        }
+        if (cls.contains("btn-warning") || cls.contains("btn-outline-warning")) {
+            return "warning";
+        }
+        return "primary";
+    };
+
+    const showConfirm = (options) => {
+        const opts = typeof options === "string" ? { message: options } : (options || {});
+        const message = opts.message || "";
+        if (!message) {
+            return Promise.resolve(true);
+        }
+
+        if (!ensureModal()) {
+            return Promise.resolve(window.confirm(message));
+        }
+
+        if (activeResolve) {
+            const prevResolve = activeResolve;
+            activeResolve = null;
+            prevResolve(false);
+        }
+
+        const variant = normalizeVariant(opts.variant);
+        modalEl.setAttribute("data-variant", variant);
+        iconEl.innerHTML = icons[variant];
+        titleEl.textContent = opts.title || defaults.title;
+        messageEl.textContent = message;
+        okBtn.textContent = opts.okText || defaults.okText;
+        okBtn.className = buttonClasses[variant];
+        cancelBtn.textContent = opts.cancelText || defaults.cancelText;
+
+        pendingResult = false;
+        lastTriggerEl = opts.trigger instanceof HTMLElement ? opts.trigger : document.activeElement;
+
+        return new Promise((resolve) => {
+            activeResolve = resolve;
+            bsModal.show();
+        });
+    };
+
+    const submitFormConfirmed = (form, submitter) => {
+        form.dataset.erpConfirmed = "true";
+        if (typeof form.requestSubmit === "function") {
+            if (submitter instanceof HTMLElement && form.contains(submitter)) {
+                form.requestSubmit(submitter);
+            } else {
+                form.requestSubmit();
+            }
+        } else {
+            form.submit();
+        }
+        delete form.dataset.erpConfirmed;
+    };
+
+    document.addEventListener("submit", (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement)) {
+            return;
+        }
+        if (form.dataset.erpConfirmed === "true") {
+            return;
+        }
+
+        const submitter = event.submitter instanceof HTMLElement ? event.submitter : null;
+        const message = (submitter && submitter.getAttribute("data-confirm-message"))
+            || form.getAttribute("data-confirm-message");
+
+        if (!message) {
+            return;
+        }
+
+        // Let HTML5 validation run first before prompting for confirmation
+        if (!form.noValidate && !submitter?.hasAttribute("formnovalidate") && !form.checkValidity()) {
+            return;
+        }
+
+        event.preventDefault();
+
+        const title = (submitter && submitter.getAttribute("data-confirm-title"))
+            || form.getAttribute("data-confirm-title")
+            || defaults.title;
+        const okText = (submitter && submitter.getAttribute("data-confirm-ok-text"))
+            || form.getAttribute("data-confirm-ok-text")
+            || defaults.okText;
+        const cancelText = (submitter && submitter.getAttribute("data-confirm-cancel-text"))
+            || form.getAttribute("data-confirm-cancel-text")
+            || defaults.cancelText;
+        const explicitVariant = (submitter && submitter.getAttribute("data-confirm-variant"))
+            || form.getAttribute("data-confirm-variant");
+        const variant = explicitVariant
+            ? normalizeVariant(explicitVariant)
+            : inferVariantFromElement(submitter || form.querySelector('button[type="submit"], input[type="submit"]'));
+
+        showConfirm({
+            message,
+            title,
+            variant,
+            okText,
+            cancelText,
+            trigger: submitter || form
+        }).then((confirmed) => {
+            if (confirmed) {
+                submitFormConfirmed(form, submitter);
+            }
+        });
+    });
+
+    document.addEventListener("click", (event) => {
+        const link = event.target instanceof Element ? event.target.closest("a[data-confirm-message]") : null;
+        if (!(link instanceof HTMLAnchorElement)) {
+            return;
+        }
+        const message = link.getAttribute("data-confirm-message");
+        if (!message) {
+            return;
+        }
+        event.preventDefault();
+        showConfirm({
+            message,
+            title: link.getAttribute("data-confirm-title") || defaults.title,
+            variant: inferVariantFromElement(link),
+            okText: link.getAttribute("data-confirm-ok-text") || defaults.okText,
+            cancelText: link.getAttribute("data-confirm-cancel-text") || defaults.cancelText,
+            trigger: link
+        }).then((confirmed) => {
+            if (confirmed && link.href) {
+                window.location.href = link.href;
+            }
+        });
+    });
+
+    window.erpConfirm = showConfirm;
+})();

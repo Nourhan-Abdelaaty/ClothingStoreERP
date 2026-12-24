@@ -36,11 +36,17 @@
             {
                 <a class="btn btn-outline-primary" asp-controller="Purchasing" asp-action="EditReturn" asp-route-id="@ret.Id">@Localizer["Common_Edit"]</a>
                 <form asp-controller="Purchasing" asp-action="ApproveReturn" asp-route-id="@ret.Id" method="post" class="d-inline"
-                      onsubmit="return confirm('@Localizer["Purchasing_ConfirmApproveReturn"]');">
+                      data-confirm-message="@Localizer["Purchasing_ConfirmApproveReturn"]"
+                      data-confirm-title="@Localizer["Purchasing_ApproveReturn"]"
+                      data-confirm-ok-text="@Localizer["Purchasing_ApproveReturn"]"
+                      data-confirm-variant="success">
                     <button type="submit" class="btn btn-success">@Localizer["Purchasing_ApproveReturn"]</button>
                 </form>
                 <form asp-controller="Purchasing" asp-action="CancelReturn" asp-route-id="@ret.Id" method="post" class="d-inline"
-                      onsubmit="return confirm('@Localizer["Purchasing_ConfirmCancelReturn"]');">
+                      data-confirm-message="@Localizer["Purchasing_ConfirmCancelReturn"]"
+                      data-confirm-title="@Localizer["Purchasing_CancelReturn"]"
+                      data-confirm-ok-text="@Localizer["Purchasing_CancelReturn"]"
+                      data-confirm-variant="danger">
                     <button type="submit" class="btn btn-outline-danger">@Localizer["Purchasing_CancelReturn"]</button>
                 </form>
             }

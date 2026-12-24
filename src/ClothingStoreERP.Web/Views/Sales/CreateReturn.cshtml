@@ -371,7 +371,10 @@ else
             </div>
 
             <div class="d-flex gap-2">
-                <button type="submit" class="btn btn-primary" onclick="return confirm(@Html.Raw(Json.Serialize(Localizer["Sales_ConfirmApproveReturn"].Value)));">@Localizer["Sales_ApproveReturn"]</button>
+                <button type="submit" class="btn btn-primary"
+                        data-confirm-message="@Localizer["Sales_ConfirmApproveReturn"]"
+                        data-confirm-title="@Localizer["Sales_ApproveReturn"]"
+                        data-confirm-ok-text="@Localizer["Sales_ApproveReturn"]">@Localizer["Sales_ApproveReturn"]</button>
                 <a class="btn btn-outline-secondary" asp-action="InvoiceDetails" asp-route-id="@inv.Id">@Localizer["Common_Cancel"]</a>
             </div>
         </form>

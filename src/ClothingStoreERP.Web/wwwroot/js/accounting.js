@@ -290,10 +290,54 @@
 
         document.querySelectorAll("[data-accounting-confirm]").forEach((form) => {
             form.addEventListener("submit", (event) => {
-                const message = form.getAttribute("data-accounting-confirm");
-                if (message && !window.confirm(message)) {
-                    event.preventDefault();
+                if (form.dataset.erpConfirmed === "true") {
+                    return;
                 }
+                const message = form.getAttribute("data-accounting-confirm");
+                if (!message) {
+                    return;
+                }
+                if (!form.noValidate && !form.checkValidity()) {
+                    return;
+                }
+                event.preventDefault();
+                const submitter = event.submitter instanceof HTMLElement ? event.submitter : null;
+                const button = submitter || form.querySelector('button[type="submit"], input[type="submit"]');
+                const confirmFn = typeof window.erpConfirm === "function"
+                    ? window.erpConfirm
+                    : (opts) => Promise.resolve(window.confirm(opts.message));
+
+                let variant = "primary";
+                if (button) {
+                    if (button.classList.contains("btn-danger") || button.classList.contains("btn-outline-danger")) {
+                        variant = "danger";
+                    } else if (button.classList.contains("btn-success") || button.classList.contains("btn-outline-success")) {
+                        variant = "success";
+                    } else if (button.classList.contains("btn-warning") || button.classList.contains("btn-outline-warning")) {
+                        variant = "warning";
+                    }
+                }
+
+                confirmFn({
+                    message,
+                    variant,
+                    trigger: button || form
+                }).then((confirmed) => {
+                    if (!confirmed) {
+                        return;
+                    }
+                    form.dataset.erpConfirmed = "true";
+                    if (typeof form.requestSubmit === "function") {
+                        if (submitter && form.contains(submitter)) {
+                            form.requestSubmit(submitter);
+                        } else {
+                            form.requestSubmit();
+                        }
+                    } else {
+                        form.submit();
+                    }
+                    delete form.dataset.erpConfirmed;
+                });
             });
         });
     });
