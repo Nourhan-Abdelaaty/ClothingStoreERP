@@ -4077,3 +4077,244 @@ html[dir="rtl"] .ts-dropdown {
         display: none !important;
     }
 }
+
+/* =====================================================================
+   POS Page (Sales / Point of Sale)
+   ===================================================================== */
+.pos-validation-summary:empty,
+.pos-validation-summary.validation-summary-valid {
+    display: none;
+}
+
+.pos-search-card .input-group-lg .form-control {
+    min-height: 3rem;
+    font-size: 1rem;
+}
+
+.pos-search-card .input-group-lg .btn {
+    min-height: 3rem;
+    font-size: 0.95rem;
+}
+
+.pos-product-picker .pos-picker-input,
+.pos-product-picker .pos-variant-select {
+    min-height: 2.75rem;
+    font-size: 0.95rem;
+}
+
+.pos-product-picker .ts-wrapper.single .ts-control {
+    min-height: 2.75rem;
+    padding: 0.5rem 2.35rem 0.5rem 0.9rem;
+    font-size: 0.95rem;
+    border-radius: 0.5rem;
+    border-color: var(--erp-line);
+    background-color: var(--erp-surface-subtle);
+}
+
+html[dir="rtl"] .pos-product-picker .ts-wrapper.single .ts-control {
+    padding: 0.5rem 0.9rem 0.5rem 2.35rem;
+}
+
+.pos-product-picker .ts-wrapper.single.focus .ts-control {
+    background-color: var(--erp-surface);
+    border-color: var(--erp-terracotta);
+    box-shadow: 0 0 0 0.2rem rgb(189 118 88 / 16%);
+}
+
+.ts-dropdown.pos-variant-dropdown {
+    border-radius: 0.65rem;
+    border-color: var(--erp-line);
+    box-shadow: 0 14px 32px rgb(17 28 41 / 16%);
+    font-size: 0.9375rem;
+}
+
+.ts-dropdown.pos-variant-dropdown .dropdown-input {
+    padding: 0.5rem 0.8rem;
+    font-size: 0.925rem;
+}
+
+.ts-dropdown.pos-variant-dropdown .ts-dropdown-content {
+    max-height: 360px;
+    padding: 0.35rem;
+}
+
+.ts-dropdown.pos-variant-dropdown .option {
+    padding: 0.65rem 0.85rem;
+    border-radius: 0.45rem;
+    line-height: 1.45;
+    border-bottom: 1px solid var(--erp-line-subtle);
+}
+
+.ts-dropdown.pos-variant-dropdown .option:last-child {
+    border-bottom: 0;
+}
+
+.ts-dropdown.pos-variant-dropdown .option:hover,
+.ts-dropdown.pos-variant-dropdown .option.active {
+    background-color: var(--erp-terracotta-soft);
+    color: var(--erp-navy);
+}
+
+.pos-picker-results {
+    z-index: 1060;
+    max-height: 360px;
+    overflow-y: auto;
+    margin-top: 0.25rem;
+    border-radius: 0.65rem;
+    border: 1px solid var(--erp-line);
+    background-color: var(--erp-surface);
+}
+
+.pos-picker-results .list-group-item-action {
+    padding: 0.65rem 0.9rem;
+    border-color: var(--erp-line-subtle);
+}
+
+.pos-picker-results .list-group-item-action:hover,
+.pos-picker-results .list-group-item-action:focus {
+    background-color: var(--erp-terracotta-soft);
+    color: var(--erp-navy);
+}
+
+.pos-lines-card .card-header {
+    border-bottom: 1px solid var(--erp-line-subtle);
+    color: var(--erp-navy);
+}
+
+.pos-lines-table {
+    width: 100%;
+    table-layout: auto;
+}
+
+.pos-lines-table > thead > tr > th {
+    padding: 0.7rem 0.65rem;
+    font-size: 0.8rem;
+}
+
+.pos-lines-table > tbody > tr > td {
+    padding: 0.75rem 0.65rem;
+    vertical-align: middle;
+}
+
+.pos-lines-table .pos-col-item {
+    min-width: 150px;
+}
+
+.pos-lines-table .pos-item-name {
+    color: var(--erp-navy);
+    line-height: 1.35;
+}
+
+.pos-sku-chip {
+    display: inline-block;
+    padding: 0.1rem 0.45rem;
+    border-radius: 0.35rem;
+    background-color: var(--erp-surface-subtle);
+    border: 1px solid var(--erp-line-subtle);
+    color: var(--erp-ink-soft);
+    font-size: 0.75rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.pos-lines-table .pos-col-price {
+    width: 82px;
+    font-variant-numeric: tabular-nums;
+}
+
+.pos-lines-table .pos-col-qty {
+    width: 112px;
+    min-width: 104px;
+}
+
+.pos-lines-table .pos-qty-input {
+    width: 100%;
+    min-width: 90px;
+    min-height: 2.25rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.pos-lines-table .pos-col-discount {
+    width: 158px;
+    min-width: 148px;
+}
+
+.pos-discount-stack .form-select,
+.pos-discount-stack .input-group .form-control,
+.pos-discount-stack .input-group .input-group-text {
+    font-size: 0.825rem;
+}
+
+.pos-lines-table .pos-col-total {
+    width: 88px;
+}
+
+.pos-lines-table .pos-col-actions {
+    width: 44px;
+    padding-inline: 0.35rem;
+}
+
+.pos-lines-table .pos-line-net {
+    color: var(--erp-navy);
+    font-variant-numeric: tabular-nums;
+}
+
+.pos-remove-btn {
+    width: 1.9rem;
+    height: 1.9rem;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    border-radius: 0.45rem;
+}
+
+.pos-totals-box {
+    padding: 0.9rem 1rem;
+    border-radius: 0.65rem;
+    background-color: var(--erp-surface-subtle);
+    border: 1px solid var(--erp-line-subtle);
+    font-variant-numeric: tabular-nums;
+}
+
+.pos-total-final {
+    color: var(--erp-navy);
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.pos-remaining-row {
+    color: var(--erp-terracotta-dark);
+}
+
+.pos-payment-row {
+    background-color: var(--erp-surface-subtle);
+    border-color: var(--erp-line-subtle) !important;
+    border-radius: 0.55rem !important;
+}
+
+.pos-submit-btn {
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    border-radius: 0.6rem;
+    box-shadow: 0 2px 6px rgb(25 135 84 / 20%);
+}
+
+.pos-customer-picker .ts-wrapper.plugin-dropdown_input .ts-control .item[data-value=""] {
+    color: var(--erp-ink);
+    font-weight: 500;
+}
+
+.pos-discount-stack .form-control:focus-visible {
+    outline: none;
+}
+
+@media (min-width: 992px) {
+    .pos-summary-card {
+        position: sticky;
+        top: calc(var(--erp-header-height) + 1rem);
+    }
+}

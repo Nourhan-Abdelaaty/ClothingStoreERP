@@ -10,6 +10,7 @@
     const msgNoItems = form.dataset.msgNoitems || 'No items added yet.';
     const msgNoMatches = form.dataset.msgNomatches || 'No matching active products found.';
     const lblEgp = form.dataset.lblEgp || 'EGP';
+    const lblOnHand = form.dataset.lblOnhand || 'On hand';
 
     const errorAlert = document.getElementById('posErrorAlert');
     const searchInput = document.getElementById('posSearchInput');
@@ -170,8 +171,8 @@
                 const emptyTr = document.createElement('tr');
                 emptyTr.id = 'posEmptyRow';
                 const emptyTd = document.createElement('td');
-                emptyTd.colSpan = 8;
-                emptyTd.className = 'text-center text-muted py-4';
+                emptyTd.colSpan = 6;
+                emptyTd.className = 'text-center text-muted py-5';
                 emptyTd.textContent = msgNoItems;
                 emptyTr.appendChild(emptyTd);
                 linesBody.appendChild(emptyTr);
@@ -204,6 +205,7 @@
 
         // MAJOR-01: Build DOM nodes with textContent so catalog-controlled strings are never parsed as HTML.
         const tdSku = document.createElement('td');
+        tdSku.className = 'pos-col-item';
         const addHidden = (field, val) => {
             const h = document.createElement('input');
             h.type = 'hidden';
@@ -217,44 +219,54 @@
         addHidden('UnitPrice', Number(variant.sellingPrice).toFixed(2));
         addHidden('QuantityOnHand', Number(variant.quantityOnHand).toFixed(3));
 
-        const skuDiv = document.createElement('div');
-        skuDiv.className = 'fw-semibold';
-        skuDiv.dir = 'ltr';
-        skuDiv.textContent = variant.sku;
         const nameDiv = document.createElement('div');
-        nameDiv.className = 'small text-muted';
+        nameDiv.className = 'fw-semibold pos-item-name';
         nameDiv.textContent = variant.productName;
-        tdSku.appendChild(skuDiv);
+        const metaDiv = document.createElement('div');
+        metaDiv.className = 'pos-item-meta d-flex flex-wrap align-items-center gap-2 mt-1';
+        const skuSpan = document.createElement('span');
+        skuSpan.className = 'pos-sku-chip';
+        skuSpan.dir = 'ltr';
+        skuSpan.textContent = variant.sku;
+        const stockSpan = document.createElement('span');
+        stockSpan.className = 'small text-muted text-nowrap';
+        stockSpan.textContent = `${lblOnHand}: `;
+        const stockVal = document.createElement('span');
+        stockVal.dir = 'ltr';
+        stockVal.textContent = Number(variant.quantityOnHand).toFixed(3);
+        stockSpan.appendChild(stockVal);
+        metaDiv.appendChild(skuSpan);
+        metaDiv.appendChild(stockSpan);
         tdSku.appendChild(nameDiv);
+        tdSku.appendChild(metaDiv);
         tr.appendChild(tdSku);
 
-        const tdStock = document.createElement('td');
-        tdStock.className = 'text-end text-nowrap';
-        tdStock.dir = 'ltr';
-        tdStock.textContent = Number(variant.quantityOnHand).toFixed(3);
-        tr.appendChild(tdStock);
-
         const tdPrice = document.createElement('td');
-        tdPrice.className = 'text-end text-nowrap';
+        tdPrice.className = 'text-end text-nowrap pos-col-price';
         tdPrice.dir = 'ltr';
         tdPrice.textContent = Number(variant.sellingPrice).toFixed(2);
         tr.appendChild(tdPrice);
 
         const tdQty = document.createElement('td');
+        tdQty.className = 'pos-col-qty';
         const qtyInput = document.createElement('input');
         qtyInput.type = 'number';
         qtyInput.step = '0.001';
         qtyInput.min = '0.001';
         qtyInput.value = '1';
         qtyInput.dataset.field = 'Quantity';
-        qtyInput.className = 'form-control form-control-sm text-end';
+        qtyInput.className = 'form-control form-control-sm text-center pos-qty-input';
         qtyInput.dir = 'ltr';
         tdQty.appendChild(qtyInput);
         tr.appendChild(tdQty);
 
-        const tdDiscType = document.createElement('td');
+        const tdDisc = document.createElement('td');
+        tdDisc.className = 'pos-col-discount';
+        const discStack = document.createElement('div');
+        discStack.className = 'd-flex flex-column gap-1 pos-discount-stack';
         const discSelect = document.createElement('select');
         discSelect.dataset.field = 'LineDiscountType';
+        discSelect.dataset.noSearch = 'true';
         discSelect.className = 'form-select form-select-sm';
         [['0', form.dataset.lblNone], ['1', form.dataset.lblFixed], ['2', form.dataset.lblPct]].forEach(([val, lbl]) => {
             const opt = document.createElement('option');
@@ -262,10 +274,6 @@
             opt.textContent = lbl;
             discSelect.appendChild(opt);
         });
-        tdDiscType.appendChild(discSelect);
-        tr.appendChild(tdDiscType);
-
-        const tdDiscVal = document.createElement('td');
         const discGroup = document.createElement('div');
         discGroup.className = 'input-group input-group-sm';
         const discValInput = document.createElement('input');
@@ -275,27 +283,30 @@
         discValInput.value = '0';
         discValInput.disabled = true;
         discValInput.dataset.field = 'LineDiscountValue';
-        discValInput.className = 'form-control';
+        discValInput.className = 'form-control text-end';
         discValInput.dir = 'ltr';
         const discUnit = document.createElement('span');
         discUnit.className = 'input-group-text pos-line-disc-unit';
         discUnit.textContent = '\u2014';
         discGroup.appendChild(discValInput);
         discGroup.appendChild(discUnit);
-        tdDiscVal.appendChild(discGroup);
-        tr.appendChild(tdDiscVal);
+        discStack.appendChild(discSelect);
+        discStack.appendChild(discGroup);
+        tdDisc.appendChild(discStack);
+        tr.appendChild(tdDisc);
 
         const tdNet = document.createElement('td');
-        tdNet.className = 'text-end pos-line-net';
+        tdNet.className = 'text-end pos-line-net fw-semibold text-nowrap pos-col-total';
         tdNet.dir = 'ltr';
         tdNet.textContent = '0.00';
         tr.appendChild(tdNet);
 
         const tdAct = document.createElement('td');
-        tdAct.className = 'text-end';
+        tdAct.className = 'text-center pos-col-actions';
         const removeBtn = document.createElement('button');
         removeBtn.type = 'button';
-        removeBtn.className = 'btn btn-sm btn-outline-danger pos-remove-line';
+        removeBtn.className = 'btn btn-sm btn-outline-danger pos-remove-line pos-remove-btn';
+        removeBtn.setAttribute('aria-label', 'Remove');
         removeBtn.textContent = '\u00D7';
         tdAct.appendChild(removeBtn);
         tr.appendChild(tdAct);
@@ -413,6 +424,14 @@
     }
 
     if (variantSelect) {
+        const markVariantDropdown = () => {
+            if (variantSelect.tomselect && variantSelect.tomselect.dropdown) {
+                variantSelect.tomselect.dropdown.classList.add('pos-variant-dropdown');
+            }
+        };
+        markVariantDropdown();
+        window.requestAnimationFrame(markVariantDropdown);
+
         variantSelect.addEventListener('change', () => {
             const opt = variantSelect.selectedOptions[0];
             if (!opt || !opt.value) return;
@@ -424,7 +443,11 @@
                 quantityOnHand: parseFloat(opt.dataset.stock || '0') || 0,
                 isActive: true
             });
-            variantSelect.value = '';
+            if (variantSelect.tomselect) {
+                variantSelect.tomselect.clear(true);
+            } else {
+                variantSelect.value = '';
+            }
             searchInput.focus();
         });
     }
@@ -485,6 +508,12 @@
                     pickerResults.classList.add('d-none');
                 }
             }, 250);
+        });
+
+        document.addEventListener('click', e => {
+            if (!pickerResults.contains(e.target) && e.target !== pickerSearchInput) {
+                pickerResults.classList.add('d-none');
+            }
         });
     }
 

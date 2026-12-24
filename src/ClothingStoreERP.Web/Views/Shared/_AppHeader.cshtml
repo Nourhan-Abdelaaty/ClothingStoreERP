@@ -58,10 +58,6 @@
             <div class="app-header-actions d-flex align-items-center gap-2 gap-sm-3 flex-shrink-0">
                 <partial name="_LanguageSwitch" />
                 <span class="vr app-header-divider d-none d-sm-inline-block" aria-hidden="true"></span>
-                <a class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center text-nowrap"
-                   asp-area=""
-                   asp-controller="Account"
-                   asp-action="ChangePassword">@Localizer["Navigation_ChangePassword"]</a>
                 <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="d-inline-flex m-0">
                     <button type="submit" class="btn app-header-logout d-inline-flex align-items-center gap-2"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="app-logout-icon flex-shrink-0"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>@Localizer["Navigation_Logout"]</button>
                 </form>
