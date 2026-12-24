@@ -134,6 +134,17 @@ public sealed class SalesController : Controller
 
         if (result.Outcome == SalesOutcome.Succeeded)
         {
+            var creditResult = await _sales.UpdateCustomerCreditLimitAsync(
+                new UpdateCustomerCreditLimitInput(model.Id.Value, model.CreditLimit),
+                GetCurrentUserId(),
+                cancellationToken);
+
+            if (creditResult.Outcome != SalesOutcome.Succeeded)
+            {
+                AddSalesErrors(creditResult.Errors);
+                return View(model);
+            }
+
             TempData["Success"] = _localizer["Sales_Success_CustomerUpdated"].Value;
             return RedirectToAction(nameof(CustomerDetails), new { id = model.Id.Value });
         }

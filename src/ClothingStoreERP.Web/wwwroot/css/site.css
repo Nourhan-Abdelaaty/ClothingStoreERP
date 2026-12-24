@@ -549,9 +549,16 @@ html[dir="rtl"] .seed-heading {
     box-shadow: 0 0 0 3px rgb(111 144 123 / 14%);
 }
 
+.validation-summary-valid,
 .auth-validation-summary:empty,
-.auth-validation-summary.validation-summary-valid {
+.auth-validation-summary.validation-summary-valid,
+.erp-alert:empty {
     display: none;
+}
+
+.validation-summary-errors ul {
+    margin-bottom: 0;
+    padding-inline-start: 1.15rem;
 }
 
 .auth-validation-summary {

@@ -172,6 +172,7 @@ public sealed class JournalEntryDetailsViewModel
 {
     public required JournalEntryDetailsDto Entry { get; init; }
     public SourceDocumentLinkViewModel? SourceLink { get; init; }
+    public IReadOnlyDictionary<Guid, string> AccountNamesAr { get; init; } = new Dictionary<Guid, string>();
     public ReverseJournalEntryViewModel Reversal { get; init; } = new();
     public bool CanEditOrPost =>
         Entry.EntryType == JournalEntryType.Manual && Entry.Status == JournalEntryStatus.Draft;

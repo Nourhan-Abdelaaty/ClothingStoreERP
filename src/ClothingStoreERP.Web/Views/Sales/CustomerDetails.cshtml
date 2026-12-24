@@ -96,39 +96,53 @@
 
 <div class="row g-4">
     <div class="col-lg-6">
-        <div class="card erp-card mb-4">
+        <div class="card erp-card h-100">
             <div class="card-header"><strong>@Localizer["Sales_ContactInfo"]</strong></div>
             <div class="card-body">
-                <dl class="row mb-0 gy-2">
-                    <dt class="col-sm-4 text-muted fw-normal">@Localizer["Sales_Phone"]</dt>
-                    <dd class="col-sm-8 mb-0 fw-medium" dir="ltr">@(c.Phone ?? "—")</dd>
-
-                    <dt class="col-sm-4 text-muted fw-normal">@Localizer["Sales_Email"]</dt>
-                    <dd class="col-sm-8 mb-0 fw-medium" dir="ltr">@(c.Email ?? "—")</dd>
-
-                    <dt class="col-sm-4 text-muted fw-normal">@Localizer["Sales_Address"]</dt>
-                    <dd class="col-sm-8 mb-0">@(c.Address ?? "—")</dd>
-
-                    <dt class="col-sm-4 text-muted fw-normal">@Localizer["Sales_Notes"]</dt>
-                    <dd class="col-sm-8 mb-0">@(c.Notes ?? "—")</dd>
-                </dl>
-            </div>
-        </div>
-
-        <div class="card erp-card">
-            <div class="card-header"><strong>@Localizer["Sales_CreditLimitManagement"]</strong></div>
-            <div class="card-body">
-                <p class="small text-muted mb-3">@Localizer["Sales_CreditGuidance"]</p>
-                <form asp-action="UpdateCreditLimit" method="post" class="row g-2 align-items-end">
-                    <input type="hidden" name="CustomerId" value="@c.Id" />
-                    <div class="col-sm-7">
-                        <label for="newCreditLimitInput" class="form-label small mb-1">@Localizer["Sales_CreditLimit"] (@Localizer["Common_CurrencyEGP"])</label>
-                        <input id="newCreditLimitInput" type="number" step="0.01" min="0" name="NewCreditLimit" value="@c.CreditLimit.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" class="form-control" dir="ltr" required />
+                <div class="row g-2 g-md-3">
+                    <div class="col-12 col-sm-6">
+                        <div class="border rounded-3 bg-light-subtle px-3 py-2 h-100">
+                            <div class="small text-muted mb-1">@Localizer["Sales_Phone"]</div>
+                            <div class="fw-medium">
+                                @if (!string.IsNullOrWhiteSpace(c.Phone))
+                                {
+                                    <span dir="ltr" class="d-inline-block">@c.Phone</span>
+                                }
+                                else
+                                {
+                                    <span>—</span>
+                                }
+                            </div>
+                        </div>
                     </div>
-                    <div class="col-sm-5">
-                        <button type="submit" class="btn btn-primary w-100">@Localizer["Sales_UpdateCreditLimit"]</button>
+                    <div class="col-12 col-sm-6">
+                        <div class="border rounded-3 bg-light-subtle px-3 py-2 h-100">
+                            <div class="small text-muted mb-1">@Localizer["Sales_Email"]</div>
+                            <div class="fw-medium text-break">
+                                @if (!string.IsNullOrWhiteSpace(c.Email))
+                                {
+                                    <span dir="ltr" class="d-inline-block">@c.Email</span>
+                                }
+                                else
+                                {
+                                    <span>—</span>
+                                }
+                            </div>
+                        </div>
                     </div>
-                </form>
+                    <div class="col-12">
+                        <div class="border rounded-3 bg-light-subtle px-3 py-2">
+                            <div class="small text-muted mb-1">@Localizer["Sales_Address"]</div>
+                            <div class="fw-medium">@(c.Address ?? "—")</div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="border rounded-3 bg-light-subtle px-3 py-2">
+                            <div class="small text-muted mb-1">@Localizer["Sales_Notes"]</div>
+                            <div>@(c.Notes ?? "—")</div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

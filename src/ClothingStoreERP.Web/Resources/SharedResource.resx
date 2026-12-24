@@ -2931,6 +2931,60 @@
   <data name="Accounting_SourceModule" xml:space="preserve">
     <value>Source Module</value>
   </data>
+  <data name="Accounting_SourceModule_Inventory" xml:space="preserve">
+    <value>Inventory</value>
+  </data>
+  <data name="Accounting_SourceModule_Purchasing" xml:space="preserve">
+    <value>Purchasing</value>
+  </data>
+  <data name="Accounting_SourceModule_Sales" xml:space="preserve">
+    <value>Sales</value>
+  </data>
+  <data name="Accounting_SourceModule_Accounting" xml:space="preserve">
+    <value>Accounting</value>
+  </data>
+  <data name="Accounting_SourceDocType_OpeningBalanceBatch" xml:space="preserve">
+    <value>Opening balance batch</value>
+  </data>
+  <data name="Accounting_SourceDocType_ManualAdjustment" xml:space="preserve">
+    <value>Manual adjustment</value>
+  </data>
+  <data name="Accounting_SourceDocType_StocktakeSession" xml:space="preserve">
+    <value>Stocktake session</value>
+  </data>
+  <data name="Accounting_SourceDocType_PurchaseInvoice" xml:space="preserve">
+    <value>Purchase invoice</value>
+  </data>
+  <data name="Accounting_SourceDocType_PurchaseReturn" xml:space="preserve">
+    <value>Purchase return</value>
+  </data>
+  <data name="Accounting_SourceDocType_SupplierPayment" xml:space="preserve">
+    <value>Supplier payment</value>
+  </data>
+  <data name="Accounting_SourceDocType_SalesInvoice" xml:space="preserve">
+    <value>Sales invoice</value>
+  </data>
+  <data name="Accounting_SourceDocType_SalesReturn" xml:space="preserve">
+    <value>Sales return</value>
+  </data>
+  <data name="Accounting_SourceDocType_SalesPayment" xml:space="preserve">
+    <value>Sales payment</value>
+  </data>
+  <data name="Accounting_SourceDocType_SalesExchange" xml:space="preserve">
+    <value>Sales exchange</value>
+  </data>
+  <data name="Accounting_SourceDocType_OpeningBalance" xml:space="preserve">
+    <value>Opening balance</value>
+  </data>
+  <data name="Accounting_LineDesc_InvOpeningBalance" xml:space="preserve">
+    <value>Inventory opening balance batch {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_OpeningBalanceEquity" xml:space="preserve">
+    <value>Opening balance equity for batch {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_InvOpeningBalance" xml:space="preserve">
+    <value>Inventory Opening Balance {0}</value>
+  </data>
   <data name="Accounting_SourceDocumentType" xml:space="preserve">
     <value>Document Type</value>
   </data>

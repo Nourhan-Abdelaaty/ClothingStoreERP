@@ -2931,6 +2931,60 @@
   <data name="Accounting_SourceModule" xml:space="preserve">
     <value>الوحدة المصدر</value>
   </data>
+  <data name="Accounting_SourceModule_Inventory" xml:space="preserve">
+    <value>المخزون</value>
+  </data>
+  <data name="Accounting_SourceModule_Purchasing" xml:space="preserve">
+    <value>المشتريات</value>
+  </data>
+  <data name="Accounting_SourceModule_Sales" xml:space="preserve">
+    <value>المبيعات</value>
+  </data>
+  <data name="Accounting_SourceModule_Accounting" xml:space="preserve">
+    <value>المحاسبة</value>
+  </data>
+  <data name="Accounting_SourceDocType_OpeningBalanceBatch" xml:space="preserve">
+    <value>دفعة رصيد افتتاحي</value>
+  </data>
+  <data name="Accounting_SourceDocType_ManualAdjustment" xml:space="preserve">
+    <value>تسوية مخزون يدوية</value>
+  </data>
+  <data name="Accounting_SourceDocType_StocktakeSession" xml:space="preserve">
+    <value>جلسة جرد مخزون</value>
+  </data>
+  <data name="Accounting_SourceDocType_PurchaseInvoice" xml:space="preserve">
+    <value>فاتورة مشتريات</value>
+  </data>
+  <data name="Accounting_SourceDocType_PurchaseReturn" xml:space="preserve">
+    <value>مرتجع مشتريات</value>
+  </data>
+  <data name="Accounting_SourceDocType_SupplierPayment" xml:space="preserve">
+    <value>دفعة مورد</value>
+  </data>
+  <data name="Accounting_SourceDocType_SalesInvoice" xml:space="preserve">
+    <value>فاتورة مبيعات</value>
+  </data>
+  <data name="Accounting_SourceDocType_SalesReturn" xml:space="preserve">
+    <value>مرتجع مبيعات</value>
+  </data>
+  <data name="Accounting_SourceDocType_SalesPayment" xml:space="preserve">
+    <value>دفعة عميل</value>
+  </data>
+  <data name="Accounting_SourceDocType_SalesExchange" xml:space="preserve">
+    <value>استبدال مبيعات</value>
+  </data>
+  <data name="Accounting_SourceDocType_OpeningBalance" xml:space="preserve">
+    <value>رصيد افتتاحي</value>
+  </data>
+  <data name="Accounting_LineDesc_InvOpeningBalance" xml:space="preserve">
+    <value>رصيد افتتاحي للمخزون — دفعة {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_OpeningBalanceEquity" xml:space="preserve">
+    <value>مقابل الأرصدة الافتتاحية — دفعة {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_InvOpeningBalance" xml:space="preserve">
+    <value>رصيد افتتاحي للمخزون {0}</value>
+  </data>
   <data name="Accounting_SourceDocumentType" xml:space="preserve">
     <value>نوع المستند</value>
   </data>

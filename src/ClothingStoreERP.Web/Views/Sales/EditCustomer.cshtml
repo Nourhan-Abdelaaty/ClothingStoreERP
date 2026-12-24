@@ -29,6 +29,11 @@
                 <input asp-for="Email" type="email" class="form-control" dir="ltr" />
                 <span asp-validation-for="Email" class="text-danger small"></span>
             </div>
+            <div class="col-md-6">
+                <label asp-for="CreditLimit" class="form-label">@Localizer["Sales_CreditLimit"] (@Localizer["Common_CurrencyEGP"])</label>
+                <input asp-for="CreditLimit" type="number" step="0.01" min="0" class="form-control" dir="ltr" />
+                <span asp-validation-for="CreditLimit" class="text-danger small"></span>
+            </div>
             <div class="col-12">
                 <label asp-for="Address" class="form-label">@Localizer["Sales_Address"]</label>
                 <input asp-for="Address" class="form-control" />

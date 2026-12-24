@@ -113,19 +113,50 @@
 <div class="card erp-card mb-4">
     <div class="card-header"><strong>@Localizer["Purchasing_SupplierContactInfo"]</strong></div>
     <div class="card-body">
-        <dl class="row mb-0 gy-2">
-            <dt class="col-sm-3 text-muted fw-normal">@Localizer["Purchasing_Phone"]</dt>
-            <dd class="col-sm-9 mb-0" dir="ltr">@(supplier.Phone ?? "—")</dd>
-
-            <dt class="col-sm-3 text-muted fw-normal">@Localizer["Purchasing_Email"]</dt>
-            <dd class="col-sm-9 mb-0" dir="ltr">@(supplier.Email ?? "—")</dd>
-
-            <dt class="col-sm-3 text-muted fw-normal">@Localizer["Purchasing_Address"]</dt>
-            <dd class="col-sm-9 mb-0">@(supplier.Address ?? "—")</dd>
-
-            <dt class="col-sm-3 text-muted fw-normal">@Localizer["Purchasing_Notes"]</dt>
-            <dd class="col-sm-9 mb-0">@(supplier.Notes ?? "—")</dd>
-        </dl>
+        <div class="row g-2 g-md-3">
+            <div class="col-12 col-sm-6 col-md-4">
+                <div class="border rounded-3 bg-light-subtle px-3 py-2 h-100">
+                    <div class="small text-muted mb-1">@Localizer["Purchasing_Phone"]</div>
+                    <div class="fw-medium">
+                        @if (!string.IsNullOrWhiteSpace(supplier.Phone))
+                        {
+                            <span dir="ltr" class="d-inline-block">@supplier.Phone</span>
+                        }
+                        else
+                        {
+                            <span>—</span>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-6 col-md-4">
+                <div class="border rounded-3 bg-light-subtle px-3 py-2 h-100">
+                    <div class="small text-muted mb-1">@Localizer["Purchasing_Email"]</div>
+                    <div class="fw-medium text-break">
+                        @if (!string.IsNullOrWhiteSpace(supplier.Email))
+                        {
+                            <span dir="ltr" class="d-inline-block">@supplier.Email</span>
+                        }
+                        else
+                        {
+                            <span>—</span>
+                        }
+                    </div>
+                </div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="border rounded-3 bg-light-subtle px-3 py-2 h-100">
+                    <div class="small text-muted mb-1">@Localizer["Purchasing_Address"]</div>
+                    <div class="fw-medium">@(supplier.Address ?? "—")</div>
+                </div>
+            </div>
+            <div class="col-12">
+                <div class="border rounded-3 bg-light-subtle px-3 py-2">
+                    <div class="small text-muted mb-1">@Localizer["Purchasing_Notes"]</div>
+                    <div>@(supplier.Notes ?? "—")</div>
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 

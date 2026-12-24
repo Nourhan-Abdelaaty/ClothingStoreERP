@@ -1,11 +1,42 @@
+@using System.Globalization
 @model JournalEntrySearchViewModel
 @inject IStringLocalizer<SharedResource> Localizer
 @{
     ViewData["Title"] = Localizer["Accounting_JournalEntriesTitle"];
     ViewData["AccountingActiveTab"] = "JournalEntries";
+    var isArabic = CultureInfo.CurrentUICulture.Name == "ar-EG";
+    var numCulture = CultureInfo.InvariantCulture;
     var totalPages = Model.Results.PageSize > 0
         ? (int)Math.Ceiling((double)Model.Results.TotalCount / Model.Results.PageSize)
         : 1;
+    string[] sourceModules = ["Inventory", "Purchasing", "Sales", "Accounting"];
+
+    string LocalizeLookup(string prefix, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return "-";
+        }
+        var loc = Localizer[$"{prefix}_{value}"];
+        return loc.ResourceNotFound ? value : loc.Value;
+    }
+
+    string LocalizeDescription(string? description)
+    {
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            return "-";
+        }
+        if (isArabic)
+        {
+            const string invHeaderPrefix = "Inventory Opening Balance ";
+            if (description.StartsWith(invHeaderPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return string.Format(Localizer["Accounting_HeaderDesc_InvOpeningBalance"].Value, description[invHeaderPrefix.Length..]);
+            }
+        }
+        return description;
+    }
 }
 
 <header class="erp-page-header">
@@ -68,7 +99,13 @@
             </div>
             <div class="col-md-2">
                 <label asp-for="SourceModule" class="form-label">@Localizer["Accounting_SourceModule"]</label>
-                <input asp-for="SourceModule" class="form-control" dir="ltr" />
+                <select asp-for="SourceModule" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    @foreach (var mod in sourceModules)
+                    {
+                        <option value="@mod">@LocalizeLookup("Accounting_SourceModule", mod)</option>
+                    }
+                </select>
             </div>
             <div class="col-md-3">
                 <label asp-for="SourceDocumentNumber" class="form-label">@Localizer["Accounting_SourceDocumentNumber"]</label>
@@ -125,11 +162,11 @@
                                     <span class="badge bg-danger-subtle text-danger ms-1">@Localizer["Accounting_ReversalBadge"]</span>
                                 }
                             </td>
-                            <td>@entry.Description</td>
-                            <td dir="ltr" class="small text-muted">
+                            <td>@LocalizeDescription(entry.Description)</td>
+                            <td class="small text-muted">
                                 @if (!string.IsNullOrWhiteSpace(entry.SourceModule))
                                 {
-                                    <span>@entry.SourceModule / @(entry.SourceDocumentNumber ?? entry.SourceDocumentType ?? "-")</span>
+                                    <span>@LocalizeLookup("Accounting_SourceModule", entry.SourceModule) / <span dir="ltr">@(entry.SourceDocumentNumber ?? LocalizeLookup("Accounting_SourceDocType", entry.SourceDocumentType))</span></span>
                                 }
                                 else
                                 {
@@ -137,8 +174,8 @@
                                 }
                             </td>
                             <td class="erp-col-status"><span class="badge @statusBadge">@Localizer[$"Accounting_JournalStatus_{entry.Status}"]</span></td>
-                            <td class="erp-col-num" dir="ltr">@entry.TotalDebit.ToString("F2")</td>
-                            <td class="erp-col-num" dir="ltr">@entry.TotalCredit.ToString("F2")</td>
+                            <td class="erp-col-num font-monospace" dir="ltr">@entry.TotalDebit.ToString("N2", numCulture)</td>
+                            <td class="erp-col-num font-monospace" dir="ltr">@entry.TotalCredit.ToString("N2", numCulture)</td>
                             <td class="erp-col-actions">
                                 <div class="erp-row-actions">
                                     <a class="btn btn-sm btn-outline-primary" asp-controller="Accounting" asp-action="JournalEntryDetails" asp-route-id="@entry.Id">@Localizer["Common_ViewDetails"]</a>

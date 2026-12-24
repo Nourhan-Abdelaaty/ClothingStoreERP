@@ -1,7 +1,14 @@
+@using System.Globalization
 @model JournalEntryDetailsViewModel
 @inject IStringLocalizer<SharedResource> Localizer
 @{
     var entry = Model.Entry;
+    var isArabic = CultureInfo.CurrentUICulture.Name == "ar-EG";
+    var numCulture = CultureInfo.InvariantCulture;
+    var currencyLabel = string.Equals(entry.Currency, "EGP", StringComparison.OrdinalIgnoreCase)
+        ? Localizer["Common_CurrencyEGP"].Value
+        : entry.Currency;
+    var isBalanced = entry.TotalDebit == entry.TotalCredit;
     ViewData["Title"] = entry.EntryNumber ?? Localizer["Accounting_JournalEntryDetailsTitle"].Value;
     ViewData["AccountingActiveTab"] = "JournalEntries";
     var statusBadge = entry.Status switch
@@ -10,6 +17,38 @@
         JournalEntryStatus.Cancelled => "bg-secondary-subtle text-secondary",
         _ => "bg-warning-subtle text-warning-emphasis"
     };
+
+    string LocalizeLookup(string prefix, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return "-";
+        }
+        var loc = Localizer[$"{prefix}_{value}"];
+        return loc.ResourceNotFound ? value : loc.Value;
+    }
+
+    string LocalizeLineDescription(string? description)
+    {
+        if (string.IsNullOrWhiteSpace(description))
+        {
+            return "-";
+        }
+        if (isArabic)
+        {
+            const string invPrefix = "Inventory opening balance batch ";
+            if (description.StartsWith(invPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return string.Format(Localizer["Accounting_LineDesc_InvOpeningBalance"].Value, description[invPrefix.Length..]);
+            }
+            const string eqPrefix = "Opening balance equity for batch ";
+            if (description.StartsWith(eqPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                return string.Format(Localizer["Accounting_LineDesc_OpeningBalanceEquity"].Value, description[eqPrefix.Length..]);
+            }
+        }
+        return description;
+    }
 }
 
 <header class="erp-page-header">
@@ -53,142 +92,173 @@
 
 @if (entry.Status == JournalEntryStatus.Posted)
 {
-    <div class="alert alert-light border erp-alert mb-4 d-flex align-items-center gap-2" role="status">
+    <div class="alert alert-info border-info-subtle erp-alert mb-4 d-flex align-items-center gap-2 py-2 px-3 small" role="status">
+        <span class="fw-semibold" aria-hidden="true">&#128274;</span>
         <span>@Localizer["Accounting_ImmutablePostedNotice"]</span>
     </div>
 }
 
 <div class="card erp-card mb-4">
-    <div class="card-body">
-        <div class="row g-3">
-            <div class="col-md-3">
-                <div class="small text-muted">@Localizer["Accounting_EntryDate"]</div>
-                <div class="fw-semibold" dir="ltr">@DateDisplayFormat.FormatDate(entry.EntryDate)</div>
+    <div class="card-body p-3 p-md-4">
+        <div class="row g-2 g-md-3">
+            <div class="col-6 col-md-3">
+                <div class="border rounded-3 bg-light-subtle px-3 py-2 h-100">
+                    <div class="small text-muted mb-1">@Localizer["Accounting_EntryDate"]</div>
+                    <div class="fw-semibold" dir="ltr">@DateDisplayFormat.FormatDate(entry.EntryDate)</div>
+                </div>
             </div>
-            <div class="col-md-3">
-                <div class="small text-muted">@Localizer["Accounting_EntryType"]</div>
-                <div class="fw-semibold">@Localizer[$"Accounting_EntryType_{entry.EntryType}"]</div>
+            <div class="col-6 col-md-3">
+                <div class="border rounded-3 bg-light-subtle px-3 py-2 h-100">
+                    <div class="small text-muted mb-1">@Localizer["Accounting_EntryType"]</div>
+                    <div class="fw-semibold">@Localizer[$"Accounting_EntryType_{entry.EntryType}"]</div>
+                </div>
             </div>
-            <div class="col-md-3">
-                <div class="small text-muted">@Localizer["Accounting_FiscalYear"]</div>
-                <div class="fw-semibold" dir="ltr">@entry.FiscalYear</div>
+            <div class="col-6 col-md-3">
+                <div class="border rounded-3 bg-light-subtle px-3 py-2 h-100">
+                    <div class="small text-muted mb-1">@Localizer["Accounting_FiscalYear"]</div>
+                    <div class="fw-semibold" dir="ltr">@entry.FiscalYear</div>
+                </div>
             </div>
-            <div class="col-md-3">
-                <div class="small text-muted">@Localizer["Accounting_Currency"]</div>
-                <div class="fw-semibold" dir="ltr">@entry.Currency</div>
+            <div class="col-6 col-md-3">
+                <div class="border rounded-3 bg-light-subtle px-3 py-2 h-100">
+                    <div class="small text-muted mb-1">@Localizer["Accounting_Currency"]</div>
+                    <div class="fw-semibold">@currencyLabel</div>
+                </div>
             </div>
             @if (!string.IsNullOrWhiteSpace(entry.SourceModule))
             {
-                <div class="col-md-3">
-                    <div class="small text-muted">@Localizer["Accounting_SourceModule"]</div>
-                    <div dir="ltr">@entry.SourceModule</div>
-                </div>
-                <div class="col-md-3">
-                    <div class="small text-muted">@Localizer["Accounting_SourceDocumentType"]</div>
-                    <div dir="ltr">@(entry.SourceDocumentType ?? "-")</div>
-                </div>
-                <div class="col-md-3">
-                    <div class="small text-muted">@Localizer["Accounting_SourceDocumentNumber"]</div>
-                    <div>
-                        @if (Model.SourceLink is not null)
-                        {
-                            <a asp-controller="@Model.SourceLink.Controller" asp-action="@Model.SourceLink.Action" asp-route-id="@Model.SourceLink.DocumentId" dir="ltr">@Model.SourceLink.Label</a>
-                        }
-                        else
-                        {
-                            <span dir="ltr">@(entry.SourceDocumentNumber ?? entry.SourceDocumentId?.ToString() ?? "-")</span>
-                        }
+                <div class="col-6 col-md-3">
+                    <div class="border rounded-3 bg-light-subtle px-3 py-2 h-100">
+                        <div class="small text-muted mb-1">@Localizer["Accounting_SourceModule"]</div>
+                        <div class="fw-semibold">@LocalizeLookup("Accounting_SourceModule", entry.SourceModule)</div>
                     </div>
                 </div>
-                <div class="col-md-3">
-                    <div class="small text-muted">@Localizer["Accounting_DiscountPostingRole"]</div>
-                    <div>@Localizer[$"Accounting_DiscountRole_{entry.DiscountPostingRole}"]</div>
+                <div class="col-6 col-md-3">
+                    <div class="border rounded-3 bg-light-subtle px-3 py-2 h-100">
+                        <div class="small text-muted mb-1">@Localizer["Accounting_SourceDocumentType"]</div>
+                        <div class="fw-semibold">@LocalizeLookup("Accounting_SourceDocType", entry.SourceDocumentType)</div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="border rounded-3 bg-light-subtle px-3 py-2 h-100">
+                        <div class="small text-muted mb-1">@Localizer["Accounting_SourceDocumentNumber"]</div>
+                        <div class="fw-semibold">
+                            @if (Model.SourceLink is not null)
+                            {
+                                <a asp-controller="@Model.SourceLink.Controller" asp-action="@Model.SourceLink.Action" asp-route-id="@Model.SourceLink.DocumentId" class="text-decoration-none font-monospace" dir="ltr">@Model.SourceLink.Label</a>
+                            }
+                            else
+                            {
+                                <span class="font-monospace" dir="ltr">@(entry.SourceDocumentNumber ?? entry.SourceDocumentId?.ToString() ?? "-")</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3">
+                    <div class="border rounded-3 bg-light-subtle px-3 py-2 h-100">
+                        <div class="small text-muted mb-1">@Localizer["Accounting_DiscountPostingRole"]</div>
+                        <div class="fw-semibold">@Localizer[$"Accounting_DiscountRole_{entry.DiscountPostingRole}"]</div>
+                    </div>
                 </div>
             }
             @if (entry.ReferenceJournalEntryId.HasValue)
             {
                 <div class="col-md-4">
-                    <div class="small text-muted">@Localizer["Accounting_ReferenceJournalEntry"]</div>
-                    <a asp-controller="Accounting" asp-action="JournalEntryDetails" asp-route-id="@entry.ReferenceJournalEntryId.Value">@Localizer["Accounting_ViewReferencedEntry"]</a>
+                    <div class="border rounded-3 px-3 py-2 h-100">
+                        <div class="small text-muted mb-1">@Localizer["Accounting_ReferenceJournalEntry"]</div>
+                        <a asp-controller="Accounting" asp-action="JournalEntryDetails" asp-route-id="@entry.ReferenceJournalEntryId.Value">@Localizer["Accounting_ViewReferencedEntry"]</a>
+                    </div>
                 </div>
             }
             @if (entry.ReversalOfJournalEntryId.HasValue)
             {
                 <div class="col-md-4">
-                    <div class="small text-muted">@Localizer["Accounting_ReversalOf"]</div>
-                    <a asp-controller="Accounting" asp-action="JournalEntryDetails" asp-route-id="@entry.ReversalOfJournalEntryId.Value">@Localizer["Accounting_ViewOriginalEntry"]</a>
+                    <div class="border rounded-3 px-3 py-2 h-100">
+                        <div class="small text-muted mb-1">@Localizer["Accounting_ReversalOf"]</div>
+                        <a asp-controller="Accounting" asp-action="JournalEntryDetails" asp-route-id="@entry.ReversalOfJournalEntryId.Value">@Localizer["Accounting_ViewOriginalEntry"]</a>
+                    </div>
                 </div>
             }
             @if (entry.ReversedByJournalEntryId.HasValue)
             {
                 <div class="col-md-4">
-                    <div class="small text-muted">@Localizer["Accounting_ReversedBy"]</div>
-                    <a asp-controller="Accounting" asp-action="JournalEntryDetails" asp-route-id="@entry.ReversedByJournalEntryId.Value">@Localizer["Accounting_ViewReversalEntry"]</a>
+                    <div class="border rounded-3 px-3 py-2 h-100">
+                        <div class="small text-muted mb-1">@Localizer["Accounting_ReversedBy"]</div>
+                        <a asp-controller="Accounting" asp-action="JournalEntryDetails" asp-route-id="@entry.ReversedByJournalEntryId.Value">@Localizer["Accounting_ViewReversalEntry"]</a>
+                    </div>
                 </div>
             }
             @if (!string.IsNullOrWhiteSpace(entry.ReversalReason))
             {
                 <div class="col-12">
-                    <div class="small text-muted">@Localizer["Accounting_ReversalReason"]</div>
-                    <div>@entry.ReversalReason</div>
+                    <div class="border rounded-3 px-3 py-2">
+                        <div class="small text-muted mb-1">@Localizer["Accounting_ReversalReason"]</div>
+                        <div>@entry.ReversalReason</div>
+                    </div>
                 </div>
             }
             @if (!string.IsNullOrWhiteSpace(entry.Notes))
             {
                 <div class="col-12">
-                    <div class="small text-muted">@Localizer["Accounting_Notes"]</div>
-                    <div>@entry.Notes</div>
+                    <div class="border rounded-3 px-3 py-2">
+                        <div class="small text-muted mb-1">@Localizer["Accounting_Notes"]</div>
+                        <div>@entry.Notes</div>
+                    </div>
                 </div>
             }
-            <div class="col-md-6 small text-muted">
-                @Localizer["Accounting_CreatedAt"]: <span dir="ltr">@DateDisplayFormat.FormatDateTime(entry.CreatedAtUtc)</span>
-            </div>
+        </div>
+        <div class="border-top mt-3 pt-2 d-flex flex-wrap justify-content-between gap-2 small text-muted">
+            <span>@Localizer["Accounting_CreatedAt"]: <strong class="fw-medium text-body-secondary" dir="ltr">@DateDisplayFormat.FormatDateTime(entry.CreatedAtUtc)</strong></span>
             @if (entry.PostedAtUtc.HasValue)
             {
-                <div class="col-md-6 small text-muted">
-                    @Localizer["Accounting_PostedAt"]: <span dir="ltr">@DateDisplayFormat.FormatDateTime(entry.PostedAtUtc.Value)</span>
-                </div>
+                <span>@Localizer["Accounting_PostedAt"]: <strong class="fw-medium text-body-secondary" dir="ltr">@DateDisplayFormat.FormatDateTime(entry.PostedAtUtc.Value)</strong></span>
             }
         </div>
     </div>
 </div>
 
 <div class="card erp-card mb-4">
-    <div class="card-header">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h2 class="h6 mb-0">@Localizer["Accounting_JournalLines"]</h2>
+        <span class="badge @(isBalanced ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger")">
+            @(isBalanced ? Localizer["Accounting_Balanced"] : Localizer["Accounting_Unbalanced"])
+        </span>
     </div>
     <div class="table-responsive">
-        <table class="table erp-table align-middle mb-0">
+        <table class="table erp-table table-hover align-middle mb-0">
             <thead>
                 <tr>
-                    <th scope="col" style="width: 48px;">#</th>
-                    <th scope="col" class="erp-col-code">@Localizer["Accounting_AccountCode"]</th>
+                    <th scope="col" class="text-center" style="width: 48px;">#</th>
+                    <th scope="col" class="erp-col-code" style="width: 110px;">@Localizer["Accounting_AccountCode"]</th>
                     <th scope="col">@Localizer["Accounting_AccountName"]</th>
                     <th scope="col">@Localizer["Accounting_LineDescription"]</th>
-                    <th scope="col" class="erp-col-num">@Localizer["Accounting_Debit"]</th>
-                    <th scope="col" class="erp-col-num">@Localizer["Accounting_Credit"]</th>
+                    <th scope="col" class="erp-col-num" style="width: 145px;">@Localizer["Accounting_Debit"]</th>
+                    <th scope="col" class="erp-col-num" style="width: 145px;">@Localizer["Accounting_Credit"]</th>
                 </tr>
             </thead>
             <tbody>
                 @foreach (var line in entry.Lines.OrderBy(l => l.LineNumber))
                 {
+                    var accountName = isArabic && Model.AccountNamesAr.TryGetValue(line.AccountId, out var nameAr) && !string.IsNullOrWhiteSpace(nameAr)
+                        ? nameAr
+                        : line.AccountNameSnapshot;
                     <tr>
-                        <td class="text-muted small">@line.LineNumber</td>
+                        <td class="text-muted small text-center">@line.LineNumber</td>
                         <td class="erp-col-code fw-semibold" dir="ltr">
-                            <a asp-controller="Accounting" asp-action="AccountLedger" asp-route-AccountId="@line.AccountId">@line.AccountCodeSnapshot</a>
+                            <a class="text-decoration-none font-monospace" asp-controller="Accounting" asp-action="AccountLedger" asp-route-AccountId="@line.AccountId">@line.AccountCodeSnapshot</a>
                         </td>
-                        <td>@line.AccountNameSnapshot</td>
-                        <td class="text-muted small">@(line.Description ?? "-")</td>
-                        <td class="erp-col-num" dir="ltr">@line.Debit.ToString("F2")</td>
-                        <td class="erp-col-num" dir="ltr">@line.Credit.ToString("F2")</td>
+                        <td class="fw-medium">@accountName</td>
+                        <td class="text-muted small">@LocalizeLineDescription(line.Description)</td>
+                        <td class="erp-col-num font-monospace @(line.Debit > 0 ? "fw-semibold" : "text-muted")" dir="ltr">@line.Debit.ToString("N2", numCulture)</td>
+                        <td class="erp-col-num font-monospace @(line.Credit > 0 ? "fw-semibold" : "text-muted")" dir="ltr">@line.Credit.ToString("N2", numCulture)</td>
                     </tr>
                 }
             </tbody>
             <tfoot>
                 <tr class="table-light fw-semibold">
                     <td colspan="4" class="text-end">@Localizer["Accounting_Totals"]</td>
-                    <td class="erp-col-num" dir="ltr">@entry.TotalDebit.ToString("F2") @entry.Currency</td>
-                    <td class="erp-col-num" dir="ltr">@entry.TotalCredit.ToString("F2") @entry.Currency</td>
+                    <td class="erp-col-num text-nowrap" dir="ltr">@entry.TotalDebit.ToString("N2", numCulture) <span class="small fw-normal text-muted">@currencyLabel</span></td>
+                    <td class="erp-col-num text-nowrap" dir="ltr">@entry.TotalCredit.ToString("N2", numCulture) <span class="small fw-normal text-muted">@currencyLabel</span></td>
                 </tr>
             </tfoot>
         </table>

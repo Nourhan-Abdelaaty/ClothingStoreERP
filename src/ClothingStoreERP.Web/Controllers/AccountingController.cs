@@ -463,10 +463,16 @@ public sealed class AccountingController : Controller
         }
 
         var entry = result.Value;
+        var accountsResult = await _accounting.GetAccountsAsync(includeInactive: true, cancellationToken);
+        var accountNamesAr = accountsResult.Succeeded && accountsResult.Value is not null
+            ? accountsResult.Value.ToDictionary(a => a.Id, a => a.NameAr)
+            : new Dictionary<Guid, string>();
+
         return View(new JournalEntryDetailsViewModel
         {
             Entry = entry,
             SourceLink = ResolveSourceDocumentLink(entry),
+            AccountNamesAr = accountNamesAr,
             Reversal = new ReverseJournalEntryViewModel
             {
                 OriginalJournalEntryId = entry.Id,
