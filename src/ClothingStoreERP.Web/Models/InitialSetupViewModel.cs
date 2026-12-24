@@ -58,6 +58,10 @@ public sealed class InitialSetupViewModel
 
     public bool IntegrationInventoryActive { get; set; }
 
+    public DateOnly CutoverDateInput { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+
+    public bool CanEditCutoverDate { get; set; }
+
     public string IntegrationRowVersionBase64 { get; set; } = string.Empty;
 
     public bool IntegrationConfirmed { get; set; }

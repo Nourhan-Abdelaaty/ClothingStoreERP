@@ -38,7 +38,7 @@ public sealed class InitialSetupWebWorkflowTests
         Assert.Contains("httponly", sessionCookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("secure", sessionCookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("samesite=strict", sessionCookie, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("max-age=300", sessionCookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("max-age=1800", sessionCookie, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(AccessToken, sessionCookie);
         Assert.Equal("no-store, no-cache", exchange.Headers.CacheControl?.ToString());
         Assert.Equal("no-referrer", exchange.Headers.GetValues("Referrer-Policy").Single());

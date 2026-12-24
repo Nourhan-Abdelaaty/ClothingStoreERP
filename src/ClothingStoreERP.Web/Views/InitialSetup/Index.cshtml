@@ -130,6 +130,39 @@
 
                     @if (Model.AccountingIntegrationReadiness is { } r)
                     {
+                        @if (r.HasSettingsRow)
+                        {
+                            <div class="border rounded p-3 mb-3 bg-light-subtle">
+                                @if (Model.CanEditCutoverDate)
+                                {
+                                    <form asp-controller="InitialSetup" asp-action="SetCutoverDate" method="post" class="row g-2 align-items-end">
+                                        <div class="col-12 col-sm-7">
+                                            <label for="cutoverDateInput" class="form-label small fw-semibold mb-1">@Localizer["Accounting_CutoverDate"]</label>
+                                            <input id="cutoverDateInput" name="cutoverDateInput" type="date" value="@Model.CutoverDateInput.ToString("yyyy-MM-dd")" class="form-control form-control-sm" dir="ltr" required />
+                                        </div>
+                                        <div class="col-12 col-sm-5">
+                                            <button type="submit" class="btn btn-outline-primary btn-sm w-100">@Localizer["Accounting_SaveCutoverDate"]</button>
+                                        </div>
+                                    </form>
+                                }
+                                else
+                                {
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+                                        <span class="fw-semibold">@Localizer["Accounting_CutoverDate"]:</span>
+                                        @if (r.CutoverDate.HasValue)
+                                        {
+                                            <span class="badge bg-success-subtle text-success" dir="ltr">@r.CutoverDate.Value.ToString("yyyy-MM-dd")</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger-subtle text-danger">@Localizer["InitialSetup_Integration_Missing"]</span>
+                                        }
+                                    </div>
+                                    <p class="small text-muted mb-0 mt-1">@Localizer["Accounting_Error_CutoverDateLocked"]</p>
+                                }
+                            </div>
+                        }
+
                         <div class="mb-3">
                             <div class="d-flex flex-wrap justify-content-center gap-2 small mb-2">
                                 <span class="badge @(r.HasSettingsRow ? "bg-success-subtle text-success" : "bg-danger-subtle text-danger")">

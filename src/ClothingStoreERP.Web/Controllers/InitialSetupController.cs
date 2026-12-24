@@ -18,6 +18,7 @@ public sealed class InitialSetupController : Controller
     private readonly IDefaultWarehouseSetupWorkflow _warehouseWorkflow;
     private readonly IAccountingSeedProvisioner _accountingSeedProvisioner;
     private readonly IAccountingIntegrationSetupWorkflow _integrationSetupWorkflow;
+    private readonly IAccountingUseCases _accountingUseCases;
     private readonly IAuthorizationService _authorizationService;
     private readonly IStringLocalizer<SharedResource> _localizer;
 
@@ -26,6 +27,7 @@ public sealed class InitialSetupController : Controller
         IDefaultWarehouseSetupWorkflow warehouseWorkflow,
         IAccountingSeedProvisioner accountingSeedProvisioner,
         IAccountingIntegrationSetupWorkflow integrationSetupWorkflow,
+        IAccountingUseCases accountingUseCases,
         IAuthorizationService authorizationService,
         IStringLocalizer<SharedResource> localizer)
     {
@@ -33,6 +35,7 @@ public sealed class InitialSetupController : Controller
         _warehouseWorkflow = warehouseWorkflow;
         _accountingSeedProvisioner = accountingSeedProvisioner;
         _integrationSetupWorkflow = integrationSetupWorkflow;
+        _accountingUseCases = accountingUseCases;
         _authorizationService = authorizationService;
         _localizer = localizer;
     }
@@ -170,6 +173,41 @@ public sealed class InitialSetupController : Controller
     }
 
     [Authorize(Policy = "AdminOnly")]
+    [HttpPost("cutover-date")]
+    [ValidateAntiForgeryToken]
+    [EnableRateLimiting("InitialSetup")]
+    public async Task<IActionResult> SetCutoverDate(
+        DateOnly cutoverDateInput,
+        CancellationToken cancellationToken)
+    {
+        var currentUserId = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrWhiteSpace(currentUserId))
+        {
+            return Forbid();
+        }
+
+        var result = await _accountingUseCases.SetCutoverDateAsync(
+            new SetCutoverDateInput(cutoverDateInput),
+            currentUserId,
+            cancellationToken);
+
+        if (result.Succeeded)
+        {
+            TempData["AccountingIntegrationSuccess"] = _localizer["Accounting_CutoverDateSaved"].Value;
+        }
+        else
+        {
+            var err = result.Errors?.FirstOrDefault();
+            var localized = err is null ? null : _localizer[$"Accounting_Error_{err.Code}"];
+            TempData["AccountingIntegrationError"] = localized is { ResourceNotFound: false }
+                ? localized.Value
+                : (!string.IsNullOrWhiteSpace(err?.Message) ? err.Message : _localizer["Accounting_Error_Generic"].Value);
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
+    [Authorize(Policy = "AdminOnly")]
     [HttpPost("accounting-integration")]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("InitialSetup")]
@@ -290,6 +328,12 @@ public sealed class InitialSetupController : Controller
         model.IntegrationSalesActive = r.IsSalesActive;
         model.IntegrationInventoryActive = r.IsInventoryActive;
         model.IntegrationRowVersionBase64 = r.RowVersionBase64;
+        model.CutoverDateInput = r.CutoverDate ?? DateOnly.FromDateTime(DateTime.Today);
+        model.CanEditCutoverDate = r.HasSettingsRow
+            && !r.IsPurchasingActive
+            && !r.IsSalesActive
+            && !r.IsInventoryActive
+            && r.Modules.All(m => m.PostedJournalEntryCount == 0);
     }
 
     private string LocalizeIntegrationErrors(IReadOnlyList<AccountingIntegrationSetupError>? errors)
