@@ -98,7 +98,9 @@
                     foreach (var payment in Model.Results.Items)
                     {
                         <tr>
-                            <td class="erp-col-code fw-semibold" dir="ltr">@payment.PaymentNumber</td>
+                            <td class="erp-col-code fw-semibold" dir="ltr">
+                                <a asp-controller="Accounting" asp-action="JournalEntries" asp-route-SourceModule="Purchasing" asp-route-SourceDocumentNumber="@payment.PaymentNumber" title="@Localizer["Accounting_ViewJournalEntries"]">@payment.PaymentNumber</a>
+                            </td>
                             <td class="erp-col-code" dir="ltr">
                                 <a asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@payment.PurchaseInvoiceId">@payment.InvoiceNumber</a>
                             </td>

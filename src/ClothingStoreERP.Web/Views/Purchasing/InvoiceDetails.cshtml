@@ -60,6 +60,11 @@
                     <a class="btn btn-outline-success" asp-controller="Purchasing" asp-action="SettleSupplierCredit" asp-route-supplierId="@invoice.SupplierId" asp-route-purchaseInvoiceId="@invoice.Id" asp-route-returnTo="invoice">@Localizer["Purchasing_SettleCredit"]</a>
                 }
                 <a class="btn btn-outline-primary" asp-controller="Purchasing" asp-action="CreateReturn" asp-route-invoiceId="@invoice.Id">@Localizer["Purchasing_CreateReturn"]</a>
+                <a class="btn btn-outline-info"
+                   asp-controller="Accounting"
+                   asp-action="JournalEntries"
+                   asp-route-SourceModule="Purchasing"
+                   asp-route-SourceDocumentNumber="@invoice.InvoiceNumber">@Localizer["Accounting_ViewJournalEntries"]</a>
             }
             <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="Invoices">@Localizer["Common_Back"]</a>
         </div>
@@ -215,7 +220,9 @@
                         foreach (var payment in invoice.Payments)
                         {
                             <tr>
-                                <td class="erp-col-code" dir="ltr">@payment.PaymentNumber</td>
+                                <td class="erp-col-code" dir="ltr">
+                                    <a asp-controller="Accounting" asp-action="JournalEntries" asp-route-SourceModule="Purchasing" asp-route-SourceDocumentNumber="@payment.PaymentNumber" title="@Localizer["Accounting_ViewJournalEntries"]">@payment.PaymentNumber</a>
+                                </td>
                                 <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(payment.PaymentDate)</td>
                                 <td class="text-nowrap">@Localizer[$"Purchasing_PaymentMethod_{payment.PaymentMethod}"]</td>
                                 <td class="erp-col-num" dir="ltr">@payment.Amount.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>

@@ -44,6 +44,14 @@
             {
                 <a class="btn btn-outline-info" asp-action="InvoiceDetails" asp-route-id="@r.ExchangeSalesInvoiceId.Value">@Localizer["Sales_ReplacementInvoice"]</a>
             }
+            @if (r.Status == SalesReturnStatus.Approved)
+            {
+                <a class="btn btn-outline-info"
+                   asp-controller="Accounting"
+                   asp-action="JournalEntries"
+                   asp-route-SourceModule="Sales"
+                   asp-route-SourceDocumentNumber="@r.ReturnNumber">@Localizer["Accounting_ViewJournalEntries"]</a>
+            }
             <a class="btn btn-outline-secondary" asp-action="Returns">@Localizer["Common_Back"]</a>
         </div>
     </div>

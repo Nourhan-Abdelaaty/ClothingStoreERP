@@ -290,6 +290,14 @@
             if (e.defaultPrevented) {
                 return;
             }
+            var submitter = e.submitter || null;
+            var needsConfirm = Boolean(
+                (submitter && submitter.getAttribute("data-confirm-message")) ||
+                form.getAttribute("data-confirm-message")
+            );
+            if (needsConfirm && form.dataset.erpConfirmed !== "true") {
+                return;
+            }
             if (window.jQuery && window.jQuery.fn.valid && window.jQuery(form).data("validator") && !window.jQuery(form).valid()) {
                 return;
             }

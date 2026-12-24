@@ -20,23 +20,6 @@
         var loc = Localizer[$"{prefix}_{value}"];
         return loc.ResourceNotFound ? value : loc.Value;
     }
-
-    string LocalizeDescription(string? description)
-    {
-        if (string.IsNullOrWhiteSpace(description))
-        {
-            return "-";
-        }
-        if (isArabic)
-        {
-            const string invHeaderPrefix = "Inventory Opening Balance ";
-            if (description.StartsWith(invHeaderPrefix, StringComparison.OrdinalIgnoreCase))
-            {
-                return string.Format(Localizer["Accounting_HeaderDesc_InvOpeningBalance"].Value, description[invHeaderPrefix.Length..]);
-            }
-        }
-        return description;
-    }
 }
 
 <header class="erp-page-header">
@@ -162,11 +145,24 @@
                                     <span class="badge bg-danger-subtle text-danger ms-1">@Localizer["Accounting_ReversalBadge"]</span>
                                 }
                             </td>
-                            <td>@LocalizeDescription(entry.Description)</td>
+                            <td>@JournalDescriptionLocalizer.LocalizeHeader(Localizer, entry.Description, isArabic)</td>
                             <td class="small text-muted">
                                 @if (!string.IsNullOrWhiteSpace(entry.SourceModule))
                                 {
-                                    <span>@LocalizeLookup("Accounting_SourceModule", entry.SourceModule) / <span dir="ltr">@(entry.SourceDocumentNumber ?? LocalizeLookup("Accounting_SourceDocType", entry.SourceDocumentType))</span></span>
+                                    var moduleLabel = LocalizeLookup("Accounting_SourceModule", entry.SourceModule);
+                                    var docTypeLabel = !string.IsNullOrWhiteSpace(entry.SourceDocumentType)
+                                        ? LocalizeLookup("Accounting_SourceDocType", entry.SourceDocumentType)
+                                        : null;
+                                    <div class="text-body fw-medium">
+                                        @moduleLabel@if (!string.IsNullOrWhiteSpace(docTypeLabel))
+                                        {
+                                            <span> · @docTypeLabel</span>
+                                        }
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(entry.SourceDocumentNumber))
+                                    {
+                                        <div class="font-monospace" dir="ltr">@entry.SourceDocumentNumber</div>
+                                    }
                                 }
                                 else
                                 {

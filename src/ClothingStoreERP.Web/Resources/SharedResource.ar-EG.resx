@@ -2907,6 +2907,9 @@
   <data name="Accounting_JournalEntriesSubtitle" xml:space="preserve">
     <value>البحث في قيود الأستاذ العام واستعراضها وترحيلها وعكسها.</value>
   </data>
+  <data name="Accounting_ViewJournalEntries" xml:space="preserve">
+    <value>عرض القيود المحاسبية</value>
+  </data>
   <data name="Accounting_CreateJournalEntry" xml:space="preserve">
     <value>قيد يومية يدوي جديد</value>
   </data>
@@ -2982,8 +2985,176 @@
   <data name="Accounting_LineDesc_OpeningBalanceEquity" xml:space="preserve">
     <value>مقابل الأرصدة الافتتاحية — دفعة {0}</value>
   </data>
+  <data name="Accounting_LineDesc_InvManualAdjIncrease" xml:space="preserve">
+    <value>تسوية مخزون يدوية (زيادة) للصنف {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_InvManualAdjShortage" xml:space="preserve">
+    <value>تسوية مخزون يدوية (عجز) للصنف {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_InvManualAdjWriteOff" xml:space="preserve">
+    <value>تسوية مخزون يدوية (إتلاف/شطب) للصنف {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_StocktakeSurplusInvAdj" xml:space="preserve">
+    <value>تسوية مخزون فائض جرد {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_StocktakeSurplusGain" xml:space="preserve">
+    <value>مكسب فائض جرد {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_StocktakeShortageInvReduction" xml:space="preserve">
+    <value>تخفيض مخزون عجز جرد {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_StocktakeShortage" xml:space="preserve">
+    <value>عجز جرد مخزون {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_PurchaseInvoiceGrossInv" xml:space="preserve">
+    <value>استلام مخزون إجمالي لفاتورة مشتريات {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_PurchaseInvoiceNetPayable" xml:space="preserve">
+    <value>صافي مستحق لمورد عن فاتورة مشتريات {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_PurchaseDiscountRecognized" xml:space="preserve">
+    <value>خصم مشتريات معترف به على {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_ImmediateDiscountAlloc" xml:space="preserve">
+    <value>توزيع خصم فوري للفاتورة {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_NetCostDiscountAlloc" xml:space="preserve">
+    <value>توزيع خصم على صافي التكلفة للفاتورة {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_SupplierPaymentFor" xml:space="preserve">
+    <value>دفعة مورد {0} عن {1}</value>
+  </data>
+  <data name="Accounting_LineDesc_SupplierPaymentVia" xml:space="preserve">
+    <value>دفعة مورد {0} عبر {1}</value>
+  </data>
+  <data name="Accounting_LineDesc_ApReductionPurchaseReturn" xml:space="preserve">
+    <value>تخفيض ذمم دائنة من مرتجع مشتريات {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_SupplierCreditOverReturn" xml:space="preserve">
+    <value>رصيد دائن للمورد من زيادة مرتجع {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_ProratedDiscountReversal" xml:space="preserve">
+    <value>عكس خصم مشتريات تناسبي للمرتجع {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_InventoryReturnedVia" xml:space="preserve">
+    <value>مخزون مرتجع عبر {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_DiscountAllocReversal" xml:space="preserve">
+    <value>عكس توزيع خصم للمرتجع {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_DiscountClearingOffset" xml:space="preserve">
+    <value>مقاصة تسوية خصم للمرتجع {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_SupplierCreditSettlementOn" xml:space="preserve">
+    <value>تسوية رصيد دائن للمورد على {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_SupplierCreditAppliedTo" xml:space="preserve">
+    <value>تطبيق رصيد دائن للمورد على {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_SupplierRefundVia" xml:space="preserve">
+    <value>استرداد من مورد {0} عبر {1}</value>
+  </data>
+  <data name="Accounting_LineDesc_SupplierCreditClearedByRefund" xml:space="preserve">
+    <value>تسوية رصيد دائن للمورد عبر استرداد {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_SalesInvoiceReceivable" xml:space="preserve">
+    <value>ذمم مدينة لفاتورة مبيعات {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_SalesDiscountsOn" xml:space="preserve">
+    <value>خصومات مبيعات على {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_SalesRevenueFor" xml:space="preserve">
+    <value>إيرادات مبيعات عن {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_CogsForSalesInvoice" xml:space="preserve">
+    <value>تكلفة البضاعة المباعة لفاتورة مبيعات {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_InventoryIssuedForSalesInvoice" xml:space="preserve">
+    <value>صرف مخزون لفاتورة مبيعات {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_CustomerPaymentViaFor" xml:space="preserve">
+    <value>دفعة عميل {0} عبر {1} عن {2}</value>
+  </data>
+  <data name="Accounting_LineDesc_ArCollectionFor" xml:space="preserve">
+    <value>تحصيل ذمم مدينة {0} عن {1}</value>
+  </data>
+  <data name="Accounting_LineDesc_SalesReturn" xml:space="preserve">
+    <value>مرتجع مبيعات {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_ArReductionSalesReturn" xml:space="preserve">
+    <value>تخفيض ذمم مدينة من مرتجع مبيعات {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_ExchangeOffsetFromSalesReturn" xml:space="preserve">
+    <value>مقاصة استبدال من مرتجع مبيعات {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_ExchangeOffsetAppliedTo" xml:space="preserve">
+    <value>مقاصة استبدال من {0} مطبقة على {1}</value>
+  </data>
+  <data name="Accounting_LineDesc_CashRefundSalesReturn" xml:space="preserve">
+    <value>استرداد نقدي لمرتجع مبيعات {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_CustomerCreditFromSalesReturn" xml:space="preserve">
+    <value>رصيد عميل صادر من مرتجع مبيعات {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_InventoryRestoredSalesReturn" xml:space="preserve">
+    <value>إعادة مخزون من مرتجع مبيعات {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_CogsReversedSalesReturn" xml:space="preserve">
+    <value>عكس تكلفة البضاعة المباعة من مرتجع مبيعات {0}</value>
+  </data>
   <data name="Accounting_HeaderDesc_InvOpeningBalance" xml:space="preserve">
     <value>رصيد افتتاحي للمخزون {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_InvManualAdjIncrease" xml:space="preserve">
+    <value>تسوية مخزون يدوية (زيادة) ({0})</value>
+  </data>
+  <data name="Accounting_HeaderDesc_InvManualAdjShortage" xml:space="preserve">
+    <value>تسوية مخزون يدوية (عجز) ({0})</value>
+  </data>
+  <data name="Accounting_HeaderDesc_InvManualAdjWriteOff" xml:space="preserve">
+    <value>تسوية مخزون يدوية (إتلاف/شطب) ({0})</value>
+  </data>
+  <data name="Accounting_HeaderDesc_StocktakeSurplus" xml:space="preserve">
+    <value>فائض جرد مخزون {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_StocktakeShortage" xml:space="preserve">
+    <value>عجز جرد مخزون {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_PurchaseInvoice" xml:space="preserve">
+    <value>فاتورة مشتريات {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_PurchaseImmediateDiscountAlloc" xml:space="preserve">
+    <value>توزيع خصم مشتريات فوري {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_SupplierPayment" xml:space="preserve">
+    <value>دفعة مورد {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_PurchaseReturn" xml:space="preserve">
+    <value>مرتجع مشتريات {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_PurchaseReturnDiscountAllocReversal" xml:space="preserve">
+    <value>عكس توزيع خصم مرتجع مشتريات {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_SupplierCreditSettlement" xml:space="preserve">
+    <value>تسوية رصيد دائن للمورد ({0})</value>
+  </data>
+  <data name="Accounting_HeaderDesc_SupplierRefund" xml:space="preserve">
+    <value>استرداد من مورد {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_SalesInvoice" xml:space="preserve">
+    <value>فاتورة مبيعات {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_SalesInvoiceCogs" xml:space="preserve">
+    <value>تكلفة البضاعة المباعة — فاتورة مبيعات {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_CustomerPayment" xml:space="preserve">
+    <value>دفعة عميل {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_SalesReturn" xml:space="preserve">
+    <value>مرتجع مبيعات {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_SalesReturnCogsReversal" xml:space="preserve">
+    <value>عكس تكلفة البضاعة المباعة — مرتجع مبيعات {0}</value>
   </data>
   <data name="Accounting_SourceDocumentType" xml:space="preserve">
     <value>نوع المستند</value>

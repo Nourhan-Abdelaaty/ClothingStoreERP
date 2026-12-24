@@ -19,33 +19,6 @@
         var loc = Localizer[$"{prefix}_{value}"];
         return loc.ResourceNotFound ? value : loc.Value;
     }
-
-    string LocalizeDescription(string? description)
-    {
-        if (string.IsNullOrWhiteSpace(description))
-        {
-            return "-";
-        }
-        if (isArabic)
-        {
-            const string invHeaderPrefix = "Inventory Opening Balance ";
-            if (description.StartsWith(invHeaderPrefix, StringComparison.OrdinalIgnoreCase))
-            {
-                return string.Format(Localizer["Accounting_HeaderDesc_InvOpeningBalance"].Value, description[invHeaderPrefix.Length..]);
-            }
-            const string invLinePrefix = "Inventory opening balance batch ";
-            if (description.StartsWith(invLinePrefix, StringComparison.OrdinalIgnoreCase))
-            {
-                return string.Format(Localizer["Accounting_LineDesc_InvOpeningBalance"].Value, description[invLinePrefix.Length..]);
-            }
-            const string eqLinePrefix = "Opening balance equity for batch ";
-            if (description.StartsWith(eqLinePrefix, StringComparison.OrdinalIgnoreCase))
-            {
-                return string.Format(Localizer["Accounting_LineDesc_OpeningBalanceEquity"].Value, description[eqLinePrefix.Length..]);
-            }
-        }
-        return description;
-    }
 }
 
 <header class="erp-page-header">
@@ -176,20 +149,37 @@ else
                                     <a asp-controller="Accounting" asp-action="JournalEntryDetails" asp-route-id="@line.JournalEntryId">@line.EntryNumber</a>
                                 </td>
                                 <td>
-                                    @LocalizeDescription(line.Description)
+                                    @JournalDescriptionLocalizer.LocalizeHeader(Localizer, line.Description, isArabic)
                                     @if (!string.IsNullOrWhiteSpace(line.LineDescription))
                                     {
-                                        <div class="small text-muted">@LocalizeDescription(line.LineDescription)</div>
+                                        <div class="small text-muted">@JournalDescriptionLocalizer.LocalizeLine(Localizer, line.LineDescription, isArabic)</div>
                                     }
                                 </td>
                                 <td class="small text-muted">
-                                    @if (!string.IsNullOrWhiteSpace(line.SourceDocumentNumber))
+                                    @if (!string.IsNullOrWhiteSpace(line.SourceModule))
                                     {
-                                        <span dir="ltr">@line.SourceDocumentNumber</span>
+                                        var moduleLabel = LocalizeLookup("Accounting_SourceModule", line.SourceModule);
+                                        var docTypeLabel = !string.IsNullOrWhiteSpace(line.SourceDocumentType)
+                                            ? LocalizeLookup("Accounting_SourceDocType", line.SourceDocumentType)
+                                            : null;
+                                        <div class="text-body fw-medium">
+                                            @moduleLabel@if (!string.IsNullOrWhiteSpace(docTypeLabel))
+                                            {
+                                                <span> · @docTypeLabel</span>
+                                            }
+                                        </div>
+                                        @if (!string.IsNullOrWhiteSpace(line.SourceDocumentNumber))
+                                        {
+                                            <div class="font-monospace" dir="ltr">@line.SourceDocumentNumber</div>
+                                        }
+                                    }
+                                    else if (!string.IsNullOrWhiteSpace(line.SourceDocumentNumber))
+                                    {
+                                        <span class="font-monospace" dir="ltr">@line.SourceDocumentNumber</span>
                                     }
                                     else
                                     {
-                                        <span>@LocalizeLookup("Accounting_SourceModule", line.SourceModule)</span>
+                                        <span>-</span>
                                     }
                                 </td>
                                 <td class="erp-col-num font-monospace" dir="ltr">@line.Debit.ToString("N2", numCulture)</td>

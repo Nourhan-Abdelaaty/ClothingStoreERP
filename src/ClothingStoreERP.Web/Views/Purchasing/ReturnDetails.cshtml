@@ -50,9 +50,17 @@
                     <button type="submit" class="btn btn-outline-danger">@Localizer["Purchasing_CancelReturn"]</button>
                 </form>
             }
-            else if (ret.Status == PurchaseReturnStatus.Approved && Model.SupplierCreditBalance > 0m)
+            else if (ret.Status == PurchaseReturnStatus.Approved)
             {
-                <a class="btn btn-outline-success" asp-controller="Purchasing" asp-action="RecordSupplierRefund" asp-route-supplierId="@ret.SupplierId" asp-route-purchaseReturnId="@ret.Id" asp-route-returnTo="return">@Localizer["Purchasing_RecordRefund"]</a>
+                if (Model.SupplierCreditBalance > 0m)
+                {
+                    <a class="btn btn-outline-success" asp-controller="Purchasing" asp-action="RecordSupplierRefund" asp-route-supplierId="@ret.SupplierId" asp-route-purchaseReturnId="@ret.Id" asp-route-returnTo="return">@Localizer["Purchasing_RecordRefund"]</a>
+                }
+                <a class="btn btn-outline-info"
+                   asp-controller="Accounting"
+                   asp-action="JournalEntries"
+                   asp-route-SourceModule="Purchasing"
+                   asp-route-SourceDocumentNumber="@ret.ReturnNumber">@Localizer["Accounting_ViewJournalEntries"]</a>
             }
             <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="Returns">@Localizer["Common_Back"]</a>
         </div>
@@ -66,7 +74,7 @@
         <div class="row g-3">
             <div class="col-md-3">
                 <div class="small text-muted">@Localizer["Purchasing_ReturnDate"]</div>
-                <div dir="ltr">@DateDisplayFormat.FormatDate(ret.ReturnDate)</div>
+                <div><span dir="ltr" class="d-inline-block">@DateDisplayFormat.FormatDate(ret.ReturnDate)</span></div>
             </div>
             <div class="col-md-4">
                 <div class="small text-muted">@Localizer["Purchasing_ReturnReason"]</div>
@@ -74,7 +82,7 @@
             </div>
             <div class="col-md-3">
                 <div class="small text-muted">@Localizer["Purchasing_ReturnAmount"]</div>
-                <div class="fw-semibold" dir="ltr">@ret.TotalReturnAmount.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+                <div class="fw-semibold"><span dir="ltr">@ret.TotalReturnAmount.ToString("F2")</span> @Localizer["Common_CurrencyEGP"]</div>
             </div>
             <div class="col-md-2">
                 <div class="small text-muted">@Localizer["Purchasing_Notes"]</div>
@@ -105,7 +113,7 @@
                         <td class="erp-col-code" dir="ltr">@line.SkuSnapshot</td>
                         <td class="erp-col-num" dir="ltr">@line.ReturnQuantity.ToString("0.###")</td>
                         <td class="erp-col-num" dir="ltr">@line.UnitPurchasePrice.ToString("F2")</td>
-                        <td class="erp-col-num fw-semibold" dir="ltr">@line.ReturnAmount.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
+                        <td class="erp-col-num fw-semibold"><span dir="ltr">@line.ReturnAmount.ToString("F2")</span> @Localizer["Common_CurrencyEGP"]</td>
                         <td>@(line.Notes ?? "-")</td>
                     </tr>
                 }

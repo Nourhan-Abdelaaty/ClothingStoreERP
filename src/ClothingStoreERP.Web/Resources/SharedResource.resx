@@ -2907,6 +2907,9 @@
   <data name="Accounting_JournalEntriesSubtitle" xml:space="preserve">
     <value>Search, inspect, post, and reverse General Ledger journal entries.</value>
   </data>
+  <data name="Accounting_ViewJournalEntries" xml:space="preserve">
+    <value>View Journal Entries</value>
+  </data>
   <data name="Accounting_CreateJournalEntry" xml:space="preserve">
     <value>New Manual Journal</value>
   </data>
@@ -2982,8 +2985,176 @@
   <data name="Accounting_LineDesc_OpeningBalanceEquity" xml:space="preserve">
     <value>Opening balance equity for batch {0}</value>
   </data>
+  <data name="Accounting_LineDesc_InvManualAdjIncrease" xml:space="preserve">
+    <value>Inventory manual adjustment increase for SKU {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_InvManualAdjShortage" xml:space="preserve">
+    <value>Inventory manual adjustment shortage for SKU {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_InvManualAdjWriteOff" xml:space="preserve">
+    <value>Inventory manual adjustment write-off for SKU {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_StocktakeSurplusInvAdj" xml:space="preserve">
+    <value>Stocktake surplus inventory adjustment {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_StocktakeSurplusGain" xml:space="preserve">
+    <value>Stocktake surplus gain {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_StocktakeShortageInvReduction" xml:space="preserve">
+    <value>Stocktake shortage inventory reduction {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_StocktakeShortage" xml:space="preserve">
+    <value>Stocktake shortage {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_PurchaseInvoiceGrossInv" xml:space="preserve">
+    <value>Purchase invoice {0} gross inventory receipt</value>
+  </data>
+  <data name="Accounting_LineDesc_PurchaseInvoiceNetPayable" xml:space="preserve">
+    <value>Purchase invoice {0} net payable</value>
+  </data>
+  <data name="Accounting_LineDesc_PurchaseDiscountRecognized" xml:space="preserve">
+    <value>Purchase discount recognized on {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_ImmediateDiscountAlloc" xml:space="preserve">
+    <value>Immediate discount allocation for {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_NetCostDiscountAlloc" xml:space="preserve">
+    <value>Net cost discount allocation for {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_SupplierPaymentFor" xml:space="preserve">
+    <value>Supplier payment {0} for {1}</value>
+  </data>
+  <data name="Accounting_LineDesc_SupplierPaymentVia" xml:space="preserve">
+    <value>Supplier payment {0} via {1}</value>
+  </data>
+  <data name="Accounting_LineDesc_ApReductionPurchaseReturn" xml:space="preserve">
+    <value>AP reduction from purchase return {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_SupplierCreditOverReturn" xml:space="preserve">
+    <value>Supplier credit from over-returned {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_ProratedDiscountReversal" xml:space="preserve">
+    <value>Prorated purchase discount reversal for {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_InventoryReturnedVia" xml:space="preserve">
+    <value>Inventory returned via {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_DiscountAllocReversal" xml:space="preserve">
+    <value>Discount allocation reversal for {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_DiscountClearingOffset" xml:space="preserve">
+    <value>Discount clearing offset for {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_SupplierCreditSettlementOn" xml:space="preserve">
+    <value>Supplier credit settlement on {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_SupplierCreditAppliedTo" xml:space="preserve">
+    <value>Supplier credit applied to {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_SupplierRefundVia" xml:space="preserve">
+    <value>Supplier refund {0} via {1}</value>
+  </data>
+  <data name="Accounting_LineDesc_SupplierCreditClearedByRefund" xml:space="preserve">
+    <value>Supplier credit cleared by refund {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_SalesInvoiceReceivable" xml:space="preserve">
+    <value>Sales invoice {0} receivable</value>
+  </data>
+  <data name="Accounting_LineDesc_SalesDiscountsOn" xml:space="preserve">
+    <value>Sales discounts on {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_SalesRevenueFor" xml:space="preserve">
+    <value>Sales revenue for {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_CogsForSalesInvoice" xml:space="preserve">
+    <value>COGS for sales invoice {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_InventoryIssuedForSalesInvoice" xml:space="preserve">
+    <value>Inventory issued for sales invoice {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_CustomerPaymentViaFor" xml:space="preserve">
+    <value>Customer payment {0} via {1} for {2}</value>
+  </data>
+  <data name="Accounting_LineDesc_ArCollectionFor" xml:space="preserve">
+    <value>AR collection {0} for {1}</value>
+  </data>
+  <data name="Accounting_LineDesc_SalesReturn" xml:space="preserve">
+    <value>Sales return {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_ArReductionSalesReturn" xml:space="preserve">
+    <value>AR reduction from sales return {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_ExchangeOffsetFromSalesReturn" xml:space="preserve">
+    <value>Exchange offset from sales return {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_ExchangeOffsetAppliedTo" xml:space="preserve">
+    <value>Exchange offset from {0} applied to {1}</value>
+  </data>
+  <data name="Accounting_LineDesc_CashRefundSalesReturn" xml:space="preserve">
+    <value>Cash refund for sales return {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_CustomerCreditFromSalesReturn" xml:space="preserve">
+    <value>Customer credit issued from sales return {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_InventoryRestoredSalesReturn" xml:space="preserve">
+    <value>Inventory restored from sales return {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_CogsReversedSalesReturn" xml:space="preserve">
+    <value>COGS reversed from sales return {0}</value>
+  </data>
   <data name="Accounting_HeaderDesc_InvOpeningBalance" xml:space="preserve">
     <value>Inventory Opening Balance {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_InvManualAdjIncrease" xml:space="preserve">
+    <value>Inventory manual adjustment increase ({0})</value>
+  </data>
+  <data name="Accounting_HeaderDesc_InvManualAdjShortage" xml:space="preserve">
+    <value>Inventory manual adjustment shortage ({0})</value>
+  </data>
+  <data name="Accounting_HeaderDesc_InvManualAdjWriteOff" xml:space="preserve">
+    <value>Inventory manual adjustment write-off ({0})</value>
+  </data>
+  <data name="Accounting_HeaderDesc_StocktakeSurplus" xml:space="preserve">
+    <value>Stocktake Surplus {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_StocktakeShortage" xml:space="preserve">
+    <value>Stocktake Shortage {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_PurchaseInvoice" xml:space="preserve">
+    <value>Purchase Invoice {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_PurchaseImmediateDiscountAlloc" xml:space="preserve">
+    <value>Immediate Purchase Discount Allocation {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_SupplierPayment" xml:space="preserve">
+    <value>Supplier Payment {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_PurchaseReturn" xml:space="preserve">
+    <value>Purchase Return {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_PurchaseReturnDiscountAllocReversal" xml:space="preserve">
+    <value>Purchase Return Discount Allocation Reversal {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_SupplierCreditSettlement" xml:space="preserve">
+    <value>Supplier Credit Settlement ({0})</value>
+  </data>
+  <data name="Accounting_HeaderDesc_SupplierRefund" xml:space="preserve">
+    <value>Supplier Refund {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_SalesInvoice" xml:space="preserve">
+    <value>Sales Invoice {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_SalesInvoiceCogs" xml:space="preserve">
+    <value>Sales Invoice COGS {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_CustomerPayment" xml:space="preserve">
+    <value>Customer Payment {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_SalesReturn" xml:space="preserve">
+    <value>Sales Return {0}</value>
+  </data>
+  <data name="Accounting_HeaderDesc_SalesReturnCogsReversal" xml:space="preserve">
+    <value>Sales Return COGS Reversal {0}</value>
   </data>
   <data name="Accounting_SourceDocumentType" xml:space="preserve">
     <value>Document Type</value>

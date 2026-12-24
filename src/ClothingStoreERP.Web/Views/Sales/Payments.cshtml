@@ -87,7 +87,9 @@
                     {
                         var isVoided = payment.Status == SalesPaymentStatus.Voided;
                         <tr class="@(isVoided ? "table-light text-muted" : "")">
-                            <td class="erp-col-code fw-semibold" dir="ltr">@payment.PaymentNumber</td>
+                            <td class="erp-col-code fw-semibold" dir="ltr">
+                                <a asp-controller="Accounting" asp-action="JournalEntries" asp-route-SourceModule="Sales" asp-route-SourceDocumentNumber="@payment.PaymentNumber" title="@Localizer["Accounting_ViewJournalEntries"]">@payment.PaymentNumber</a>
+                            </td>
                             <td class="erp-col-code" dir="ltr">
                                 <a asp-controller="Sales" asp-action="InvoiceDetails" asp-route-id="@payment.SalesInvoiceId">@payment.InvoiceNumber</a>
                             </td>

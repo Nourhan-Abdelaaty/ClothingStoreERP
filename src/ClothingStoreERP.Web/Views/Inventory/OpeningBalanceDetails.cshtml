@@ -18,7 +18,17 @@
             <h1 class="erp-page-title">@(Model.Batch?.BatchNumber ?? Localizer["Inventory_OpeningBalanceDetailsTitle"].Value)</h1>
             <p class="erp-page-subtitle">@Localizer["Inventory_OpeningBalanceDetailsTitle"]</p>
         </div>
-        <a class="btn btn-outline-secondary" asp-controller="Inventory" asp-action="OpeningBalances">@Localizer["Inventory_BackToOpeningBalances"]</a>
+        <div class="erp-page-actions d-flex flex-wrap gap-2">
+            @if (Model.Batch is not null)
+            {
+                <a class="btn btn-outline-info"
+                   asp-controller="Accounting"
+                   asp-action="JournalEntries"
+                   asp-route-SourceModule="Inventory"
+                   asp-route-SourceDocumentNumber="@Model.Batch.BatchNumber">@Localizer["Accounting_ViewJournalEntries"]</a>
+            }
+            <a class="btn btn-outline-secondary" asp-controller="Inventory" asp-action="OpeningBalances">@Localizer["Inventory_BackToOpeningBalances"]</a>
+        </div>
     </div>
 </header>
 

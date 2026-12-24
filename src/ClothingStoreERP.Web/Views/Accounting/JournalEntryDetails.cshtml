@@ -29,26 +29,7 @@
     }
 
     string LocalizeLineDescription(string? description)
-    {
-        if (string.IsNullOrWhiteSpace(description))
-        {
-            return "-";
-        }
-        if (isArabic)
-        {
-            const string invPrefix = "Inventory opening balance batch ";
-            if (description.StartsWith(invPrefix, StringComparison.OrdinalIgnoreCase))
-            {
-                return string.Format(Localizer["Accounting_LineDesc_InvOpeningBalance"].Value, description[invPrefix.Length..]);
-            }
-            const string eqPrefix = "Opening balance equity for batch ";
-            if (description.StartsWith(eqPrefix, StringComparison.OrdinalIgnoreCase))
-            {
-                return string.Format(Localizer["Accounting_LineDesc_OpeningBalanceEquity"].Value, description[eqPrefix.Length..]);
-            }
-        }
-        return description;
-    }
+        => JournalDescriptionLocalizer.LocalizeLine(Localizer, description, isArabic);
 }
 
 <header class="erp-page-header">
@@ -69,7 +50,7 @@
                     <span class="badge bg-danger-subtle text-danger ms-1 fs-6 align-middle">@Localizer["Accounting_ReversalBadge"]</span>
                 }
             </h1>
-            <p class="erp-page-subtitle">@entry.Description</p>
+            <p class="erp-page-subtitle">@JournalDescriptionLocalizer.LocalizeHeader(Localizer, entry.Description, isArabic)</p>
         </div>
         <div class="erp-page-actions d-flex flex-wrap gap-2">
             @if (Model.CanEditOrPost)

@@ -55,6 +55,14 @@
             {
                 <a class="btn btn-outline-warning" asp-action="CreateReturn" asp-route-salesInvoiceId="@inv.Id">@Localizer["Sales_CreateReturn"]</a>
             }
+            @if (inv.Status == SalesInvoiceStatus.Approved)
+            {
+                <a class="btn btn-outline-info"
+                   asp-controller="Accounting"
+                   asp-action="JournalEntries"
+                   asp-route-SourceModule="Sales"
+                   asp-route-SourceDocumentNumber="@inv.InvoiceNumber">@Localizer["Accounting_ViewJournalEntries"]</a>
+            }
             <button type="button" class="btn btn-outline-dark" onclick="window.print()">@Localizer["Sales_PrintInvoice"]</button>
             <a class="btn btn-outline-secondary" asp-action="Invoices">@Localizer["Common_Back"]</a>
         </div>
@@ -250,7 +258,9 @@
                                 var isVoided = p.Status == SalesPaymentStatus.Voided;
                                 <tr class="@(isVoided ? "table-light text-muted" : "")">
                                     <td dir="ltr">
-                                        <div class="fw-semibold">@p.PaymentNumber</div>
+                                        <div class="fw-semibold">
+                                            <a asp-controller="Accounting" asp-action="JournalEntries" asp-route-SourceModule="Sales" asp-route-SourceDocumentNumber="@p.PaymentNumber" title="@Localizer["Accounting_ViewJournalEntries"]">@p.PaymentNumber</a>
+                                        </div>
                                         <div class="small text-muted">@p.PaymentDate.ToString("yyyy-MM-dd")</div>
                                         @foreach (var m in p.MethodLines)
                                         {
