@@ -2,6 +2,7 @@ using System.Security.Claims;
 using ClothingStoreERP.Application.Catalog;
 using ClothingStoreERP.Application.Inventory;
 using ClothingStoreERP.Domain.Inventory;
+using ClothingStoreERP.Domain.Purchasing;
 using ClothingStoreERP.Web.Models;
 using ClothingStoreERP.Web.Resources;
 using Microsoft.AspNetCore.Authorization;
@@ -241,11 +242,19 @@ public sealed class InventoryController : Controller
 
         var lines = model.Lines
             .Where(line => line is not null && line.ProductVariantId.HasValue && line.Quantity.HasValue)
-            .Select(line => new OpeningBalanceLineInput(
-                line.ProductVariantId!.Value,
-                line.Quantity!.Value,
-                line.ProductId,
-                line.TotalValue))
+            .Select(line =>
+            {
+                var totalValue = line.UnitCost.HasValue && line.Quantity.HasValue
+                    ? MoneyValidation.Round2(line.Quantity.Value * line.UnitCost.Value)
+                    : line.TotalValue;
+                line.TotalValue = totalValue;
+
+                return new OpeningBalanceLineInput(
+                    line.ProductVariantId!.Value,
+                    line.Quantity!.Value,
+                    line.ProductId,
+                    totalValue);
+            })
             .ToList();
 
         var result = await _inventory.PostOpeningBalanceBatchAsync(
@@ -623,6 +632,9 @@ public sealed class InventoryController : Controller
             "OpeningBalanceExists" => string.Format(
                 _localizer["Inventory_Error_OpeningBalanceExists"].Value,
                 error.Sku ?? string.Empty),
+            "CutoverDateNotConfigured" => _localizer["Inventory_Error_CutoverDateNotConfigured"].Value,
+            "OpeningBalanceOwnedByAccounting" => _localizer["Inventory_Error_OpeningBalanceOwnedByAccounting"].Value,
+            "OpeningBalanceNotAllowedAfterCutover" => _localizer["Inventory_Error_OpeningBalanceNotAllowedAfterCutover"].Value,
             "QuantityPositive" or "QuantityMustBePositive" => _localizer["Inventory_Error_QuantityPositive"].Value,
             "QuantityScale" or "InvalidQuantityScale" => _localizer["Inventory_Error_QuantityScale"].Value,
             "PhysicalQuantityNonNegative" or "QuantityNonNegative" => _localizer["Inventory_Error_PhysicalQuantityNonNegative"].Value,

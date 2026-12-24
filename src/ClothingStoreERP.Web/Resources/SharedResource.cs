@@ -111,6 +111,7 @@ public sealed class SharedResource
 
     public static string Inventory_Direction => GetString(nameof(Inventory_Direction));
     public static string Inventory_Quantity => GetString(nameof(Inventory_Quantity));
+    public static string Inventory_UnitCost => GetString(nameof(Inventory_UnitCost));
     public static string Inventory_TotalValue => GetString(nameof(Inventory_TotalValue));
     public static string Inventory_AdjustmentCategory => GetString(nameof(Inventory_AdjustmentCategory));
     public static string Inventory_Reason => GetString(nameof(Inventory_Reason));
@@ -121,6 +122,7 @@ public sealed class SharedResource
     public static string Inventory_Error_QuantityPositive => GetString(nameof(Inventory_Error_QuantityPositive));
     public static string Inventory_Error_QuantityScale => GetString(nameof(Inventory_Error_QuantityScale));
     public static string Inventory_Error_CostBasisRequired => GetString(nameof(Inventory_Error_CostBasisRequired));
+    public static string Inventory_Error_InvalidUnitCost => GetString(nameof(Inventory_Error_InvalidUnitCost));
     public static string Inventory_Error_InvalidTotalValue => GetString(nameof(Inventory_Error_InvalidTotalValue));
     public static string Inventory_Error_TotalValueMustBePositive => GetString(nameof(Inventory_Error_TotalValueMustBePositive));
     public static string Inventory_Error_TotalValueMustBePositiveForSku => GetString(nameof(Inventory_Error_TotalValueMustBePositiveForSku));

@@ -391,7 +391,7 @@ public sealed class InventoryCostingWebTests
         Assert.Contains("data-adjust-direction-select", inventoryJs);
         Assert.Contains("data-st-total-value-input", inventoryJs);
         Assert.Contains("sysQty === 0 && physQty > 0", inventoryJs);
-        Assert.DoesNotContain("unitCost", inventoryJs, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("data-ob-unit-cost", inventoryJs);
         Assert.DoesNotContain("mwac", inventoryJs, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -408,6 +408,11 @@ public sealed class InventoryCostingWebTests
 
         string[] keys =
         [
+            "Inventory_UnitCost",
+            "Inventory_Error_InvalidUnitCost",
+            "Inventory_Error_CutoverDateNotConfigured",
+            "Inventory_Error_OpeningBalanceOwnedByAccounting",
+            "Inventory_Error_OpeningBalanceNotAllowedAfterCutover",
             "Inventory_TotalValue",
             "Inventory_TotalValueHint",
             "Inventory_AdjustmentCategory",

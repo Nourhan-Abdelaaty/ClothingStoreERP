@@ -1383,6 +1383,21 @@
   <data name="Inventory_Error_Cancelled" xml:space="preserve">
     <value>The operation was cancelled.</value>
   </data>
+  <data name="Inventory_Error_CutoverDateNotConfigured" xml:space="preserve">
+    <value>Accounting cutover date must be configured before processing inventory opening balances.</value>
+  </data>
+  <data name="Inventory_Error_OpeningBalanceOwnedByAccounting" xml:space="preserve">
+    <value>Cutover opening balances are owned exclusively by Accounting Opening Balances.</value>
+  </data>
+  <data name="Inventory_Error_OpeningBalanceNotAllowedAfterCutover" xml:space="preserve">
+    <value>Inventory opening balance batches are not allowed after the accounting cutover date. Use Manual Adjustment Increase or Purchase Invoice.</value>
+  </data>
+  <data name="Inventory_UnitCost" xml:space="preserve">
+    <value>Unit cost (EGP)</value>
+  </data>
+  <data name="Inventory_Error_InvalidUnitCost" xml:space="preserve">
+    <value>Unit cost must be a non-negative amount with up to 2 decimal places.</value>
+  </data>
   <data name="Inventory_TotalValue" xml:space="preserve">
     <value>Total value (EGP)</value>
   </data>

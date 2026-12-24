@@ -7,6 +7,36 @@
     const obTemplate = document.getElementById("ob-line-template");
 
     if (obBody instanceof HTMLElement && obAddBtn instanceof HTMLButtonElement && obTemplate instanceof HTMLTemplateElement) {
+        const recalcOpeningBalanceRow = (row) => {
+            if (!(row instanceof Element)) {
+                return;
+            }
+            const qtyInput = row.querySelector("[data-ob-qty]");
+            const unitCostInput = row.querySelector("[data-ob-unit-cost]");
+            const totalInput = row.querySelector("[data-ob-total-value]");
+            if (!(qtyInput instanceof HTMLInputElement)
+                || !(unitCostInput instanceof HTMLInputElement)
+                || !(totalInput instanceof HTMLInputElement)) {
+                return;
+            }
+
+            const qtyText = qtyInput.value.trim();
+            const unitCostText = unitCostInput.value.trim();
+            if (qtyText === "" || unitCostText === "") {
+                totalInput.value = "";
+                return;
+            }
+
+            const qty = parseFloat(qtyText);
+            const unitCost = parseFloat(unitCostText);
+            if (!Number.isFinite(qty) || !Number.isFinite(unitCost) || qty < 0 || unitCost < 0) {
+                totalInput.value = "";
+                return;
+            }
+
+            totalInput.value = (qty * unitCost).toFixed(2);
+        };
+
         const reindexOpeningBalanceLines = () => {
             const rows = Array.from(obBody.querySelectorAll("[data-ob-line-row]"));
             rows.forEach((row, index) => {
@@ -26,6 +56,19 @@
                 });
             });
         };
+
+        obBody.querySelectorAll("[data-ob-line-row]").forEach(recalcOpeningBalanceRow);
+
+        obBody.addEventListener("input", (event) => {
+            const target = event.target;
+            if (!(target instanceof Element)) {
+                return;
+            }
+            if (!target.matches("[data-ob-qty], [data-ob-unit-cost]")) {
+                return;
+            }
+            recalcOpeningBalanceRow(target.closest("[data-ob-line-row]"));
+        });
 
         obAddBtn.addEventListener("click", () => {
             const index = obBody.querySelectorAll("[data-ob-line-row]").length;

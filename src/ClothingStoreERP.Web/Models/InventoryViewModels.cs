@@ -219,6 +219,10 @@ public sealed class OpeningBalanceLineViewModel
     [MaxDecimalScale(3, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_QuantityScale))]
     public decimal? Quantity { get; set; }
 
+    [NonNegativeDecimal(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_InvalidUnitCost))]
+    [MaxDecimalScale(2, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_InvalidUnitCost))]
+    public decimal? UnitCost { get; set; }
+
     [NonNegativeDecimal(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_InvalidTotalValue))]
     [MaxDecimalScale(2, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_InvalidTotalValue))]
     public decimal? TotalValue { get; set; }
@@ -238,7 +242,7 @@ public sealed class CreateOpeningBalanceViewModel : IValidatableObject
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         var populatedLines = Lines
-            .Where(line => line is not null && (line.ProductVariantId.HasValue || line.Quantity.HasValue || line.TotalValue.HasValue))
+            .Where(line => line is not null && (line.ProductVariantId.HasValue || line.Quantity.HasValue || line.UnitCost.HasValue || line.TotalValue.HasValue))
             .ToList();
 
         if (populatedLines.Count == 0)
@@ -253,7 +257,7 @@ public sealed class CreateOpeningBalanceViewModel : IValidatableObject
         for (var i = 0; i < Lines.Count; i++)
         {
             var line = Lines[i];
-            if (line is null || (!line.ProductVariantId.HasValue && !line.Quantity.HasValue && !line.TotalValue.HasValue))
+            if (line is null || (!line.ProductVariantId.HasValue && !line.Quantity.HasValue && !line.UnitCost.HasValue && !line.TotalValue.HasValue))
             {
                 continue;
             }
@@ -278,7 +282,28 @@ public sealed class CreateOpeningBalanceViewModel : IValidatableObject
                     [$"{nameof(Lines)}[{i}].{nameof(OpeningBalanceLineViewModel.Quantity)}"]);
             }
 
-            if (!line.TotalValue.HasValue)
+            if (line.UnitCost.HasValue)
+            {
+                if (line.UnitCost.Value < 0m
+                    || line.UnitCost.Value > MoneyValidation.MaxValue
+                    || !MoneyValidation.HasValidScale(line.UnitCost.Value))
+                {
+                    yield return new ValidationResult(
+                        nameof(SharedResource.Inventory_Error_InvalidUnitCost),
+                        [$"{nameof(Lines)}[{i}].{nameof(OpeningBalanceLineViewModel.UnitCost)}"]);
+                }
+                else if (line.Quantity.HasValue && line.Quantity.Value > 0m)
+                {
+                    var computedTotal = MoneyValidation.Round2(line.Quantity.Value * line.UnitCost.Value);
+                    if (computedTotal > MoneyValidation.MaxValue)
+                    {
+                        yield return new ValidationResult(
+                            nameof(SharedResource.Inventory_Error_InvalidTotalValue),
+                            [$"{nameof(Lines)}[{i}].{nameof(OpeningBalanceLineViewModel.TotalValue)}"]);
+                    }
+                }
+            }
+            else if (!line.TotalValue.HasValue)
             {
                 yield return new ValidationResult(
                     nameof(SharedResource.Inventory_Error_CostBasisRequired),

@@ -40,8 +40,9 @@
                     <thead>
                         <tr>
                             <th scope="col">@Localizer["Catalog_Sku"]</th>
-                            <th scope="col" style="width: 200px;">@Localizer["Inventory_Quantity"]</th>
-                            <th scope="col" style="width: 200px;">@Localizer["Inventory_TotalValue"]</th>
+                            <th scope="col" style="width: 170px;">@Localizer["Inventory_Quantity"]</th>
+                            <th scope="col" style="width: 180px;">@Localizer["Inventory_UnitCost"]</th>
+                            <th scope="col" style="width: 180px;">@Localizer["Inventory_TotalValue"]</th>
                             <th scope="col" class="text-end" style="width: 110px;">@Localizer["Common_Actions"]</th>
                         </tr>
                     </thead>
@@ -66,7 +67,11 @@
                                     <input type="hidden" name="__Invariant" value="Lines[@i].Quantity" />
                                 </td>
                                 <td>
-                                    <input name="Lines[@i].TotalValue" type="number" step="0.01" min="0" dir="ltr" inputmode="decimal" value="@(Model.Lines[i].TotalValue?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))" class="form-control" data-ob-total-value />
+                                    <input name="Lines[@i].UnitCost" type="number" step="0.01" min="0" dir="ltr" inputmode="decimal" value="@(Model.Lines[i].UnitCost?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))" class="form-control" data-ob-unit-cost />
+                                    <input type="hidden" name="__Invariant" value="Lines[@i].UnitCost" />
+                                </td>
+                                <td>
+                                    <input name="Lines[@i].TotalValue" type="number" step="0.01" min="0" dir="ltr" inputmode="decimal" value="@(Model.Lines[i].TotalValue?.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))" class="form-control bg-light" readonly tabindex="-1" data-ob-total-value />
                                     <input type="hidden" name="__Invariant" value="Lines[@i].TotalValue" />
                                 </td>
                                 <td class="text-end">
@@ -105,7 +110,11 @@
             <input type="hidden" name="__Invariant" value="Lines[__index__].Quantity" />
         </td>
         <td>
-            <input name="Lines[__index__].TotalValue" type="number" step="0.01" min="0" dir="ltr" inputmode="decimal" class="form-control" data-ob-total-value />
+            <input name="Lines[__index__].UnitCost" type="number" step="0.01" min="0" dir="ltr" inputmode="decimal" class="form-control" data-ob-unit-cost />
+            <input type="hidden" name="__Invariant" value="Lines[__index__].UnitCost" />
+        </td>
+        <td>
+            <input name="Lines[__index__].TotalValue" type="number" step="0.01" min="0" dir="ltr" inputmode="decimal" class="form-control bg-light" readonly tabindex="-1" data-ob-total-value />
             <input type="hidden" name="__Invariant" value="Lines[__index__].TotalValue" />
         </td>
         <td class="text-end">

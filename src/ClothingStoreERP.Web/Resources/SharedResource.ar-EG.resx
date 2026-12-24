@@ -1383,6 +1383,21 @@
   <data name="Inventory_Error_Cancelled" xml:space="preserve">
     <value>تم إلغاء العملية.</value>
   </data>
+  <data name="Inventory_Error_CutoverDateNotConfigured" xml:space="preserve">
+    <value>يجب إعداد تاريخ القطع المحاسبي قبل معالجة الأرصدة الافتتاحية للمخزون.</value>
+  </data>
+  <data name="Inventory_Error_OpeningBalanceOwnedByAccounting" xml:space="preserve">
+    <value>الأرصدة الافتتاحية بتاريخ القطع المحاسبي تُدار حصريًا من شاشة الأرصدة الافتتاحية في المحاسبة.</value>
+  </data>
+  <data name="Inventory_Error_OpeningBalanceNotAllowedAfterCutover" xml:space="preserve">
+    <value>لا يُسمح بإنشاء دفعات الأرصدة الافتتاحية للمخزون بعد تاريخ القطع المحاسبي. استخدم التسوية اليدوية بالزيادة أو فاتورة المشتريات.</value>
+  </data>
+  <data name="Inventory_UnitCost" xml:space="preserve">
+    <value>سعر القطعة (ج.م)</value>
+  </data>
+  <data name="Inventory_Error_InvalidUnitCost" xml:space="preserve">
+    <value>يجب أن يكون سعر القطعة مبلغًا غير سالب بحد أقصى منزلتين عشريتين.</value>
+  </data>
   <data name="Inventory_TotalValue" xml:space="preserve">
     <value>إجمالي القيمة (ج.م)</value>
   </data>
