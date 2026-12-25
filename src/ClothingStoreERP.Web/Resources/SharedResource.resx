@@ -366,6 +366,216 @@
   <data name="Catalog_BrandsTitle" xml:space="preserve">
     <value>Brands</value>
   </data>
+  <data name="Catalog_UnitsTitle" xml:space="preserve">
+    <value>Units of Measure</value>
+  </data>
+  <data name="Catalog_Units_BackToProducts" xml:space="preserve">
+    <value>Back to Products</value>
+  </data>
+  <data name="Catalog_Units_BackToProduct" xml:space="preserve">
+    <value>Back to Product</value>
+  </data>
+  <data name="Catalog_Units_AddUnitHeader" xml:space="preserve">
+    <value>Add Unit of Measure</value>
+  </data>
+  <data name="Catalog_Units_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Catalog_Units_NamePlaceholder" xml:space="preserve">
+    <value>Piece, Carton, Kg...</value>
+  </data>
+  <data name="Catalog_Units_Symbol" xml:space="preserve">
+    <value>Symbol</value>
+  </data>
+  <data name="Catalog_Units_SymbolPlaceholder" xml:space="preserve">
+    <value>pcs, ctn, kg</value>
+  </data>
+  <data name="Catalog_Units_AllowFractions" xml:space="preserve">
+    <value>Allow Fractions (decimals)</value>
+  </data>
+  <data name="Catalog_Units_AllowFractionsCol" xml:space="preserve">
+    <value>Allow Fractions</value>
+  </data>
+  <data name="Catalog_Units_AddButton" xml:space="preserve">
+    <value>Add Unit</value>
+  </data>
+  <data name="Catalog_Units_Empty" xml:space="preserve">
+    <value>No units of measure yet.</value>
+  </data>
+  <data name="Catalog_Units_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Catalog_Units_Action" xml:space="preserve">
+    <value>Action</value>
+  </data>
+  <data name="Catalog_Units_Yes" xml:space="preserve">
+    <value>Yes</value>
+  </data>
+  <data name="Catalog_Units_No" xml:space="preserve">
+    <value>No</value>
+  </data>
+  <data name="Catalog_Units_Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Catalog_Units_Inactive" xml:space="preserve">
+    <value>Inactive</value>
+  </data>
+  <data name="Catalog_Units_Activate" xml:space="preserve">
+    <value>Activate</value>
+  </data>
+  <data name="Catalog_Units_Deactivate" xml:space="preserve">
+    <value>Deactivate</value>
+  </data>
+  <data name="Catalog_Units_Button" xml:space="preserve">
+    <value>Units</value>
+  </data>
+  <data name="Catalog_VariantUnits_Title" xml:space="preserve">
+    <value>Variant Units</value>
+  </data>
+  <data name="Catalog_VariantUnits_BasePrice" xml:space="preserve">
+    <value>Base Price</value>
+  </data>
+  <data name="Catalog_VariantUnits_AssignHeader" xml:space="preserve">
+    <value>Assign Unit to Variant</value>
+  </data>
+  <data name="Catalog_VariantUnits_Unit" xml:space="preserve">
+    <value>Unit</value>
+  </data>
+  <data name="Catalog_VariantUnits_Select" xml:space="preserve">
+    <value>-- Select --</value>
+  </data>
+  <data name="Catalog_VariantUnits_FactorLabel" xml:space="preserve">
+    <value>Factor (in base units)</value>
+  </data>
+  <data name="Catalog_VariantUnits_FactorCol" xml:space="preserve">
+    <value>Factor</value>
+  </data>
+  <data name="Catalog_VariantUnits_SellingPrice" xml:space="preserve">
+    <value>Selling Price</value>
+  </data>
+  <data name="Catalog_VariantUnits_BarcodeOptional" xml:space="preserve">
+    <value>Barcode (optional)</value>
+  </data>
+  <data name="Catalog_VariantUnits_BarcodeCol" xml:space="preserve">
+    <value>Barcode</value>
+  </data>
+  <data name="Catalog_VariantUnits_Add" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Catalog_VariantUnits_IsBaseUnit" xml:space="preserve">
+    <value>Base Unit (factor must be 1)</value>
+  </data>
+  <data name="Catalog_VariantUnits_IsDefaultSales" xml:space="preserve">
+    <value>Default Sales Unit</value>
+  </data>
+  <data name="Catalog_VariantUnits_IsDefaultPurchase" xml:space="preserve">
+    <value>Default Purchase Unit</value>
+  </data>
+  <data name="Catalog_VariantUnits_Flags" xml:space="preserve">
+    <value>Flags</value>
+  </data>
+  <data name="Catalog_VariantUnits_BadgeBase" xml:space="preserve">
+    <value>Base</value>
+  </data>
+  <data name="Catalog_VariantUnits_BadgeDefaultSale" xml:space="preserve">
+    <value>Default Sale</value>
+  </data>
+  <data name="Catalog_VariantUnits_BadgeDefaultPurchase" xml:space="preserve">
+    <value>Default Purchase</value>
+  </data>
+  <data name="Catalog_VariantUnits_Empty" xml:space="preserve">
+    <value>No units assigned to this variant yet.</value>
+  </data>
+  <data name="Catalog_Units_CreatedSuccess" xml:space="preserve">
+    <value>Unit of measure created successfully.</value>
+  </data>
+  <data name="Catalog_VariantUnits_AddedSuccess" xml:space="preserve">
+    <value>Unit added to variant successfully.</value>
+  </data>
+  <data name="Catalog_Units_EditTitle" xml:space="preserve">
+    <value>Edit Unit of Measure</value>
+  </data>
+  <data name="Catalog_Units_EditButton" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Catalog_Units_DeleteButton" xml:space="preserve">
+    <value>Delete</value>
+  </data>
+  <data name="Catalog_Units_DeleteConfirm" xml:space="preserve">
+    <value>Are you sure you want to delete this unit?</value>
+  </data>
+  <data name="Catalog_Units_SaveButton" xml:space="preserve">
+    <value>Save Changes</value>
+  </data>
+  <data name="Catalog_Units_BackToUnits" xml:space="preserve">
+    <value>Back to Units</value>
+  </data>
+  <data name="Catalog_Units_UpdatedSuccess" xml:space="preserve">
+    <value>Unit of measure updated successfully.</value>
+  </data>
+  <data name="Catalog_Units_DeletedSuccess" xml:space="preserve">
+    <value>Unit of measure deleted successfully.</value>
+  </data>
+  <data name="Catalog_Units_CannotDeleteInUse" xml:space="preserve">
+    <value>Cannot delete this unit because it is already assigned to a product or used in transactions.</value>
+  </data>
+  <data name="Catalog_Units_DeleteModalTitle" xml:space="preserve">
+    <value>Confirm Unit Deletion</value>
+  </data>
+  <data name="Catalog_Units_DeleteModalNote" xml:space="preserve">
+    <value>This action cannot be undone. Deletion is only allowed for units not linked to products or transactions.</value>
+  </data>
+  <data name="Catalog_Units_CancelButton" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Catalog_BaseUnitLabel" xml:space="preserve">
+    <value>Base Unit of Measure</value>
+  </data>
+  <data name="Catalog_BaseUnitRequired" xml:space="preserve">
+    <value>Please select a base unit of measure for this product.</value>
+  </data>
+  <data name="Catalog_BaseUnitHint" xml:space="preserve">
+    <value>This unit will be set as the default base unit (factor 1) for every initial variant.</value>
+  </data>
+  <data name="Catalog_VariantUnits_DeletedSuccess" xml:space="preserve">
+    <value>Unit removed from variant successfully.</value>
+  </data>
+  <data name="Catalog_VariantUnits_CannotDeleteBase" xml:space="preserve">
+    <value>The base unit of a variant cannot be deleted.</value>
+  </data>
+  <data name="Catalog_VariantUnits_CannotDeleteInUse" xml:space="preserve">
+    <value>Cannot delete this unit because it has already been used in invoices or returns.</value>
+  </data>
+  <data name="Catalog_Error_UnitNameConflict" xml:space="preserve">
+    <value>A unit of measure with this name already exists.</value>
+  </data>
+  <data name="Catalog_Error_VariantUnitConflict" xml:space="preserve">
+    <value>This unit is already assigned to the variant.</value>
+  </data>
+  <data name="Catalog_Error_BaseUnitAlreadyExists" xml:space="preserve">
+    <value>This variant already has a base unit.</value>
+  </data>
+  <data name="Catalog_Error_BaseUnitFactorMustBeOne" xml:space="preserve">
+    <value>The base unit conversion factor must be exactly 1.</value>
+  </data>
+  <data name="Catalog_Error_ConversionFactorPositive" xml:space="preserve">
+    <value>Conversion factor must be greater than zero.</value>
+  </data>
+  <data name="Catalog_Error_ConversionFactorLocked" xml:space="preserve">
+    <value>Cannot change the conversion factor of a unit that has already been used in invoices or returns.</value>
+  </data>
+  <data name="Catalog_Error_CannotDeactivateBaseUnit" xml:space="preserve">
+    <value>The base unit of a variant cannot be deactivated.</value>
+  </data>
+  <data name="Catalog_Error_InvalidUnit" xml:space="preserve">
+    <value>Invalid unit of measure data.</value>
+  </data>
+  <data name="Catalog_Error_UnitNotFound" xml:space="preserve">
+    <value>The selected unit of measure was not found.</value>
+  </data>
+  <data name="Catalog_VariantUnits_DeleteModalNote" xml:space="preserve">
+    <value>This action cannot be undone. Only unused non-base units can be deleted.</value>
+  </data>
   <data name="Catalog_SearchHeading" xml:space="preserve">
     <value>Search products</value>
   </data>

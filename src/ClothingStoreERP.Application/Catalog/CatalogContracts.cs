@@ -138,10 +138,66 @@ public sealed record CatalogBrandResult(
     Guid Id,
     string Name);
 
+public sealed record UnitOfMeasureResult(
+    Guid Id,
+    string Name,
+    string? Symbol,
+    bool AllowFractions,
+    bool IsActive);
+
+public sealed record CreateUnitOfMeasureInput(
+    string Name,
+    string? Symbol = null,
+    bool AllowFractions = false);
+
+public sealed record UpdateUnitOfMeasureInput(
+    Guid UnitOfMeasureId,
+    string Name,
+    string? Symbol,
+    bool AllowFractions);
+
+public sealed record ProductVariantUnitResult(
+    Guid Id,
+    Guid ProductVariantId,
+    Guid UnitOfMeasureId,
+    string UnitName,
+    string? UnitSymbol,
+    bool AllowFractions,
+    decimal ConversionFactor,
+    decimal SellingPrice,
+    string? Barcode,
+    bool IsBaseUnit,
+    bool IsDefaultSalesUnit,
+    bool IsDefaultPurchaseUnit,
+    bool IsActive);
+
+public sealed record CreateProductVariantUnitInput(
+    Guid ProductVariantId,
+    Guid UnitOfMeasureId,
+    decimal ConversionFactor,
+    decimal SellingPrice,
+    string? Barcode = null,
+    bool IsBaseUnit = false,
+    bool IsDefaultSalesUnit = false,
+    bool IsDefaultPurchaseUnit = false);
+
+public sealed record UpdateProductVariantUnitInput(
+    Guid VariantUnitId,
+    decimal ConversionFactor,
+    decimal SellingPrice,
+    string? Barcode = null,
+    bool IsDefaultSalesUnit = false,
+    bool IsDefaultPurchaseUnit = false);
+
 public interface ICatalogStore
 {
     Task<bool> SkuExistsAsync(string sku, Guid? excludingVariantId, CancellationToken cancellationToken);
     Task<bool> BarcodeExistsAsync(string barcode, Guid? excludingVariantId, CancellationToken cancellationToken);
+    Task<bool> VariantUnitBarcodeExistsAsync(string barcode, Guid? excludingVariantUnitId, CancellationToken cancellationToken);
+    Task<bool> UnitOfMeasureNameExistsAsync(string name, Guid? excludingUnitId, CancellationToken cancellationToken);
+    Task<bool> ProductVariantUnitExistsAsync(Guid productVariantId, Guid unitOfMeasureId, CancellationToken cancellationToken);
+    Task<bool> IsVariantUnitUsedInTransactionsAsync(Guid productVariantId, Guid unitOfMeasureId, CancellationToken cancellationToken);
+    Task<bool> IsUnitOfMeasureUsedAsync(Guid unitOfMeasureId, CancellationToken cancellationToken);
     Task<bool> CategoryNameExistsAsync(string name, Guid? excludingCategoryId, CancellationToken cancellationToken);
     Task<bool> BrandNameExistsAsync(string name, Guid? excludingBrandId, CancellationToken cancellationToken);
     Task<bool> CategoryHasProductsAsync(Guid categoryId, CancellationToken cancellationToken);
@@ -152,16 +208,26 @@ public interface ICatalogStore
     Task<Brand?> GetBrandAsync(Guid brandId, CancellationToken cancellationToken);
     Task<Product?> GetProductAsync(Guid productId, CancellationToken cancellationToken);
     Task<ProductVariant?> GetVariantAsync(Guid variantId, CancellationToken cancellationToken);
+    Task<UnitOfMeasure?> GetUnitOfMeasureAsync(Guid unitOfMeasureId, CancellationToken cancellationToken);
+    Task<ProductVariantUnit?> GetVariantUnitAsync(Guid variantUnitId, CancellationToken cancellationToken);
+    Task<ProductVariantUnit?> GetVariantUnitByVariantAndUnitAsync(Guid productVariantId, Guid unitOfMeasureId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ProductVariantUnit>> GetVariantUnitsForUpdateAsync(Guid productVariantId, CancellationToken cancellationToken);
 
     Task<CatalogResult<CatalogProductResult>> GetProductDetailsAsync(Guid productId, CancellationToken cancellationToken);
     Task<CatalogResult<CatalogVariantDetailResult>> GetVariantDetailsAsync(Guid productId, Guid variantId, CancellationToken cancellationToken);
     Task<CatalogResult<IReadOnlyList<CatalogCategoryResult>>> ListCategoriesAsync(CancellationToken cancellationToken);
     Task<CatalogResult<IReadOnlyList<CatalogBrandResult>>> ListBrandsAsync(CancellationToken cancellationToken);
+    Task<CatalogResult<IReadOnlyList<UnitOfMeasureResult>>> ListUnitsOfMeasureAsync(bool includeInactive, CancellationToken cancellationToken);
+    Task<CatalogResult<IReadOnlyList<ProductVariantUnitResult>>> ListVariantUnitsAsync(Guid productVariantId, bool includeInactive, CancellationToken cancellationToken);
 
     Task<CatalogResult> CreateProductAsync(Product product, CancellationToken cancellationToken);
     Task<CatalogResult> SaveProductAsync(Product product, CancellationToken cancellationToken);
     Task<CatalogResult> SaveCategoryAsync(Category category, CancellationToken cancellationToken);
     Task<CatalogResult> SaveBrandAsync(Brand brand, CancellationToken cancellationToken);
+    Task<CatalogResult> SaveUnitOfMeasureAsync(UnitOfMeasure unitOfMeasure, CancellationToken cancellationToken);
+    Task<CatalogResult> DeleteUnitOfMeasureAsync(UnitOfMeasure unitOfMeasure, CancellationToken cancellationToken);
+    Task<CatalogResult> SaveVariantUnitAsync(ProductVariantUnit variantUnit, CancellationToken cancellationToken);
+    Task<CatalogResult> DeleteVariantUnitAsync(ProductVariantUnit variantUnit, CancellationToken cancellationToken);
     Task<CatalogResult<IReadOnlyList<CatalogProductResult>>> SearchAsync(CatalogSearchCriteria criteria, CancellationToken cancellationToken);
 }
 
@@ -187,6 +253,21 @@ public interface ICatalogUseCases
     Task<CatalogResult> UpdateBrandNameAsync(Guid brandId, string name, CancellationToken cancellationToken = default);
     Task<CatalogResult> DeleteBrandAsync(Guid brandId, CancellationToken cancellationToken = default);
     Task<CatalogResult<IReadOnlyList<CatalogBrandResult>>> ListBrandsAsync(CancellationToken cancellationToken = default);
+
+    Task<CatalogResult<Guid>> CreateUnitOfMeasureAsync(CreateUnitOfMeasureInput input, CancellationToken cancellationToken = default);
+    Task<CatalogResult<UnitOfMeasureResult>> GetUnitOfMeasureAsync(Guid unitOfMeasureId, CancellationToken cancellationToken = default);
+    Task<CatalogResult> UpdateUnitOfMeasureAsync(UpdateUnitOfMeasureInput input, CancellationToken cancellationToken = default);
+    Task<CatalogResult> DeleteUnitOfMeasureAsync(Guid unitOfMeasureId, CancellationToken cancellationToken = default);
+    Task<CatalogResult> ActivateUnitOfMeasureAsync(Guid unitOfMeasureId, CancellationToken cancellationToken = default);
+    Task<CatalogResult> DeactivateUnitOfMeasureAsync(Guid unitOfMeasureId, CancellationToken cancellationToken = default);
+    Task<CatalogResult<IReadOnlyList<UnitOfMeasureResult>>> ListUnitsOfMeasureAsync(bool includeInactive = false, CancellationToken cancellationToken = default);
+
+    Task<CatalogResult<Guid>> AddVariantUnitAsync(CreateProductVariantUnitInput input, CancellationToken cancellationToken = default);
+    Task<CatalogResult> UpdateVariantUnitAsync(UpdateProductVariantUnitInput input, CancellationToken cancellationToken = default);
+    Task<CatalogResult> ActivateVariantUnitAsync(Guid variantUnitId, CancellationToken cancellationToken = default);
+    Task<CatalogResult> DeactivateVariantUnitAsync(Guid variantUnitId, CancellationToken cancellationToken = default);
+    Task<CatalogResult> DeleteVariantUnitAsync(Guid variantUnitId, CancellationToken cancellationToken = default);
+    Task<CatalogResult<IReadOnlyList<ProductVariantUnitResult>>> ListVariantUnitsAsync(Guid productVariantId, bool includeInactive = false, CancellationToken cancellationToken = default);
 
     Task<CatalogResult<IReadOnlyList<CatalogProductResult>>> SearchAsync(CatalogSearchCriteria criteria, CancellationToken cancellationToken = default);
 }

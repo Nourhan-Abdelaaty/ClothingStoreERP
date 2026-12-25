@@ -742,4 +742,434 @@ public sealed class CatalogUseCases : ICatalogUseCases
 
         return candidate;
     }
+
+    public async Task<CatalogResult<Guid>> CreateUnitOfMeasureAsync(CreateUnitOfMeasureInput input, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        try
+        {
+            if (string.IsNullOrWhiteSpace(input.Name))
+            {
+                return CatalogResult<Guid>.Validation(new CatalogError("Required", nameof(input.Name), "Unit name is required."));
+            }
+
+            if (await _store.UnitOfMeasureNameExistsAsync(input.Name, null, cancellationToken))
+            {
+                return CatalogResult<Guid>.Conflict("UnitNameConflict", nameof(input.Name), "A unit of measure with this name already exists.");
+            }
+
+            UnitOfMeasure unit;
+            try
+            {
+                unit = UnitOfMeasure.Create(input.Name, input.Symbol, input.AllowFractions);
+            }
+            catch (ArgumentException ex)
+            {
+                return CatalogResult<Guid>.Validation(new CatalogError("InvalidUnit", null, ex.Message));
+            }
+
+            var result = await _store.SaveUnitOfMeasureAsync(unit, cancellationToken);
+            return result.Outcome == CatalogOutcome.Succeeded
+                ? CatalogResult<Guid>.Success(unit.Id)
+                : MapNonSuccessResult<Guid>(result);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult<Guid>(CatalogOutcome.Cancelled);
+        }
+    }
+
+    public async Task<CatalogResult<UnitOfMeasureResult>> GetUnitOfMeasureAsync(Guid unitOfMeasureId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var unit = await _store.GetUnitOfMeasureAsync(unitOfMeasureId, cancellationToken);
+            if (unit is null)
+            {
+                return CatalogResult<UnitOfMeasureResult>.NotFound("UnitNotFound");
+            }
+
+            return CatalogResult<UnitOfMeasureResult>.Success(new UnitOfMeasureResult(
+                unit.Id,
+                unit.Name,
+                unit.Symbol,
+                unit.AllowFractions,
+                unit.IsActive));
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult<UnitOfMeasureResult>(CatalogOutcome.Cancelled);
+        }
+    }
+
+    public async Task<CatalogResult> DeleteUnitOfMeasureAsync(Guid unitOfMeasureId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var unit = await _store.GetUnitOfMeasureAsync(unitOfMeasureId, cancellationToken);
+            if (unit is null)
+            {
+                return CatalogResult.NotFound("UnitNotFound");
+            }
+
+            if (await _store.IsUnitOfMeasureUsedAsync(unitOfMeasureId, cancellationToken))
+            {
+                return CatalogResult.Conflict(
+                    "UnitInUse",
+                    null,
+                    "Cannot delete a unit of measure that is already assigned or used.");
+            }
+
+            return await _store.DeleteUnitOfMeasureAsync(unit, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult(CatalogOutcome.Cancelled);
+        }
+    }
+
+    public async Task<CatalogResult> UpdateUnitOfMeasureAsync(UpdateUnitOfMeasureInput input, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        try
+        {
+            var unit = await _store.GetUnitOfMeasureAsync(input.UnitOfMeasureId, cancellationToken);
+            if (unit is null)
+            {
+                return CatalogResult.NotFound("UnitNotFound");
+            }
+
+            if (string.IsNullOrWhiteSpace(input.Name))
+            {
+                return CatalogResult.Validation(new CatalogError("Required", nameof(input.Name), "Unit name is required."));
+            }
+
+            if (await _store.UnitOfMeasureNameExistsAsync(input.Name, input.UnitOfMeasureId, cancellationToken))
+            {
+                return CatalogResult.Conflict("UnitNameConflict", nameof(input.Name), "A unit of measure with this name already exists.");
+            }
+
+            try
+            {
+                unit.Update(input.Name, input.Symbol, input.AllowFractions);
+            }
+            catch (ArgumentException ex)
+            {
+                return CatalogResult.Validation(new CatalogError("InvalidUnit", null, ex.Message));
+            }
+
+            return await _store.SaveUnitOfMeasureAsync(unit, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult(CatalogOutcome.Cancelled);
+        }
+    }
+
+    public async Task<CatalogResult> ActivateUnitOfMeasureAsync(Guid unitOfMeasureId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var unit = await _store.GetUnitOfMeasureAsync(unitOfMeasureId, cancellationToken);
+            if (unit is null)
+            {
+                return CatalogResult.NotFound("UnitNotFound");
+            }
+
+            unit.Activate();
+            return await _store.SaveUnitOfMeasureAsync(unit, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult(CatalogOutcome.Cancelled);
+        }
+    }
+
+    public async Task<CatalogResult> DeactivateUnitOfMeasureAsync(Guid unitOfMeasureId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var unit = await _store.GetUnitOfMeasureAsync(unitOfMeasureId, cancellationToken);
+            if (unit is null)
+            {
+                return CatalogResult.NotFound("UnitNotFound");
+            }
+
+            unit.Deactivate();
+            return await _store.SaveUnitOfMeasureAsync(unit, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult(CatalogOutcome.Cancelled);
+        }
+    }
+
+    public async Task<CatalogResult<IReadOnlyList<UnitOfMeasureResult>>> ListUnitsOfMeasureAsync(
+        bool includeInactive = false,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var result = await _store.ListUnitsOfMeasureAsync(includeInactive, cancellationToken);
+            return EnsureSucceededHasValue(result);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult<IReadOnlyList<UnitOfMeasureResult>>(CatalogOutcome.Cancelled);
+        }
+    }
+
+    public async Task<CatalogResult<Guid>> AddVariantUnitAsync(CreateProductVariantUnitInput input, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        try
+        {
+            var variant = await _store.GetVariantAsync(input.ProductVariantId, cancellationToken);
+            if (variant is null)
+            {
+                return CatalogResult<Guid>.NotFound("VariantNotFound");
+            }
+
+            var unit = await _store.GetUnitOfMeasureAsync(input.UnitOfMeasureId, cancellationToken);
+            if (unit is null)
+            {
+                return CatalogResult<Guid>.NotFound("UnitNotFound");
+            }
+
+            if (await _store.ProductVariantUnitExistsAsync(input.ProductVariantId, input.UnitOfMeasureId, cancellationToken))
+            {
+                return CatalogResult<Guid>.Conflict("VariantUnitConflict", nameof(input.UnitOfMeasureId), "This unit is already assigned to the variant.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(input.Barcode))
+            {
+                var trimmedBarcode = input.Barcode.Trim();
+                if (await _store.BarcodeExistsAsync(trimmedBarcode, null, cancellationToken)
+                    || await _store.VariantUnitBarcodeExistsAsync(trimmedBarcode, null, cancellationToken))
+                {
+                    return CatalogResult<Guid>.Conflict("BarcodeConflict", nameof(input.Barcode), "The Barcode is already assigned.");
+                }
+            }
+
+            ProductVariantUnit variantUnit;
+            try
+            {
+                variantUnit = ProductVariantUnit.Create(
+                    input.ProductVariantId,
+                    input.UnitOfMeasureId,
+                    input.ConversionFactor,
+                    input.SellingPrice,
+                    input.Barcode,
+                    input.IsBaseUnit,
+                    input.IsDefaultSalesUnit,
+                    input.IsDefaultPurchaseUnit);
+            }
+            catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException)
+            {
+                return CatalogResult<Guid>.Validation(new CatalogError("InvalidVariantUnit", null, ex.Message));
+            }
+
+            var existingUnits = await _store.GetVariantUnitsForUpdateAsync(input.ProductVariantId, cancellationToken);
+            if (input.IsBaseUnit && existingUnits.Any(existing => existing.IsBaseUnit))
+            {
+                return CatalogResult<Guid>.Conflict("BaseUnitAlreadyExists", nameof(input.IsBaseUnit), "This variant already has a base unit.");
+            }
+
+            foreach (var existing in existingUnits)
+            {
+                var clearSales = input.IsDefaultSalesUnit && existing.IsDefaultSalesUnit;
+                var clearPurchase = input.IsDefaultPurchaseUnit && existing.IsDefaultPurchaseUnit;
+                if (clearSales || clearPurchase)
+                {
+                    existing.SetDefaults(
+                        clearSales ? false : existing.IsDefaultSalesUnit,
+                        clearPurchase ? false : existing.IsDefaultPurchaseUnit);
+                    await _store.SaveVariantUnitAsync(existing, cancellationToken);
+                }
+            }
+
+            var result = await _store.SaveVariantUnitAsync(variantUnit, cancellationToken);
+            return result.Outcome == CatalogOutcome.Succeeded
+                ? CatalogResult<Guid>.Success(variantUnit.Id)
+                : MapNonSuccessResult<Guid>(result);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult<Guid>(CatalogOutcome.Cancelled);
+        }
+    }
+
+    public async Task<CatalogResult> UpdateVariantUnitAsync(UpdateProductVariantUnitInput input, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        try
+        {
+            var variantUnit = await _store.GetVariantUnitAsync(input.VariantUnitId, cancellationToken);
+            if (variantUnit is null)
+            {
+                return CatalogResult.NotFound("VariantUnitNotFound");
+            }
+
+            if (variantUnit.ConversionFactor != input.ConversionFactor
+                && await _store.IsVariantUnitUsedInTransactionsAsync(variantUnit.ProductVariantId, variantUnit.UnitOfMeasureId, cancellationToken))
+            {
+                return CatalogResult.Conflict(
+                    "ConversionFactorLocked",
+                    nameof(input.ConversionFactor),
+                    "Cannot change the conversion factor of a unit that has already been used in invoices or returns.");
+            }
+
+            if (!string.IsNullOrWhiteSpace(input.Barcode))
+            {
+                var trimmedBarcode = input.Barcode.Trim();
+                if (await _store.BarcodeExistsAsync(trimmedBarcode, null, cancellationToken)
+                    || await _store.VariantUnitBarcodeExistsAsync(trimmedBarcode, variantUnit.Id, cancellationToken))
+                {
+                    return CatalogResult.Conflict("BarcodeConflict", nameof(input.Barcode), "The Barcode is already assigned.");
+                }
+            }
+
+            try
+            {
+                variantUnit.Update(
+                    input.ConversionFactor,
+                    input.SellingPrice,
+                    input.Barcode,
+                    input.IsDefaultSalesUnit,
+                    input.IsDefaultPurchaseUnit);
+            }
+            catch (Exception ex) when (ex is ArgumentException or ArgumentOutOfRangeException)
+            {
+                return CatalogResult.Validation(new CatalogError("InvalidVariantUnit", null, ex.Message));
+            }
+
+            if (input.IsDefaultSalesUnit || input.IsDefaultPurchaseUnit)
+            {
+                var existingUnits = await _store.GetVariantUnitsForUpdateAsync(variantUnit.ProductVariantId, cancellationToken);
+                foreach (var existing in existingUnits)
+                {
+                    if (existing.Id == variantUnit.Id)
+                    {
+                        continue;
+                    }
+
+                    var clearSales = input.IsDefaultSalesUnit && existing.IsDefaultSalesUnit;
+                    var clearPurchase = input.IsDefaultPurchaseUnit && existing.IsDefaultPurchaseUnit;
+                    if (clearSales || clearPurchase)
+                    {
+                        existing.SetDefaults(
+                            clearSales ? false : existing.IsDefaultSalesUnit,
+                            clearPurchase ? false : existing.IsDefaultPurchaseUnit);
+                        await _store.SaveVariantUnitAsync(existing, cancellationToken);
+                    }
+                }
+            }
+
+            return await _store.SaveVariantUnitAsync(variantUnit, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult(CatalogOutcome.Cancelled);
+        }
+    }
+
+    public async Task<CatalogResult> ActivateVariantUnitAsync(Guid variantUnitId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var variantUnit = await _store.GetVariantUnitAsync(variantUnitId, cancellationToken);
+            if (variantUnit is null)
+            {
+                return CatalogResult.NotFound("VariantUnitNotFound");
+            }
+
+            variantUnit.Activate();
+            return await _store.SaveVariantUnitAsync(variantUnit, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult(CatalogOutcome.Cancelled);
+        }
+    }
+
+    public async Task<CatalogResult> DeactivateVariantUnitAsync(Guid variantUnitId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var variantUnit = await _store.GetVariantUnitAsync(variantUnitId, cancellationToken);
+            if (variantUnit is null)
+            {
+                return CatalogResult.NotFound("VariantUnitNotFound");
+            }
+
+            try
+            {
+                variantUnit.Deactivate();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return CatalogResult.Validation(new CatalogError("CannotDeactivateBaseUnit", null, ex.Message));
+            }
+
+            return await _store.SaveVariantUnitAsync(variantUnit, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult(CatalogOutcome.Cancelled);
+        }
+    }
+
+    public async Task<CatalogResult> DeleteVariantUnitAsync(Guid variantUnitId, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var variantUnit = await _store.GetVariantUnitAsync(variantUnitId, cancellationToken);
+            if (variantUnit is null)
+            {
+                return CatalogResult.NotFound("VariantUnitNotFound");
+            }
+
+            if (variantUnit.IsBaseUnit)
+            {
+                return CatalogResult.Validation(new CatalogError(
+                    "CannotDeleteBaseUnit",
+                    null,
+                    "The base unit of a Product Variant cannot be deleted."));
+            }
+
+            if (await _store.IsVariantUnitUsedInTransactionsAsync(variantUnit.ProductVariantId, variantUnit.UnitOfMeasureId, cancellationToken))
+            {
+                return CatalogResult.Conflict(
+                    "VariantUnitInUse",
+                    null,
+                    "Cannot delete a variant unit that has already been used in invoices or returns.");
+            }
+
+            return await _store.DeleteVariantUnitAsync(variantUnit, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult(CatalogOutcome.Cancelled);
+        }
+    }
+
+    public async Task<CatalogResult<IReadOnlyList<ProductVariantUnitResult>>> ListVariantUnitsAsync(
+        Guid productVariantId,
+        bool includeInactive = false,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var result = await _store.ListVariantUnitsAsync(productVariantId, includeInactive, cancellationToken);
+            return EnsureSucceededHasValue(result);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult<IReadOnlyList<ProductVariantUnitResult>>(CatalogOutcome.Cancelled);
+        }
+    }
 }

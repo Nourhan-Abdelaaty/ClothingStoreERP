@@ -29,6 +29,12 @@ internal sealed class SalesInvoiceLineConfiguration : IEntityTypeConfiguration<S
             tableBuilder.HasCheckConstraint(
                 "CK_SalesInvoiceLines_CogsAmount_NonNegative",
                 "[CogsAmount] IS NULL OR [CogsAmount] >= 0");
+            tableBuilder.HasCheckConstraint(
+                "CK_SalesInvoiceLines_ConversionFactor_Positive",
+                "[ConversionFactorSnapshot] > 0");
+            tableBuilder.HasCheckConstraint(
+                "CK_SalesInvoiceLines_BaseQuantity_Positive",
+                "[BaseQuantity] > 0");
         });
 
         builder.HasKey(line => line.Id);
@@ -42,6 +48,10 @@ internal sealed class SalesInvoiceLineConfiguration : IEntityTypeConfiguration<S
         builder.Property(line => line.ProductNameSnapshot).IsRequired().HasMaxLength(SalesInvoiceLine.ProductNameSnapshotMaxLength);
 
         builder.Property(line => line.Quantity).HasPrecision(18, 3).IsRequired();
+        builder.Property(line => line.UnitOfMeasureId).IsRequired(false);
+        builder.Property(line => line.UnitNameSnapshot).IsRequired(false).HasMaxLength(SalesInvoiceLine.UnitNameSnapshotMaxLength);
+        builder.Property(line => line.ConversionFactorSnapshot).HasPrecision(18, 3).HasDefaultValue(1m).IsRequired();
+        builder.Property(line => line.BaseQuantity).HasPrecision(18, 3).IsRequired();
         builder.Property(line => line.UnitPrice).HasPrecision(18, 2).IsRequired();
         builder.Property(line => line.GrossLineTotal).HasPrecision(18, 2).IsRequired();
         builder.Property(line => line.LineDiscountType).HasConversion<int>().IsRequired();

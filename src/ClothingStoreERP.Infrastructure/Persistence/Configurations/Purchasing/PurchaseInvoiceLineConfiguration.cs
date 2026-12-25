@@ -29,6 +29,15 @@ internal sealed class PurchaseInvoiceLineConfiguration : IEntityTypeConfiguratio
             tableBuilder.HasCheckConstraint(
                 PurchasingModelConstants.PurchaseInvoiceLineTotalNonNegativeCheckConstraint,
                 "[LineTotal] >= 0");
+            tableBuilder.HasCheckConstraint(
+                "CK_PurchaseInvoiceLines_ConversionFactor_Positive",
+                "[ConversionFactorSnapshot] > 0");
+            tableBuilder.HasCheckConstraint(
+                "CK_PurchaseInvoiceLines_BaseQuantity_Positive",
+                "[BaseQuantity] > 0");
+            tableBuilder.HasCheckConstraint(
+                "CK_PurchaseInvoiceLines_BaseAcceptedQuantity_NonNegative",
+                "[BaseAcceptedQuantity] >= 0");
         });
 
         builder.HasKey(line => line.Id);
@@ -51,6 +60,26 @@ internal sealed class PurchaseInvoiceLineConfiguration : IEntityTypeConfiguratio
             .IsRequired();
 
         builder.Property(line => line.RejectedQuantity)
+            .HasPrecision(18, 3)
+            .IsRequired();
+
+        builder.Property(line => line.UnitOfMeasureId)
+            .IsRequired(false);
+
+        builder.Property(line => line.UnitNameSnapshot)
+            .IsRequired(false)
+            .HasMaxLength(PurchaseInvoiceLine.UnitNameSnapshotMaxLength);
+
+        builder.Property(line => line.ConversionFactorSnapshot)
+            .HasPrecision(18, 3)
+            .HasDefaultValue(1m)
+            .IsRequired();
+
+        builder.Property(line => line.BaseQuantity)
+            .HasPrecision(18, 3)
+            .IsRequired();
+
+        builder.Property(line => line.BaseAcceptedQuantity)
             .HasPrecision(18, 3)
             .IsRequired();
 

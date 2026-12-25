@@ -7,6 +7,7 @@ public sealed class SalesReturnLine
 {
     public const int SkuSnapshotMaxLength = 200;
     public const int NotesMaxLength = 1000;
+    public const int UnitNameSnapshotMaxLength = 100;
 
     private SalesReturnLine()
     {
@@ -23,7 +24,11 @@ public sealed class SalesReturnLine
         decimal quantity,
         decimal unitRefundAmount,
         decimal returnAmount,
-        string? notes)
+        string? notes,
+        Guid? unitOfMeasureId,
+        string? unitNameSnapshot,
+        decimal conversionFactorSnapshot,
+        decimal baseQuantity)
     {
         Id = id;
         SalesReturnId = salesReturnId;
@@ -35,6 +40,10 @@ public sealed class SalesReturnLine
         UnitRefundAmount = unitRefundAmount;
         ReturnAmount = returnAmount;
         Notes = notes;
+        UnitOfMeasureId = unitOfMeasureId;
+        UnitNameSnapshot = unitNameSnapshot;
+        ConversionFactorSnapshot = conversionFactorSnapshot;
+        BaseQuantity = baseQuantity;
     }
 
     public Guid Id { get; private set; }
@@ -50,6 +59,14 @@ public sealed class SalesReturnLine
     public string SkuSnapshot { get; private set; }
 
     public decimal Quantity { get; private set; }
+
+    public Guid? UnitOfMeasureId { get; private set; }
+
+    public string? UnitNameSnapshot { get; private set; }
+
+    public decimal ConversionFactorSnapshot { get; private set; } = 1m;
+
+    public decimal BaseQuantity { get; private set; }
 
     /// <summary>
     /// Effective net discounted unit refund value after line-level and proportional invoice-level discounts (UD-04).
@@ -88,7 +105,10 @@ public sealed class SalesReturnLine
         string skuSnapshot,
         decimal quantity,
         decimal netDiscountedReturnAmount,
-        string? notes = null)
+        string? notes = null,
+        Guid? unitOfMeasureId = null,
+        string? unitNameSnapshot = null,
+        decimal conversionFactorSnapshot = 1m)
     {
         if (salesReturnId == Guid.Empty)
         {
@@ -132,6 +152,17 @@ public sealed class SalesReturnLine
             }
         }
 
+        var baseQuantity = QuantityValidation.ComputeBaseQuantity(quantity, conversionFactorSnapshot, nameof(quantity));
+        string? normalizedUnitName = null;
+        if (!string.IsNullOrWhiteSpace(unitNameSnapshot))
+        {
+            normalizedUnitName = unitNameSnapshot.Trim();
+            if (normalizedUnitName.Length > UnitNameSnapshotMaxLength)
+            {
+                throw new ArgumentException($"Unit name snapshot cannot exceed {UnitNameSnapshotMaxLength} characters.", nameof(unitNameSnapshot));
+            }
+        }
+
         return new SalesReturnLine(
             Guid.NewGuid(),
             salesReturnId,
@@ -142,6 +173,10 @@ public sealed class SalesReturnLine
             quantity,
             unitRefundAmount,
             netDiscountedReturnAmount,
-            normalizedNotes);
+            normalizedNotes,
+            unitOfMeasureId,
+            normalizedUnitName,
+            conversionFactorSnapshot,
+            baseQuantity);
     }
 }

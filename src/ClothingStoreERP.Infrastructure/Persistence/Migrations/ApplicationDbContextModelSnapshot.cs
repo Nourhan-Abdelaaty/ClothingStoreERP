@@ -832,6 +832,99 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("ClothingStoreERP.Domain.Catalog.ProductVariantUnit", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Barcode")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("ConversionFactor")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsBaseUnit")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDefaultPurchaseUnit")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsDefaultSalesUnit")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("ProductVariantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("SellingPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("UnitOfMeasureId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Barcode")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ProductVariantUnits_Barcode")
+                        .HasFilter("[Barcode] IS NOT NULL");
+
+                    b.HasIndex("UnitOfMeasureId");
+
+                    b.HasIndex("ProductVariantId", "UnitOfMeasureId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ProductVariantUnits_ProductVariantId_UnitOfMeasureId");
+
+                    b.ToTable("ProductVariantUnits", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ProductVariantUnits_BaseUnit_FactorOne", "[IsBaseUnit] = 0 OR [ConversionFactor] = 1");
+
+                            t.HasCheckConstraint("CK_ProductVariantUnits_ConversionFactor_Positive", "[ConversionFactor] > 0");
+
+                            t.HasCheckConstraint("CK_ProductVariantUnits_SellingPrice_NonNegative", "[SellingPrice] >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("ClothingStoreERP.Domain.Catalog.UnitOfMeasure", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<bool>("AllowFractions")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("NormalizedName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)")
+                        .UseCollation("Latin1_General_100_BIN2");
+
+                    b.Property<string>("Symbol")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("NormalizedName")
+                        .IsUnique()
+                        .HasDatabaseName("IX_UnitsOfMeasure_NormalizedName");
+
+                    b.ToTable("UnitsOfMeasure", (string)null);
+                });
+
             modelBuilder.Entity("ClothingStoreERP.Domain.Inventory.OpeningBalanceBatch", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1398,6 +1491,20 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 3)
                         .HasColumnType("decimal(18,3)");
 
+                    b.Property<decimal>("BaseAcceptedQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("BaseQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("ConversionFactorSnapshot")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasDefaultValue(1m);
+
                     b.Property<decimal>("LineTotal")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -1428,6 +1535,13 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("UnitNameSnapshot")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("UnitOfMeasureId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal>("UnitPurchasePrice")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -1445,6 +1559,12 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                     b.ToTable("PurchaseInvoiceLines", null, t =>
                         {
                             t.HasCheckConstraint("CK_PurchaseInvoiceLines_AcceptedQuantity_NonNegative", "[AcceptedQuantity] >= 0");
+
+                            t.HasCheckConstraint("CK_PurchaseInvoiceLines_BaseAcceptedQuantity_NonNegative", "[BaseAcceptedQuantity] >= 0");
+
+                            t.HasCheckConstraint("CK_PurchaseInvoiceLines_BaseQuantity_Positive", "[BaseQuantity] > 0");
+
+                            t.HasCheckConstraint("CK_PurchaseInvoiceLines_ConversionFactor_Positive", "[ConversionFactorSnapshot] > 0");
 
                             t.HasCheckConstraint("CK_PurchaseInvoiceLines_LineTotal_NonNegative", "[LineTotal] >= 0");
 
@@ -1560,6 +1680,16 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal>("BaseQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("ConversionFactorSnapshot")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasDefaultValue(1m);
+
                     b.Property<decimal>("GrossReturnAmount")
                         .ValueGeneratedOnAdd()
                         .HasPrecision(18, 2)
@@ -1601,6 +1731,13 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("UnitNameSnapshot")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("UnitOfMeasureId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal>("UnitPurchasePrice")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -1619,6 +1756,10 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
 
                     b.ToTable("PurchaseReturnLines", null, t =>
                         {
+                            t.HasCheckConstraint("CK_PurchaseReturnLines_BaseQuantity_Positive", "[BaseQuantity] > 0");
+
+                            t.HasCheckConstraint("CK_PurchaseReturnLines_ConversionFactor_Positive", "[ConversionFactorSnapshot] > 0");
+
                             t.HasCheckConstraint("CK_PurchaseReturnLines_GrossReturnAmount_NonNegative", "[GrossReturnAmount] >= 0");
 
                             t.HasCheckConstraint("CK_PurchaseReturnLines_ProratedDiscountAmount_NonNegative", "[ProratedDiscountAmount] >= 0");
@@ -2199,9 +2340,19 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal>("BaseQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
                     b.Property<decimal?>("CogsAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("ConversionFactorSnapshot")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasDefaultValue(1m);
 
                     b.Property<decimal>("GrossLineTotal")
                         .HasPrecision(18, 2)
@@ -2245,6 +2396,13 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("UnitNameSnapshot")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("UnitOfMeasureId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal>("UnitPrice")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -2261,7 +2419,11 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
 
                     b.ToTable("SalesInvoiceLines", null, t =>
                         {
+                            t.HasCheckConstraint("CK_SalesInvoiceLines_BaseQuantity_Positive", "[BaseQuantity] > 0");
+
                             t.HasCheckConstraint("CK_SalesInvoiceLines_CogsAmount_NonNegative", "[CogsAmount] IS NULL OR [CogsAmount] >= 0");
+
+                            t.HasCheckConstraint("CK_SalesInvoiceLines_ConversionFactor_Positive", "[ConversionFactorSnapshot] > 0");
 
                             t.HasCheckConstraint("CK_SalesInvoiceLines_LineDiscountAmount_NonNegative", "[LineDiscountAmount] >= 0");
 
@@ -2524,6 +2686,16 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<decimal>("BaseQuantity")
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)");
+
+                    b.Property<decimal>("ConversionFactorSnapshot")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 3)
+                        .HasColumnType("decimal(18,3)")
+                        .HasDefaultValue(1m);
+
                     b.Property<string>("Notes")
                         .HasMaxLength(1000)
                         .HasColumnType("nvarchar(1000)");
@@ -2557,6 +2729,13 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<string>("UnitNameSnapshot")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<Guid?>("UnitOfMeasureId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<decimal>("UnitRefundAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -2575,6 +2754,10 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
 
                     b.ToTable("SalesReturnLines", null, t =>
                         {
+                            t.HasCheckConstraint("CK_SalesReturnLines_BaseQuantity_Positive", "[BaseQuantity] > 0");
+
+                            t.HasCheckConstraint("CK_SalesReturnLines_ConversionFactor_Positive", "[ConversionFactorSnapshot] > 0");
+
                             t.HasCheckConstraint("CK_SalesReturnLines_ReversedCogsAmount_NonNegative", "[ReversedCogsAmount] IS NULL OR [ReversedCogsAmount] >= 0");
                         });
                 });
@@ -2986,6 +3169,21 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                         .IsRequired();
 
                     b.Navigation("Product");
+                });
+
+            modelBuilder.Entity("ClothingStoreERP.Domain.Catalog.ProductVariantUnit", b =>
+                {
+                    b.HasOne("ClothingStoreERP.Domain.Catalog.ProductVariant", null)
+                        .WithMany()
+                        .HasForeignKey("ProductVariantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ClothingStoreERP.Domain.Catalog.UnitOfMeasure", null)
+                        .WithMany()
+                        .HasForeignKey("UnitOfMeasureId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("ClothingStoreERP.Domain.Inventory.OpeningBalanceBatch", b =>

@@ -31,6 +31,7 @@ public static class ScreenPermissions
     public const string CatalogProducts = "screen.catalog.products";
     public const string CatalogCategories = "screen.catalog.categories";
     public const string CatalogBrands = "screen.catalog.brands";
+    public const string CatalogUnits = "screen.catalog.units";
 
     // Accounting
     public const string AccountingJournals = "screen.accounting.journals";
@@ -99,7 +100,8 @@ public static class ScreenPermissionCatalog
         [
             new(ScreenPermissions.CatalogProducts, "catalog", "Navigation_Catalog"),
             new(ScreenPermissions.CatalogCategories, "catalog", "Catalog_CategoriesTitle"),
-            new(ScreenPermissions.CatalogBrands, "catalog", "Catalog_BrandsTitle")
+            new(ScreenPermissions.CatalogBrands, "catalog", "Catalog_BrandsTitle"),
+            new(ScreenPermissions.CatalogUnits, "catalog", "Catalog_UnitsTitle")
         ]),
         new("accounting", "Accounting_Title",
         [

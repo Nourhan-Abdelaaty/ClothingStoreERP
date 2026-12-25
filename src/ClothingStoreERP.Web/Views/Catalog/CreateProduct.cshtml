@@ -224,6 +224,24 @@
                             <span id="InitialBarcode-help" class="erp-field-hint">@Localizer["Catalog_BarcodeHint"]</span>
                             <span asp-validation-for="InitialBarcode" id="InitialBarcode-error" class="field-validation-error small" aria-live="polite"></span>
                         </div>
+                        @if (Model.Units.Count > 0)
+                        {
+                            <div class="col-md-6">
+                                <label asp-for="InitialBaseUnitId" class="form-label">
+                                    @Localizer["Catalog_BaseUnitLabel"]
+                                    <span class="erp-required-mark" aria-hidden="true">*</span>
+                                </label>
+                                <select asp-for="InitialBaseUnitId" class="form-select" data-val="true" data-val-required="@Localizer["Catalog_BaseUnitRequired"]" aria-describedby="InitialBaseUnitId-help InitialBaseUnitId-error">
+                                    <option value="">@Localizer["Catalog_VariantUnits_Select"]</option>
+                                    @foreach (var unit in Model.Units)
+                                    {
+                                        <option value="@unit.Id">@unit.Name @(unit.Symbol != null ? $"({unit.Symbol})" : "")</option>
+                                    }
+                                </select>
+                                <span id="InitialBaseUnitId-help" class="erp-field-hint">@Localizer["Catalog_BaseUnitHint"]</span>
+                                <span asp-validation-for="InitialBaseUnitId" id="InitialBaseUnitId-error" class="field-validation-error small" aria-live="polite"></span>
+                            </div>
+                        }
                         <div class="col-md-3">
                             <label asp-for="InitialSize" class="form-label">
                                 @Localizer["Catalog_Size"]

@@ -26,6 +26,12 @@ internal sealed class PurchaseReturnLineConfiguration : IEntityTypeConfiguration
             tableBuilder.HasCheckConstraint(
                 PurchasingModelConstants.PurchaseReturnLineDiscountNonNegativeCheckConstraint,
                 "[ProratedDiscountAmount] >= 0");
+            tableBuilder.HasCheckConstraint(
+                "CK_PurchaseReturnLines_ConversionFactor_Positive",
+                "[ConversionFactorSnapshot] > 0");
+            tableBuilder.HasCheckConstraint(
+                "CK_PurchaseReturnLines_BaseQuantity_Positive",
+                "[BaseQuantity] > 0");
         });
 
         builder.HasKey(line => line.Id);
@@ -41,6 +47,22 @@ internal sealed class PurchaseReturnLineConfiguration : IEntityTypeConfiguration
             .HasMaxLength(PurchaseReturnLine.SkuSnapshotMaxLength);
 
         builder.Property(line => line.ReturnQuantity)
+            .HasPrecision(18, 3)
+            .IsRequired();
+
+        builder.Property(line => line.UnitOfMeasureId)
+            .IsRequired(false);
+
+        builder.Property(line => line.UnitNameSnapshot)
+            .IsRequired(false)
+            .HasMaxLength(PurchaseReturnLine.UnitNameSnapshotMaxLength);
+
+        builder.Property(line => line.ConversionFactorSnapshot)
+            .HasPrecision(18, 3)
+            .HasDefaultValue(1m)
+            .IsRequired();
+
+        builder.Property(line => line.BaseQuantity)
             .HasPrecision(18, 3)
             .IsRequired();
 

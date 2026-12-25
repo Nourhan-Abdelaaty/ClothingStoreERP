@@ -59,6 +59,12 @@ public static class SidebarNavigation
         "EditBrand"
     ];
 
+    private static readonly string[] UnitActions =
+    [
+        "Units",
+        "VariantUnits"
+    ];
+
     private static readonly string[] InventoryBalanceActions =
     [
         "Index",
@@ -351,6 +357,8 @@ public static class SidebarNavigation
             catalogItems.Add(new("Catalog_CategoriesTitle", "Catalog", "Categories", IsCatalogAction(controllerName, actionName, CategoryActions)));
         if (CanAccess(ScreenPermissions.CatalogBrands))
             catalogItems.Add(new("Catalog_BrandsTitle", "Catalog", "Brands", IsCatalogAction(controllerName, actionName, BrandActions)));
+        if (CanAccess(ScreenPermissions.CatalogUnits))
+            catalogItems.Add(new("Catalog_UnitsTitle", "Catalog", "Units", IsCatalogAction(controllerName, actionName, UnitActions)));
         AddIfAny(groups, "catalog", "Catalog_Title", "module-catalog", catalogItems);
 
         // 5. Accounting
@@ -576,6 +584,7 @@ public static class SidebarNavigation
             ("Catalog", "Index") => "products",
             ("Catalog", "Categories") => "categories",
             ("Catalog", "Brands") => "brands",
+            ("Catalog", "Units") => "units",
             ("Accounting", "JournalEntries") => "accounting-journals",
             ("Accounting", "AccountLedger") => "accounting-ledger",
             ("Accounting", "TrialBalance") => "accounting-trial-balance",

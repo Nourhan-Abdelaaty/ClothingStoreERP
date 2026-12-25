@@ -156,7 +156,8 @@ public sealed record PurchaseInvoiceLineInput(
     decimal RejectedQuantity,
     decimal UnitPurchasePrice,
     string? RejectionReason = null,
-    Guid? ProductId = null);
+    Guid? ProductId = null,
+    Guid? UnitOfMeasureId = null);
 
 public sealed record CreatePurchaseInvoiceInput(
     Guid SupplierId,
@@ -207,7 +208,12 @@ public sealed record PurchaseInvoiceLineResult(
     decimal LineTotal,
     string? RejectionReason,
     decimal AlreadyReturnedQuantity,
-    decimal RemainingReturnableQuantity);
+    decimal RemainingReturnableQuantity,
+    Guid? UnitOfMeasureId = null,
+    string? UnitNameSnapshot = null,
+    decimal ConversionFactorSnapshot = 1m,
+    decimal BaseQuantity = 0m,
+    decimal BaseAcceptedQuantity = 0m);
 
 public sealed record PurchaseInvoiceSummaryResult(
     Guid Id,

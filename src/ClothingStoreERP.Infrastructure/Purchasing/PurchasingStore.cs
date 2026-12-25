@@ -672,6 +672,7 @@ internal sealed class PurchasingStore : IPurchasingStore
 
             var variantIds = input.Lines.Select(l => l.ProductVariantId).Distinct().ToList();
             var variants = await LoadVariantsMetadataAsync(variantIds, cancellationToken);
+            var variantUnits = await LoadActiveVariantUnitsMapAsync(variantIds, cancellationToken);
 
             var invoiceId = Guid.NewGuid();
             var lines = new List<PurchaseInvoiceLine>(input.Lines.Count);
@@ -687,6 +688,34 @@ internal sealed class PurchasingStore : IPurchasingStore
                     return PurchasingResult<Guid>.Validation(new PurchasingError("ProductVariantMismatch"));
                 }
 
+                Guid? unitOfMeasureId = null;
+                string? unitNameSnapshot = null;
+                decimal conversionFactor = 1m;
+                if (lineInput.UnitOfMeasureId.HasValue)
+                {
+                    if (!variantUnits.TryGetValue((lineInput.ProductVariantId, lineInput.UnitOfMeasureId.Value), out var vu))
+                    {
+                        return PurchasingResult<Guid>.Validation(new PurchasingError(
+                            "InvalidVariantUnit",
+                            nameof(lineInput.UnitOfMeasureId),
+                            $"The selected unit is not active for SKU '{variant.Sku}'."));
+                    }
+
+                    if (!vu.AllowFractions && (lineInput.Quantity != decimal.Truncate(lineInput.Quantity)
+                        || lineInput.AcceptedQuantity != decimal.Truncate(lineInput.AcceptedQuantity)
+                        || lineInput.RejectedQuantity != decimal.Truncate(lineInput.RejectedQuantity)))
+                    {
+                        return PurchasingResult<Guid>.Validation(new PurchasingError(
+                            "FractionalQuantityNotAllowed",
+                            nameof(lineInput.Quantity),
+                            $"Fractional quantities are not allowed for unit '{vu.UnitName}'."));
+                    }
+
+                    unitOfMeasureId = vu.UnitOfMeasureId;
+                    unitNameSnapshot = vu.UnitName;
+                    conversionFactor = vu.ConversionFactor;
+                }
+
                 lines.Add(PurchaseInvoiceLine.Create(
                     invoiceId,
                     variant.ProductId,
@@ -696,7 +725,10 @@ internal sealed class PurchasingStore : IPurchasingStore
                     lineInput.AcceptedQuantity,
                     lineInput.RejectedQuantity,
                     lineInput.UnitPurchasePrice,
-                    lineInput.RejectionReason));
+                    lineInput.RejectionReason,
+                    unitOfMeasureId,
+                    unitNameSnapshot,
+                    conversionFactor));
             }
 
             var invoiceNumber = PurchaseInvoice.GenerateInvoiceNumber(invoiceId, timestampUtc);
@@ -808,6 +840,7 @@ internal sealed class PurchasingStore : IPurchasingStore
 
                 var variantIds = input.Lines.Select(l => l.ProductVariantId).Distinct().ToList();
                 var variants = await LoadVariantsMetadataAsync(variantIds, cancellationToken);
+                var variantUnits = await LoadActiveVariantUnitsMapAsync(variantIds, cancellationToken);
 
                 var newLines = new List<PurchaseInvoiceLine>(input.Lines.Count);
                 foreach (var lineInput in input.Lines)
@@ -824,6 +857,36 @@ internal sealed class PurchasingStore : IPurchasingStore
                         return PurchasingResult.Validation(new PurchasingError("ProductVariantMismatch"));
                     }
 
+                    Guid? unitOfMeasureId = null;
+                    string? unitNameSnapshot = null;
+                    decimal conversionFactor = 1m;
+                    if (lineInput.UnitOfMeasureId.HasValue)
+                    {
+                        if (!variantUnits.TryGetValue((lineInput.ProductVariantId, lineInput.UnitOfMeasureId.Value), out var vu))
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            return PurchasingResult.Validation(new PurchasingError(
+                                "InvalidVariantUnit",
+                                nameof(lineInput.UnitOfMeasureId),
+                                $"The selected unit is not active for SKU '{variant.Sku}'."));
+                        }
+
+                        if (!vu.AllowFractions && (lineInput.Quantity != decimal.Truncate(lineInput.Quantity)
+                            || lineInput.AcceptedQuantity != decimal.Truncate(lineInput.AcceptedQuantity)
+                            || lineInput.RejectedQuantity != decimal.Truncate(lineInput.RejectedQuantity)))
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            return PurchasingResult.Validation(new PurchasingError(
+                                "FractionalQuantityNotAllowed",
+                                nameof(lineInput.Quantity),
+                                $"Fractional quantities are not allowed for unit '{vu.UnitName}'."));
+                        }
+
+                        unitOfMeasureId = vu.UnitOfMeasureId;
+                        unitNameSnapshot = vu.UnitName;
+                        conversionFactor = vu.ConversionFactor;
+                    }
+
                     newLines.Add(PurchaseInvoiceLine.Create(
                         invoice.Id,
                         variant.ProductId,
@@ -833,7 +896,10 @@ internal sealed class PurchasingStore : IPurchasingStore
                         lineInput.AcceptedQuantity,
                         lineInput.RejectedQuantity,
                         lineInput.UnitPurchasePrice,
-                        lineInput.RejectionReason));
+                        lineInput.RejectionReason,
+                        unitOfMeasureId,
+                        unitNameSnapshot,
+                        conversionFactor));
                 }
 
                 _dbContext.PurchaseInvoiceLines.RemoveRange(invoice.Lines);
@@ -992,7 +1058,7 @@ internal sealed class PurchasingStore : IPurchasingStore
                         try
                         {
                             costResult = balance.ApplyIncreaseWithValue(
-                                line.AcceptedQuantity,
+                                line.BaseAcceptedQuantity,
                                 netLineCosts[line.Id],
                                 timestampUtc);
                         }
@@ -1014,7 +1080,7 @@ internal sealed class PurchasingStore : IPurchasingStore
                             variant.ProductId,
                             variant.VariantId,
                             variant.Sku,
-                            line.AcceptedQuantity,
+                            line.BaseAcceptedQuantity,
                             costResult.BalanceAfter,
                             invoice.Id,
                             timestampUtc,
@@ -1907,7 +1973,7 @@ internal sealed class PurchasingStore : IPurchasingStore
                         remaining));
                 }
 
-                lines.Add(PurchaseReturnLine.Create(
+                lines.Add(PurchaseReturnLine.CreateWithDiscount(
                     returnId,
                     origLine.Id,
                     origLine.ProductId,
@@ -1915,7 +1981,11 @@ internal sealed class PurchasingStore : IPurchasingStore
                     origLine.SkuSnapshot,
                     lineInput.ReturnQuantity,
                     origLine.UnitPurchasePrice,
-                    lineInput.Notes));
+                    proratedDiscountAmount: 0m,
+                    lineInput.Notes,
+                    origLine.UnitOfMeasureId,
+                    origLine.UnitNameSnapshot,
+                    origLine.ConversionFactorSnapshot));
             }
 
             var returnNumber = PurchaseReturn.GenerateReturnNumber(returnId, timestampUtc);
@@ -2021,7 +2091,7 @@ internal sealed class PurchasingStore : IPurchasingStore
                             remaining));
                     }
 
-                    newLines.Add(PurchaseReturnLine.Create(
+                    newLines.Add(PurchaseReturnLine.CreateWithDiscount(
                         purchaseReturn.Id,
                         origLine.Id,
                         origLine.ProductId,
@@ -2029,7 +2099,11 @@ internal sealed class PurchasingStore : IPurchasingStore
                         origLine.SkuSnapshot,
                         lineInput.ReturnQuantity,
                         origLine.UnitPurchasePrice,
-                        lineInput.Notes));
+                        proratedDiscountAmount: 0m,
+                        lineInput.Notes,
+                        origLine.UnitOfMeasureId,
+                        origLine.UnitNameSnapshot,
+                        origLine.ConversionFactorSnapshot));
                 }
 
                 _dbContext.PurchaseReturnLines.RemoveRange(purchaseReturn.Lines);
@@ -2259,7 +2333,7 @@ internal sealed class PurchasingStore : IPurchasingStore
                     try
                     {
                         costResult = balance.ApplyDecreaseWithExactValue(
-                            line.ReturnQuantity,
+                            line.BaseQuantity,
                             line.ReturnAmount,
                             timestampUtc);
                     }
@@ -2290,7 +2364,7 @@ internal sealed class PurchasingStore : IPurchasingStore
                         variant.ProductId,
                         variant.VariantId,
                         variant.Sku,
-                        line.ReturnQuantity,
+                        line.BaseQuantity,
                         costResult.BalanceAfter,
                         purchaseReturn.Id,
                         timestampUtc,
@@ -3319,5 +3393,31 @@ internal sealed class PurchasingStore : IPurchasingStore
         _logger.LogError(exception, "Purchasing persistence operation '{Operation}' failed.", operation);
     }
 
+    private async Task<Dictionary<(Guid ProductVariantId, Guid UnitOfMeasureId), ActiveVariantUnitMetadata>> LoadActiveVariantUnitsMapAsync(
+        IReadOnlyList<Guid> variantIds,
+        CancellationToken cancellationToken)
+    {
+        var rows = await (
+            from vu in _dbContext.ProductVariantUnits.AsNoTracking()
+            join u in _dbContext.UnitsOfMeasure.AsNoTracking() on vu.UnitOfMeasureId equals u.Id
+            where variantIds.Contains(vu.ProductVariantId) && vu.IsActive && u.IsActive
+            select new ActiveVariantUnitMetadata(
+                vu.ProductVariantId,
+                vu.UnitOfMeasureId,
+                u.Name,
+                vu.ConversionFactor,
+                u.AllowFractions))
+            .ToListAsync(cancellationToken);
+
+        return rows.ToDictionary(r => (r.ProductVariantId, r.UnitOfMeasureId));
+    }
+
     private sealed record VariantMetadata(Guid VariantId, Guid ProductId, string Sku);
+
+    private sealed record ActiveVariantUnitMetadata(
+        Guid ProductVariantId,
+        Guid UnitOfMeasureId,
+        string UnitName,
+        decimal ConversionFactor,
+        bool AllowFractions);
 }

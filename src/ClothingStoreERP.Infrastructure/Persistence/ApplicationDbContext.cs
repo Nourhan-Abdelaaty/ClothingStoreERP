@@ -30,6 +30,10 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Ap
 
     public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
 
+    public DbSet<UnitOfMeasure> UnitsOfMeasure => Set<UnitOfMeasure>();
+
+    public DbSet<ProductVariantUnit> ProductVariantUnits => Set<ProductVariantUnit>();
+
     public DbSet<Warehouse> Warehouses => Set<Warehouse>();
 
     public DbSet<StockBalance> StockBalances => Set<StockBalance>();
@@ -159,6 +163,15 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Ap
             {
                 entry.Property<string>(CatalogModelConstants.NormalizedSkuColumn).CurrentValue =
                     entry.Entity.GetSkuComparisonKey();
+            }
+        }
+
+        foreach (var entry in ChangeTracker.Entries<UnitOfMeasure>())
+        {
+            if (entry.State is EntityState.Added or EntityState.Modified)
+            {
+                entry.Property<string>(CatalogModelConstants.NormalizedNameColumn).CurrentValue =
+                    entry.Entity.GetNameComparisonKey();
             }
         }
     }

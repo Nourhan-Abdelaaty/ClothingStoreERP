@@ -96,7 +96,7 @@ public sealed class SidebarNavigationTests
 
         // Every implemented screen appears exactly once with no duplicate routes
         var allItems = groups.SelectMany(g => g.Items).ToList();
-        Assert.Equal(33, allItems.Count);
+        Assert.Equal(34, allItems.Count);
         var distinctRoutes = allItems
             .Select(i => $"{i.Controller}/{i.Action}".ToUpperInvariant())
             .Distinct(StringComparer.Ordinal)
@@ -114,7 +114,7 @@ public sealed class SidebarNavigationTests
             ["Invoices", "Returns", "Payments", "Suppliers"],
             groups[3].Items.Select(i => i.Action));
         Assert.Equal(
-            ["Index", "Categories", "Brands"],
+            ["Index", "Categories", "Brands", "Units"],
             groups[4].Items.Select(i => i.Action));
         Assert.Equal(
             [
@@ -253,6 +253,7 @@ public sealed class SidebarNavigationTests
         Assert.Collection(
             catalogGroup.Items,
             item => Assert.True(item.IsActive),
+            item => Assert.False(item.IsActive),
             item => Assert.False(item.IsActive),
             item => Assert.False(item.IsActive));
         Assert.Single(groups.SelectMany(group => group.Items), item => item.IsActive);

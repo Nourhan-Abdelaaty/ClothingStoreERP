@@ -183,6 +183,18 @@ public sealed record SalesResult<T>(
 
 // --- Variant Lookup (POS) ---
 
+public sealed record VariantUnitOptionResult(
+    Guid UnitOfMeasureId,
+    string UnitName,
+    string? UnitSymbol,
+    bool AllowFractions,
+    decimal ConversionFactor,
+    decimal SellingPrice,
+    string? Barcode,
+    bool IsBaseUnit,
+    bool IsDefaultSalesUnit,
+    bool IsDefaultPurchaseUnit);
+
 public sealed record VariantLookupResult(
     Guid ProductId,
     Guid ProductVariantId,
@@ -193,7 +205,12 @@ public sealed record VariantLookupResult(
     string? Color,
     decimal SellingPrice,
     decimal QuantityOnHand,
-    bool IsActive);
+    bool IsActive,
+    Guid? MatchedUnitOfMeasureId = null,
+    string? MatchedUnitName = null,
+    decimal MatchedConversionFactor = 1m,
+    bool MatchedAllowFractions = true,
+    IReadOnlyList<VariantUnitOptionResult>? AvailableUnits = null);
 
 // --- Customer Contracts ---
 
@@ -261,7 +278,8 @@ public sealed record SalesInvoiceLineInput(
     decimal Quantity,
     DiscountType LineDiscountType = DiscountType.None,
     decimal LineDiscountValue = 0m,
-    decimal? UnitPrice = null);
+    decimal? UnitPrice = null,
+    Guid? UnitOfMeasureId = null);
 
 public sealed record CreateSalesInvoiceDraftInput(
     Guid? CustomerId,
@@ -321,7 +339,11 @@ public sealed record SalesInvoiceLineResult(
     decimal LineDiscountValue,
     decimal LineDiscountAmount,
     decimal NetLineTotal,
-    decimal EffectiveNetLineTotal);
+    decimal EffectiveNetLineTotal,
+    Guid? UnitOfMeasureId = null,
+    string? UnitNameSnapshot = null,
+    decimal ConversionFactorSnapshot = 1m,
+    decimal BaseQuantity = 0m);
 
 public sealed record SalesInvoiceSummaryResult(
     Guid Id,

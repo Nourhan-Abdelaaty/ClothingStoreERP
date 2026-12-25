@@ -6,6 +6,7 @@ public sealed class PurchaseInvoiceLine
 {
     public const int SkuSnapshotMaxLength = 200;
     public const int RejectionReasonMaxLength = 500;
+    public const int UnitNameSnapshotMaxLength = 100;
 
     private PurchaseInvoiceLine()
     {
@@ -23,7 +24,12 @@ public sealed class PurchaseInvoiceLine
         decimal rejectedQuantity,
         decimal unitPurchasePrice,
         decimal lineTotal,
-        string? rejectionReason)
+        string? rejectionReason,
+        Guid? unitOfMeasureId,
+        string? unitNameSnapshot,
+        decimal conversionFactorSnapshot,
+        decimal baseQuantity,
+        decimal baseAcceptedQuantity)
     {
         Id = id;
         PurchaseInvoiceId = purchaseInvoiceId;
@@ -36,6 +42,11 @@ public sealed class PurchaseInvoiceLine
         UnitPurchasePrice = unitPurchasePrice;
         LineTotal = lineTotal;
         RejectionReason = rejectionReason;
+        UnitOfMeasureId = unitOfMeasureId;
+        UnitNameSnapshot = unitNameSnapshot;
+        ConversionFactorSnapshot = conversionFactorSnapshot;
+        BaseQuantity = baseQuantity;
+        BaseAcceptedQuantity = baseAcceptedQuantity;
     }
 
     public Guid Id { get; private set; }
@@ -54,6 +65,16 @@ public sealed class PurchaseInvoiceLine
 
     public decimal RejectedQuantity { get; private set; }
 
+    public Guid? UnitOfMeasureId { get; private set; }
+
+    public string? UnitNameSnapshot { get; private set; }
+
+    public decimal ConversionFactorSnapshot { get; private set; } = 1m;
+
+    public decimal BaseQuantity { get; private set; }
+
+    public decimal BaseAcceptedQuantity { get; private set; }
+
     public decimal UnitPurchasePrice { get; private set; }
 
     public decimal LineTotal { get; private set; }
@@ -69,7 +90,10 @@ public sealed class PurchaseInvoiceLine
         decimal acceptedQuantity,
         decimal rejectedQuantity,
         decimal unitPurchasePrice,
-        string? rejectionReason = null)
+        string? rejectionReason = null,
+        Guid? unitOfMeasureId = null,
+        string? unitNameSnapshot = null,
+        decimal conversionFactorSnapshot = 1m)
     {
         if (purchaseInvoiceId == Guid.Empty)
         {
@@ -134,6 +158,18 @@ public sealed class PurchaseInvoiceLine
             throw new ArgumentOutOfRangeException(nameof(unitPurchasePrice), "Line total exceeds the maximum supported decimal(18,2) value.");
         }
 
+        var baseQuantity = QuantityValidation.ComputeBaseQuantity(quantity, conversionFactorSnapshot, nameof(quantity));
+        var baseAcceptedQuantity = QuantityValidation.ComputeBaseQuantity(acceptedQuantity, conversionFactorSnapshot, nameof(acceptedQuantity));
+        string? normalizedUnitName = null;
+        if (!string.IsNullOrWhiteSpace(unitNameSnapshot))
+        {
+            normalizedUnitName = unitNameSnapshot.Trim();
+            if (normalizedUnitName.Length > UnitNameSnapshotMaxLength)
+            {
+                throw new ArgumentException($"Unit name snapshot cannot exceed {UnitNameSnapshotMaxLength} characters.", nameof(unitNameSnapshot));
+            }
+        }
+
         return new PurchaseInvoiceLine(
             Guid.NewGuid(),
             purchaseInvoiceId,
@@ -145,6 +181,11 @@ public sealed class PurchaseInvoiceLine
             rejectedQuantity,
             unitPurchasePrice,
             lineTotal,
-            normalizedReason);
+            normalizedReason,
+            unitOfMeasureId,
+            normalizedUnitName,
+            conversionFactorSnapshot,
+            baseQuantity,
+            baseAcceptedQuantity);
     }
 }

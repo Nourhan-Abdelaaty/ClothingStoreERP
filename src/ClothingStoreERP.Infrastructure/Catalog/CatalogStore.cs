@@ -57,6 +57,323 @@ internal sealed class CatalogStore : ICatalogStore
             cancellationToken);
     }
 
+    public async Task<bool> VariantUnitBarcodeExistsAsync(string barcode, Guid? excludingVariantUnitId, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(barcode);
+
+        var query = _dbContext.ProductVariantUnits.AsNoTracking();
+        if (excludingVariantUnitId.HasValue)
+        {
+            var excludedId = excludingVariantUnitId.Value;
+            query = query.Where(unit => unit.Id != excludedId);
+        }
+
+        return await query.AnyAsync(
+            unit => unit.Barcode != null && unit.Barcode == barcode,
+            cancellationToken);
+    }
+
+    public async Task<bool> UnitOfMeasureNameExistsAsync(string name, Guid? excludingUnitId, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+        var normalizedKey = name.Trim().ToUpperInvariant();
+        var query = _dbContext.UnitsOfMeasure.AsNoTracking();
+        if (excludingUnitId.HasValue)
+        {
+            var excludedId = excludingUnitId.Value;
+            query = query.Where(unit => unit.Id != excludedId);
+        }
+
+        return await query.AnyAsync(
+            unit => EF.Property<string>(unit, CatalogModelConstants.NormalizedNameColumn) == normalizedKey,
+            cancellationToken);
+    }
+
+    public async Task<bool> ProductVariantUnitExistsAsync(Guid productVariantId, Guid unitOfMeasureId, CancellationToken cancellationToken)
+    {
+        return await _dbContext.ProductVariantUnits
+            .AsNoTracking()
+            .AnyAsync(unit => unit.ProductVariantId == productVariantId && unit.UnitOfMeasureId == unitOfMeasureId, cancellationToken);
+    }
+
+    public async Task<bool> IsUnitOfMeasureUsedAsync(Guid unitOfMeasureId, CancellationToken cancellationToken)
+    {
+        if (await _dbContext.ProductVariantUnits.AsNoTracking()
+            .AnyAsync(u => u.UnitOfMeasureId == unitOfMeasureId, cancellationToken))
+        {
+            return true;
+        }
+
+        if (await _dbContext.SalesInvoiceLines.AsNoTracking()
+            .AnyAsync(l => l.UnitOfMeasureId == unitOfMeasureId, cancellationToken))
+        {
+            return true;
+        }
+
+        if (await _dbContext.PurchaseInvoiceLines.AsNoTracking()
+            .AnyAsync(l => l.UnitOfMeasureId == unitOfMeasureId, cancellationToken))
+        {
+            return true;
+        }
+
+        if (await _dbContext.SalesReturnLines.AsNoTracking()
+            .AnyAsync(l => l.UnitOfMeasureId == unitOfMeasureId, cancellationToken))
+        {
+            return true;
+        }
+
+        return await _dbContext.PurchaseReturnLines.AsNoTracking()
+            .AnyAsync(l => l.UnitOfMeasureId == unitOfMeasureId, cancellationToken);
+    }
+
+    public async Task<CatalogResult> DeleteUnitOfMeasureAsync(UnitOfMeasure unitOfMeasure, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(unitOfMeasure);
+
+        try
+        {
+            _dbContext.UnitsOfMeasure.Remove(unitOfMeasure);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return CatalogResult.Success();
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult(CatalogOutcome.Cancelled);
+        }
+        catch (DbUpdateException exception)
+        {
+            return MapDbUpdateException("DeleteUnitOfMeasure", exception);
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure("DeleteUnitOfMeasure", exception);
+            return CatalogResult.Failure("CatalogPersistenceFailure");
+        }
+    }
+
+    public async Task<bool> IsVariantUnitUsedInTransactionsAsync(Guid productVariantId, Guid unitOfMeasureId, CancellationToken cancellationToken)
+    {
+        var usedInSales = await _dbContext.SalesInvoiceLines
+            .AsNoTracking()
+            .AnyAsync(line => line.ProductVariantId == productVariantId && line.UnitOfMeasureId == unitOfMeasureId, cancellationToken);
+        if (usedInSales)
+        {
+            return true;
+        }
+
+        var usedInPurchases = await _dbContext.PurchaseInvoiceLines
+            .AsNoTracking()
+            .AnyAsync(line => line.ProductVariantId == productVariantId && line.UnitOfMeasureId == unitOfMeasureId, cancellationToken);
+        if (usedInPurchases)
+        {
+            return true;
+        }
+
+        var usedInSalesReturns = await _dbContext.SalesReturnLines
+            .AsNoTracking()
+            .AnyAsync(line => line.ProductVariantId == productVariantId && line.UnitOfMeasureId == unitOfMeasureId, cancellationToken);
+        if (usedInSalesReturns)
+        {
+            return true;
+        }
+
+        return await _dbContext.PurchaseReturnLines
+            .AsNoTracking()
+            .AnyAsync(line => line.ProductVariantId == productVariantId && line.UnitOfMeasureId == unitOfMeasureId, cancellationToken);
+    }
+
+    public async Task<UnitOfMeasure?> GetUnitOfMeasureAsync(Guid unitOfMeasureId, CancellationToken cancellationToken)
+    {
+        return await _dbContext.UnitsOfMeasure
+            .SingleOrDefaultAsync(unit => unit.Id == unitOfMeasureId, cancellationToken);
+    }
+
+    public async Task<ProductVariantUnit?> GetVariantUnitAsync(Guid variantUnitId, CancellationToken cancellationToken)
+    {
+        return await _dbContext.ProductVariantUnits
+            .SingleOrDefaultAsync(unit => unit.Id == variantUnitId, cancellationToken);
+    }
+
+    public async Task<ProductVariantUnit?> GetVariantUnitByVariantAndUnitAsync(Guid productVariantId, Guid unitOfMeasureId, CancellationToken cancellationToken)
+    {
+        return await _dbContext.ProductVariantUnits
+            .AsNoTracking()
+            .SingleOrDefaultAsync(unit => unit.ProductVariantId == productVariantId && unit.UnitOfMeasureId == unitOfMeasureId, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ProductVariantUnit>> GetVariantUnitsForUpdateAsync(Guid productVariantId, CancellationToken cancellationToken)
+    {
+        return await _dbContext.ProductVariantUnits
+            .Where(unit => unit.ProductVariantId == productVariantId)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<CatalogResult<IReadOnlyList<UnitOfMeasureResult>>> ListUnitsOfMeasureAsync(bool includeInactive, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var query = _dbContext.UnitsOfMeasure.AsNoTracking();
+            if (!includeInactive)
+            {
+                query = query.Where(unit => unit.IsActive);
+            }
+
+            var units = await query
+                .OrderBy(unit => unit.Name)
+                .Select(unit => new UnitOfMeasureResult(
+                    unit.Id,
+                    unit.Name,
+                    unit.Symbol,
+                    unit.AllowFractions,
+                    unit.IsActive))
+                .ToListAsync(cancellationToken);
+
+            return CatalogResult<IReadOnlyList<UnitOfMeasureResult>>.Success(units);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult<IReadOnlyList<UnitOfMeasureResult>>(CatalogOutcome.Cancelled);
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure("ListUnitsOfMeasure", exception);
+            return CatalogResult<IReadOnlyList<UnitOfMeasureResult>>.Failure("CatalogPersistenceFailure");
+        }
+    }
+
+    public async Task<CatalogResult<IReadOnlyList<ProductVariantUnitResult>>> ListVariantUnitsAsync(Guid productVariantId, bool includeInactive, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var query = from vu in _dbContext.ProductVariantUnits.AsNoTracking()
+                        join u in _dbContext.UnitsOfMeasure.AsNoTracking() on vu.UnitOfMeasureId equals u.Id
+                        where vu.ProductVariantId == productVariantId
+                        select new { vu, u };
+
+            if (!includeInactive)
+            {
+                query = query.Where(x => x.vu.IsActive);
+            }
+
+            var items = await query
+                .OrderByDescending(x => x.vu.IsBaseUnit)
+                .ThenBy(x => x.vu.ConversionFactor)
+                .ThenBy(x => x.u.Name)
+                .Select(x => new ProductVariantUnitResult(
+                    x.vu.Id,
+                    x.vu.ProductVariantId,
+                    x.vu.UnitOfMeasureId,
+                    x.u.Name,
+                    x.u.Symbol,
+                    x.u.AllowFractions,
+                    x.vu.ConversionFactor,
+                    x.vu.SellingPrice,
+                    x.vu.Barcode,
+                    x.vu.IsBaseUnit,
+                    x.vu.IsDefaultSalesUnit,
+                    x.vu.IsDefaultPurchaseUnit,
+                    x.vu.IsActive))
+                .ToListAsync(cancellationToken);
+
+            return CatalogResult<IReadOnlyList<ProductVariantUnitResult>>.Success(items);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult<IReadOnlyList<ProductVariantUnitResult>>(CatalogOutcome.Cancelled);
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure("ListVariantUnits", exception);
+            return CatalogResult<IReadOnlyList<ProductVariantUnitResult>>.Failure("CatalogPersistenceFailure");
+        }
+    }
+
+    public async Task<CatalogResult> SaveUnitOfMeasureAsync(UnitOfMeasure unitOfMeasure, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(unitOfMeasure);
+
+        try
+        {
+            var entry = _dbContext.Entry(unitOfMeasure);
+            if (entry.State == EntityState.Detached)
+            {
+                _dbContext.UnitsOfMeasure.Add(unitOfMeasure);
+            }
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return CatalogResult.Success();
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult(CatalogOutcome.Cancelled);
+        }
+        catch (DbUpdateException exception)
+        {
+            return MapDbUpdateException("SaveUnitOfMeasure", exception);
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure("SaveUnitOfMeasure", exception);
+            return CatalogResult.Failure("CatalogPersistenceFailure");
+        }
+    }
+
+    public async Task<CatalogResult> SaveVariantUnitAsync(ProductVariantUnit variantUnit, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(variantUnit);
+
+        try
+        {
+            var entry = _dbContext.Entry(variantUnit);
+            if (entry.State == EntityState.Detached)
+            {
+                _dbContext.ProductVariantUnits.Add(variantUnit);
+            }
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return CatalogResult.Success();
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult(CatalogOutcome.Cancelled);
+        }
+        catch (DbUpdateException exception)
+        {
+            return MapDbUpdateException("SaveVariantUnit", exception);
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure("SaveVariantUnit", exception);
+            return CatalogResult.Failure("CatalogPersistenceFailure");
+        }
+    }
+
+    public async Task<CatalogResult> DeleteVariantUnitAsync(ProductVariantUnit variantUnit, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(variantUnit);
+
+        try
+        {
+            _dbContext.ProductVariantUnits.Remove(variantUnit);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return CatalogResult.Success();
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult(CatalogOutcome.Cancelled);
+        }
+        catch (DbUpdateException exception)
+        {
+            return MapDbUpdateException("DeleteVariantUnit", exception);
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure("DeleteVariantUnit", exception);
+            return CatalogResult.Failure("CatalogPersistenceFailure");
+        }
+    }
+
     public async Task<bool> CategoryNameExistsAsync(string name, Guid? excludingCategoryId, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -583,6 +900,21 @@ internal sealed class CatalogStore : ICatalogStore
                 if (message.Contains(CatalogModelConstants.BrandNameUniqueIndex, StringComparison.OrdinalIgnoreCase))
                 {
                     return CatalogResult.Conflict("BrandNameConflict", "name", "The Brand Name is already used.");
+                }
+
+                if (message.Contains(CatalogModelConstants.UnitOfMeasureNameUniqueIndex, StringComparison.OrdinalIgnoreCase))
+                {
+                    return CatalogResult.Conflict("UnitNameConflict", "name", "A unit of measure with this name already exists.");
+                }
+
+                if (message.Contains(CatalogModelConstants.ProductVariantUnitUniqueIndex, StringComparison.OrdinalIgnoreCase))
+                {
+                    return CatalogResult.Conflict("VariantUnitConflict", "unitOfMeasureId", "This unit is already assigned to the variant.");
+                }
+
+                if (message.Contains(CatalogModelConstants.ProductVariantUnitBarcodeUniqueIndex, StringComparison.OrdinalIgnoreCase))
+                {
+                    return CatalogResult.Conflict("BarcodeConflict", "barcode", "The Barcode is already assigned.");
                 }
             }
 
