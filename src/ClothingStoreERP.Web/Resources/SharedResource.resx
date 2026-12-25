@@ -5076,4 +5076,181 @@
   <data name="Navigation_UserGuide" xml:space="preserve">
     <value>User Guide</value>
   </data>
+  <data name="Reports_Title" xml:space="preserve">
+    <value>Reports</value>
+  </data>
+  <data name="Sidebar_Section_OperationalReports" xml:space="preserve">
+    <value>Operational Reports</value>
+  </data>
+  <data name="Sidebar_Section_FinancialReports" xml:space="preserve">
+    <value>Financial Reports</value>
+  </data>
+  <data name="Sidebar_Section_AccountingReports" xml:space="preserve">
+    <value>Accounting Reports</value>
+  </data>
+  <data name="Reports_InvalidDateRange" xml:space="preserve">
+    <value>From date must be on or before To date.</value>
+  </data>
+  <data name="Reports_NoData" xml:space="preserve">
+    <value>No data found for the selected criteria.</value>
+  </data>
+  <data name="Reports_SalesTitle" xml:space="preserve">
+    <value>Sales &amp; Top Products</value>
+  </data>
+  <data name="Reports_SalesSubtitle" xml:space="preserve">
+    <value>Period summary of net sales, discounts, returns, collections, payment methods, and top-selling items.</value>
+  </data>
+  <data name="Reports_NetSales" xml:space="preserve">
+    <value>Net Sales</value>
+  </data>
+  <data name="Reports_InvoicesCount" xml:space="preserve">
+    <value>Invoices</value>
+  </data>
+  <data name="Reports_ReturnsCount" xml:space="preserve">
+    <value>Returns</value>
+  </data>
+  <data name="Reports_EstimatedGrossProfit" xml:space="preserve">
+    <value>Est. Gross Profit</value>
+  </data>
+  <data name="Reports_TotalCogs" xml:space="preserve">
+    <value>COGS</value>
+  </data>
+  <data name="Reports_AverageOrderValue" xml:space="preserve">
+    <value>Avg. Order Value</value>
+  </data>
+  <data name="Reports_SalesDiscounts" xml:space="preserve">
+    <value>Discounts</value>
+  </data>
+  <data name="Reports_TotalCollections" xml:space="preserve">
+    <value>Total Collections</value>
+  </data>
+  <data name="Reports_SalesReturns" xml:space="preserve">
+    <value>Returns</value>
+  </data>
+  <data name="Reports_PaymentBreakdown" xml:space="preserve">
+    <value>Collections by Payment Method</value>
+  </data>
+  <data name="Reports_PaymentMethod" xml:space="preserve">
+    <value>Payment Method</value>
+  </data>
+  <data name="Reports_PaymentMethod_Cash" xml:space="preserve">
+    <value>Cash</value>
+  </data>
+  <data name="Reports_PaymentMethod_BankTransfer" xml:space="preserve">
+    <value>Bank Transfer</value>
+  </data>
+  <data name="Reports_PaymentMethod_VodafoneCash" xml:space="preserve">
+    <value>Vodafone Cash</value>
+  </data>
+  <data name="Reports_PaymentMethod_CustomerCredit" xml:space="preserve">
+    <value>Customer Credit</value>
+  </data>
+  <data name="Reports_Count" xml:space="preserve">
+    <value>Count</value>
+  </data>
+  <data name="Reports_TopProducts" xml:space="preserve">
+    <value>Top Selling Products</value>
+  </data>
+  <data name="Reports_TopProductsHint" xml:space="preserve">
+    <value>Ranked by net revenue (top 25)</value>
+  </data>
+  <data name="Reports_Product" xml:space="preserve">
+    <value>Product / SKU</value>
+  </data>
+  <data name="Reports_QtySold" xml:space="preserve">
+    <value>Qty Sold</value>
+  </data>
+  <data name="Reports_NetRevenue" xml:space="preserve">
+    <value>Net Revenue</value>
+  </data>
+  <data name="Reports_Cogs" xml:space="preserve">
+    <value>COGS</value>
+  </data>
+  <data name="Reports_EstProfit" xml:space="preserve">
+    <value>Est. Profit</value>
+  </data>
+  <data name="Reports_InventoryTitle" xml:space="preserve">
+    <value>Inventory Valuation &amp; Low Stock</value>
+  </data>
+  <data name="Reports_InventorySubtitle" xml:space="preserve">
+    <value>Current stock quantities, weighted average cost valuation, and low/out-of-stock alerts.</value>
+  </data>
+  <data name="Reports_SearchProduct" xml:space="preserve">
+    <value>Search</value>
+  </data>
+  <data name="Reports_SearchPlaceholder" xml:space="preserve">
+    <value>Name, SKU, or barcode</value>
+  </data>
+  <data name="Reports_Category" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="Reports_StockStatus" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Reports_LowStockThreshold" xml:space="preserve">
+    <value>Low Stock Threshold</value>
+  </data>
+  <data name="Reports_TotalInventoryValue" xml:space="preserve">
+    <value>Total Inventory Value</value>
+  </data>
+  <data name="Reports_TotalUnits" xml:space="preserve">
+    <value>Total Units</value>
+  </data>
+  <data name="Reports_ActiveVariants" xml:space="preserve">
+    <value>Active Variants</value>
+  </data>
+  <data name="Reports_Status_LowStock" xml:space="preserve">
+    <value>Low Stock</value>
+  </data>
+  <data name="Reports_Status_OutOfStock" xml:space="preserve">
+    <value>Out of Stock</value>
+  </data>
+  <data name="Reports_Status_InStock" xml:space="preserve">
+    <value>In Stock</value>
+  </data>
+  <data name="Reports_ThresholdHint" xml:space="preserve">
+    <value>Threshold</value>
+  </data>
+  <data name="Reports_QtyOnHand" xml:space="preserve">
+    <value>On Hand</value>
+  </data>
+  <data name="Reports_AvgCost" xml:space="preserve">
+    <value>Avg. Cost</value>
+  </data>
+  <data name="Reports_TotalValue" xml:space="preserve">
+    <value>Total Value</value>
+  </data>
+  <data name="Reports_SellingPrice" xml:space="preserve">
+    <value>Selling Price</value>
+  </data>
+  <data name="Reports_PartyBalancesTitle" xml:space="preserve">
+    <value>Customer &amp; Supplier Balances</value>
+  </data>
+  <data name="Reports_PartyBalancesSubtitle" xml:space="preserve">
+    <value>Summary of receivables, payables, and credit balances across all customers and suppliers.</value>
+  </data>
+  <data name="Reports_TotalCustomerReceivables" xml:space="preserve">
+    <value>Customer Receivables</value>
+  </data>
+  <data name="Reports_TotalCustomerCredits" xml:space="preserve">
+    <value>Customer Credits</value>
+  </data>
+  <data name="Reports_TotalSupplierPayables" xml:space="preserve">
+    <value>Supplier Payables</value>
+  </data>
+  <data name="Reports_TotalSupplierCredits" xml:space="preserve">
+    <value>Supplier Credits</value>
+  </data>
+  <data name="Reports_PartyName" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Reports_Receivable" xml:space="preserve">
+    <value>Receivable</value>
+  </data>
+  <data name="Reports_Payable" xml:space="preserve">
+    <value>Payable</value>
+  </data>
+  <data name="Reports_CreditBalance" xml:space="preserve">
+    <value>Credit</value>
+  </data>
 </root>

@@ -319,14 +319,6 @@ public sealed class CashFlowStatementViewModel
     public CashFlowStatementResult? Result { get; set; }
 }
 
-public sealed class PurchaseDiscountReportViewModel
-{
-    public DateOnly FromDate { get; set; }
-    public DateOnly ToDate { get; set; }
-    public PurchaseDiscountReportResult? Result { get; set; }
-    public FinancialReportPeriodWarningDto PeriodWarning { get; set; } = FinancialReportPeriodWarningDto.None;
-}
-
 // --- 10. Dedicated Subledger Reconciliation (Read-Only) ---
 
 public sealed class SubledgerReconciliationViewModel

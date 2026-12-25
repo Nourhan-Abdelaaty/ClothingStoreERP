@@ -1,0 +1,176 @@
+@model PartyBalancesViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Reports_PartyBalancesTitle"];
+    ViewData["ReportsActiveTab"] = "PartyBalances";
+}
+
+<header class="erp-page-header d-flex flex-wrap align-items-start justify-content-between gap-3">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="erp-breadcrumb">
+                <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+                <li class="erp-breadcrumb-item">@Localizer["Reports_Title"]</li>
+                <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Reports_PartyBalancesTitle"]</li>
+            </ol>
+        </nav>
+        <h1 class="erp-page-title">@Localizer["Reports_PartyBalancesTitle"]</h1>
+        <p class="erp-page-subtitle">@Localizer["Reports_PartyBalancesSubtitle"]</p>
+    </div>
+    <div class="d-print-none">
+        <button type="button" class="btn btn-outline-secondary" onclick="window.print()">@Localizer["Common_Print"]</button>
+    </div>
+</header>
+
+<partial name="_ReportsTabs" />
+
+<form asp-controller="Reports" asp-action="PartyBalances" method="get" class="erp-filter-panel mb-4 d-print-none">
+    <div class="erp-filter-primary">
+        <div class="d-flex flex-wrap align-items-center gap-3">
+            <div class="form-check">
+                <input asp-for="IncludeZeroBalances" class="form-check-input" />
+                <label asp-for="IncludeZeroBalances" class="form-check-label">@Localizer["Accounting_IncludeZeroBalances"]</label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">@Localizer["Common_Search"]</button>
+        </div>
+    </div>
+</form>
+
+@if (Model.Result is not null)
+{
+    var r = Model.Result;
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="card erp-card h-100">
+                <div class="card-body">
+                    <div class="small text-muted mb-1">@Localizer["Reports_TotalCustomerReceivables"]</div>
+                    <div class="h4 fw-bold mb-0" dir="ltr">@r.TotalCustomerReceivables.ToString("N2") <small class="fs-6 text-muted">EGP</small></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card erp-card h-100">
+                <div class="card-body">
+                    <div class="small text-muted mb-1">@Localizer["Reports_TotalCustomerCredits"]</div>
+                    <div class="h4 fw-bold mb-0" dir="ltr">@r.TotalCustomerCredits.ToString("N2") <small class="fs-6 text-muted">EGP</small></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card erp-card h-100">
+                <div class="card-body">
+                    <div class="small text-muted mb-1">@Localizer["Reports_TotalSupplierPayables"]</div>
+                    <div class="h4 fw-bold mb-0" dir="ltr">@r.TotalSupplierPayables.ToString("N2") <small class="fs-6 text-muted">EGP</small></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card erp-card h-100">
+                <div class="card-body">
+                    <div class="small text-muted mb-1">@Localizer["Reports_TotalSupplierCredits"]</div>
+                    <div class="h4 fw-bold mb-0" dir="ltr">@r.TotalSupplierCredits.ToString("N2") <small class="fs-6 text-muted">EGP</small></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="card erp-card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">@Localizer["Sales_CustomersTitle"]</span>
+                    <span class="small text-muted">@r.Customers.Count</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table erp-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">@Localizer["Reports_PartyName"]</th>
+                                <th scope="col" class="erp-col-num">@Localizer["Reports_Receivable"]</th>
+                                <th scope="col" class="erp-col-num">@Localizer["Reports_CreditBalance"]</th>
+                                <th scope="col" class="d-print-none"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (r.Customers.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-4">@Localizer["Reports_NoData"]</td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var c in r.Customers)
+                                {
+                                    <tr>
+                                        <td>
+                                            <a asp-controller="Sales" asp-action="CustomerDetails" asp-route-id="@c.CustomerId" class="fw-semibold text-decoration-none">@c.Name</a>
+                                            @if (!string.IsNullOrWhiteSpace(c.PhoneNumber))
+                                            {
+                                                <div class="small text-muted" dir="ltr">@c.PhoneNumber</div>
+                                            }
+                                        </td>
+                                        <td class="erp-col-num fw-semibold" dir="ltr">@c.ReceivableBalance.ToString("N2")</td>
+                                        <td class="erp-col-num text-muted" dir="ltr">@c.CreditBalance.ToString("N2")</td>
+                                        <td class="text-end d-print-none">
+                                            <a class="btn btn-sm btn-outline-secondary" asp-controller="Sales" asp-action="CustomerStatement" asp-route-id="@c.CustomerId">@Localizer["Sales_CustomerStatementTitle"]</a>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card erp-card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">@Localizer["Purchasing_SuppliersTitle"]</span>
+                    <span class="small text-muted">@r.Suppliers.Count</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table erp-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">@Localizer["Reports_PartyName"]</th>
+                                <th scope="col" class="erp-col-num">@Localizer["Reports_Payable"]</th>
+                                <th scope="col" class="erp-col-num">@Localizer["Reports_CreditBalance"]</th>
+                                <th scope="col" class="d-print-none"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (r.Suppliers.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted py-4">@Localizer["Reports_NoData"]</td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var s in r.Suppliers)
+                                {
+                                    <tr>
+                                        <td>
+                                            <a asp-controller="Purchasing" asp-action="SupplierDetails" asp-route-id="@s.SupplierId" class="fw-semibold text-decoration-none">@s.Name</a>
+                                            @if (!string.IsNullOrWhiteSpace(s.PhoneNumber))
+                                            {
+                                                <div class="small text-muted" dir="ltr">@s.PhoneNumber</div>
+                                            }
+                                        </td>
+                                        <td class="erp-col-num fw-semibold" dir="ltr">@s.PayableBalance.ToString("N2")</td>
+                                        <td class="erp-col-num text-muted" dir="ltr">@s.CreditBalance.ToString("N2")</td>
+                                        <td class="text-end d-print-none">
+                                            <a class="btn btn-sm btn-outline-secondary" asp-controller="Purchasing" asp-action="SupplierDetails" asp-route-id="@s.SupplierId">@Localizer["Common_Details"]</a>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+}

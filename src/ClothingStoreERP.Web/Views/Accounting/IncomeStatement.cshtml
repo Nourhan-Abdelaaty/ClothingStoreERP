@@ -3,7 +3,7 @@
 @inject IStringLocalizer<SharedResource> Localizer
 @{
     ViewData["Title"] = Localizer["Accounting_IncomeStatementTitle"];
-    ViewData["AccountingActiveTab"] = "IncomeStatement";
+    ViewData["ReportsActiveTab"] = "IncomeStatement";
     var isArabic = CultureInfo.CurrentUICulture.Name == "ar-EG";
 }
 
@@ -23,7 +23,7 @@
     </div>
 </header>
 
-<partial name="_AccountingTabs" />
+<partial name="~/Views/Reports/_ReportsTabs.cshtml" />
 <partial name="_AccountingAlerts" />
 
 <div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert mb-4" role="alert"></div>

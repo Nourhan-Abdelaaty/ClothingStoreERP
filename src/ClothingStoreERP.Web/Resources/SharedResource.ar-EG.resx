@@ -5076,4 +5076,181 @@
   <data name="Navigation_UserGuide" xml:space="preserve">
     <value>دليل المستخدم</value>
   </data>
+  <data name="Reports_Title" xml:space="preserve">
+    <value>التقارير</value>
+  </data>
+  <data name="Sidebar_Section_OperationalReports" xml:space="preserve">
+    <value>التقارير التشغيلية</value>
+  </data>
+  <data name="Sidebar_Section_FinancialReports" xml:space="preserve">
+    <value>التقارير المالية</value>
+  </data>
+  <data name="Sidebar_Section_AccountingReports" xml:space="preserve">
+    <value>التقارير المحاسبية</value>
+  </data>
+  <data name="Reports_InvalidDateRange" xml:space="preserve">
+    <value>تاريخ البداية يجب أن يكون قبل أو يساوي تاريخ النهاية.</value>
+  </data>
+  <data name="Reports_NoData" xml:space="preserve">
+    <value>لا توجد بيانات مطابقة لمعايير البحث.</value>
+  </data>
+  <data name="Reports_SalesTitle" xml:space="preserve">
+    <value>المبيعات والأكثر مبيعاً</value>
+  </data>
+  <data name="Reports_SalesSubtitle" xml:space="preserve">
+    <value>ملخص الفترة لصافي المبيعات والخصومات والمرتجعات والتحصيلات وطرق الدفع والأصناف الأكثر مبيعاً.</value>
+  </data>
+  <data name="Reports_NetSales" xml:space="preserve">
+    <value>صافي المبيعات</value>
+  </data>
+  <data name="Reports_InvoicesCount" xml:space="preserve">
+    <value>الفواتير</value>
+  </data>
+  <data name="Reports_ReturnsCount" xml:space="preserve">
+    <value>المرتجعات</value>
+  </data>
+  <data name="Reports_EstimatedGrossProfit" xml:space="preserve">
+    <value>مجمل الربح التقديري</value>
+  </data>
+  <data name="Reports_TotalCogs" xml:space="preserve">
+    <value>تكلفة البضاعة</value>
+  </data>
+  <data name="Reports_AverageOrderValue" xml:space="preserve">
+    <value>متوسط قيمة الفاتورة</value>
+  </data>
+  <data name="Reports_SalesDiscounts" xml:space="preserve">
+    <value>الخصومات</value>
+  </data>
+  <data name="Reports_TotalCollections" xml:space="preserve">
+    <value>إجمالي التحصيلات</value>
+  </data>
+  <data name="Reports_SalesReturns" xml:space="preserve">
+    <value>المرتجعات</value>
+  </data>
+  <data name="Reports_PaymentBreakdown" xml:space="preserve">
+    <value>التحصيلات حسب طريقة الدفع</value>
+  </data>
+  <data name="Reports_PaymentMethod" xml:space="preserve">
+    <value>طريقة الدفع</value>
+  </data>
+  <data name="Reports_PaymentMethod_Cash" xml:space="preserve">
+    <value>نقدي</value>
+  </data>
+  <data name="Reports_PaymentMethod_BankTransfer" xml:space="preserve">
+    <value>تحويل بنكي</value>
+  </data>
+  <data name="Reports_PaymentMethod_VodafoneCash" xml:space="preserve">
+    <value>فودافون كاش</value>
+  </data>
+  <data name="Reports_PaymentMethod_CustomerCredit" xml:space="preserve">
+    <value>رصيد عميل</value>
+  </data>
+  <data name="Reports_Count" xml:space="preserve">
+    <value>العدد</value>
+  </data>
+  <data name="Reports_TopProducts" xml:space="preserve">
+    <value>الأصناف الأكثر مبيعاً</value>
+  </data>
+  <data name="Reports_TopProductsHint" xml:space="preserve">
+    <value>مرتبة حسب صافي الإيراد (أعلى 25 صنف)</value>
+  </data>
+  <data name="Reports_Product" xml:space="preserve">
+    <value>المنتج / الكود</value>
+  </data>
+  <data name="Reports_QtySold" xml:space="preserve">
+    <value>الكمية المباعة</value>
+  </data>
+  <data name="Reports_NetRevenue" xml:space="preserve">
+    <value>صافي الإيراد</value>
+  </data>
+  <data name="Reports_Cogs" xml:space="preserve">
+    <value>التكلفة</value>
+  </data>
+  <data name="Reports_EstProfit" xml:space="preserve">
+    <value>الربح التقديري</value>
+  </data>
+  <data name="Reports_InventoryTitle" xml:space="preserve">
+    <value>تقييم المخزون والنواقص</value>
+  </data>
+  <data name="Reports_InventorySubtitle" xml:space="preserve">
+    <value>الكميات المتاحة حالياً وقيمة المخزون بمتوسط التكلفة المرجح وتنبيهات الأصناف المنخفضة أو النافدة.</value>
+  </data>
+  <data name="Reports_SearchProduct" xml:space="preserve">
+    <value>بحث</value>
+  </data>
+  <data name="Reports_SearchPlaceholder" xml:space="preserve">
+    <value>الاسم أو الكود أو الباركود</value>
+  </data>
+  <data name="Reports_Category" xml:space="preserve">
+    <value>الفئة</value>
+  </data>
+  <data name="Reports_StockStatus" xml:space="preserve">
+    <value>الحالة</value>
+  </data>
+  <data name="Reports_LowStockThreshold" xml:space="preserve">
+    <value>حد التنبيه للنواقص</value>
+  </data>
+  <data name="Reports_TotalInventoryValue" xml:space="preserve">
+    <value>إجمالي قيمة المخزون</value>
+  </data>
+  <data name="Reports_TotalUnits" xml:space="preserve">
+    <value>إجمالي القطع</value>
+  </data>
+  <data name="Reports_ActiveVariants" xml:space="preserve">
+    <value>المتغيرات النشطة</value>
+  </data>
+  <data name="Reports_Status_LowStock" xml:space="preserve">
+    <value>منخفض</value>
+  </data>
+  <data name="Reports_Status_OutOfStock" xml:space="preserve">
+    <value>نافد</value>
+  </data>
+  <data name="Reports_Status_InStock" xml:space="preserve">
+    <value>متوفر</value>
+  </data>
+  <data name="Reports_ThresholdHint" xml:space="preserve">
+    <value>الحد</value>
+  </data>
+  <data name="Reports_QtyOnHand" xml:space="preserve">
+    <value>الكمية المتاحة</value>
+  </data>
+  <data name="Reports_AvgCost" xml:space="preserve">
+    <value>متوسط التكلفة</value>
+  </data>
+  <data name="Reports_TotalValue" xml:space="preserve">
+    <value>القيمة الإجمالية</value>
+  </data>
+  <data name="Reports_SellingPrice" xml:space="preserve">
+    <value>سعر البيع</value>
+  </data>
+  <data name="Reports_PartyBalancesTitle" xml:space="preserve">
+    <value>أرصدة العملاء والموردين</value>
+  </data>
+  <data name="Reports_PartyBalancesSubtitle" xml:space="preserve">
+    <value>ملخص المستحقات والالتزامات والأرصدة الدائنة لجميع العملاء والموردين.</value>
+  </data>
+  <data name="Reports_TotalCustomerReceivables" xml:space="preserve">
+    <value>مستحقات العملاء</value>
+  </data>
+  <data name="Reports_TotalCustomerCredits" xml:space="preserve">
+    <value>أرصدة دائنة للعملاء</value>
+  </data>
+  <data name="Reports_TotalSupplierPayables" xml:space="preserve">
+    <value>مستحقات الموردين</value>
+  </data>
+  <data name="Reports_TotalSupplierCredits" xml:space="preserve">
+    <value>أرصدة لنا لدى الموردين</value>
+  </data>
+  <data name="Reports_PartyName" xml:space="preserve">
+    <value>الاسم</value>
+  </data>
+  <data name="Reports_Receivable" xml:space="preserve">
+    <value>عليه (مدين)</value>
+  </data>
+  <data name="Reports_Payable" xml:space="preserve">
+    <value>له (دائن)</value>
+  </data>
+  <data name="Reports_CreditBalance" xml:space="preserve">
+    <value>رصيد دائن</value>
+  </data>
 </root>

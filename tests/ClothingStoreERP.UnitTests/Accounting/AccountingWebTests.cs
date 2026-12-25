@@ -430,17 +430,6 @@ public sealed class AccountingWebTests
         var cfResult = Assert.IsType<ViewResult>(await controller.CashFlowStatement(new CashFlowStatementViewModel()));
         var cfModel = Assert.IsType<CashFlowStatementViewModel>(cfResult.Model);
         Assert.NotNull(cfModel.Result);
-
-        var pdResult = Assert.IsType<ViewResult>(await controller.PurchaseDiscountReport(new PurchaseDiscountReportViewModel
-        {
-            FromDate = new DateOnly(2026, 12, 1),
-            ToDate = new DateOnly(2026, 12, 31)
-        }));
-        var pdModel = Assert.IsType<PurchaseDiscountReportViewModel>(pdResult.Model);
-        Assert.NotNull(pdModel.Result);
-        Assert.True(pdModel.PeriodWarning.HasOpenPeriods);
-        Assert.True(pdModel.PeriodWarning.HasReopenedPeriods);
-        Assert.Contains("2026-12", pdModel.PeriodWarning.AffectedPeriodLabels);
     }
 
     [Fact]
@@ -454,7 +443,7 @@ public sealed class AccountingWebTests
         Assert.NotNull(authorize);
         Assert.Equal("AdminOnly", authorize.Policy);
 
-        foreach (var actionName in new[] { "IncomeStatement", "BalanceSheet", "CashFlowStatement", "PurchaseDiscountReport" })
+        foreach (var actionName in new[] { "IncomeStatement", "BalanceSheet", "CashFlowStatement" })
         {
             var method = typeof(AccountingController).GetMethod(actionName);
             Assert.NotNull(method);

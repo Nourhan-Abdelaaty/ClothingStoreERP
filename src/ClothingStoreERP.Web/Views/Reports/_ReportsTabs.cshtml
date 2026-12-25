@@ -1,0 +1,39 @@
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    var activeTab = ViewData["ReportsActiveTab"] as string ?? "SalesReport";
+}
+
+<nav class="erp-module-tabs" aria-label="@Localizer["Reports_Title"]">
+    @* Operational Reports *@
+    <a class="erp-module-tab @(activeTab == "SalesReport" ? "active" : null)"
+       asp-controller="Reports" asp-action="SalesReport"
+       aria-current="@(activeTab == "SalesReport" ? "true" : null)">@Localizer["Reports_SalesTitle"]</a>
+    <a class="erp-module-tab @(activeTab == "InventoryReport" ? "active" : null)"
+       asp-controller="Reports" asp-action="InventoryReport"
+       aria-current="@(activeTab == "InventoryReport" ? "true" : null)">@Localizer["Reports_InventoryTitle"]</a>
+    <a class="erp-module-tab @(activeTab == "PartyBalances" ? "active" : null)"
+       asp-controller="Reports" asp-action="PartyBalances"
+       aria-current="@(activeTab == "PartyBalances" ? "true" : null)">@Localizer["Reports_PartyBalancesTitle"]</a>
+    <span class="erp-module-tab-sep" aria-hidden="true"></span>
+    @* Financial Reports *@
+    <a class="erp-module-tab @(activeTab == "IncomeStatement" ? "active" : null)"
+       asp-controller="Accounting" asp-action="IncomeStatement"
+       aria-current="@(activeTab == "IncomeStatement" ? "true" : null)">@Localizer["Accounting_IncomeStatementTitle"]</a>
+    <a class="erp-module-tab @(activeTab == "BalanceSheet" ? "active" : null)"
+       asp-controller="Accounting" asp-action="BalanceSheet"
+       aria-current="@(activeTab == "BalanceSheet" ? "true" : null)">@Localizer["Accounting_BalanceSheetTitle"]</a>
+    <a class="erp-module-tab @(activeTab == "CashFlowStatement" ? "active" : null)"
+       asp-controller="Accounting" asp-action="CashFlowStatement"
+       aria-current="@(activeTab == "CashFlowStatement" ? "true" : null)">@Localizer["Accounting_CashFlowTitle"]</a>
+    <span class="erp-module-tab-sep" aria-hidden="true"></span>
+    @* Accounting Reports *@
+    <a class="erp-module-tab @(activeTab == "TrialBalance" ? "active" : null)"
+       asp-controller="Accounting" asp-action="TrialBalance"
+       aria-current="@(activeTab == "TrialBalance" ? "true" : null)">@Localizer["Accounting_TrialBalanceTitle"]</a>
+    <a class="erp-module-tab @(activeTab == "AccountLedger" ? "active" : null)"
+       asp-controller="Accounting" asp-action="AccountLedger"
+       aria-current="@(activeTab == "AccountLedger" ? "true" : null)">@Localizer["Accounting_AccountLedgerTitle"]</a>
+    <a class="erp-module-tab @(activeTab == "Reconciliation" ? "active" : null)"
+       asp-controller="Accounting" asp-action="Reconciliation"
+       aria-current="@(activeTab == "Reconciliation" ? "true" : null)">@Localizer["Accounting_ReconciliationTitle"]</a>
+</nav>

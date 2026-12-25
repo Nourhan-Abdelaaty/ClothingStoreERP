@@ -3,7 +3,7 @@
 @inject IStringLocalizer<SharedResource> Localizer
 @{
     ViewData["Title"] = Localizer["Accounting_ReconciliationTitle"];
-    ViewData["AccountingActiveTab"] = "Reconciliation";
+    ViewData["ReportsActiveTab"] = "Reconciliation";
     var isArabic = CultureInfo.CurrentUICulture.Name == "ar-EG";
     var hasCutoverDate = Model.Settings?.CutoverDate.HasValue == true;
     var ledgerFromDate = Model.Settings?.CutoverDate is DateOnly cutover && cutover <= Model.AsOfDate
@@ -45,7 +45,7 @@
     </div>
 </header>
 
-<partial name="_AccountingTabs" />
+<partial name="~/Views/Reports/_ReportsTabs.cshtml" />
 <partial name="_AccountingAlerts" />
 
 @if (!ViewData.ModelState.IsValid)

@@ -1,0 +1,176 @@
+@model InventoryReportViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Reports_InventoryTitle"];
+    ViewData["ReportsActiveTab"] = "InventoryReport";
+}
+
+<header class="erp-page-header d-flex flex-wrap align-items-start justify-content-between gap-3">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="erp-breadcrumb">
+                <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+                <li class="erp-breadcrumb-item">@Localizer["Reports_Title"]</li>
+                <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Reports_InventoryTitle"]</li>
+            </ol>
+        </nav>
+        <h1 class="erp-page-title">@Localizer["Reports_InventoryTitle"]</h1>
+        <p class="erp-page-subtitle">@Localizer["Reports_InventorySubtitle"]</p>
+    </div>
+    <div class="d-print-none">
+        <button type="button" class="btn btn-outline-secondary" onclick="window.print()">@Localizer["Common_Print"]</button>
+    </div>
+</header>
+
+<partial name="_ReportsTabs" />
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert mb-4" role="alert"></div>
+
+<form asp-controller="Reports" asp-action="InventoryReport" method="get" class="erp-filter-panel mb-4 d-print-none">
+    <div class="erp-filter-primary">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label asp-for="SearchQuery" class="form-label">@Localizer["Reports_SearchProduct"]</label>
+                <input asp-for="SearchQuery" class="form-control" placeholder="@Localizer["Reports_SearchPlaceholder"]" />
+            </div>
+            <div class="col-md-2">
+                <label asp-for="CategoryId" class="form-label">@Localizer["Reports_Category"]</label>
+                <select asp-for="CategoryId" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    @if (Model.Result is not null)
+                    {
+                        foreach (var cat in Model.Result.Categories)
+                        {
+                            <option value="@cat.Id">@cat.Name</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="StockFilter" class="form-label">@Localizer["Reports_StockStatus"]</label>
+                <select asp-for="StockFilter" class="form-select">
+                    <option value="All">@Localizer["Common_All"]</option>
+                    <option value="LowStock">@Localizer["Reports_Status_LowStock"]</option>
+                    <option value="OutOfStock">@Localizer["Reports_Status_OutOfStock"]</option>
+                    <option value="InStock">@Localizer["Reports_Status_InStock"]</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="LowStockThreshold" class="form-label">@Localizer["Reports_LowStockThreshold"]</label>
+                <input asp-for="LowStockThreshold" type="number" min="0" step="1" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
+                <a class="btn btn-outline-secondary" asp-controller="Reports" asp-action="InventoryReport">@Localizer["Common_Clear"]</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (Model.Result is not null)
+{
+    var r = Model.Result;
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="card erp-card h-100">
+                <div class="card-body">
+                    <div class="small text-muted mb-1">@Localizer["Reports_TotalInventoryValue"]</div>
+                    <div class="h4 fw-bold mb-1" dir="ltr">@r.TotalInventoryValue.ToString("N2") <small class="fs-6 text-muted">EGP</small></div>
+                    <div class="small text-muted">@Localizer["Reports_TotalUnits"]: <span dir="ltr">@r.TotalUnitsOnHand.ToString("0.##")</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card erp-card h-100">
+                <div class="card-body">
+                    <div class="small text-muted mb-1">@Localizer["Reports_ActiveVariants"]</div>
+                    <div class="h4 fw-bold mb-0" dir="ltr">@r.TotalVariants</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card erp-card h-100">
+                <div class="card-body">
+                    <div class="small text-muted mb-1">@Localizer["Reports_Status_LowStock"]</div>
+                    <div class="h4 fw-bold mb-1 text-warning" dir="ltr">@r.LowStockCount</div>
+                    <div class="small text-muted">@Localizer["Reports_ThresholdHint"]: &le; @r.LowStockThreshold.ToString("0.##")</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card erp-card h-100">
+                <div class="card-body">
+                    <div class="small text-muted mb-1">@Localizer["Reports_Status_OutOfStock"]</div>
+                    <div class="h4 fw-bold mb-0 text-danger" dir="ltr">@r.OutOfStockCount</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card erp-card">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">@Localizer["Reports_InventoryTitle"]</span>
+            <span class="small text-muted">@r.Rows.Count</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table erp-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col">@Localizer["Reports_Product"]</th>
+                        <th scope="col">@Localizer["Reports_Category"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Reports_QtyOnHand"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Reports_AvgCost"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Reports_TotalValue"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Reports_SellingPrice"]</th>
+                        <th scope="col">@Localizer["Reports_StockStatus"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (r.Rows.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">@Localizer["Reports_NoData"]</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var row in r.Rows)
+                        {
+                            <tr>
+                                <td>
+                                    <a asp-controller="Inventory" asp-action="Product" asp-route-id="@row.ProductId" class="fw-semibold text-decoration-none">@row.ProductName</a>
+                                    <div class="small text-muted" dir="ltr">
+                                        @row.Sku
+                                        @if (!string.IsNullOrWhiteSpace(row.Size) || !string.IsNullOrWhiteSpace(row.Color))
+                                        {
+                                            <span> · @string.Join(" / ", new[] { row.Size, row.Color }.Where(s => !string.IsNullOrWhiteSpace(s)))</span>
+                                        }
+                                    </div>
+                                </td>
+                                <td>@(row.CategoryName ?? "—")</td>
+                                <td class="erp-col-num fw-semibold" dir="ltr">@row.QuantityOnHand.ToString("0.##")</td>
+                                <td class="erp-col-num" dir="ltr">@row.AverageUnitCost.ToString("N2")</td>
+                                <td class="erp-col-num fw-semibold" dir="ltr">@row.TotalValue.ToString("N2")</td>
+                                <td class="erp-col-num text-muted" dir="ltr">@row.SellingPrice.ToString("N2")</td>
+                                <td>
+                                    @if (row.IsOutOfStock)
+                                    {
+                                        <span class="badge bg-danger-subtle text-danger">@Localizer["Reports_Status_OutOfStock"]</span>
+                                    }
+                                    else if (row.IsLowStock)
+                                    {
+                                        <span class="badge bg-warning-subtle text-warning-emphasis">@Localizer["Reports_Status_LowStock"]</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success-subtle text-success">@Localizer["Reports_Status_InStock"]</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

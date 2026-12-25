@@ -207,9 +207,20 @@ public static class SidebarNavigation
         "CashFlowStatement"
     ];
 
-    private static readonly string[] AccountingPurchaseDiscountReportActions =
+    private static readonly string[] ReportsSalesActions =
     [
-        "PurchaseDiscountReport"
+        "Index",
+        "SalesReport"
+    ];
+
+    private static readonly string[] ReportsInventoryActions =
+    [
+        "InventoryReport"
+    ];
+
+    private static readonly string[] ReportsPartyBalancesActions =
+    [
+        "PartyBalances"
     ];
 
     private static readonly string[] UserManagementActions =
@@ -396,7 +407,7 @@ public static class SidebarNavigation
                 Items: catalogItems,
                 IsCurrent: catalogItems.Any(item => item.IsActive)));
 
-            // 5. Accounting — daily ledger work, financial reports, and setup/governance
+            // 5. Accounting — daily journal entries and setup/governance
             var accountingItems = new List<SidebarNavigationItem>
             {
                 new(
@@ -405,42 +416,6 @@ public static class SidebarNavigation
                     "JournalEntries",
                     IsAccountingAction(controllerName, actionName, AccountingJournalActions),
                     SectionLabelResourceKey: "Sidebar_Section_Operations"),
-                new(
-                    "Accounting_AccountLedgerTitle",
-                    "Accounting",
-                    "AccountLedger",
-                    IsAccountingAction(controllerName, actionName, AccountingLedgerActions),
-                    SectionLabelResourceKey: "Sidebar_Section_Operations"),
-                new(
-                    "Accounting_TrialBalanceTitle",
-                    "Accounting",
-                    "TrialBalance",
-                    IsAccountingAction(controllerName, actionName, AccountingTrialBalanceActions),
-                    SectionLabelResourceKey: "Sidebar_Section_Operations"),
-                new(
-                    "Accounting_IncomeStatementTitle",
-                    "Accounting",
-                    "IncomeStatement",
-                    IsAccountingAction(controllerName, actionName, AccountingIncomeStatementActions),
-                    SectionLabelResourceKey: "Sidebar_Section_Reports"),
-                new(
-                    "Accounting_BalanceSheetTitle",
-                    "Accounting",
-                    "BalanceSheet",
-                    IsAccountingAction(controllerName, actionName, AccountingBalanceSheetActions),
-                    SectionLabelResourceKey: "Sidebar_Section_Reports"),
-                new(
-                    "Accounting_CashFlowTitle",
-                    "Accounting",
-                    "CashFlowStatement",
-                    IsAccountingAction(controllerName, actionName, AccountingCashFlowActions),
-                    SectionLabelResourceKey: "Sidebar_Section_Reports"),
-                new(
-                    "Accounting_PurchaseDiscountReportTitle",
-                    "Accounting",
-                    "PurchaseDiscountReport",
-                    IsAccountingAction(controllerName, actionName, AccountingPurchaseDiscountReportActions),
-                    SectionLabelResourceKey: "Sidebar_Section_Reports"),
                 new(
                     "Accounting_AccountsTitle",
                     "Accounting",
@@ -468,7 +443,73 @@ public static class SidebarNavigation
                 Items: accountingItems,
                 IsCurrent: accountingItems.Any(item => item.IsActive)));
 
-            // 6. Administration — Admin-only user management
+            // 6. Reports — centralized operational, financial, and accounting reports
+            var reportItems = new List<SidebarNavigationItem>
+            {
+                new(
+                    "Reports_SalesTitle",
+                    "Reports",
+                    "SalesReport",
+                    IsReportsAction(controllerName, actionName, ReportsSalesActions),
+                    SectionLabelResourceKey: "Sidebar_Section_OperationalReports"),
+                new(
+                    "Reports_InventoryTitle",
+                    "Reports",
+                    "InventoryReport",
+                    IsReportsAction(controllerName, actionName, ReportsInventoryActions),
+                    SectionLabelResourceKey: "Sidebar_Section_OperationalReports"),
+                new(
+                    "Reports_PartyBalancesTitle",
+                    "Reports",
+                    "PartyBalances",
+                    IsReportsAction(controllerName, actionName, ReportsPartyBalancesActions),
+                    SectionLabelResourceKey: "Sidebar_Section_OperationalReports"),
+                new(
+                    "Accounting_IncomeStatementTitle",
+                    "Accounting",
+                    "IncomeStatement",
+                    IsAccountingAction(controllerName, actionName, AccountingIncomeStatementActions),
+                    SectionLabelResourceKey: "Sidebar_Section_FinancialReports"),
+                new(
+                    "Accounting_BalanceSheetTitle",
+                    "Accounting",
+                    "BalanceSheet",
+                    IsAccountingAction(controllerName, actionName, AccountingBalanceSheetActions),
+                    SectionLabelResourceKey: "Sidebar_Section_FinancialReports"),
+                new(
+                    "Accounting_CashFlowTitle",
+                    "Accounting",
+                    "CashFlowStatement",
+                    IsAccountingAction(controllerName, actionName, AccountingCashFlowActions),
+                    SectionLabelResourceKey: "Sidebar_Section_FinancialReports"),
+                new(
+                    "Accounting_TrialBalanceTitle",
+                    "Accounting",
+                    "TrialBalance",
+                    IsAccountingAction(controllerName, actionName, AccountingTrialBalanceActions),
+                    SectionLabelResourceKey: "Sidebar_Section_AccountingReports"),
+                new(
+                    "Accounting_AccountLedgerTitle",
+                    "Accounting",
+                    "AccountLedger",
+                    IsAccountingAction(controllerName, actionName, AccountingLedgerActions),
+                    SectionLabelResourceKey: "Sidebar_Section_AccountingReports"),
+                new(
+                    "Accounting_ReconciliationTitle",
+                    "Accounting",
+                    "Reconciliation",
+                    IsAccountingAction(controllerName, actionName, AccountingReconciliationActions),
+                    SectionLabelResourceKey: "Sidebar_Section_AccountingReports")
+            };
+
+            groups.Add(new SidebarNavigationGroup(
+                Key: "reports",
+                LabelResourceKey: "Reports_Title",
+                IconName: "module-reports",
+                Items: reportItems,
+                IsCurrent: reportItems.Any(item => item.IsActive)));
+
+            // 7. Administration — Admin-only user management
             var adminItems = new List<SidebarNavigationItem>
             {
                 new(
@@ -665,7 +706,9 @@ public static class SidebarNavigation
             ("Accounting", "IncomeStatement") => "accounting-income-statement",
             ("Accounting", "BalanceSheet") => "accounting-balance-sheet",
             ("Accounting", "CashFlowStatement") => "accounting-cash-flow",
-            ("Accounting", "PurchaseDiscountReport") => "accounting-purchase-discounts",
+            ("Reports", "SalesReport") => "reports-sales",
+            ("Reports", "InventoryReport") => "reports-inventory",
+            ("Reports", "PartyBalances") => "reports-balances",
             ("Accounting", "Accounts") => "accounting-accounts",
             ("Accounting", "OpeningBalances") => "accounting-opening",
             ("Accounting", "Periods") => "accounting-periods",
@@ -706,6 +749,12 @@ public static class SidebarNavigation
     private static bool IsAccountingAction(string controller, string action, string[] allowedActions)
     {
         return string.Equals(controller, "Accounting", StringComparison.OrdinalIgnoreCase)
+            && allowedActions.Contains(action, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static bool IsReportsAction(string controller, string action, string[] allowedActions)
+    {
+        return string.Equals(controller, "Reports", StringComparison.OrdinalIgnoreCase)
             && allowedActions.Contains(action, StringComparer.OrdinalIgnoreCase);
     }
 

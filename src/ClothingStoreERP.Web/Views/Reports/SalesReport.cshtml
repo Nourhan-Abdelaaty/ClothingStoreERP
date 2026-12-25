@@ -1,0 +1,195 @@
+@model SalesReportViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Reports_SalesTitle"];
+    ViewData["ReportsActiveTab"] = "SalesReport";
+
+    string PaymentMethodLabel(SalesPaymentMethod method) => method switch
+    {
+        SalesPaymentMethod.Cash => Localizer["Reports_PaymentMethod_Cash"].Value,
+        SalesPaymentMethod.BankTransfer => Localizer["Reports_PaymentMethod_BankTransfer"].Value,
+        SalesPaymentMethod.VodafoneCash => Localizer["Reports_PaymentMethod_VodafoneCash"].Value,
+        SalesPaymentMethod.CustomerCredit => Localizer["Reports_PaymentMethod_CustomerCredit"].Value,
+        _ => method.ToString()
+    };
+}
+
+<header class="erp-page-header d-flex flex-wrap align-items-start justify-content-between gap-3">
+    <div>
+        <nav aria-label="breadcrumb">
+            <ol class="erp-breadcrumb">
+                <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+                <li class="erp-breadcrumb-item">@Localizer["Reports_Title"]</li>
+                <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Reports_SalesTitle"]</li>
+            </ol>
+        </nav>
+        <h1 class="erp-page-title">@Localizer["Reports_SalesTitle"]</h1>
+        <p class="erp-page-subtitle">@Localizer["Reports_SalesSubtitle"]</p>
+    </div>
+    <div class="d-print-none">
+        <button type="button" class="btn btn-outline-secondary" onclick="window.print()">@Localizer["Common_Print"]</button>
+    </div>
+</header>
+
+<partial name="_ReportsTabs" />
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert mb-4" role="alert"></div>
+
+<form asp-controller="Reports" asp-action="SalesReport" method="get" class="erp-filter-panel mb-4 d-print-none">
+    <div class="erp-filter-primary">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label asp-for="FromDate" class="form-label">@Localizer["Common_FromDate"]</label>
+                <input asp-for="FromDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-4">
+                <label asp-for="ToDate" class="form-label">@Localizer["Common_ToDate"]</label>
+                <input asp-for="ToDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
+                <a class="btn btn-outline-secondary" asp-controller="Reports" asp-action="SalesReport">@Localizer["Common_Clear"]</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (Model.Result is not null)
+{
+    var r = Model.Result;
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3">
+            <div class="card erp-card h-100">
+                <div class="card-body">
+                    <div class="small text-muted mb-1">@Localizer["Reports_NetSales"]</div>
+                    <div class="h4 fw-bold mb-1" dir="ltr">@r.NetSales.ToString("N2") <small class="fs-6 text-muted">EGP</small></div>
+                    <div class="small text-muted">@Localizer["Reports_InvoicesCount"]: @r.InvoiceCount · @Localizer["Reports_ReturnsCount"]: @r.ReturnCount</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card erp-card h-100">
+                <div class="card-body">
+                    <div class="small text-muted mb-1">@Localizer["Reports_EstimatedGrossProfit"]</div>
+                    <div class="h4 fw-bold mb-1" dir="ltr">@r.EstimatedGrossProfit.ToString("N2") <small class="fs-6 text-muted">EGP</small></div>
+                    <div class="small text-muted">@Localizer["Reports_TotalCogs"]: <span dir="ltr">@r.TotalCogs.ToString("N2")</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card erp-card h-100">
+                <div class="card-body">
+                    <div class="small text-muted mb-1">@Localizer["Reports_AverageOrderValue"]</div>
+                    <div class="h4 fw-bold mb-1" dir="ltr">@r.AverageOrderValue.ToString("N2") <small class="fs-6 text-muted">EGP</small></div>
+                    <div class="small text-muted">@Localizer["Reports_SalesDiscounts"]: <span dir="ltr">@r.SalesDiscounts.ToString("N2")</span></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-sm-6 col-xl-3">
+            <div class="card erp-card h-100">
+                <div class="card-body">
+                    <div class="small text-muted mb-1">@Localizer["Reports_TotalCollections"]</div>
+                    <div class="h4 fw-bold mb-1" dir="ltr">@r.TotalCollections.ToString("N2") <small class="fs-6 text-muted">EGP</small></div>
+                    <div class="small text-muted">@Localizer["Reports_SalesReturns"]: <span dir="ltr">@r.SalesReturns.ToString("N2")</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card erp-card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">@Localizer["Reports_PaymentBreakdown"]</span>
+                    <span class="small text-muted" dir="ltr">@r.FromDate.ToString("yyyy-MM-dd") — @r.ToDate.ToString("yyyy-MM-dd")</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table erp-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">@Localizer["Reports_PaymentMethod"]</th>
+                                <th scope="col" class="erp-col-num">@Localizer["Reports_Count"]</th>
+                                <th scope="col" class="erp-col-num">@Localizer["Accounting_Amount"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (r.PaymentMethods.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="3" class="text-center text-muted py-4">@Localizer["Reports_NoData"]</td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var pm in r.PaymentMethods)
+                                {
+                                    <tr>
+                                        <td>@PaymentMethodLabel(pm.PaymentMethod)</td>
+                                        <td class="erp-col-num" dir="ltr">@pm.PaymentCount</td>
+                                        <td class="erp-col-num fw-semibold" dir="ltr">@pm.TotalAmount.ToString("N2")</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                        @if (r.PaymentMethods.Count > 0)
+                        {
+                            <tfoot>
+                                <tr class="fw-bold">
+                                    <td>@Localizer["Common_Total"]</td>
+                                    <td></td>
+                                    <td class="erp-col-num" dir="ltr">@r.TotalCollections.ToString("N2")</td>
+                                </tr>
+                            </tfoot>
+                        }
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card erp-card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">@Localizer["Reports_TopProducts"]</span>
+                    <span class="small text-muted">@Localizer["Reports_TopProductsHint"]</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table erp-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th scope="col">@Localizer["Reports_Product"]</th>
+                                <th scope="col" class="erp-col-num">@Localizer["Reports_QtySold"]</th>
+                                <th scope="col" class="erp-col-num">@Localizer["Reports_NetRevenue"]</th>
+                                <th scope="col" class="erp-col-num">@Localizer["Reports_Cogs"]</th>
+                                <th scope="col" class="erp-col-num">@Localizer["Reports_EstProfit"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (r.TopProducts.Count == 0)
+                            {
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">@Localizer["Reports_NoData"]</td>
+                                </tr>
+                            }
+                            else
+                            {
+                                @foreach (var item in r.TopProducts)
+                                {
+                                    <tr>
+                                        <td>
+                                            <a asp-controller="Catalog" asp-action="Details" asp-route-id="@item.ProductId" class="fw-semibold text-decoration-none">@item.ProductName</a>
+                                            <div class="small text-muted" dir="ltr">@item.Sku</div>
+                                        </td>
+                                        <td class="erp-col-num" dir="ltr">@item.QuantitySold.ToString("0.##")</td>
+                                        <td class="erp-col-num" dir="ltr">@item.NetRevenue.ToString("N2")</td>
+                                        <td class="erp-col-num text-muted" dir="ltr">@item.CogsTotal.ToString("N2")</td>
+                                        <td class="erp-col-num fw-semibold" dir="ltr">@item.EstimatedProfit.ToString("N2")</td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+}

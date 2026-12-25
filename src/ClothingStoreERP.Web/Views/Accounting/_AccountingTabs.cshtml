@@ -8,26 +8,6 @@
     <a class="erp-module-tab @(activeTab == "JournalEntries" ? "active" : null)"
        asp-controller="Accounting" asp-action="JournalEntries"
        aria-current="@(activeTab == "JournalEntries" ? "true" : null)">@Localizer["Accounting_JournalEntriesTitle"]</a>
-    <a class="erp-module-tab @(activeTab == "AccountLedger" ? "active" : null)"
-       asp-controller="Accounting" asp-action="AccountLedger"
-       aria-current="@(activeTab == "AccountLedger" ? "true" : null)">@Localizer["Accounting_AccountLedgerTitle"]</a>
-    <a class="erp-module-tab @(activeTab == "TrialBalance" ? "active" : null)"
-       asp-controller="Accounting" asp-action="TrialBalance"
-       aria-current="@(activeTab == "TrialBalance" ? "true" : null)">@Localizer["Accounting_TrialBalanceTitle"]</a>
-    <span class="erp-module-tab-sep" aria-hidden="true"></span>
-    @* Financial Reports *@
-    <a class="erp-module-tab @(activeTab == "IncomeStatement" ? "active" : null)"
-       asp-controller="Accounting" asp-action="IncomeStatement"
-       aria-current="@(activeTab == "IncomeStatement" ? "true" : null)">@Localizer["Accounting_IncomeStatementTitle"]</a>
-    <a class="erp-module-tab @(activeTab == "BalanceSheet" ? "active" : null)"
-       asp-controller="Accounting" asp-action="BalanceSheet"
-       aria-current="@(activeTab == "BalanceSheet" ? "true" : null)">@Localizer["Accounting_BalanceSheetTitle"]</a>
-    <a class="erp-module-tab @(activeTab == "CashFlowStatement" ? "active" : null)"
-       asp-controller="Accounting" asp-action="CashFlowStatement"
-       aria-current="@(activeTab == "CashFlowStatement" ? "true" : null)">@Localizer["Accounting_CashFlowTitle"]</a>
-    <a class="erp-module-tab @(activeTab == "PurchaseDiscountReport" ? "active" : null)"
-       asp-controller="Accounting" asp-action="PurchaseDiscountReport"
-       aria-current="@(activeTab == "PurchaseDiscountReport" ? "true" : null)">@Localizer["Accounting_PurchaseDiscountReportTitle"]</a>
     <span class="erp-module-tab-sep" aria-hidden="true"></span>
     @* Setup & Structure *@
     <a class="erp-module-tab @(activeTab == "Accounts" ? "active" : null)"

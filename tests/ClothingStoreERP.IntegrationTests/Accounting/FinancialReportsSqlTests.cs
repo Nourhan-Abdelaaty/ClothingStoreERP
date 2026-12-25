@@ -375,7 +375,9 @@ public sealed class FinancialReportsSqlTests
                      "/Accounting/IncomeStatement",
                      "/Accounting/BalanceSheet",
                      "/Accounting/CashFlowStatement",
-                     "/Accounting/PurchaseDiscountReport"
+                     "/Reports/SalesReport",
+                     "/Reports/InventoryReport",
+                     "/Reports/PartyBalances"
                  })
         {
             var response = await client.GetAsync(path);

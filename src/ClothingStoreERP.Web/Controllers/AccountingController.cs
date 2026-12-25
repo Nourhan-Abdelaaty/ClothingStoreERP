@@ -731,38 +731,6 @@ public sealed class AccountingController : Controller
         return View(model);
     }
 
-    [HttpGet]
-    public async Task<IActionResult> PurchaseDiscountReport(PurchaseDiscountReportViewModel model, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(model);
-        var today = DateOnly.FromDateTime(DateTime.Today);
-        if (model.FromDate == default)
-        {
-            model.FromDate = new DateOnly(today.Year, 1, 1);
-        }
-
-        if (model.ToDate == default)
-        {
-            model.ToDate = today;
-        }
-
-        var result = await _accounting.GetPurchaseDiscountReportAsync(
-            new PurchaseDiscountReportCriteria(model.FromDate, model.ToDate),
-            cancellationToken);
-
-        if (result.Succeeded && result.Value is not null)
-        {
-            model.Result = result.Value;
-            model.PeriodWarning = await BuildPeriodWarningFromPeriodsAsync(model.FromDate, model.ToDate, cancellationToken);
-        }
-        else
-        {
-            AddAccountingErrors(result.Errors);
-        }
-
-        return View(model);
-    }
-
     private async Task<FinancialReportPeriodWarningDto> BuildPeriodWarningFromPeriodsAsync(
         DateOnly fromDate,
         DateOnly toDate,

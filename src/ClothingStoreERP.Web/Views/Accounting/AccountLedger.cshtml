@@ -3,7 +3,7 @@
 @inject IStringLocalizer<SharedResource> Localizer
 @{
     ViewData["Title"] = Localizer["Accounting_AccountLedgerTitle"];
-    ViewData["AccountingActiveTab"] = "AccountLedger";
+    ViewData["ReportsActiveTab"] = "AccountLedger";
     var isArabic = CultureInfo.CurrentUICulture.Name == "ar-EG";
     var numCulture = CultureInfo.InvariantCulture;
     var totalPages = Model.Result is not null && Model.Result.Lines.PageSize > 0
@@ -32,7 +32,7 @@
     <p class="erp-page-subtitle">@Localizer["Accounting_AccountLedgerSubtitle"]</p>
 </header>
 
-<partial name="_AccountingTabs" />
+<partial name="~/Views/Reports/_ReportsTabs.cshtml" />
 <partial name="_AccountingAlerts" />
 
 <div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert mb-4" role="alert"></div>

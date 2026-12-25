@@ -4,6 +4,7 @@ using ClothingStoreERP.Application.Catalog;
 using ClothingStoreERP.Application.Dashboard;
 using ClothingStoreERP.Application.Inventory;
 using ClothingStoreERP.Application.Purchasing;
+using ClothingStoreERP.Application.Reports;
 using ClothingStoreERP.Application.Sales;
 using ClothingStoreERP.Infrastructure.Accounting;
 using ClothingStoreERP.Infrastructure.Catalog;
@@ -12,6 +13,7 @@ using ClothingStoreERP.Infrastructure.Identity;
 using ClothingStoreERP.Infrastructure.Inventory;
 using ClothingStoreERP.Infrastructure.Persistence;
 using ClothingStoreERP.Infrastructure.Purchasing;
+using ClothingStoreERP.Infrastructure.Reports;
 using ClothingStoreERP.Infrastructure.Sales;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -69,6 +71,8 @@ public static class DependencyInjection
         services.AddScoped<IAccountingIntegrationSetupWorkflow, AccountingIntegrationSetupWorkflow>();
         services.AddScoped<IDashboardStore, DashboardStore>();
         services.AddScoped<IDashboardUseCases, DashboardUseCases>();
+        services.AddScoped<IReportsStore, ReportsStore>();
+        services.AddScoped<IReportsUseCases, ReportsUseCases>();
 
         return services;
     }
