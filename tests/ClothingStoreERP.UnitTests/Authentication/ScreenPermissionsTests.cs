@@ -40,7 +40,7 @@ public sealed class ScreenPermissionsTests
         var groups = SidebarNavigation.Build(cashierUser, "Sales", "Pos", allowed);
         var groupKeys = groups.Select(g => g.Key).ToList();
 
-        Assert.Contains("main", groupKeys);
+        Assert.DoesNotContain("main", groupKeys);
         Assert.Contains("sales", groupKeys);
         Assert.Contains("help", groupKeys);
         Assert.DoesNotContain("inventory", groupKeys);

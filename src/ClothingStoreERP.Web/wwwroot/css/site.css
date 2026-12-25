@@ -4442,3 +4442,182 @@ html[dir="rtl"] .pos-product-picker .ts-wrapper.single .ts-control {
 .erp-confirm-modal.show .modal-dialog {
     transform: scale(1) translateY(0);
 }
+
+/* ==========================================================================
+   User Management & Password Form Pages
+   ========================================================================== */
+
+.erp-form-card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 1.15rem 1.5rem;
+    background-color: var(--erp-surface-subtle);
+    border-bottom: 1px solid var(--erp-line-subtle);
+    border-start-start-radius: calc(0.75rem - 1px);
+    border-start-end-radius: calc(0.75rem - 1px);
+}
+
+.erp-form-card-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: 0 0 2.5rem;
+    border-radius: 0.65rem;
+    background-color: var(--erp-terracotta-soft);
+    color: var(--erp-terracotta-dark);
+}
+
+.erp-form-card-title {
+    margin: 0;
+    color: var(--erp-navy);
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.erp-form-card-subtitle {
+    margin: 0.15rem 0 0;
+    color: var(--erp-muted);
+    font-size: 0.85rem;
+    line-height: 1.4;
+}
+
+.erp-form-card-body {
+    padding: 1.5rem;
+}
+
+.erp-form-section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0 0 0.85rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px dashed var(--erp-line-subtle);
+    color: var(--erp-navy);
+    font-size: 0.9rem;
+    font-weight: 700;
+}
+
+.erp-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.65rem;
+    padding-top: 1.25rem;
+    margin-top: 0.5rem;
+    border-top: 1px solid var(--erp-line-subtle);
+}
+
+.erp-optional-tag {
+    margin-inline-start: 0.35rem;
+    padding: 0.1rem 0.45rem;
+    border-radius: 999px;
+    background-color: #eef1f4;
+    color: var(--erp-muted);
+    font-size: 0.72rem;
+    font-weight: 600;
+    vertical-align: middle;
+}
+
+.erp-user-summary-card .card-body {
+    padding: 1.35rem;
+}
+
+.erp-user-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3rem;
+    height: 3rem;
+    flex: 0 0 3rem;
+    border-radius: 0.85rem;
+    background: linear-gradient(135deg, var(--erp-navy) 0%, var(--erp-navy-muted) 100%);
+    color: #fff;
+    font-size: 1.15rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.erp-user-info-card {
+    background-color: var(--erp-surface);
+    border: 1px solid var(--erp-line-subtle);
+    border-radius: 0.75rem;
+    padding: 1.15rem 1.25rem;
+}
+
+.erp-user-info-card-info {
+    background-color: #f3f7fa;
+    border-color: #cfe0ec;
+    color: #1f4660;
+}
+
+.erp-user-info-card-warning {
+    background-color: #fdf8ec;
+    border-color: #f0dfa8;
+    color: #6c510a;
+}
+
+.erp-user-info-title {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0 0 0.45rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--erp-navy);
+}
+
+.erp-user-info-card-info .erp-user-info-title {
+    color: #173a52;
+}
+
+.erp-user-info-card-warning .erp-user-info-title {
+    color: #664d03;
+}
+
+.erp-user-info-text {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.6;
+    color: var(--erp-ink-soft);
+}
+
+.erp-user-info-card-info .erp-user-info-text {
+    color: #25506d;
+}
+
+.erp-user-info-card-warning .erp-user-info-text {
+    color: #664d03;
+}
+
+.erp-switch-panel {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.85rem 1rem;
+    background-color: var(--erp-surface-subtle);
+    border: 1px solid var(--erp-line-subtle);
+    border-radius: 0.65rem;
+}
+
+.erp-switch-panel .form-check {
+    margin-bottom: 0;
+}
+
+.app-main .password-input-group .form-control {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+}
+
+.app-main .password-input-group .password-toggle {
+    min-width: 4.5rem;
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    border-start-end-radius: 0.5rem;
+    border-end-end-radius: 0.5rem;
+    font-size: 0.82rem;
+}

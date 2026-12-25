@@ -5,6 +5,9 @@ public static class ScreenPermissions
     public const string ClaimType = "screen_permission";
     public const string AdminRoleName = "Admin";
 
+    // Home / Dashboard
+    public const string HomeDashboard = "screen.home.dashboard";
+
     // Sales & POS
     public const string SalesPos = "screen.sales.pos";
     public const string SalesInvoices = "screen.sales.invoices";
@@ -66,6 +69,10 @@ public static class ScreenPermissionCatalog
 {
     public static IReadOnlyList<ScreenGroupDefinition> Groups { get; } =
     [
+        new("main", "Navigation_MainGroup",
+        [
+            new(ScreenPermissions.HomeDashboard, "main", "Navigation_Home")
+        ]),
         new("sales", "Sales_Title",
         [
             new(ScreenPermissions.SalesPos, "sales", "Sales_PosTitle"),

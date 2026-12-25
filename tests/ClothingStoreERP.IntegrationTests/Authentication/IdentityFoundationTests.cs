@@ -49,10 +49,10 @@ public sealed class IdentityFoundationTests : IClassFixture<IdentityWebApplicati
     {
         var options = _factory.Services.GetRequiredService<IOptions<IdentityOptions>>().Value.Password;
 
-        Assert.Equal(12, options.RequiredLength);
-        Assert.True(options.RequireUppercase);
-        Assert.True(options.RequireLowercase);
-        Assert.True(options.RequireDigit);
+        Assert.Equal(1, options.RequiredLength);
+        Assert.False(options.RequireUppercase);
+        Assert.False(options.RequireLowercase);
+        Assert.False(options.RequireDigit);
         Assert.False(options.RequireNonAlphanumeric);
         Assert.Equal(0, options.RequiredUniqueChars);
     }

@@ -4477,7 +4477,7 @@
     <value>تأكيد كلمة المرور</value>
   </data>
   <data name="Account_PasswordPolicyHint" xml:space="preserve">
-    <value>متطلبات كلمة المرور: 12 حرفًا على الأقل، وتتضمن حرفًا كبيرًا وحرفًا صغيرًا ورقمًا.</value>
+    <value>يمكنك إدخال أي كلمة مرور بدون شروط تعقيد أو طول محدد.</value>
   </data>
   <data name="Account_ChangePasswordSuccess" xml:space="preserve">
     <value>تم تحديث كلمة المرور بنجاح.</value>
@@ -4564,7 +4564,7 @@
     <value>كلمة المرور الحالية غير صحيحة.</value>
   </data>
   <data name="Users_Error_PasswordPolicy" xml:space="preserve">
-    <value>كلمة المرور لا تستوفي السياسة المطلوبة (12 حرفًا على الأقل، حرف كبير، حرف صغير، ورقم).</value>
+    <value>كلمة المرور غير صالحة. يرجى إدخال كلمة مرور أخرى.</value>
   </data>
   <data name="Users_Error_PasswordConfirmMismatch" xml:space="preserve">
     <value>كلمة المرور وتأكيد كلمة المرور غير متطابقتين.</value>

@@ -12,7 +12,21 @@
             <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Users_CreateUser"]</li>
         </ol>
     </nav>
-    <h1 class="erp-page-title">@Localizer["Users_CreateUser"]</h1>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Users_CreateUser"]</h1>
+            <p class="erp-page-subtitle mb-0">@Localizer["Users_Subtitle"]</p>
+        </div>
+        <div class="erp-page-actions">
+            <a class="btn btn-outline-secondary erp-btn-icon" asp-controller="Users" asp-action="Index">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 12H5"></path>
+                    <path d="m12 19-7-7 7-7"></path>
+                </svg>
+                <span>@Localizer["Users_Title"]</span>
+            </a>
+        </div>
+    </div>
 </header>
 
 @if (!ViewData.ModelState.IsValid)
@@ -20,51 +34,137 @@
     <div asp-validation-summary="All" class="alert alert-danger erp-alert mb-4" role="alert"></div>
 }
 
-<div class="card erp-card" style="max-width: 36rem;">
-    <div class="card-body">
-        <div class="alert alert-info small mb-3" role="note">@Localizer["Users_ManageRolesHint"]</div>
-        <div class="alert alert-light border small mb-3" role="note">@Localizer["Account_PasswordPolicyHint"]</div>
-        <form asp-controller="Users" asp-action="Create" method="post" class="vstack gap-3">
-            <div>
-                <label asp-for="UserName" class="form-label">@Localizer["Users_UserName"] <span class="text-danger">*</span></label>
-                <input asp-for="UserName" class="form-control" autocomplete="off" dir="ltr" required />
-                <span asp-validation-for="UserName" class="text-danger small"></span>
+<div class="row g-4 align-items-start">
+    <div class="col-12 col-lg-8">
+        <div class="card erp-card">
+            <div class="erp-form-card-header">
+                <div class="erp-form-card-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="9" cy="7" r="4"></circle>
+                        <line x1="19" y1="8" x2="19" y2="14"></line>
+                        <line x1="22" y1="11" x2="16" y2="11"></line>
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="erp-form-card-title">@Localizer["Users_CreateUser"]</h2>
+                    <p class="erp-form-card-subtitle">@Localizer["Users_UserName"] &middot; @Localizer["Users_Role"]</p>
+                </div>
             </div>
 
-            <div>
-                <label asp-for="Email" class="form-label">@Localizer["Users_Email"] <span class="text-danger">*</span></label>
-                <input asp-for="Email" type="email" class="form-control" autocomplete="off" dir="ltr" required />
-                <span asp-validation-for="Email" class="text-danger small"></span>
+            <div class="erp-form-card-body">
+                <form asp-controller="Users" asp-action="Create" method="post">
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label asp-for="UserName" class="form-label">
+                                @Localizer["Users_UserName"] <span class="text-danger">*</span>
+                            </label>
+                            <input asp-for="UserName" class="form-control" autocomplete="off" dir="ltr" required />
+                            <span asp-validation-for="UserName" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <label asp-for="Email" class="form-label">
+                                @Localizer["Users_Email"]
+                                <span class="erp-optional-tag">@Localizer["Common_Optional"]</span>
+                            </label>
+                            <input asp-for="Email" type="email" class="form-control" autocomplete="off" dir="ltr" placeholder="name@example.com" />
+                            <span asp-validation-for="Email" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="col-12">
+                            <label asp-for="RoleId" class="form-label">
+                                @Localizer["Users_SelectRole"] <span class="text-danger">*</span>
+                            </label>
+                            <select asp-for="RoleId" class="form-select" required>
+                                <option value="">@Localizer["Users_SelectRolePlaceholder"]</option>
+                                @foreach (var role in Model.AvailableRoles)
+                                {
+                                    <option value="@role.Id">@role.Name</option>
+                                }
+                            </select>
+                            <span asp-validation-for="RoleId" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="col-12 pt-2">
+                            <h3 class="erp-form-section-title">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                                </svg>
+                                <span>@Localizer["Account_NewPassword"]</span>
+                            </h3>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <label asp-for="Password" class="form-label">
+                                @Localizer["Account_NewPassword"] <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group password-input-group">
+                                <input asp-for="Password" id="Password" type="password" class="form-control" autocomplete="new-password" dir="ltr" required />
+                                <button type="button"
+                                        class="btn password-toggle"
+                                        data-password-toggle
+                                        aria-controls="Password"
+                                        aria-pressed="false"
+                                        aria-label="@Localizer["Password_ShowAccessible"]">
+                                    @Localizer["Password_Show"]
+                                </button>
+                            </div>
+                            <span asp-validation-for="Password" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <label asp-for="ConfirmPassword" class="form-label">
+                                @Localizer["Account_ConfirmPassword"] <span class="text-danger">*</span>
+                            </label>
+                            <div class="input-group password-input-group">
+                                <input asp-for="ConfirmPassword" id="ConfirmPassword" type="password" class="form-control" autocomplete="new-password" dir="ltr" required />
+                                <button type="button"
+                                        class="btn password-toggle"
+                                        data-password-toggle
+                                        aria-controls="ConfirmPassword"
+                                        aria-pressed="false"
+                                        aria-label="@Localizer["Password_ShowAccessible"]">
+                                    @Localizer["Password_Show"]
+                                </button>
+                            </div>
+                            <span asp-validation-for="ConfirmPassword" class="text-danger small d-block mt-1"></span>
+                        </div>
+                    </div>
+
+                    <div class="erp-form-actions">
+                        <button type="submit" class="btn btn-primary px-4">@Localizer["Users_CreateUser"]</button>
+                        <a class="btn btn-outline-secondary" asp-controller="Users" asp-action="Index">@Localizer["Common_Cancel"]</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <div class="vstack gap-3">
+            <div class="erp-user-info-card erp-user-info-card-info" role="note">
+                <h3 class="erp-user-info-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                    <span>@Localizer["Users_Role"]</span>
+                </h3>
+                <p class="erp-user-info-text">@Localizer["Users_ManageRolesHint"]</p>
             </div>
 
-            <div>
-                <label asp-for="RoleId" class="form-label">@Localizer["Users_SelectRole"] <span class="text-danger">*</span></label>
-                <select asp-for="RoleId" class="form-select" required>
-                    <option value="">@Localizer["Users_SelectRolePlaceholder"]</option>
-                    @foreach (var role in Model.AvailableRoles)
-                    {
-                        <option value="@role.Id">@role.Name</option>
-                    }
-                </select>
-                <span asp-validation-for="RoleId" class="text-danger small"></span>
+            <div class="erp-user-info-card" role="note">
+                <h3 class="erp-user-info-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                    </svg>
+                    <span>@Localizer["Account_NewPassword"]</span>
+                </h3>
+                <p class="erp-user-info-text">@Localizer["Account_PasswordPolicyHint"]</p>
             </div>
-
-            <div>
-                <label asp-for="Password" class="form-label">@Localizer["Account_NewPassword"] <span class="text-danger">*</span></label>
-                <input asp-for="Password" type="password" class="form-control" autocomplete="new-password" dir="ltr" required />
-                <span asp-validation-for="Password" class="text-danger small"></span>
-            </div>
-
-            <div>
-                <label asp-for="ConfirmPassword" class="form-label">@Localizer["Account_ConfirmPassword"] <span class="text-danger">*</span></label>
-                <input asp-for="ConfirmPassword" type="password" class="form-control" autocomplete="new-password" dir="ltr" required />
-                <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
-            </div>
-
-            <div class="d-flex gap-2 pt-2">
-                <button type="submit" class="btn btn-primary">@Localizer["Users_CreateUser"]</button>
-                <a class="btn btn-outline-secondary" asp-controller="Users" asp-action="Index">@Localizer["Common_Cancel"]</a>
-            </div>
-        </form>
+        </div>
     </div>
 </div>

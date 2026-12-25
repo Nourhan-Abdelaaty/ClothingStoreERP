@@ -2,6 +2,9 @@
 @inject IStringLocalizer<SharedResource> Localizer
 @{
     ViewData["Title"] = Localizer["Users_EditUser"];
+    var initial = string.IsNullOrWhiteSpace(Model.UserName)
+        ? "U"
+        : Model.UserName.Trim()[0].ToString().ToUpperInvariant();
 }
 
 <header class="erp-page-header">
@@ -12,7 +15,21 @@
             <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Users_EditUser"]</li>
         </ol>
     </nav>
-    <h1 class="erp-page-title">@Localizer["Users_EditUser"]</h1>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Users_EditUser"]</h1>
+            <p class="erp-page-subtitle mb-0"><strong dir="ltr">@Model.UserName</strong></p>
+        </div>
+        <div class="erp-page-actions">
+            <a class="btn btn-outline-secondary erp-btn-icon" asp-controller="Users" asp-action="Index">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 12H5"></path>
+                    <path d="m12 19-7-7 7-7"></path>
+                </svg>
+                <span>@Localizer["Users_Title"]</span>
+            </a>
+        </div>
+    </div>
 </header>
 
 @if (!ViewData.ModelState.IsValid)
@@ -20,38 +37,96 @@
     <div asp-validation-summary="All" class="alert alert-danger erp-alert mb-4" role="alert"></div>
 }
 
-<div class="card erp-card" style="max-width: 36rem;">
-    <div class="card-body">
-        <form asp-controller="Users" asp-action="Edit" method="post" class="vstack gap-3">
-            <input type="hidden" asp-for="UserId" />
-
-            <div>
-                <label class="form-label">@Localizer["Users_UserName"]</label>
-                <input value="@Model.UserName" class="form-control" dir="ltr" readonly disabled />
+<div class="row g-4 align-items-start">
+    <div class="col-12 col-lg-8">
+        <div class="card erp-card">
+            <div class="erp-form-card-header">
+                <div class="erp-form-card-icon" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 20h9"></path>
+                        <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="erp-form-card-title">@Localizer["Users_EditUser"]</h2>
+                    <p class="erp-form-card-subtitle" dir="ltr">@Model.UserName</p>
+                </div>
             </div>
 
-            <div>
-                <label asp-for="Email" class="form-label">@Localizer["Users_Email"] <span class="text-danger">*</span></label>
-                <input asp-for="Email" type="email" class="form-control" autocomplete="off" dir="ltr" required />
-                <span asp-validation-for="Email" class="text-danger small"></span>
+            <div class="erp-form-card-body">
+                <form asp-controller="Users" asp-action="Edit" method="post">
+                    <input type="hidden" asp-for="UserId" />
+
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label">@Localizer["Users_UserName"]</label>
+                            <input value="@Model.UserName" class="form-control bg-light" dir="ltr" readonly disabled />
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <label asp-for="Email" class="form-label">
+                                @Localizer["Users_Email"]
+                                <span class="erp-optional-tag">@Localizer["Common_Optional"]</span>
+                            </label>
+                            <input asp-for="Email" type="email" class="form-control" autocomplete="off" dir="ltr" placeholder="name@example.com" />
+                            <span asp-validation-for="Email" class="text-danger small d-block mt-1"></span>
+                        </div>
+
+                        <div class="col-12">
+                            <label asp-for="RoleId" class="form-label">
+                                @Localizer["Users_SelectRole"] <span class="text-danger">*</span>
+                            </label>
+                            <select asp-for="RoleId" class="form-select" required>
+                                <option value="">@Localizer["Users_SelectRolePlaceholder"]</option>
+                                @foreach (var role in Model.AvailableRoles)
+                                {
+                                    <option value="@role.Id">@role.Name</option>
+                                }
+                            </select>
+                            <span asp-validation-for="RoleId" class="text-danger small d-block mt-1"></span>
+                        </div>
+                    </div>
+
+                    <div class="erp-form-actions">
+                        <button type="submit" class="btn btn-primary px-4">@Localizer["Common_SaveChanges"]</button>
+                        <a class="btn btn-outline-secondary" asp-controller="Users" asp-action="Index">@Localizer["Common_Cancel"]</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <div class="vstack gap-3">
+            <div class="card erp-card erp-user-summary-card">
+                <div class="card-body">
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <div class="erp-user-avatar" aria-hidden="true">@initial</div>
+                        <div class="min-w-0">
+                            <div class="fw-bold text-truncate" dir="ltr">@Model.UserName</div>
+                            <div class="text-muted small text-truncate" dir="ltr">@(string.IsNullOrWhiteSpace(Model.Email) ? "-" : Model.Email)</div>
+                        </div>
+                    </div>
+                    <a class="btn btn-outline-primary btn-sm w-100"
+                       asp-controller="Users"
+                       asp-action="ResetPassword"
+                       asp-route-id="@Model.UserId">
+                        @Localizer["Users_ResetPasswordTitle"]
+                    </a>
+                </div>
             </div>
 
-            <div>
-                <label asp-for="RoleId" class="form-label">@Localizer["Users_SelectRole"] <span class="text-danger">*</span></label>
-                <select asp-for="RoleId" class="form-select" required>
-                    <option value="">@Localizer["Users_SelectRolePlaceholder"]</option>
-                    @foreach (var role in Model.AvailableRoles)
-                    {
-                        <option value="@role.Id">@role.Name</option>
-                    }
-                </select>
-                <span asp-validation-for="RoleId" class="text-danger small"></span>
+            <div class="erp-user-info-card erp-user-info-card-info" role="note">
+                <h3 class="erp-user-info-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                    <span>@Localizer["Users_Role"]</span>
+                </h3>
+                <p class="erp-user-info-text">@Localizer["Users_ManageRolesHint"]</p>
             </div>
-
-            <div class="d-flex gap-2 pt-2">
-                <button type="submit" class="btn btn-primary">@Localizer["Common_SaveChanges"]</button>
-                <a class="btn btn-outline-secondary" asp-controller="Users" asp-action="Index">@Localizer["Common_Cancel"]</a>
-            </div>
-        </form>
+        </div>
     </div>
 </div>

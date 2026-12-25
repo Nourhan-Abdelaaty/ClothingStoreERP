@@ -1,6 +1,8 @@
 using System.Diagnostics;
+using ClothingStoreERP.Application.Authentication;
 using ClothingStoreERP.Application.Dashboard;
 using ClothingStoreERP.Web.Models;
+using ClothingStoreERP.Web.Navigation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -8,19 +10,21 @@ namespace ClothingStoreERP.Web.Controllers;
 
 public class HomeController : Controller
 {
-    private const string AdminRole = "Admin";
-
     private readonly IDashboardUseCases _dashboardUseCases;
+    private readonly IScreenPermissionService _screenPermissions;
     private readonly TimeProvider _timeProvider;
 
     public HomeController(
         IDashboardUseCases dashboardUseCases,
+        IScreenPermissionService screenPermissions,
         TimeProvider timeProvider)
     {
         ArgumentNullException.ThrowIfNull(dashboardUseCases);
+        ArgumentNullException.ThrowIfNull(screenPermissions);
         ArgumentNullException.ThrowIfNull(timeProvider);
 
         _dashboardUseCases = dashboardUseCases;
+        _screenPermissions = screenPermissions;
         _timeProvider = timeProvider;
     }
 
@@ -31,8 +35,18 @@ public class HomeController : Controller
         DateOnly? toDate = null,
         CancellationToken cancellationToken = default)
     {
-        if (!User.IsInRole(AdminRole))
+        var allowedScreens = await _screenPermissions.GetAllowedScreensAsync(User, cancellationToken);
+        if (!allowedScreens.Contains(ScreenPermissions.HomeDashboard))
         {
+            var firstAllowedItem = SidebarNavigation.Build(User, null, null, allowedScreens)
+                .SelectMany(group => group.Items)
+                .FirstOrDefault(item => !string.Equals(item.Controller, "Home", StringComparison.OrdinalIgnoreCase));
+
+            if (firstAllowedItem is not null)
+            {
+                return RedirectToAction(firstAllowedItem.Action, firstAllowedItem.Controller);
+            }
+
             return View(new DashboardViewModel { IsAdmin = false });
         }
 

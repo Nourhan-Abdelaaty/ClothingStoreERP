@@ -78,13 +78,13 @@ public sealed record UserSummaryResult(
 
 public sealed record CreateAdminUserInput(
     string UserName,
-    string Email,
+    string? Email,
     string Password,
     string? RoleId = null);
 
 public sealed record UpdateUserInput(
     string UserId,
-    string Email,
+    string? Email,
     string RoleId);
 
 public sealed record ResetUserPasswordInput(

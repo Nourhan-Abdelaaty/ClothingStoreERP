@@ -16,34 +16,22 @@ public sealed class SidebarNavigationTests
     }
 
     [Fact]
-    public void AuthenticatedNonAdminHasDirectHomeOnly()
+    public void AuthenticatedNonAdminWithoutPermissionsHasHelpOnly()
     {
         var user = CreateUser(admin: false);
 
-        var groups = SidebarNavigation.Build(user, "Home", "Index");
+        var groups = SidebarNavigation.Build(user, "Home", "UserGuide");
 
-        Assert.Equal(2, groups.Count);
-        var group = groups[0];
-        Assert.Equal("main", group.Key);
-        Assert.Equal("Navigation_MainGroup", group.LabelResourceKey);
-        Assert.False(group.IsCollapsible);
-        Assert.True(group.IsCurrent);
-        var item = Assert.Single(group.Items);
-        Assert.Equal("Navigation_Home", item.LabelResourceKey);
-        Assert.Equal("Home", item.Controller);
-        Assert.Equal("Index", item.Action);
-        Assert.True(item.IsActive);
-
-        var helpGroup = groups[1];
+        var helpGroup = Assert.Single(groups);
         Assert.Equal("help", helpGroup.Key);
         Assert.Equal("Navigation_HelpGroup", helpGroup.LabelResourceKey);
         Assert.False(helpGroup.IsCollapsible);
-        Assert.False(helpGroup.IsCurrent);
+        Assert.True(helpGroup.IsCurrent);
         var guideItem = Assert.Single(helpGroup.Items);
         Assert.Equal("Navigation_UserGuide", guideItem.LabelResourceKey);
         Assert.Equal("Home", guideItem.Controller);
         Assert.Equal("UserGuide", guideItem.Action);
-        Assert.False(guideItem.IsActive);
+        Assert.True(guideItem.IsActive);
     }
 
     [Fact]
@@ -61,7 +49,7 @@ public sealed class SidebarNavigationTests
                  })
         {
             var groups = SidebarNavigation.Build(user, controller, action);
-            Assert.Equal(["main", "help"], groups.Select(g => g.Key));
+            Assert.Equal(["help"], groups.Select(g => g.Key));
             Assert.All(groups, group =>
             {
                 Assert.False(group.IsCurrent);
@@ -510,10 +498,11 @@ public sealed class SidebarNavigationTests
         Assert.Empty(SidebarNavigation.Search(nonAdmin, "inventory"));
         Assert.Empty(SidebarNavigation.Search(nonAdmin, "purchasing"));
 
-        // Non-Admin can still find Home
-        var homeMatch = Assert.Single(SidebarNavigation.Search(nonAdmin, "home"));
-        Assert.Equal("Home", homeMatch.Item.Controller);
-        Assert.Equal("Index", homeMatch.Item.Action);
+        // Non-Admin without HomeDashboard permission cannot find Home via search, but can find User Guide
+        Assert.Empty(SidebarNavigation.Search(nonAdmin, "home"));
+        var guideMatch = Assert.Single(SidebarNavigation.Search(nonAdmin, "guide"));
+        Assert.Equal("Home", guideMatch.Item.Controller);
+        Assert.Equal("UserGuide", guideMatch.Item.Action);
 
         // Anonymous gets zero results even for Home
         Assert.Empty(SidebarNavigation.Search(anonymous, "home"));

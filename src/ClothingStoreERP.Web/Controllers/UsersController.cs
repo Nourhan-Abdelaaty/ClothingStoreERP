@@ -98,7 +98,7 @@ public sealed class UsersController : Controller
         {
             UserId = result.Value.Id,
             UserName = result.Value.UserName,
-            Email = result.Value.Email ?? string.Empty,
+            Email = result.Value.Email,
             RoleId = result.Value.RoleId ?? string.Empty,
             AvailableRoles = await _users.GetRolesForSelectionAsync(cancellationToken)
         });

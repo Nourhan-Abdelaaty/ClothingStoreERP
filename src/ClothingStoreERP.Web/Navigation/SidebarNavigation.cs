@@ -286,22 +286,24 @@ public static class SidebarNavigation
         var controllerName = controller ?? string.Empty;
         var actionName = action ?? string.Empty;
 
-        var homeItem = new SidebarNavigationItem(
-            "Navigation_Home",
-            "Home",
-            "Index",
-            IsAction(controllerName, actionName, "Home", "Index"));
+        var groups = new List<SidebarNavigationGroup>();
 
-        var groups = new List<SidebarNavigationGroup>
+        if (CanAccess(ScreenPermissions.HomeDashboard))
         {
-            new(
+            var homeItem = new SidebarNavigationItem(
+                "Navigation_Home",
+                "Home",
+                "Index",
+                IsAction(controllerName, actionName, "Home", "Index"));
+
+            groups.Add(new SidebarNavigationGroup(
                 Key: "main",
                 LabelResourceKey: "Navigation_MainGroup",
                 IconName: "home",
                 Items: [homeItem],
                 IsCurrent: homeItem.IsActive,
-                IsCollapsible: false)
-        };
+                IsCollapsible: false));
+        }
 
         // 1. Sales & POS
         var salesItems = new List<SidebarNavigationItem>();

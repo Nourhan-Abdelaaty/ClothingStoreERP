@@ -32,10 +32,9 @@ public sealed class CreateUserViewModel
     [StringLength(256)]
     public string UserName { get; set; } = string.Empty;
 
-    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Users_Error_ValidationRequired))]
     [EmailAddress]
     [StringLength(256)]
-    public string Email { get; set; } = string.Empty;
+    public string? Email { get; set; }
 
     [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Users_Error_RoleRequired))]
     public string RoleId { get; set; } = string.Empty;
@@ -59,10 +58,9 @@ public sealed class EditUserViewModel
 
     public string UserName { get; set; } = string.Empty;
 
-    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Users_Error_ValidationRequired))]
     [EmailAddress]
     [StringLength(256)]
-    public string Email { get; set; } = string.Empty;
+    public string? Email { get; set; }
 
     [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Users_Error_RoleRequired))]
     public string RoleId { get; set; } = string.Empty;

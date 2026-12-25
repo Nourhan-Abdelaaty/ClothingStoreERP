@@ -4477,7 +4477,7 @@
     <value>Confirm Password</value>
   </data>
   <data name="Account_PasswordPolicyHint" xml:space="preserve">
-    <value>Password requirements: at least 12 characters, including an uppercase letter, a lowercase letter, and a digit.</value>
+    <value>You can use any password with no length or complexity requirements.</value>
   </data>
   <data name="Account_ChangePasswordSuccess" xml:space="preserve">
     <value>Your password has been updated successfully.</value>
@@ -4564,7 +4564,7 @@
     <value>The current password is incorrect.</value>
   </data>
   <data name="Users_Error_PasswordPolicy" xml:space="preserve">
-    <value>Password does not meet the required policy (at least 12 characters, uppercase, lowercase, and a digit).</value>
+    <value>The password is invalid. Please enter a different password.</value>
   </data>
   <data name="Users_Error_PasswordConfirmMismatch" xml:space="preserve">
     <value>Password and confirmation password do not match.</value>

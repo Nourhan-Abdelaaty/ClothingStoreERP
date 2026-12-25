@@ -257,6 +257,71 @@ public sealed class AccountAndUsersControllerTests
         }
     }
 
+    [Fact]
+    public void UserViewModels_AllowBlankEmail_RequireUserName_AndValidateEmailFormatWhenProvided()
+    {
+        var createValid = new CreateUserViewModel
+        {
+            UserName = "cashier1",
+            Email = null,
+            RoleId = "role-1",
+            Password = "ValidPassword123",
+            ConfirmPassword = "ValidPassword123"
+        };
+        var createResults = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+        Assert.True(System.ComponentModel.DataAnnotations.Validator.TryValidateObject(
+            createValid,
+            new System.ComponentModel.DataAnnotations.ValidationContext(createValid),
+            createResults,
+            validateAllProperties: true));
+
+        var createMissingUserName = new CreateUserViewModel
+        {
+            UserName = "",
+            Email = null,
+            RoleId = "role-1",
+            Password = "ValidPassword123",
+            ConfirmPassword = "ValidPassword123"
+        };
+        var missingUserResults = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+        Assert.False(System.ComponentModel.DataAnnotations.Validator.TryValidateObject(
+            createMissingUserName,
+            new System.ComponentModel.DataAnnotations.ValidationContext(createMissingUserName),
+            missingUserResults,
+            validateAllProperties: true));
+        Assert.Contains(missingUserResults, r => r.MemberNames.Contains(nameof(CreateUserViewModel.UserName)));
+
+        var createInvalidEmail = new CreateUserViewModel
+        {
+            UserName = "cashier1",
+            Email = "not-an-email",
+            RoleId = "role-1",
+            Password = "ValidPassword123",
+            ConfirmPassword = "ValidPassword123"
+        };
+        var invalidEmailResults = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+        Assert.False(System.ComponentModel.DataAnnotations.Validator.TryValidateObject(
+            createInvalidEmail,
+            new System.ComponentModel.DataAnnotations.ValidationContext(createInvalidEmail),
+            invalidEmailResults,
+            validateAllProperties: true));
+        Assert.Contains(invalidEmailResults, r => r.MemberNames.Contains(nameof(CreateUserViewModel.Email)));
+
+        var editValid = new EditUserViewModel
+        {
+            UserId = "user-1",
+            UserName = "cashier1",
+            Email = null,
+            RoleId = "role-1"
+        };
+        var editResults = new List<System.ComponentModel.DataAnnotations.ValidationResult>();
+        Assert.True(System.ComponentModel.DataAnnotations.Validator.TryValidateObject(
+            editValid,
+            new System.ComponentModel.DataAnnotations.ValidationContext(editValid),
+            editResults,
+            validateAllProperties: true));
+    }
+
     private sealed class TestTempDataProvider : ITempDataProvider
     {
         private Dictionary<string, object?> _data = new();

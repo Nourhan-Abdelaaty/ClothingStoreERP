@@ -169,12 +169,12 @@ internal sealed class IdentityUserManagementWorkflow : IUserManagementWorkflow
         cancellationToken.ThrowIfCancellationRequested();
 
         var userName = input.UserName?.Trim() ?? string.Empty;
-        var email = input.Email?.Trim() ?? string.Empty;
+        var email = string.IsNullOrWhiteSpace(input.Email) ? null : input.Email.Trim();
 
-        if (string.IsNullOrWhiteSpace(userName) || string.IsNullOrWhiteSpace(email))
+        if (string.IsNullOrWhiteSpace(userName))
         {
             return UserManagementResult<string>.Validation(
-                new UserManagementError("ValidationRequired"));
+                new UserManagementError("ValidationRequired", nameof(input.UserName)));
         }
 
         ApplicationRole? targetRole;
@@ -199,10 +199,13 @@ internal sealed class IdentityUserManagementWorkflow : IUserManagementWorkflow
             return UserManagementResult<string>.Conflict("DuplicateUserName", nameof(input.UserName));
         }
 
-        var existingByEmail = await _userManager.FindByEmailAsync(email);
-        if (existingByEmail is not null)
+        if (email is not null)
         {
-            return UserManagementResult<string>.Conflict("DuplicateEmail", nameof(input.Email));
+            var existingByEmail = await _userManager.FindByEmailAsync(email);
+            if (existingByEmail is not null)
+            {
+                return UserManagementResult<string>.Conflict("DuplicateEmail", nameof(input.Email));
+            }
         }
 
         var user = new ApplicationUser
@@ -246,10 +249,10 @@ internal sealed class IdentityUserManagementWorkflow : IUserManagementWorkflow
             return UserManagementResult.NotFound();
         }
 
-        var email = input.Email?.Trim() ?? string.Empty;
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(input.RoleId))
+        var email = string.IsNullOrWhiteSpace(input.Email) ? null : input.Email.Trim();
+        if (string.IsNullOrWhiteSpace(input.RoleId))
         {
-            return UserManagementResult.Validation(new UserManagementError("ValidationRequired"));
+            return UserManagementResult.Validation(new UserManagementError("ValidationRequired", nameof(input.RoleId)));
         }
 
         var targetRole = await _roleManager.FindByIdAsync(input.RoleId.Trim());
@@ -277,14 +280,17 @@ internal sealed class IdentityUserManagementWorkflow : IUserManagementWorkflow
                 return UserManagementResult.NotFound();
             }
 
-            var normalizedEmail = _userManager.NormalizeEmail(email);
-            var duplicateEmail = await _dbContext.Users
-                .AsNoTracking()
-                .AnyAsync(u => u.Id != user.Id && u.NormalizedEmail == normalizedEmail, cancellationToken);
-            if (duplicateEmail)
+            var normalizedEmail = email is null ? null : _userManager.NormalizeEmail(email);
+            if (normalizedEmail is not null)
             {
-                await transaction.RollbackAsync(cancellationToken);
-                return UserManagementResult.Conflict("DuplicateEmail", nameof(input.Email));
+                var duplicateEmail = await _dbContext.Users
+                    .AsNoTracking()
+                    .AnyAsync(u => u.Id != user.Id && u.NormalizedEmail == normalizedEmail, cancellationToken);
+                if (duplicateEmail)
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    return UserManagementResult.Conflict("DuplicateEmail", nameof(input.Email));
+                }
             }
 
             var currentRoles = await _userManager.GetRolesAsync(user);
