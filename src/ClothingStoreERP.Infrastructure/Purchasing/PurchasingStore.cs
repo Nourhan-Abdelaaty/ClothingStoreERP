@@ -578,7 +578,12 @@ internal sealed class PurchasingStore : IPurchasingStore
                     r.Line.LineTotal,
                     r.Line.RejectionReason,
                     returnedQty,
-                    Math.Max(0m, r.Line.AcceptedQuantity - returnedQty));
+                    Math.Max(0m, r.Line.AcceptedQuantity - returnedQty),
+                    r.Line.UnitOfMeasureId,
+                    r.Line.UnitNameSnapshot,
+                    r.Line.ConversionFactorSnapshot,
+                    r.Line.BaseQuantity,
+                    r.Line.BaseAcceptedQuantity);
             }).ToList();
 
             var detail = new PurchaseInvoiceDetailResult(
@@ -1802,7 +1807,10 @@ internal sealed class PurchasingStore : IPurchasingStore
                     rl.ReturnQuantity,
                     rl.UnitPurchasePrice,
                     rl.ReturnAmount,
-                    rl.Notes))
+                    rl.Notes,
+                    rl.UnitNameSnapshot,
+                    rl.ConversionFactorSnapshot,
+                    rl.BaseQuantity))
                 .ToListAsync(cancellationToken);
 
             return PurchasingResult<PurchaseReturnDetailResult>.Success(new PurchaseReturnDetailResult(

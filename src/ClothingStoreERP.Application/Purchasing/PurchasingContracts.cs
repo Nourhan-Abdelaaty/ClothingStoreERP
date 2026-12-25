@@ -369,7 +369,10 @@ public sealed record PurchaseReturnLineResult(
     decimal ReturnQuantity,
     decimal UnitPurchasePrice,
     decimal ReturnAmount,
-    string? Notes);
+    string? Notes,
+    string? UnitNameSnapshot = null,
+    decimal ConversionFactorSnapshot = 1m,
+    decimal BaseQuantity = 0m);
 
 public sealed record PurchaseReturnSummaryResult(
     Guid Id,

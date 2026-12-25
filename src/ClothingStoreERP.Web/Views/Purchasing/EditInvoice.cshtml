@@ -77,14 +77,14 @@
             <table class="table align-middle mb-0">
                 <thead>
                     <tr>
-                        <th style="min-width: 240px;">@Localizer["Catalog_Sku"]</th>
-                        <th>@Localizer["Purchasing_Quantity"]</th>
-                        <th>@Localizer["Purchasing_AcceptedQuantity"]</th>
-                        <th>@Localizer["Purchasing_RejectedQuantity"]</th>
-                        <th>@Localizer["Purchasing_UnitPurchasePrice"]</th>
-                        <th>@Localizer["Purchasing_LineTotal"]</th>
-                        <th style="min-width: 180px;">@Localizer["Purchasing_RejectionReason"]</th>
-                        <th></th>
+                        <th style="min-width: 260px;">@Localizer["Catalog_Sku"] / @Localizer["Common_Unit"]</th>
+                        <th style="min-width: 105px;">@Localizer["Purchasing_Quantity"]</th>
+                        <th style="min-width: 105px;">@Localizer["Purchasing_AcceptedQuantity"]</th>
+                        <th style="min-width: 105px;">@Localizer["Purchasing_RejectedQuantity"]</th>
+                        <th style="min-width: 115px;">@Localizer["Purchasing_UnitPurchasePrice"]</th>
+                        <th style="min-width: 100px;">@Localizer["Purchasing_LineTotal"]</th>
+                        <th style="min-width: 170px;">@Localizer["Purchasing_RejectionReason"]</th>
+                        <th style="width: 70px;"></th>
                     </tr>
                 </thead>
                 <tbody id="invoice-lines-body">
@@ -92,21 +92,30 @@
                     {
                         <tr class="invoice-line-row">
                             <td>
-                                <select name="Lines[@i].ProductVariantId" class="form-select form-select-sm">
+                                <select name="Lines[@i].ProductVariantId" class="form-select form-select-sm js-variant-select">
                                     <option value="">@Localizer["Purchasing_SelectVariant"]</option>
                                     @foreach (var variant in Model.Variants)
                                     {
                                         <option value="@variant.VariantId" selected="@(Model.Lines[i].ProductVariantId == variant.VariantId)">@variant.Label</option>
                                     }
                                 </select>
+                                <div class="d-flex align-items-center gap-2 mt-1 js-unit-wrapper">
+                                    <span class="small text-muted text-nowrap">@Localizer["Common_Unit"]:</span>
+                                    <select name="Lines[@i].UnitOfMeasureId" class="form-select form-select-sm js-unit-select" data-no-search="true" data-selected-unit="@(Model.Lines[i].UnitOfMeasureId?.ToString() ?? "")">
+                                        <option value="">-</option>
+                                    </select>
+                                </div>
                             </td>
-                            <td><input name="Lines[@i].Quantity" value="@Model.Lines[i].Quantity" type="number" step="0.001" min="0" class="form-control form-control-sm js-qty" dir="ltr" /></td>
+                            <td>
+                                <input name="Lines[@i].Quantity" value="@Model.Lines[i].Quantity" type="number" step="0.001" min="0" class="form-control form-control-sm js-qty" dir="ltr" />
+                                <div class="small text-muted mt-1 js-base-qty-preview" dir="ltr"></div>
+                            </td>
                             <td><input name="Lines[@i].AcceptedQuantity" value="@Model.Lines[i].AcceptedQuantity" type="number" step="0.001" min="0" class="form-control form-control-sm js-accepted-qty" dir="ltr" /></td>
                             <td><input name="Lines[@i].RejectedQuantity" value="@Model.Lines[i].RejectedQuantity" type="number" step="0.001" min="0" class="form-control form-control-sm js-rejected-qty" dir="ltr" /></td>
                             <td><input name="Lines[@i].UnitPurchasePrice" value="@Model.Lines[i].UnitPurchasePrice" type="number" step="0.01" min="0" class="form-control form-control-sm js-unit-price" dir="ltr" /></td>
                             <td class="js-line-total fw-semibold" dir="ltr">0.00</td>
                             <td><input name="Lines[@i].RejectionReason" value="@Model.Lines[i].RejectionReason" class="form-control form-control-sm" maxlength="500" /></td>
-                            <td><button type="button" class="btn btn-sm btn-outline-danger js-remove-line">@Localizer["Common_Remove"]</button></td>
+                            <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger js-remove-line">@Localizer["Common_Remove"]</button></td>
                         </tr>
                     }
                 </tbody>
@@ -160,25 +169,135 @@
 <template id="invoice-line-template">
     <tr class="invoice-line-row">
         <td>
-            <select name="Lines[0].ProductVariantId" class="form-select form-select-sm">
+            <select name="Lines[0].ProductVariantId" class="form-select form-select-sm js-variant-select">
                 <option value="">@Localizer["Purchasing_SelectVariant"]</option>
                 @foreach (var variant in Model.Variants)
                 {
                     <option value="@variant.VariantId">@variant.Label</option>
                 }
             </select>
+            <div class="d-flex align-items-center gap-2 mt-1 js-unit-wrapper">
+                <span class="small text-muted text-nowrap">@Localizer["Common_Unit"]:</span>
+                <select name="Lines[0].UnitOfMeasureId" class="form-select form-select-sm js-unit-select" data-no-search="true" data-selected-unit="">
+                    <option value="">-</option>
+                </select>
+            </div>
         </td>
-        <td><input name="Lines[0].Quantity" value="0" type="number" step="0.001" min="0" class="form-control form-control-sm js-qty" dir="ltr" /></td>
+        <td>
+            <input name="Lines[0].Quantity" value="0" type="number" step="0.001" min="0" class="form-control form-control-sm js-qty" dir="ltr" />
+            <div class="small text-muted mt-1 js-base-qty-preview" dir="ltr"></div>
+        </td>
         <td><input name="Lines[0].AcceptedQuantity" value="0" type="number" step="0.001" min="0" class="form-control form-control-sm js-accepted-qty" dir="ltr" /></td>
         <td><input name="Lines[0].RejectedQuantity" value="0" type="number" step="0.001" min="0" class="form-control form-control-sm js-rejected-qty" dir="ltr" /></td>
         <td><input name="Lines[0].UnitPurchasePrice" value="0" type="number" step="0.01" min="0" class="form-control form-control-sm js-unit-price" dir="ltr" /></td>
         <td class="js-line-total fw-semibold" dir="ltr">0.00</td>
         <td><input name="Lines[0].RejectionReason" class="form-control form-control-sm" maxlength="500" /></td>
-        <td><button type="button" class="btn btn-sm btn-outline-danger js-remove-line">@Localizer["Common_Remove"]</button></td>
+        <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger js-remove-line">@Localizer["Common_Remove"]</button></td>
     </tr>
 </template>
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script>
+        window.__variantUnitsMap = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+            Model.VariantUnitsByVariantId.ToDictionary(
+                k => k.Key.ToString().ToLowerInvariant(),
+                v => v.Value.Select(u => new
+                {
+                    id = u.UnitOfMeasureId.ToString().ToLowerInvariant(),
+                    name = u.UnitName,
+                    factor = u.ConversionFactor,
+                    isDefault = u.IsDefaultPurchaseUnit,
+                    isBase = u.IsBaseUnit
+                }))));
+        (function () {
+            function getUnits(variantId) {
+                if (!variantId || !window.__variantUnitsMap) return [];
+                return window.__variantUnitsMap[String(variantId).toLowerCase()] || [];
+            }
+
+            function updateBasePreview(row) {
+                var unitSel = row.querySelector('.js-unit-select');
+                var qtyInput = row.querySelector('.js-qty');
+                var preview = row.querySelector('.js-base-qty-preview');
+                if (!unitSel || !qtyInput || !preview) return;
+                var opt = unitSel.options[unitSel.selectedIndex];
+                var factor = opt ? parseFloat(opt.getAttribute('data-factor') || '1') : 1;
+                var qty = parseFloat(qtyInput.value || '0') || 0;
+                if (factor !== 1 && qty > 0) {
+                    var baseQty = Math.round(qty * factor * 1000) / 1000;
+                    preview.textContent = '= ' + baseQty;
+                } else {
+                    preview.textContent = '';
+                }
+            }
+
+            function fillUnits(row) {
+                var variantSel = row.querySelector('select[name$=".ProductVariantId"]');
+                var unitSel = row.querySelector('.js-unit-select');
+                if (!variantSel || !unitSel) return;
+                var units = getUnits(variantSel.value);
+                var selected = (unitSel.getAttribute('data-selected-unit') || '').toLowerCase();
+                unitSel.innerHTML = '';
+                if (units.length === 0) {
+                    var emptyOpt = document.createElement('option');
+                    emptyOpt.value = '';
+                    emptyOpt.textContent = '-';
+                    emptyOpt.setAttribute('data-factor', '1');
+                    unitSel.appendChild(emptyOpt);
+                    unitSel.disabled = true;
+                    updateBasePreview(row);
+                    return;
+                }
+                unitSel.disabled = false;
+                var defaultObj = units.find(function (u) { return u.isDefault; })
+                    || units.find(function (u) { return u.isBase; })
+                    || units[0];
+                var defaultId = selected || defaultObj.id;
+                units.forEach(function (u) {
+                    var opt = document.createElement('option');
+                    opt.value = u.id;
+                    opt.setAttribute('data-factor', String(u.factor));
+                    opt.textContent = u.name + (u.factor !== 1 ? ' (×' + u.factor + ')' : '');
+                    if (u.id === defaultId) opt.selected = true;
+                    unitSel.appendChild(opt);
+                });
+                unitSel.setAttribute('data-selected-unit', '');
+                updateBasePreview(row);
+            }
+
+            function initAll() {
+                document.querySelectorAll('#invoice-lines-body tr.invoice-line-row').forEach(fillUnits);
+            }
+
+            initAll();
+            document.addEventListener('DOMContentLoaded', initAll);
+            document.addEventListener('change', function (e) {
+                if (!e.target) return;
+                var row = e.target.closest('tr.invoice-line-row');
+                if (!row) return;
+                if (e.target.matches('select[name$=".ProductVariantId"]')) {
+                    fillUnits(row);
+                } else if (e.target.matches('.js-unit-select')) {
+                    updateBasePreview(row);
+                }
+            });
+            document.addEventListener('input', function (e) {
+                if (e.target && e.target.matches('.js-qty')) {
+                    var row = e.target.closest('tr.invoice-line-row');
+                    if (row) updateBasePreview(row);
+                }
+            });
+            var addBtn = document.getElementById('add-invoice-line');
+            if (addBtn) {
+                addBtn.addEventListener('click', function () {
+                    setTimeout(function () {
+                        var rows = document.querySelectorAll('#invoice-lines-body tr.invoice-line-row');
+                        if (rows.length > 0) fillUnits(rows[rows.length - 1]);
+                    }, 0);
+                });
+            }
+        })();
+    </script>
     <script src="~/js/purchasing.js" asp-append-version="true"></script>
 }

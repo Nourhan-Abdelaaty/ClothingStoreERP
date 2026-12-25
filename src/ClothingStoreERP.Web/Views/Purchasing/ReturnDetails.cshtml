@@ -111,7 +111,17 @@
                     <tr>
                         <td>@line.ProductName</td>
                         <td class="erp-col-code" dir="ltr">@line.SkuSnapshot</td>
-                        <td class="erp-col-num" dir="ltr">@line.ReturnQuantity.ToString("0.###")</td>
+                        <td class="erp-col-num" dir="ltr">
+                            @line.ReturnQuantity.ToString("0.###")
+                            @if (!string.IsNullOrWhiteSpace(line.UnitNameSnapshot))
+                            {
+                                <span class="badge bg-light text-dark border ms-1">@line.UnitNameSnapshot</span>
+                                @if (line.ConversionFactorSnapshot != 1m)
+                                {
+                                    <div class="small text-muted">(= @line.BaseQuantity.ToString("0.###"))</div>
+                                }
+                            }
+                        </td>
                         <td class="erp-col-num" dir="ltr">@line.UnitPurchasePrice.ToString("F2")</td>
                         <td class="erp-col-num fw-semibold"><span dir="ltr">@line.ReturnAmount.ToString("F2")</span> @Localizer["Common_CurrencyEGP"]</td>
                         <td>@(line.Notes ?? "-")</td>

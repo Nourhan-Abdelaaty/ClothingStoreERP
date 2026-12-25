@@ -276,5 +276,21 @@
 </form>
 
 @section Scripts {
+    <script>
+        window.__variantUnitsMap = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+            Model.VariantUnitsByVariantId.ToDictionary(
+                k => k.Key.ToString(),
+                v => v.Value.Select(u => new
+                {
+                    unitOfMeasureId = u.UnitOfMeasureId.ToString(),
+                    unitName = u.UnitName,
+                    unitSymbol = u.UnitSymbol,
+                    allowFractions = u.AllowFractions,
+                    conversionFactor = u.ConversionFactor,
+                    sellingPrice = u.SellingPrice,
+                    isBaseUnit = u.IsBaseUnit,
+                    isDefaultSalesUnit = u.IsDefaultSalesUnit
+                }))));
+    </script>
     <script src="~/js/sales-invoice.js" asp-append-version="true"></script>
 }

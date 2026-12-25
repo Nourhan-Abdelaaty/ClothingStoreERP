@@ -148,7 +148,13 @@
                                     </div>
                                 </td>
                                 <td>@(row.CategoryName ?? "—")</td>
-                                <td class="erp-col-num fw-semibold" dir="ltr">@row.QuantityOnHand.ToString("0.##")</td>
+                                <td class="erp-col-num fw-semibold" dir="ltr">
+                                    @row.QuantityOnHand.ToString("0.###")
+                                    @if (!string.IsNullOrWhiteSpace(row.BaseUnitName))
+                                    {
+                                        <span class="badge bg-light text-dark border ms-1 fw-normal">@row.BaseUnitName</span>
+                                    }
+                                </td>
                                 <td class="erp-col-num" dir="ltr">@row.AverageUnitCost.ToString("N2")</td>
                                 <td class="erp-col-num fw-semibold" dir="ltr">@row.TotalValue.ToString("N2")</td>
                                 <td class="erp-col-num text-muted" dir="ltr">@row.SellingPrice.ToString("N2")</td>

@@ -489,7 +489,10 @@ public sealed record SalesReturnLineResult(
     decimal Quantity,
     decimal UnitRefundAmount,
     decimal ReturnAmount,
-    string? Notes);
+    string? Notes,
+    string? UnitNameSnapshot = null,
+    decimal ConversionFactorSnapshot = 1m,
+    decimal BaseQuantity = 0m);
 
 public sealed record SalesReturnSummaryResult(
     Guid Id,

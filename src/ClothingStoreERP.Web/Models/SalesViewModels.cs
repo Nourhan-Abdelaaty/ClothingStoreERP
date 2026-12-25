@@ -75,6 +75,8 @@ public sealed class SalesInvoiceLineFormItem
 
     public string? Sku { get; set; }
     public string? ProductName { get; set; }
+    public string? UnitNameSnapshot { get; set; }
+    public Guid? UnitOfMeasureId { get; set; }
     [Range(0, double.MaxValue, ErrorMessage = "Sales_Error_InvalidUnitPrice")]
     public decimal UnitPrice { get; set; }
     public decimal QuantityOnHand { get; set; }
@@ -118,6 +120,7 @@ public sealed class PosViewModel
     public List<SalesPaymentMethodLineFormItem> Payments { get; set; } = [];
     public IReadOnlyList<CustomerResult> Customers { get; set; } = [];
     public IReadOnlyList<SalesVariantOptionViewModel> VariantOptions { get; set; } = [];
+    public Dictionary<Guid, IReadOnlyList<VariantUnitOptionResult>> VariantUnitsByVariantId { get; set; } = [];
     public bool VariantPickerUsesLiveSearch { get; set; }
 }
 
@@ -171,6 +174,7 @@ public sealed class SalesInvoiceFormViewModel
     ];
     public IReadOnlyList<CustomerResult> Customers { get; set; } = [];
     public IReadOnlyList<SalesVariantOptionViewModel> VariantOptions { get; set; } = [];
+    public Dictionary<Guid, IReadOnlyList<VariantUnitOptionResult>> VariantUnitsByVariantId { get; set; } = [];
     public bool VariantPickerUsesLiveSearch { get; set; }
 }
 
@@ -273,6 +277,7 @@ public sealed class SalesReturnLineFormItem
 
     public string? Sku { get; set; }
     public string? ProductName { get; set; }
+    public string? UnitNameSnapshot { get; set; }
     public decimal OriginalQuantity { get; set; }
     public decimal AlreadyReturnedQuantity { get; set; }
     public decimal ReturnableQuantity { get; set; }

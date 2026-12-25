@@ -70,6 +70,8 @@
                     <option value="@StockMovementSource.Stocktake">@Localizer["Inventory_Source_Stocktake"]</option>
                     <option value="@StockMovementSource.PurchaseInvoice">@Localizer["Inventory_Source_PurchaseInvoice"]</option>
                     <option value="@StockMovementSource.PurchaseReturn">@Localizer["Inventory_Source_PurchaseReturn"]</option>
+                    <option value="@StockMovementSource.SalesInvoice">@Localizer["Inventory_Source_SalesInvoice"]</option>
+                    <option value="@StockMovementSource.SalesReturn">@Localizer["Inventory_Source_SalesReturn"]</option>
                 </select>
             </div>
             <div class="col-md-3">
@@ -141,9 +143,19 @@
                                 </span>
                             </td>
                             <td class="erp-col-num fw-semibold @(isIncrease ? "text-success" : "text-danger")" dir="ltr">
-                                @(isIncrease ? "+" : "-")@movement.Quantity.ToString("0.000")
+                                @(isIncrease ? "+" : "-")@movement.Quantity.ToString("0.###")
+                                @if (!string.IsNullOrWhiteSpace(movement.BaseUnitName))
+                                {
+                                    <span class="badge bg-light text-dark border ms-1 fw-normal">@movement.BaseUnitName</span>
+                                }
                             </td>
-                            <td class="erp-col-num" dir="ltr">@movement.BalanceAfter.ToString("0.000")</td>
+                            <td class="erp-col-num" dir="ltr">
+                                @movement.BalanceAfter.ToString("0.###")
+                                @if (!string.IsNullOrWhiteSpace(movement.BaseUnitName))
+                                {
+                                    <span class="small text-muted ms-1">@movement.BaseUnitName</span>
+                                }
+                            </td>
                             <td>
                                 @if (movement.OpeningBalanceBatchId.HasValue)
                                 {
@@ -160,6 +172,14 @@
                                 else if (movement.PurchaseReturnId.HasValue)
                                 {
                                     <a asp-controller="Purchasing" asp-action="ReturnDetails" asp-route-id="@movement.PurchaseReturnId">@Localizer[$"Inventory_Source_{movement.SourceType}"]</a>
+                                }
+                                else if (movement.SalesInvoiceId.HasValue)
+                                {
+                                    <a asp-controller="Sales" asp-action="InvoiceDetails" asp-route-id="@movement.SalesInvoiceId">@Localizer[$"Inventory_Source_{movement.SourceType}"]</a>
+                                }
+                                else if (movement.SalesReturnId.HasValue)
+                                {
+                                    <a asp-controller="Sales" asp-action="ReturnDetails" asp-route-id="@movement.SalesReturnId">@Localizer[$"Inventory_Source_{movement.SourceType}"]</a>
                                 }
                                 else
                                 {

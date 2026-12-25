@@ -576,6 +576,21 @@
   <data name="Catalog_VariantUnits_DeleteModalNote" xml:space="preserve">
     <value>لا يمكن التراجع عن هذه العملية. يُسمح فقط بحذف الوحدات غير الأساسية وغير المستخدمة.</value>
   </data>
+  <data name="Sales_Error_InvalidVariantUnit" xml:space="preserve">
+    <value>الوحدة المختارة غير مفعّلة لهذا الصنف.</value>
+  </data>
+  <data name="Sales_Error_FractionalQuantityNotAllowed" xml:space="preserve">
+    <value>لا يُسمح بكسور عشرية لهذه الوحدة.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidVariantUnit" xml:space="preserve">
+    <value>الوحدة المختارة غير مفعّلة لهذا الصنف.</value>
+  </data>
+  <data name="Purchasing_Error_FractionalQuantityNotAllowed" xml:space="preserve">
+    <value>لا يُسمح بكسور عشرية لهذه الوحدة.</value>
+  </data>
+  <data name="Common_Unit" xml:space="preserve">
+    <value>الوحدة</value>
+  </data>
   <data name="Catalog_SearchHeading" xml:space="preserve">
     <value>البحث في المنتجات</value>
   </data>
@@ -1609,10 +1624,13 @@
     <value>لا يُسمح بإنشاء دفعات الأرصدة الافتتاحية للمخزون بعد تاريخ القطع المحاسبي. استخدم التسوية اليدوية بالزيادة أو فاتورة المشتريات.</value>
   </data>
   <data name="Inventory_UnitCost" xml:space="preserve">
-    <value>سعر القطعة (ج.م)</value>
+    <value>تكلفة الوحدة (ج.م)</value>
+  </data>
+  <data name="Inventory_PerBaseUnit" xml:space="preserve">
+    <value>/ للوحدة الأساسية</value>
   </data>
   <data name="Inventory_Error_InvalidUnitCost" xml:space="preserve">
-    <value>يجب أن يكون سعر القطعة مبلغًا غير سالب بحد أقصى منزلتين عشريتين.</value>
+    <value>يجب أن تكون تكلفة الوحدة مبلغًا غير سالب بحد أقصى منزلتين عشريتين.</value>
   </data>
   <data name="Inventory_TotalValue" xml:space="preserve">
     <value>إجمالي القيمة (ج.م)</value>

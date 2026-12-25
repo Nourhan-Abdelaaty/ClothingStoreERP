@@ -680,7 +680,11 @@ internal sealed class SalesStore : ISalesStore
                     l.LineDiscountValue,
                     l.LineDiscountAmount,
                     l.NetLineTotal,
-                    invoice.GetEffectiveNetLineTotal(l.Id));
+                    invoice.GetEffectiveNetLineTotal(l.Id),
+                    l.UnitOfMeasureId,
+                    l.UnitNameSnapshot,
+                    l.ConversionFactorSnapshot,
+                    l.BaseQuantity);
             }).ToList();
 
             var paymentResults = payments.Select(p => new SalesPaymentResult(
@@ -2039,7 +2043,10 @@ internal sealed class SalesStore : ISalesStore
                     l.Quantity,
                     l.UnitRefundAmount,
                     l.ReturnAmount,
-                    l.Notes)).ToList()));
+                    l.Notes,
+                    l.UnitNameSnapshot,
+                    l.ConversionFactorSnapshot,
+                    l.BaseQuantity)).ToList()));
         }
         catch (OperationCanceledException)
         {

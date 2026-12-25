@@ -86,7 +86,13 @@
                             <td>@(variant.Barcode ?? "-")</td>
                             <td>@(variant.Size ?? "-")</td>
                             <td>@(variant.Color ?? "-")</td>
-                            <td class="fw-semibold">@variant.QuantityOnHand.ToString("0.000")</td>
+                            <td class="fw-semibold">
+                                @variant.QuantityOnHand.ToString("0.###")
+                                @if (!string.IsNullOrWhiteSpace(variant.BaseUnitName))
+                                {
+                                    <span class="badge bg-light text-dark border ms-1 fw-normal">@variant.BaseUnitName</span>
+                                }
+                            </td>
                             <td>
                                 <span class="erp-status-badge @(variant.VariantIsActive ? "is-active" : "is-inactive")">
                                     @(variant.VariantIsActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])

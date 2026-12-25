@@ -105,8 +105,20 @@
                                     <div class="small text-muted">@Localizer["Inventory_CurrentSku"]: @movement.CurrentSku</div>
                                 }
                             </td>
-                            <td class="fw-semibold text-success">+@movement.Quantity.ToString("0.000")</td>
-                            <td>@movement.BalanceAfter.ToString("0.000")</td>
+                            <td class="fw-semibold text-success">
+                                +@movement.Quantity.ToString("0.###")
+                                @if (!string.IsNullOrWhiteSpace(movement.BaseUnitName))
+                                {
+                                    <span class="badge bg-light text-dark border ms-1 fw-normal">@movement.BaseUnitName</span>
+                                }
+                            </td>
+                            <td>
+                                @movement.BalanceAfter.ToString("0.###")
+                                @if (!string.IsNullOrWhiteSpace(movement.BaseUnitName))
+                                {
+                                    <span class="small text-muted ms-1">@movement.BaseUnitName</span>
+                                }
+                            </td>
                             <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDateTime(movement.OccurredAtUtc)</td>
                         </tr>
                     }

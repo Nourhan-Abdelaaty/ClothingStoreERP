@@ -186,6 +186,33 @@
 @section Scripts {
     <script>
         (function () {
+            var basePrice = @Model.BaseSellingPrice.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+            var factorInput = document.getElementById('NewConversionFactor');
+            var priceInput = document.getElementById('NewSellingPrice');
+            var isBaseCheckbox = document.getElementById('NewIsBaseUnit');
+
+            function updatePriceFromFactor() {
+                if (!factorInput || !priceInput) return;
+                var factor = parseFloat(factorInput.value);
+                if (!isNaN(factor) && factor > 0) {
+                    priceInput.value = (basePrice * factor).toFixed(2);
+                }
+            }
+
+            if (factorInput && priceInput) {
+                factorInput.addEventListener('input', updatePriceFromFactor);
+                factorInput.addEventListener('change', updatePriceFromFactor);
+            }
+
+            if (isBaseCheckbox && factorInput && priceInput) {
+                isBaseCheckbox.addEventListener('change', function () {
+                    if (isBaseCheckbox.checked) {
+                        factorInput.value = '1';
+                        priceInput.value = basePrice.toFixed(2);
+                    }
+                });
+            }
+
             var modal = document.getElementById('deleteVariantUnitModal');
             if (!modal) return;
             modal.addEventListener('show.bs.modal', function (event) {
