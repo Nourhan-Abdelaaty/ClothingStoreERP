@@ -63,13 +63,16 @@ public sealed class ReportsUseCasesTests
             .FirstOrDefault();
 
         Assert.NotNull(authorize);
-        Assert.Equal("AdminOnly", authorize.Policy);
 
         foreach (var actionName in new[] { "Index", "SalesReport", "InventoryReport", "PartyBalances" })
         {
             var method = typeof(ReportsController).GetMethod(actionName);
             Assert.NotNull(method);
             Assert.NotNull(method!.GetCustomAttributes(typeof(HttpGetAttribute), inherit: false).FirstOrDefault());
+            if (actionName != "Index")
+            {
+                Assert.NotNull(method.GetCustomAttributes(typeof(ClothingStoreERP.Web.Authentication.HasScreenPermissionAttribute), inherit: false).FirstOrDefault());
+            }
         }
     }
 
@@ -77,9 +80,9 @@ public sealed class ReportsUseCasesTests
     public async Task ReportsController_ReturnsPopulatedViewModels()
     {
         var useCases = new ReportsUseCases(new FakeReportsStore());
-        var controller = new ReportsController(useCases, new PassthroughLocalizer());
+        var controller = new ReportsController(useCases, new AllowAllScreenPermissionService(), new PassthroughLocalizer());
 
-        var indexRedirect = Assert.IsType<RedirectToActionResult>(controller.Index());
+        var indexRedirect = Assert.IsType<RedirectToActionResult>(await controller.Index());
         Assert.Equal("SalesReport", indexRedirect.ActionName);
 
         var salesResult = Assert.IsType<ViewResult>(await controller.SalesReport(new SalesReportViewModel()));
@@ -90,6 +93,20 @@ public sealed class ReportsUseCasesTests
 
         var partyResult = Assert.IsType<ViewResult>(await controller.PartyBalances(new PartyBalancesViewModel()));
         Assert.NotNull(Assert.IsType<PartyBalancesViewModel>(partyResult.Model).Result);
+    }
+
+    private sealed class AllowAllScreenPermissionService : ClothingStoreERP.Application.Authentication.IScreenPermissionService
+    {
+        public Task<IReadOnlySet<string>> GetAllowedScreensAsync(System.Security.Claims.ClaimsPrincipal? user, CancellationToken cancellationToken = default)
+            => Task.FromResult<IReadOnlySet<string>>(new HashSet<string>(ClothingStoreERP.Application.Authentication.ScreenPermissionCatalog.AllKeys, StringComparer.Ordinal));
+
+        public Task<bool> HasScreenAsync(System.Security.Claims.ClaimsPrincipal? user, string screenKey, CancellationToken cancellationToken = default)
+            => Task.FromResult(true);
+
+        public Task<bool> HasAnyScreenAsync(System.Security.Claims.ClaimsPrincipal? user, IReadOnlyList<string> screenKeys, CancellationToken cancellationToken = default)
+            => Task.FromResult(true);
+
+        public void InvalidateCache() { }
     }
 
     private sealed class FakeReportsStore : IReportsStore

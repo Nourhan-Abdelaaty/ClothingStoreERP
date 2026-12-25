@@ -1,0 +1,98 @@
+@model RoleListViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Roles_Title"];
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Roles_Title"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Roles_Title"]</h1>
+            <p class="erp-page-subtitle mb-0">@Localizer["Roles_Subtitle"]</p>
+        </div>
+        <div class="erp-page-actions">
+            <a class="btn btn-primary" asp-controller="Roles" asp-action="Create">@Localizer["Roles_CreateRole"]</a>
+        </div>
+    </div>
+</header>
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success erp-alert mb-4" role="status">@successMessage</div>
+}
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger erp-alert mb-4" role="alert">@errorMessage</div>
+}
+
+<div class="card erp-card">
+    <div class="table-responsive">
+        <table class="table erp-table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col">@Localizer["Roles_Name"]</th>
+                    <th scope="col">@Localizer["Roles_Description"]</th>
+                    <th scope="col">@Localizer["Roles_ScreensCount"]</th>
+                    <th scope="col">@Localizer["Roles_UsersCount"]</th>
+                    <th scope="col" class="erp-col-actions">@Localizer["Common_Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Roles.Count == 0)
+                {
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">@Localizer["Roles_NoRoles"]</td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var role in Model.Roles)
+                    {
+                        <tr>
+                            <td class="fw-semibold">
+                                <span>@role.Name</span>
+                                @if (role.IsSystemRole)
+                                {
+                                    <span class="badge bg-dark-subtle text-dark ms-1">@Localizer["Roles_SystemBadge"]</span>
+                                }
+                            </td>
+                            <td class="text-muted">@(string.IsNullOrWhiteSpace(role.Description) ? "-" : role.Description)</td>
+                            <td>
+                                <span class="badge bg-primary-subtle text-primary" dir="ltr">@role.ScreenCount / @Model.TotalScreensCount</span>
+                            </td>
+                            <td>@role.UserCount</td>
+                            <td class="erp-col-actions">
+                                <div class="erp-row-actions">
+                                    <a class="btn btn-sm btn-outline-primary" asp-controller="Roles" asp-action="Edit" asp-route-id="@role.Id">
+                                        @Localizer["Common_Edit"]
+                                    </a>
+                                    @if (role.IsSystemRole || role.UserCount > 0)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" disabled>@Localizer["Common_Delete"]</button>
+                                    }
+                                    else
+                                    {
+                                        <form asp-controller="Roles" asp-action="Delete" method="post" class="d-inline"
+                                              data-confirm-message="@string.Format(Localizer["Roles_ConfirmDelete"].Value, role.Name)"
+                                              data-confirm-title="@Localizer["Common_Delete"]"
+                                              data-confirm-ok-text="@Localizer["Common_Delete"]"
+                                              data-confirm-variant="danger">
+                                            <input type="hidden" name="id" value="@role.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">@Localizer["Common_Delete"]</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

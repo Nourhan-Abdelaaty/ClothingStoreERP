@@ -5253,4 +5253,103 @@
   <data name="Reports_CreditBalance" xml:space="preserve">
     <value>Credit</value>
   </data>
+  <data name="Navigation_Roles" xml:space="preserve">
+    <value>Roles &amp; Permissions</value>
+  </data>
+  <data name="Roles_Title" xml:space="preserve">
+    <value>Roles &amp; Permissions</value>
+  </data>
+  <data name="Roles_Subtitle" xml:space="preserve">
+    <value>Create custom roles and choose which screens each role can access.</value>
+  </data>
+  <data name="Roles_CreateRole" xml:space="preserve">
+    <value>Create Role</value>
+  </data>
+  <data name="Roles_EditRole" xml:space="preserve">
+    <value>Edit Role</value>
+  </data>
+  <data name="Roles_Name" xml:space="preserve">
+    <value>Role Name</value>
+  </data>
+  <data name="Roles_Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Roles_ScreensCount" xml:space="preserve">
+    <value>Allowed Screens</value>
+  </data>
+  <data name="Roles_UsersCount" xml:space="preserve">
+    <value>Users</value>
+  </data>
+  <data name="Roles_SystemBadge" xml:space="preserve">
+    <value>System</value>
+  </data>
+  <data name="Roles_SystemRoleNotice" xml:space="preserve">
+    <value>The Admin role is protected and always has full access to all screens.</value>
+  </data>
+  <data name="Roles_SelectScreens" xml:space="preserve">
+    <value>Allowed Screens</value>
+  </data>
+  <data name="Roles_SelectAll" xml:space="preserve">
+    <value>Select All</value>
+  </data>
+  <data name="Roles_ClearAll" xml:space="preserve">
+    <value>Clear All</value>
+  </data>
+  <data name="Roles_ToggleGroup" xml:space="preserve">
+    <value>Toggle Module</value>
+  </data>
+  <data name="Roles_Screen_SystemSetup" xml:space="preserve">
+    <value>System Setup</value>
+  </data>
+  <data name="Roles_NoRoles" xml:space="preserve">
+    <value>No roles found.</value>
+  </data>
+  <data name="Roles_CreatedSuccess" xml:space="preserve">
+    <value>Role created successfully.</value>
+  </data>
+  <data name="Roles_UpdatedSuccess" xml:space="preserve">
+    <value>Role updated successfully.</value>
+  </data>
+  <data name="Roles_DeletedSuccess" xml:space="preserve">
+    <value>Role deleted successfully.</value>
+  </data>
+  <data name="Roles_ConfirmDelete" xml:space="preserve">
+    <value>Delete role "{0}"?</value>
+  </data>
+  <data name="Roles_Error_NotFound" xml:space="preserve">
+    <value>The requested role was not found.</value>
+  </data>
+  <data name="Roles_Error_DuplicateName" xml:space="preserve">
+    <value>A role with this name already exists.</value>
+  </data>
+  <data name="Roles_Error_SystemRoleProtected" xml:space="preserve">
+    <value>The system Admin role cannot be modified or deleted.</value>
+  </data>
+  <data name="Roles_Error_RoleInUse" xml:space="preserve">
+    <value>This role cannot be deleted because it is still assigned to one or more users.</value>
+  </data>
+  <data name="Users_EditUser" xml:space="preserve">
+    <value>Edit User</value>
+  </data>
+  <data name="Users_SelectRole" xml:space="preserve">
+    <value>Role / Permissions</value>
+  </data>
+  <data name="Users_SelectRolePlaceholder" xml:space="preserve">
+    <value>-- Select role --</value>
+  </data>
+  <data name="Users_UserUpdatedSuccess" xml:space="preserve">
+    <value>User updated successfully.</value>
+  </data>
+  <data name="Users_ManageRolesHint" xml:space="preserve">
+    <value>Manage roles and screen access from the Roles &amp; Permissions screen.</value>
+  </data>
+  <data name="Users_Error_RoleRequired" xml:space="preserve">
+    <value>Please select a role.</value>
+  </data>
+  <data name="Common_SaveChanges" xml:space="preserve">
+    <value>Save Changes</value>
+  </data>
+  <data name="AccessDenied_BackHome" xml:space="preserve">
+    <value>Back to Home</value>
+  </data>
 </root>

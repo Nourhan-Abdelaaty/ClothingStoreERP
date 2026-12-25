@@ -15,7 +15,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ClothingStoreERP.Infrastructure.Persistence;
 
-public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, IdentityRole, string>
+public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, ApplicationRole, string>
 {
     public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
         : base(options)

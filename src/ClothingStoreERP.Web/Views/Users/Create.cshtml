@@ -22,7 +22,7 @@
 
 <div class="card erp-card" style="max-width: 36rem;">
     <div class="card-body">
-        <div class="alert alert-info small mb-3" role="note">@Localizer["Users_AdminOnlyNotice"]</div>
+        <div class="alert alert-info small mb-3" role="note">@Localizer["Users_ManageRolesHint"]</div>
         <div class="alert alert-light border small mb-3" role="note">@Localizer["Account_PasswordPolicyHint"]</div>
         <form asp-controller="Users" asp-action="Create" method="post" class="vstack gap-3">
             <div>
@@ -35,6 +35,18 @@
                 <label asp-for="Email" class="form-label">@Localizer["Users_Email"] <span class="text-danger">*</span></label>
                 <input asp-for="Email" type="email" class="form-control" autocomplete="off" dir="ltr" required />
                 <span asp-validation-for="Email" class="text-danger small"></span>
+            </div>
+
+            <div>
+                <label asp-for="RoleId" class="form-label">@Localizer["Users_SelectRole"] <span class="text-danger">*</span></label>
+                <select asp-for="RoleId" class="form-select" required>
+                    <option value="">@Localizer["Users_SelectRolePlaceholder"]</option>
+                    @foreach (var role in Model.AvailableRoles)
+                    {
+                        <option value="@role.Id">@role.Name</option>
+                    }
+                </select>
+                <span asp-validation-for="RoleId" class="text-danger small"></span>
             </div>
 
             <div>

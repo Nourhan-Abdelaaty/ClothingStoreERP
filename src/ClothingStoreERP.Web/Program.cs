@@ -46,6 +46,8 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
         new LanguageCookieRequestCultureProvider()
     };
 });
+builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationPolicyProvider, ScreenPermissionPolicyProvider>();
+builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, ScreenPermissionAuthorizationHandler>();
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("AdminOnly", policy =>

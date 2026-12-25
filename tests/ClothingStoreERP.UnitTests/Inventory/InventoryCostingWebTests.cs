@@ -57,7 +57,7 @@ public sealed class InventoryCostingWebTests
         var type = typeof(InventoryController);
         var authorize = type.GetCustomAttribute<AuthorizeAttribute>();
         Assert.NotNull(authorize);
-        Assert.Equal("AdminOnly", authorize!.Policy);
+        Assert.NotNull(type.GetMethod(nameof(InventoryController.Index))!.GetCustomAttribute<ClothingStoreERP.Web.Authentication.HasScreenPermissionAttribute>());
 
         var ctor = Assert.Single(type.GetConstructors());
         Assert.Equal(

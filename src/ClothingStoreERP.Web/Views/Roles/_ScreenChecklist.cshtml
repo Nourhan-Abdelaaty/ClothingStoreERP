@@ -1,0 +1,87 @@
+@model RoleFormViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    var selectedSet = new HashSet<string>(Model.SelectedScreens ?? [], StringComparer.Ordinal);
+}
+
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h2 class="h6 mb-0">@Localizer["Roles_SelectScreens"]</h2>
+    @if (!Model.IsSystemRole)
+    {
+        <div class="btn-group btn-group-sm" role="group">
+            <button type="button" class="btn btn-outline-primary" data-roles-select-all>@Localizer["Roles_SelectAll"]</button>
+            <button type="button" class="btn btn-outline-secondary" data-roles-clear-all>@Localizer["Roles_ClearAll"]</button>
+        </div>
+    }
+</div>
+
+<div class="row g-3" data-screen-checklist>
+    @foreach (var group in Model.ScreenGroups)
+    {
+        <div class="col-12 col-md-6 col-xl-4">
+            <div class="card border h-100" data-screen-group="@group.Key">
+                <div class="card-header bg-body-tertiary d-flex align-items-center justify-content-between gap-2 py-2">
+                    <span class="fw-semibold small">@Localizer[group.LabelResourceKey]</span>
+                    @if (!Model.IsSystemRole)
+                    {
+                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" data-roles-toggle-group="@group.Key">
+                            @Localizer["Roles_ToggleGroup"]
+                        </button>
+                    }
+                </div>
+                <div class="card-body py-2 vstack gap-2">
+                    @foreach (var screen in group.Screens)
+                    {
+                        var isChecked = Model.IsSystemRole || selectedSet.Contains(screen.Key);
+                        var inputId = $"screen_{screen.Key.Replace('.', '_')}";
+                        <div class="form-check">
+                            <input class="form-check-input"
+                                   type="checkbox"
+                                   id="@inputId"
+                                   name="SelectedScreens"
+                                   value="@screen.Key"
+                                   checked="@isChecked"
+                                   disabled="@Model.IsSystemRole"
+                                   data-screen-checkbox="@group.Key" />
+                            <label class="form-check-label small" for="@inputId">@Localizer[screen.LabelResourceKey]</label>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@if (!Model.IsSystemRole)
+{
+    <script>
+        (function () {
+            const root = document.querySelector('[data-screen-checklist]');
+            if (!root) return;
+
+            const selectAllBtn = document.querySelector('[data-roles-select-all]');
+            const clearAllBtn = document.querySelector('[data-roles-clear-all]');
+
+            if (selectAllBtn) {
+                selectAllBtn.addEventListener('click', function () {
+                    root.querySelectorAll('input[type="checkbox"]:not(:disabled)').forEach(cb => cb.checked = true);
+                });
+            }
+
+            if (clearAllBtn) {
+                clearAllBtn.addEventListener('click', function () {
+                    root.querySelectorAll('input[type="checkbox"]:not(:disabled)').forEach(cb => cb.checked = false);
+                });
+            }
+
+            document.querySelectorAll('[data-roles-toggle-group]').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const groupKey = btn.getAttribute('data-roles-toggle-group');
+                    const boxes = root.querySelectorAll(`input[data-screen-checkbox="${groupKey}"]:not(:disabled)`);
+                    const allChecked = Array.from(boxes).every(cb => cb.checked);
+                    boxes.forEach(cb => cb.checked = !allChecked);
+                });
+            });
+        })();
+    </script>
+}

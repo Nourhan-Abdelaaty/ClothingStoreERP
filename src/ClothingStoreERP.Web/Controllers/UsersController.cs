@@ -1,14 +1,14 @@
 using System.Security.Claims;
 using ClothingStoreERP.Application.Authentication;
+using ClothingStoreERP.Web.Authentication;
 using ClothingStoreERP.Web.Models;
 using ClothingStoreERP.Web.Resources;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
 
 namespace ClothingStoreERP.Web.Controllers;
 
-[Authorize(Policy = "AdminOnly")]
+[HasScreenPermission(ScreenPermissions.AdminUsers)]
 public sealed class UsersController : Controller
 {
     private readonly IUserManagementWorkflow _users;
@@ -47,9 +47,12 @@ public sealed class UsersController : Controller
     }
 
     [HttpGet]
-    public IActionResult Create()
+    public async Task<IActionResult> Create(CancellationToken cancellationToken)
     {
-        return View(new CreateUserViewModel());
+        return View(new CreateUserViewModel
+        {
+            AvailableRoles = await _users.GetRolesForSelectionAsync(cancellationToken)
+        });
     }
 
     [HttpPost]
@@ -59,13 +62,14 @@ public sealed class UsersController : Controller
         ArgumentNullException.ThrowIfNull(model);
         if (!ModelState.IsValid)
         {
+            model.AvailableRoles = await _users.GetRolesForSelectionAsync(cancellationToken);
             model.Password = string.Empty;
             model.ConfirmPassword = string.Empty;
             return View(model);
         }
 
         var result = await _users.CreateAdminUserAsync(
-            new CreateAdminUserInput(model.UserName, model.Email, model.Password),
+            new CreateAdminUserInput(model.UserName, model.Email, model.Password, model.RoleId),
             cancellationToken);
 
         if (result.Succeeded)
@@ -74,8 +78,66 @@ public sealed class UsersController : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        model.AvailableRoles = await _users.GetRolesForSelectionAsync(cancellationToken);
         ClearPasswords(model);
         AddUserErrors(result.Errors, mapPasswordFieldTo: nameof(CreateUserViewModel.Password));
+        return View(model);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Edit(string id, CancellationToken cancellationToken)
+    {
+        var result = await _users.GetUserAsync(id, cancellationToken);
+        if (!result.Succeeded || result.Value is null)
+        {
+            TempData["Error"] = _localizer["Users_Error_NotFound"].Value;
+            return RedirectToAction(nameof(Index));
+        }
+
+        return View(new EditUserViewModel
+        {
+            UserId = result.Value.Id,
+            UserName = result.Value.UserName,
+            Email = result.Value.Email ?? string.Empty,
+            RoleId = result.Value.RoleId ?? string.Empty,
+            AvailableRoles = await _users.GetRolesForSelectionAsync(cancellationToken)
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(EditUserViewModel model, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        if (!ModelState.IsValid)
+        {
+            model.AvailableRoles = await _users.GetRolesForSelectionAsync(cancellationToken);
+            var userInfo = await _users.GetUserAsync(model.UserId, cancellationToken);
+            if (userInfo.Succeeded && userInfo.Value is not null)
+            {
+                model.UserName = userInfo.Value.UserName;
+            }
+            return View(model);
+        }
+
+        var result = await _users.UpdateUserAsync(
+            new UpdateUserInput(model.UserId, model.Email, model.RoleId),
+            GetCurrentUserId(),
+            cancellationToken);
+
+        if (result.Succeeded)
+        {
+            TempData["Success"] = _localizer["Users_UserUpdatedSuccess"].Value;
+            return RedirectToAction(nameof(Index));
+        }
+
+        model.AvailableRoles = await _users.GetRolesForSelectionAsync(cancellationToken);
+        var current = await _users.GetUserAsync(model.UserId, cancellationToken);
+        if (current.Succeeded && current.Value is not null)
+        {
+            model.UserName = current.Value.UserName;
+        }
+        AddUserErrors(result.Errors);
         return View(model);
     }
 

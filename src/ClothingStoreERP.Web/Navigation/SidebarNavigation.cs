@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Claims;
 using System.Text;
+using ClothingStoreERP.Application.Authentication;
 using ClothingStoreERP.Web.Resources;
 
 namespace ClothingStoreERP.Web.Navigation;
@@ -227,21 +228,59 @@ public static class SidebarNavigation
     [
         "Index",
         "Create",
+        "Edit",
         "ResetPassword"
+    ];
+
+    private static readonly string[] RoleManagementActions =
+    [
+        "Index",
+        "Create",
+        "Edit"
     ];
 
     /// <summary>
     /// Builds the authorized navigation hierarchy ordered by real retail ERP daily workflows:
-    /// Home (direct) -> Sales &amp; POS -> Inventory -> Purchasing -> Product Catalog -> Accounting.
+    /// Home (direct) -> Sales &amp; POS -> Inventory -> Purchasing -> Product Catalog -> Accounting -> Reports -> Administration.
     /// </summary>
     public static IReadOnlyList<SidebarNavigationGroup> Build(
         ClaimsPrincipal? user,
         string? controller,
         string? action)
+        => Build(user, controller, action, allowedScreens: null);
+
+    public static IReadOnlyList<SidebarNavigationGroup> Build(
+        ClaimsPrincipal? user,
+        string? controller,
+        string? action,
+        IReadOnlySet<string>? allowedScreens)
     {
         if (user?.Identity?.IsAuthenticated != true)
         {
             return [];
+        }
+
+        bool CanAccess(string screenKey)
+        {
+            if (user.IsInRole(AdminRole))
+            {
+                return true;
+            }
+
+            return allowedScreens is not null && allowedScreens.Contains(screenKey);
+        }
+
+        void AddIfAny(List<SidebarNavigationGroup> target, string key, string labelKey, string iconName, List<SidebarNavigationItem> items)
+        {
+            if (items.Count > 0)
+            {
+                target.Add(new SidebarNavigationGroup(
+                    Key: key,
+                    LabelResourceKey: labelKey,
+                    IconName: iconName,
+                    Items: items,
+                    IsCurrent: items.Any(item => item.IsActive)));
+            }
         }
 
         var controllerName = controller ?? string.Empty;
@@ -264,269 +303,105 @@ public static class SidebarNavigation
                 IsCollapsible: false)
         };
 
-        if (user.IsInRole(AdminRole))
-        {
-            // 1. Sales & POS — highest-frequency front-desk retail operations
-            var salesItems = new List<SidebarNavigationItem>
-            {
-                new(
-                    "Sales_PosTitle",
-                    "Sales",
-                    "Pos",
-                    IsSalesAction(controllerName, actionName, SalesPosActions),
-                    SectionLabelResourceKey: "Sidebar_Section_Transactions"),
-                new(
-                    "Sales_InvoicesTitle",
-                    "Sales",
-                    "Invoices",
-                    IsSalesAction(controllerName, actionName, SalesInvoiceActions),
-                    SectionLabelResourceKey: "Sidebar_Section_Transactions"),
-                new(
-                    "Sales_ReturnsTitle",
-                    "Sales",
-                    "Returns",
-                    IsSalesAction(controllerName, actionName, SalesReturnActions),
-                    SectionLabelResourceKey: "Sidebar_Section_Transactions"),
-                new(
-                    "Sales_PaymentsTitle",
-                    "Sales",
-                    "Payments",
-                    IsSalesAction(controllerName, actionName, SalesPaymentActions),
-                    SectionLabelResourceKey: "Sidebar_Section_Transactions"),
-                new(
-                    "Sales_CustomersTitle",
-                    "Sales",
-                    "Customers",
-                    IsSalesAction(controllerName, actionName, SalesCustomerActions),
-                    SectionLabelResourceKey: "Sidebar_Section_MasterData")
-            };
+        // 1. Sales & POS
+        var salesItems = new List<SidebarNavigationItem>();
+        if (CanAccess(ScreenPermissions.SalesPos))
+            salesItems.Add(new("Sales_PosTitle", "Sales", "Pos", IsSalesAction(controllerName, actionName, SalesPosActions), "Sidebar_Section_Transactions"));
+        if (CanAccess(ScreenPermissions.SalesInvoices))
+            salesItems.Add(new("Sales_InvoicesTitle", "Sales", "Invoices", IsSalesAction(controllerName, actionName, SalesInvoiceActions), "Sidebar_Section_Transactions"));
+        if (CanAccess(ScreenPermissions.SalesReturns))
+            salesItems.Add(new("Sales_ReturnsTitle", "Sales", "Returns", IsSalesAction(controllerName, actionName, SalesReturnActions), "Sidebar_Section_Transactions"));
+        if (CanAccess(ScreenPermissions.SalesPayments))
+            salesItems.Add(new("Sales_PaymentsTitle", "Sales", "Payments", IsSalesAction(controllerName, actionName, SalesPaymentActions), "Sidebar_Section_Transactions"));
+        if (CanAccess(ScreenPermissions.SalesCustomers))
+            salesItems.Add(new("Sales_CustomersTitle", "Sales", "Customers", IsSalesAction(controllerName, actionName, SalesCustomerActions), "Sidebar_Section_MasterData"));
+        AddIfAny(groups, "sales", "Sales_Title", "module-sales", salesItems);
 
-            groups.Add(new SidebarNavigationGroup(
-                Key: "sales",
-                LabelResourceKey: "Sales_Title",
-                IconName: "module-sales",
-                Items: salesItems,
-                IsCurrent: salesItems.Any(item => item.IsActive)));
+        // 2. Inventory
+        var inventoryItems = new List<SidebarNavigationItem>();
+        if (CanAccess(ScreenPermissions.InventoryBalances))
+            inventoryItems.Add(new("Inventory_BalancesTitle", "Inventory", "Index", IsInventoryAction(controllerName, actionName, InventoryBalanceActions), "Sidebar_Section_Operations"));
+        if (CanAccess(ScreenPermissions.InventoryMovements))
+            inventoryItems.Add(new("Inventory_MovementsTitle", "Inventory", "Movements", IsInventoryAction(controllerName, actionName, InventoryMovementActions), "Sidebar_Section_Operations"));
+        if (CanAccess(ScreenPermissions.InventoryStocktakes))
+            inventoryItems.Add(new("Inventory_StocktakesTitle", "Inventory", "Stocktakes", IsInventoryAction(controllerName, actionName, InventoryStocktakeActions), "Sidebar_Section_Operations"));
+        if (CanAccess(ScreenPermissions.InventoryOpeningBalances))
+            inventoryItems.Add(new("Inventory_OpeningBalancesTitle", "Inventory", "OpeningBalances", IsInventoryAction(controllerName, actionName, InventoryOpeningBalanceActions), "Sidebar_Section_Setup"));
+        AddIfAny(groups, "inventory", "Inventory_Title", "module-inventory", inventoryItems);
 
-            // 2. Inventory — daily stock checks, movements, stocktakes, and opening balances
-            var inventoryItems = new List<SidebarNavigationItem>
-            {
-                new(
-                    "Inventory_BalancesTitle",
-                    "Inventory",
-                    "Index",
-                    IsInventoryAction(controllerName, actionName, InventoryBalanceActions),
-                    SectionLabelResourceKey: "Sidebar_Section_Operations"),
-                new(
-                    "Inventory_MovementsTitle",
-                    "Inventory",
-                    "Movements",
-                    IsInventoryAction(controllerName, actionName, InventoryMovementActions),
-                    SectionLabelResourceKey: "Sidebar_Section_Operations"),
-                new(
-                    "Inventory_StocktakesTitle",
-                    "Inventory",
-                    "Stocktakes",
-                    IsInventoryAction(controllerName, actionName, InventoryStocktakeActions),
-                    SectionLabelResourceKey: "Sidebar_Section_Operations"),
-                new(
-                    "Inventory_OpeningBalancesTitle",
-                    "Inventory",
-                    "OpeningBalances",
-                    IsInventoryAction(controllerName, actionName, InventoryOpeningBalanceActions),
-                    SectionLabelResourceKey: "Sidebar_Section_Setup")
-            };
+        // 3. Purchasing
+        var purchasingItems = new List<SidebarNavigationItem>();
+        if (CanAccess(ScreenPermissions.PurchasingInvoices))
+            purchasingItems.Add(new("Purchasing_InvoicesTitle", "Purchasing", "Invoices", IsPurchasingAction(controllerName, actionName, PurchasingInvoiceActions), "Sidebar_Section_Transactions"));
+        if (CanAccess(ScreenPermissions.PurchasingReturns))
+            purchasingItems.Add(new("Purchasing_ReturnsTitle", "Purchasing", "Returns", IsPurchasingAction(controllerName, actionName, PurchasingReturnActions), "Sidebar_Section_Transactions"));
+        if (CanAccess(ScreenPermissions.PurchasingPayments))
+            purchasingItems.Add(new("Purchasing_PaymentsTitle", "Purchasing", "Payments", IsPurchasingAction(controllerName, actionName, PurchasingPaymentActions), "Sidebar_Section_Transactions"));
+        if (CanAccess(ScreenPermissions.PurchasingSuppliers))
+            purchasingItems.Add(new("Purchasing_SuppliersTitle", "Purchasing", "Suppliers", IsPurchasingAction(controllerName, actionName, PurchasingSupplierActions), "Sidebar_Section_MasterData"));
+        AddIfAny(groups, "purchasing", "Purchasing_Title", "module-purchasing", purchasingItems);
 
-            groups.Add(new SidebarNavigationGroup(
-                Key: "inventory",
-                LabelResourceKey: "Inventory_Title",
-                IconName: "module-inventory",
-                Items: inventoryItems,
-                IsCurrent: inventoryItems.Any(item => item.IsActive)));
+        // 4. Product Catalog
+        var catalogItems = new List<SidebarNavigationItem>();
+        if (CanAccess(ScreenPermissions.CatalogProducts))
+            catalogItems.Add(new("Navigation_Catalog", "Catalog", "Index", IsCatalogProductAction(controllerName, actionName)));
+        if (CanAccess(ScreenPermissions.CatalogCategories))
+            catalogItems.Add(new("Catalog_CategoriesTitle", "Catalog", "Categories", IsCatalogAction(controllerName, actionName, CategoryActions)));
+        if (CanAccess(ScreenPermissions.CatalogBrands))
+            catalogItems.Add(new("Catalog_BrandsTitle", "Catalog", "Brands", IsCatalogAction(controllerName, actionName, BrandActions)));
+        AddIfAny(groups, "catalog", "Catalog_Title", "module-catalog", catalogItems);
 
-            // 3. Purchasing — stock replenishment cycle, returns, payments, and suppliers
-            var purchasingItems = new List<SidebarNavigationItem>
-            {
-                new(
-                    "Purchasing_InvoicesTitle",
-                    "Purchasing",
-                    "Invoices",
-                    IsPurchasingAction(controllerName, actionName, PurchasingInvoiceActions),
-                    SectionLabelResourceKey: "Sidebar_Section_Transactions"),
-                new(
-                    "Purchasing_ReturnsTitle",
-                    "Purchasing",
-                    "Returns",
-                    IsPurchasingAction(controllerName, actionName, PurchasingReturnActions),
-                    SectionLabelResourceKey: "Sidebar_Section_Transactions"),
-                new(
-                    "Purchasing_PaymentsTitle",
-                    "Purchasing",
-                    "Payments",
-                    IsPurchasingAction(controllerName, actionName, PurchasingPaymentActions),
-                    SectionLabelResourceKey: "Sidebar_Section_Transactions"),
-                new(
-                    "Purchasing_SuppliersTitle",
-                    "Purchasing",
-                    "Suppliers",
-                    IsPurchasingAction(controllerName, actionName, PurchasingSupplierActions),
-                    SectionLabelResourceKey: "Sidebar_Section_MasterData")
-            };
+        // 5. Accounting
+        var accountingItems = new List<SidebarNavigationItem>();
+        if (CanAccess(ScreenPermissions.AccountingJournals))
+            accountingItems.Add(new("Accounting_JournalEntriesTitle", "Accounting", "JournalEntries", IsAccountingAction(controllerName, actionName, AccountingJournalActions), "Sidebar_Section_Operations"));
+        if (CanAccess(ScreenPermissions.AccountingAccounts))
+            accountingItems.Add(new("Accounting_AccountsTitle", "Accounting", "Accounts", IsAccountingAction(controllerName, actionName, AccountingAccountActions), "Sidebar_Section_Setup"));
+        if (CanAccess(ScreenPermissions.AccountingOpeningBalances))
+            accountingItems.Add(new("Accounting_OpeningBalancesTitle", "Accounting", "OpeningBalances", IsAccountingAction(controllerName, actionName, AccountingOpeningBalanceActions), "Sidebar_Section_Setup"));
+        if (CanAccess(ScreenPermissions.AccountingPeriods))
+            accountingItems.Add(new("Accounting_PeriodsTitle", "Accounting", "Periods", IsAccountingAction(controllerName, actionName, AccountingPeriodActions), "Sidebar_Section_Setup"));
+        AddIfAny(groups, "accounting", "Accounting_Title", "module-accounting", accountingItems);
 
-            groups.Add(new SidebarNavigationGroup(
-                Key: "purchasing",
-                LabelResourceKey: "Purchasing_Title",
-                IconName: "module-purchasing",
-                Items: purchasingItems,
-                IsCurrent: purchasingItems.Any(item => item.IsActive)));
+        // 6. Reports
+        var reportItems = new List<SidebarNavigationItem>();
+        if (CanAccess(ScreenPermissions.ReportsSales))
+            reportItems.Add(new("Reports_SalesTitle", "Reports", "SalesReport", IsReportsAction(controllerName, actionName, ReportsSalesActions), "Sidebar_Section_OperationalReports"));
+        if (CanAccess(ScreenPermissions.ReportsInventory))
+            reportItems.Add(new("Reports_InventoryTitle", "Reports", "InventoryReport", IsReportsAction(controllerName, actionName, ReportsInventoryActions), "Sidebar_Section_OperationalReports"));
+        if (CanAccess(ScreenPermissions.ReportsPartyBalances))
+            reportItems.Add(new("Reports_PartyBalancesTitle", "Reports", "PartyBalances", IsReportsAction(controllerName, actionName, ReportsPartyBalancesActions), "Sidebar_Section_OperationalReports"));
+        if (CanAccess(ScreenPermissions.ReportsIncomeStatement))
+            reportItems.Add(new("Accounting_IncomeStatementTitle", "Accounting", "IncomeStatement", IsAccountingAction(controllerName, actionName, AccountingIncomeStatementActions), "Sidebar_Section_FinancialReports"));
+        if (CanAccess(ScreenPermissions.ReportsBalanceSheet))
+            reportItems.Add(new("Accounting_BalanceSheetTitle", "Accounting", "BalanceSheet", IsAccountingAction(controllerName, actionName, AccountingBalanceSheetActions), "Sidebar_Section_FinancialReports"));
+        if (CanAccess(ScreenPermissions.ReportsCashFlow))
+            reportItems.Add(new("Accounting_CashFlowTitle", "Accounting", "CashFlowStatement", IsAccountingAction(controllerName, actionName, AccountingCashFlowActions), "Sidebar_Section_FinancialReports"));
+        if (CanAccess(ScreenPermissions.ReportsTrialBalance))
+            reportItems.Add(new("Accounting_TrialBalanceTitle", "Accounting", "TrialBalance", IsAccountingAction(controllerName, actionName, AccountingTrialBalanceActions), "Sidebar_Section_AccountingReports"));
+        if (CanAccess(ScreenPermissions.ReportsAccountLedger))
+            reportItems.Add(new("Accounting_AccountLedgerTitle", "Accounting", "AccountLedger", IsAccountingAction(controllerName, actionName, AccountingLedgerActions), "Sidebar_Section_AccountingReports"));
+        if (CanAccess(ScreenPermissions.ReportsReconciliation))
+            reportItems.Add(new("Accounting_ReconciliationTitle", "Accounting", "Reconciliation", IsAccountingAction(controllerName, actionName, AccountingReconciliationActions), "Sidebar_Section_AccountingReports"));
+        AddIfAny(groups, "reports", "Reports_Title", "module-reports", reportItems);
 
-            // 4. Product Catalog — master data foundation for products, categories, and brands
-            var catalogItems = new List<SidebarNavigationItem>
-            {
-                new(
-                    "Navigation_Catalog",
-                    "Catalog",
-                    "Index",
-                    IsCatalogProductAction(controllerName, actionName)),
-                new(
-                    "Catalog_CategoriesTitle",
-                    "Catalog",
-                    "Categories",
-                    IsCatalogAction(controllerName, actionName, CategoryActions)),
-                new(
-                    "Catalog_BrandsTitle",
-                    "Catalog",
-                    "Brands",
-                    IsCatalogAction(controllerName, actionName, BrandActions))
-            };
-
-            groups.Add(new SidebarNavigationGroup(
-                Key: "catalog",
-                LabelResourceKey: "Catalog_Title",
-                IconName: "module-catalog",
-                Items: catalogItems,
-                IsCurrent: catalogItems.Any(item => item.IsActive)));
-
-            // 5. Accounting — daily journal entries and setup/governance
-            var accountingItems = new List<SidebarNavigationItem>
-            {
-                new(
-                    "Accounting_JournalEntriesTitle",
-                    "Accounting",
-                    "JournalEntries",
-                    IsAccountingAction(controllerName, actionName, AccountingJournalActions),
-                    SectionLabelResourceKey: "Sidebar_Section_Operations"),
-                new(
-                    "Accounting_AccountsTitle",
-                    "Accounting",
-                    "Accounts",
-                    IsAccountingAction(controllerName, actionName, AccountingAccountActions),
-                    SectionLabelResourceKey: "Sidebar_Section_Setup"),
-                new(
-                    "Accounting_OpeningBalancesTitle",
-                    "Accounting",
-                    "OpeningBalances",
-                    IsAccountingAction(controllerName, actionName, AccountingOpeningBalanceActions),
-                    SectionLabelResourceKey: "Sidebar_Section_Setup"),
-                new(
-                    "Accounting_PeriodsTitle",
-                    "Accounting",
-                    "Periods",
-                    IsAccountingAction(controllerName, actionName, AccountingPeriodActions),
-                    SectionLabelResourceKey: "Sidebar_Section_Setup")
-            };
-
-            groups.Add(new SidebarNavigationGroup(
-                Key: "accounting",
-                LabelResourceKey: "Accounting_Title",
-                IconName: "module-accounting",
-                Items: accountingItems,
-                IsCurrent: accountingItems.Any(item => item.IsActive)));
-
-            // 6. Reports — centralized operational, financial, and accounting reports
-            var reportItems = new List<SidebarNavigationItem>
-            {
-                new(
-                    "Reports_SalesTitle",
-                    "Reports",
-                    "SalesReport",
-                    IsReportsAction(controllerName, actionName, ReportsSalesActions),
-                    SectionLabelResourceKey: "Sidebar_Section_OperationalReports"),
-                new(
-                    "Reports_InventoryTitle",
-                    "Reports",
-                    "InventoryReport",
-                    IsReportsAction(controllerName, actionName, ReportsInventoryActions),
-                    SectionLabelResourceKey: "Sidebar_Section_OperationalReports"),
-                new(
-                    "Reports_PartyBalancesTitle",
-                    "Reports",
-                    "PartyBalances",
-                    IsReportsAction(controllerName, actionName, ReportsPartyBalancesActions),
-                    SectionLabelResourceKey: "Sidebar_Section_OperationalReports"),
-                new(
-                    "Accounting_IncomeStatementTitle",
-                    "Accounting",
-                    "IncomeStatement",
-                    IsAccountingAction(controllerName, actionName, AccountingIncomeStatementActions),
-                    SectionLabelResourceKey: "Sidebar_Section_FinancialReports"),
-                new(
-                    "Accounting_BalanceSheetTitle",
-                    "Accounting",
-                    "BalanceSheet",
-                    IsAccountingAction(controllerName, actionName, AccountingBalanceSheetActions),
-                    SectionLabelResourceKey: "Sidebar_Section_FinancialReports"),
-                new(
-                    "Accounting_CashFlowTitle",
-                    "Accounting",
-                    "CashFlowStatement",
-                    IsAccountingAction(controllerName, actionName, AccountingCashFlowActions),
-                    SectionLabelResourceKey: "Sidebar_Section_FinancialReports"),
-                new(
-                    "Accounting_TrialBalanceTitle",
-                    "Accounting",
-                    "TrialBalance",
-                    IsAccountingAction(controllerName, actionName, AccountingTrialBalanceActions),
-                    SectionLabelResourceKey: "Sidebar_Section_AccountingReports"),
-                new(
-                    "Accounting_AccountLedgerTitle",
-                    "Accounting",
-                    "AccountLedger",
-                    IsAccountingAction(controllerName, actionName, AccountingLedgerActions),
-                    SectionLabelResourceKey: "Sidebar_Section_AccountingReports"),
-                new(
-                    "Accounting_ReconciliationTitle",
-                    "Accounting",
-                    "Reconciliation",
-                    IsAccountingAction(controllerName, actionName, AccountingReconciliationActions),
-                    SectionLabelResourceKey: "Sidebar_Section_AccountingReports")
-            };
-
-            groups.Add(new SidebarNavigationGroup(
-                Key: "reports",
-                LabelResourceKey: "Reports_Title",
-                IconName: "module-reports",
-                Items: reportItems,
-                IsCurrent: reportItems.Any(item => item.IsActive)));
-
-            // 7. Administration — Admin-only user management
-            var adminItems = new List<SidebarNavigationItem>
-            {
-                new(
-                    "Navigation_Users",
-                    "Users",
-                    "Index",
-                    string.Equals(controllerName, "Users", StringComparison.OrdinalIgnoreCase)
-                        && UserManagementActions.Contains(actionName, StringComparer.OrdinalIgnoreCase))
-            };
-
-            groups.Add(new SidebarNavigationGroup(
-                Key: "administration",
-                LabelResourceKey: "Navigation_AdministrationGroup",
-                IconName: "module-administration",
-                Items: adminItems,
-                IsCurrent: adminItems.Any(item => item.IsActive)));
-        }
+        // 7. Administration
+        var adminItems = new List<SidebarNavigationItem>();
+        if (CanAccess(ScreenPermissions.AdminUsers))
+            adminItems.Add(new(
+                "Navigation_Users",
+                "Users",
+                "Index",
+                string.Equals(controllerName, "Users", StringComparison.OrdinalIgnoreCase)
+                    && UserManagementActions.Contains(actionName, StringComparer.OrdinalIgnoreCase)));
+        if (CanAccess(ScreenPermissions.AdminRoles))
+            adminItems.Add(new(
+                "Navigation_Roles",
+                "Roles",
+                "Index",
+                string.Equals(controllerName, "Roles", StringComparison.OrdinalIgnoreCase)
+                    && RoleManagementActions.Contains(actionName, StringComparer.OrdinalIgnoreCase)));
+        AddIfAny(groups, "administration", "Navigation_AdministrationGroup", "module-administration", adminItems);
 
         var userGuideItem = new SidebarNavigationItem(
             "Navigation_UserGuide",
@@ -713,6 +588,7 @@ public static class SidebarNavigation
             ("Accounting", "OpeningBalances") => "accounting-opening",
             ("Accounting", "Periods") => "accounting-periods",
             ("Users", "Index") => "admin-users",
+            ("Roles", "Index") => "admin-roles",
             _ => "dot"
         };
     }

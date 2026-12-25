@@ -24,7 +24,7 @@ public sealed class IdentityAuthenticationWorkflowTests
         var result = await harness.Workflow.SignInAsync("admin", "correct-password");
 
         Assert.Equal(AuthenticationOutcome.Succeeded, result.Outcome);
-        Assert.Equal(new[] { "username", "password", "role", "cookie" }, harness.Calls);
+        Assert.Equal(new[] { "username", "password", "cookie" }, harness.Calls);
         Assert.Same(user, harness.SignInManager.SignedInUser);
         Assert.NotNull(harness.SignInManager.AuthenticationProperties);
         Assert.False(harness.SignInManager.AuthenticationProperties.IsPersistent);
@@ -39,7 +39,7 @@ public sealed class IdentityAuthenticationWorkflowTests
         var result = await harness.Workflow.SignInAsync("ADMIN@example.test", "correct-password");
 
         Assert.Equal(AuthenticationOutcome.Succeeded, result.Outcome);
-        Assert.Equal(new[] { "username", "password", "role", "cookie" }, harness.Calls);
+        Assert.Equal(new[] { "username", "password", "cookie" }, harness.Calls);
         Assert.Same(user, harness.SignInManager.SignedInUser);
     }
 
@@ -124,16 +124,16 @@ public sealed class IdentityAuthenticationWorkflowTests
     }
 
     [Fact]
-    public async Task CorrectPasswordForNonAdminIsRejectedWithoutCookieOrPasswordFailure()
+    public async Task CorrectPasswordForActiveNonAdminIsAcceptedAndIssuesCookie()
     {
         var user = CreateUser("employee", "employee@example.test", isActive: true);
         var harness = CreateHarness([user], adminUserIds: [], SignInResult.Success);
 
         var result = await harness.Workflow.SignInAsync("employee", "correct-password");
 
-        Assert.Equal(AuthenticationOutcome.Failed, result.Outcome);
-        Assert.Equal(new[] { "username", "password", "role" }, harness.Calls);
-        Assert.Null(harness.SignInManager.SignedInUser);
+        Assert.Equal(AuthenticationOutcome.Succeeded, result.Outcome);
+        Assert.Equal(new[] { "username", "password", "cookie" }, harness.Calls);
+        Assert.Same(user, harness.SignInManager.SignedInUser);
         Assert.Equal(0, harness.SignInManager.FailedPasswordCount);
     }
 

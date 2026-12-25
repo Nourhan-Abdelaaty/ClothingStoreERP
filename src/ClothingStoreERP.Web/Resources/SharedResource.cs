@@ -156,6 +156,7 @@ public sealed class SharedResource
     public static string Purchasing_Error_InvoiceNotFound => GetString(nameof(Purchasing_Error_InvoiceNotFound));
     public static string Users_Error_ValidationRequired => GetString(nameof(Users_Error_ValidationRequired));
     public static string Users_Error_PasswordConfirmMismatch => GetString(nameof(Users_Error_PasswordConfirmMismatch));
+    public static string Users_Error_RoleRequired => GetString(nameof(Users_Error_RoleRequired));
     public static string Accounting_Error_EntryDateRequired => GetString(nameof(Accounting_Error_EntryDateRequired));
     public static string Accounting_Error_DescriptionRequired => GetString(nameof(Accounting_Error_DescriptionRequired));
     public static string Accounting_Error_DescriptionMaxLength => GetString(nameof(Accounting_Error_DescriptionMaxLength));

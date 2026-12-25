@@ -5253,4 +5253,103 @@
   <data name="Reports_CreditBalance" xml:space="preserve">
     <value>رصيد دائن</value>
   </data>
+  <data name="Navigation_Roles" xml:space="preserve">
+    <value>الصلاحيات والأدوار</value>
+  </data>
+  <data name="Roles_Title" xml:space="preserve">
+    <value>الصلاحيات والأدوار</value>
+  </data>
+  <data name="Roles_Subtitle" xml:space="preserve">
+    <value>أنشئ صلاحيات (أدوار) مخصصة وحدد الشاشات المتاحة لكل دور.</value>
+  </data>
+  <data name="Roles_CreateRole" xml:space="preserve">
+    <value>إضافة صلاحية جديدة</value>
+  </data>
+  <data name="Roles_EditRole" xml:space="preserve">
+    <value>تعديل الصلاحية</value>
+  </data>
+  <data name="Roles_Name" xml:space="preserve">
+    <value>اسم الصلاحية / الدور</value>
+  </data>
+  <data name="Roles_Description" xml:space="preserve">
+    <value>الوصف</value>
+  </data>
+  <data name="Roles_ScreensCount" xml:space="preserve">
+    <value>الشاشات المتاحة</value>
+  </data>
+  <data name="Roles_UsersCount" xml:space="preserve">
+    <value>المستخدمون</value>
+  </data>
+  <data name="Roles_SystemBadge" xml:space="preserve">
+    <value>نظام</value>
+  </data>
+  <data name="Roles_SystemRoleNotice" xml:space="preserve">
+    <value>صلاحية الأدمن محمية وتمتلك دائمًا صلاحية الدخول على جميع الشاشات.</value>
+  </data>
+  <data name="Roles_SelectScreens" xml:space="preserve">
+    <value>اختر الشاشات المتاحة</value>
+  </data>
+  <data name="Roles_SelectAll" xml:space="preserve">
+    <value>تحديد الكل</value>
+  </data>
+  <data name="Roles_ClearAll" xml:space="preserve">
+    <value>إلغاء الكل</value>
+  </data>
+  <data name="Roles_ToggleGroup" xml:space="preserve">
+    <value>تحديد القسم</value>
+  </data>
+  <data name="Roles_Screen_SystemSetup" xml:space="preserve">
+    <value>إعدادات النظام</value>
+  </data>
+  <data name="Roles_NoRoles" xml:space="preserve">
+    <value>لا توجد صلاحيات مسجلة.</value>
+  </data>
+  <data name="Roles_CreatedSuccess" xml:space="preserve">
+    <value>تم إنشاء الصلاحية بنجاح.</value>
+  </data>
+  <data name="Roles_UpdatedSuccess" xml:space="preserve">
+    <value>تم تحديث الصلاحية بنجاح.</value>
+  </data>
+  <data name="Roles_DeletedSuccess" xml:space="preserve">
+    <value>تم حذف الصلاحية بنجاح.</value>
+  </data>
+  <data name="Roles_ConfirmDelete" xml:space="preserve">
+    <value>هل تريد حذف الصلاحية "{0}"؟</value>
+  </data>
+  <data name="Roles_Error_NotFound" xml:space="preserve">
+    <value>الصلاحية المطلوبة غير موجودة.</value>
+  </data>
+  <data name="Roles_Error_DuplicateName" xml:space="preserve">
+    <value>يوجد دور/صلاحية بنفس هذا الاسم بالفعل.</value>
+  </data>
+  <data name="Roles_Error_SystemRoleProtected" xml:space="preserve">
+    <value>لا يمكن تعديل أو حذف صلاحية الأدمن الأساسية.</value>
+  </data>
+  <data name="Roles_Error_RoleInUse" xml:space="preserve">
+    <value>لا يمكن حذف هذه الصلاحية لأنها مرتبطة بمستخدمين حاليين.</value>
+  </data>
+  <data name="Users_EditUser" xml:space="preserve">
+    <value>تعديل المستخدم</value>
+  </data>
+  <data name="Users_SelectRole" xml:space="preserve">
+    <value>الصلاحية / الدور</value>
+  </data>
+  <data name="Users_SelectRolePlaceholder" xml:space="preserve">
+    <value>-- اختر الصلاحية --</value>
+  </data>
+  <data name="Users_UserUpdatedSuccess" xml:space="preserve">
+    <value>تم تحديث بيانات المستخدم بنجاح.</value>
+  </data>
+  <data name="Users_ManageRolesHint" xml:space="preserve">
+    <value>يمكنك إنشاء وتعديل الصلاحيات وتحديد الشاشات من شاشة الصلاحيات والأدوار.</value>
+  </data>
+  <data name="Users_Error_RoleRequired" xml:space="preserve">
+    <value>يرجى اختيار صلاحية للمستخدم.</value>
+  </data>
+  <data name="Common_SaveChanges" xml:space="preserve">
+    <value>حفظ التغييرات</value>
+  </data>
+  <data name="AccessDenied_BackHome" xml:space="preserve">
+    <value>العودة للرئيسية</value>
+  </data>
 </root>

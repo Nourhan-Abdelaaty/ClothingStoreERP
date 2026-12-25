@@ -61,7 +61,7 @@ public sealed class AccountingWebTests
         var type = typeof(AccountingController);
         var authorize = type.GetCustomAttribute<AuthorizeAttribute>();
         Assert.NotNull(authorize);
-        Assert.Equal("AdminOnly", authorize!.Policy);
+        Assert.NotNull(type.GetMethod(nameof(AccountingController.Accounts))!.GetCustomAttribute<ClothingStoreERP.Web.Authentication.HasScreenPermissionAttribute>());
 
         var ctor = Assert.Single(type.GetConstructors());
         var paramTypes = ctor.GetParameters().Select(p => p.ParameterType).ToArray();
@@ -441,13 +441,13 @@ public sealed class AccountingWebTests
             .FirstOrDefault();
 
         Assert.NotNull(authorize);
-        Assert.Equal("AdminOnly", authorize.Policy);
 
         foreach (var actionName in new[] { "IncomeStatement", "BalanceSheet", "CashFlowStatement" })
         {
             var method = typeof(AccountingController).GetMethod(actionName);
             Assert.NotNull(method);
             Assert.NotNull(method.GetCustomAttributes(typeof(HttpGetAttribute), inherit: false).FirstOrDefault());
+            Assert.NotNull(method.GetCustomAttributes(typeof(ClothingStoreERP.Web.Authentication.HasScreenPermissionAttribute), inherit: false).FirstOrDefault());
         }
     }
 

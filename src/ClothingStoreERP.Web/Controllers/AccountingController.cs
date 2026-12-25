@@ -1,3 +1,5 @@
+using ClothingStoreERP.Application.Authentication;
+using ClothingStoreERP.Web.Authentication;
 using System.Security.Claims;
 using ClothingStoreERP.Application.Accounting;
 using ClothingStoreERP.Application.Inventory;
@@ -12,7 +14,7 @@ using Microsoft.Extensions.Localization;
 
 namespace ClothingStoreERP.Web.Controllers;
 
-[Authorize(Policy = "AdminOnly")]
+[Authorize]
 public sealed class AccountingController : Controller
 {
     private const int MaxReferenceLookupPages = 20;
@@ -44,11 +46,13 @@ public sealed class AccountingController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.AccountingAccounts)]
     public IActionResult Index() => RedirectToAction(nameof(Accounts));
 
     // --- 1. Chart of Accounts ---
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.AccountingAccounts)]
     public async Task<IActionResult> Accounts(bool includeInactive = false, CancellationToken cancellationToken = default)
     {
         var result = await _accounting.GetAccountsAsync(includeInactive, cancellationToken);
@@ -67,6 +71,7 @@ public sealed class AccountingController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.AccountingAccounts)]
     public async Task<IActionResult> CreateAccount(Guid? parentAccountId = null, CancellationToken cancellationToken = default)
     {
         var model = new AccountFormViewModel
@@ -80,6 +85,7 @@ public sealed class AccountingController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.AccountingAccounts)]
     public async Task<IActionResult> CreateAccount(AccountFormViewModel model, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -114,6 +120,7 @@ public sealed class AccountingController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.AccountingAccounts)]
     public async Task<IActionResult> EditAccount(Guid id, CancellationToken cancellationToken = default)
     {
         var result = await _accounting.GetAccountAsync(id, cancellationToken);
@@ -150,6 +157,7 @@ public sealed class AccountingController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.AccountingAccounts)]
     public async Task<IActionResult> EditAccount(AccountFormViewModel model, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -182,6 +190,7 @@ public sealed class AccountingController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.AccountingAccounts)]
     public async Task<IActionResult> ChangeAccountCode(ChangeAccountCodeViewModel model, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -215,6 +224,7 @@ public sealed class AccountingController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.AccountingAccounts)]
     public async Task<IActionResult> ReclassifyAccount(ReclassifyAccountViewModel model, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -247,6 +257,7 @@ public sealed class AccountingController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.AccountingAccounts)]
     public async Task<IActionResult> DeactivateAccount(Guid id, CancellationToken cancellationToken = default)
     {
         var result = await _accounting.DeactivateAccountAsync(id, GetCurrentUserId(), cancellationToken);
@@ -264,6 +275,7 @@ public sealed class AccountingController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.AccountingAccounts)]
     public async Task<IActionResult> ActivateAccount(Guid id, CancellationToken cancellationToken = default)
     {
         var result = await _accounting.ActivateAccountAsync(id, GetCurrentUserId(), cancellationToken);
@@ -282,6 +294,7 @@ public sealed class AccountingController : Controller
     // --- 2. Journal Entries List ---
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.AccountingJournals)]
     public async Task<IActionResult> JournalEntries(JournalEntrySearchViewModel model, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -320,6 +333,7 @@ public sealed class AccountingController : Controller
     // --- 3. Manual Journal Entry Creation / Edit (Draft -> Posted) ---
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.AccountingJournals)]
     public async Task<IActionResult> CreateJournalEntry(CancellationToken cancellationToken = default)
     {
         var settings = await _accounting.GetSettingsAsync(cancellationToken);
@@ -334,6 +348,7 @@ public sealed class AccountingController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.AccountingJournals)]
     public async Task<IActionResult> CreateJournalEntry(ManualJournalEntryFormViewModel model, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -367,6 +382,7 @@ public sealed class AccountingController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.AccountingJournals)]
     public async Task<IActionResult> EditJournalEntry(Guid id, CancellationToken cancellationToken = default)
     {
         var result = await _accounting.GetJournalEntryAsync(id, cancellationToken);
@@ -409,6 +425,7 @@ public sealed class AccountingController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.AccountingJournals)]
     public async Task<IActionResult> EditJournalEntry(ManualJournalEntryFormViewModel model, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -448,6 +465,7 @@ public sealed class AccountingController : Controller
     // --- 4. Journal Entry Details, Post, Cancel Draft, Reverse Posted ---
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.AccountingJournals)]
     public async Task<IActionResult> JournalEntryDetails(Guid id, CancellationToken cancellationToken = default)
     {
         var result = await _accounting.GetJournalEntryAsync(id, cancellationToken);
@@ -483,6 +501,7 @@ public sealed class AccountingController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.AccountingJournals)]
     public async Task<IActionResult> PostJournalEntry(Guid id, CancellationToken cancellationToken = default)
     {
         var result = await _accounting.PostManualJournalEntryDraftAsync(id, GetCurrentUserId(), cancellationToken);
@@ -502,6 +521,7 @@ public sealed class AccountingController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.AccountingJournals)]
     public async Task<IActionResult> CancelJournalEntry(Guid id, CancellationToken cancellationToken = default)
     {
         var result = await _accounting.CancelManualJournalEntryDraftAsync(id, GetCurrentUserId(), cancellationToken);
@@ -519,6 +539,7 @@ public sealed class AccountingController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.AccountingJournals)]
     public async Task<IActionResult> ReverseJournalEntry(ReverseJournalEntryViewModel model, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -563,6 +584,7 @@ public sealed class AccountingController : Controller
     // --- 5. Account Ledger ---
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.ReportsAccountLedger)]
     public async Task<IActionResult> AccountLedger(AccountLedgerViewModel model, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -612,6 +634,7 @@ public sealed class AccountingController : Controller
     // --- 6. Trial Balance ---
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.ReportsTrialBalance)]
     public async Task<IActionResult> TrialBalance(TrialBalanceViewModel model, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -645,6 +668,7 @@ public sealed class AccountingController : Controller
     // --- 9. Phase 10 Financial Reports (Read-Only, GL-Only) ---
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.ReportsIncomeStatement)]
     public async Task<IActionResult> IncomeStatement(IncomeStatementViewModel model, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -676,6 +700,7 @@ public sealed class AccountingController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.ReportsBalanceSheet)]
     public async Task<IActionResult> BalanceSheet(BalanceSheetViewModel model, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -701,6 +726,7 @@ public sealed class AccountingController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.ReportsCashFlow)]
     public async Task<IActionResult> CashFlowStatement(CashFlowStatementViewModel model, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -769,6 +795,7 @@ public sealed class AccountingController : Controller
     // --- 7. Accounting Periods ---
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.AccountingPeriods)]
     public async Task<IActionResult> Periods(int? fiscalYear = null, Guid? auditPeriodId = null, CancellationToken cancellationToken = default)
     {
         var allResult = await _accounting.GetPeriodsAsync(null, cancellationToken);
@@ -820,6 +847,7 @@ public sealed class AccountingController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.AccountingPeriods)]
     public async Task<IActionResult> CreateFiscalYearPeriods(int newFiscalYear, CancellationToken cancellationToken = default)
     {
         var result = await _accounting.CreateFiscalYearPeriodsAsync(
@@ -841,6 +869,7 @@ public sealed class AccountingController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.AccountingPeriods)]
     public async Task<IActionResult> ClosePeriod(ClosePeriodViewModel model, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -868,6 +897,7 @@ public sealed class AccountingController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.AccountingPeriods)]
     public async Task<IActionResult> ReopenPeriod(ReopenPeriodViewModel model, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -902,6 +932,7 @@ public sealed class AccountingController : Controller
     // --- 8. Opening Balances ---
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.AccountingOpeningBalances)]
     public async Task<IActionResult> OpeningBalances(CancellationToken cancellationToken = default)
     {
         var model = new OpeningBalancesViewModel();
@@ -911,6 +942,7 @@ public sealed class AccountingController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.AccountingOpeningBalances)]
     public async Task<IActionResult> SetCutoverDate(DateOnly cutoverDateInput, CancellationToken cancellationToken = default)
     {
         var result = await _accounting.SetCutoverDateAsync(
@@ -932,6 +964,7 @@ public sealed class AccountingController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.AccountingOpeningBalances)]
     public async Task<IActionResult> PostOpeningBalances(OpeningBalancesViewModel model, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -976,6 +1009,7 @@ public sealed class AccountingController : Controller
     // --- 9. Subledger Reconciliation (Read-Only, Defaults to Today) ---
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.ReportsReconciliation)]
     public async Task<IActionResult> Reconciliation(DateOnly? asOfDate = null, CancellationToken cancellationToken = default)
     {
         var today = DateOnly.FromDateTime(DateTime.Today);

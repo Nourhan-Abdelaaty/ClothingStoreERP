@@ -1,4 +1,6 @@
+using ClothingStoreERP.Application.Authentication;
 using ClothingStoreERP.Application.Reports;
+using ClothingStoreERP.Web.Authentication;
 using ClothingStoreERP.Web.Models;
 using ClothingStoreERP.Web.Resources;
 using Microsoft.AspNetCore.Authorization;
@@ -7,22 +9,35 @@ using Microsoft.Extensions.Localization;
 
 namespace ClothingStoreERP.Web.Controllers;
 
-[Authorize(Policy = "AdminOnly")]
+[Authorize]
 public sealed class ReportsController : Controller
 {
     private readonly IReportsUseCases _reports;
+    private readonly IScreenPermissionService _screenPermissions;
     private readonly IStringLocalizer<SharedResource> _localizer;
 
-    public ReportsController(IReportsUseCases reports, IStringLocalizer<SharedResource> localizer)
+    public ReportsController(
+        IReportsUseCases reports,
+        IScreenPermissionService screenPermissions,
+        IStringLocalizer<SharedResource> localizer)
     {
         _reports = reports ?? throw new ArgumentNullException(nameof(reports));
+        _screenPermissions = screenPermissions ?? throw new ArgumentNullException(nameof(screenPermissions));
         _localizer = localizer ?? throw new ArgumentNullException(nameof(localizer));
     }
 
     [HttpGet]
-    public IActionResult Index() => RedirectToAction(nameof(SalesReport));
+    public async Task<IActionResult> Index(CancellationToken cancellationToken = default)
+    {
+        var allowed = await _screenPermissions.GetAllowedScreensAsync(User, cancellationToken);
+        if (allowed.Contains(ScreenPermissions.ReportsSales)) return RedirectToAction(nameof(SalesReport));
+        if (allowed.Contains(ScreenPermissions.ReportsInventory)) return RedirectToAction(nameof(InventoryReport));
+        if (allowed.Contains(ScreenPermissions.ReportsPartyBalances)) return RedirectToAction(nameof(PartyBalances));
+        return Forbid();
+    }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.ReportsSales)]
     public async Task<IActionResult> SalesReport(SalesReportViewModel model, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -54,6 +69,7 @@ public sealed class ReportsController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.ReportsInventory)]
     public async Task<IActionResult> InventoryReport(InventoryReportViewModel model, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -83,6 +99,7 @@ public sealed class ReportsController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.ReportsPartyBalances)]
     public async Task<IActionResult> PartyBalances(PartyBalancesViewModel model, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);

@@ -1,10 +1,13 @@
 @using System.Globalization
+@using ClothingStoreERP.Application.Authentication
 @using ClothingStoreERP.Web.Navigation
 @inject IStringLocalizer<SharedResource> Localizer
+@inject IScreenPermissionService ScreenPermissions
 @{
     var controller = ViewContext.RouteData.Values["controller"]?.ToString();
     var action = ViewContext.RouteData.Values["action"]?.ToString();
-    var groups = SidebarNavigation.Build(User, controller, action);
+    var allowedScreens = await ScreenPermissions.GetAllowedScreensAsync(User);
+    var groups = SidebarNavigation.Build(User, controller, action, allowedScreens);
     var isRtl = CultureInfo.CurrentUICulture.Name == "ar-EG";
     var tooltipPlacement = isRtl ? "left" : "right";
     var enCulture = CultureInfo.GetCultureInfo("en-US");
@@ -284,6 +287,7 @@
             "reports-balances" => "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>",
             "module-administration" => "<path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"/>",
             "admin-users" => "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M19 8v6M22 11h-6\"/>",
+            "admin-roles" => "<path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"/><path d=\"m9 12 2 2 4-4\"/>",
             _ => "<circle cx=\"12\" cy=\"12\" r=\"4\"/>"
         };
 

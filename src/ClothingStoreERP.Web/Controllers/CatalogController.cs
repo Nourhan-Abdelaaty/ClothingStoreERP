@@ -1,3 +1,5 @@
+using ClothingStoreERP.Application.Authentication;
+using ClothingStoreERP.Web.Authentication;
 using ClothingStoreERP.Application.Catalog;
 using ClothingStoreERP.Web.Models;
 using ClothingStoreERP.Web.Resources;
@@ -7,7 +9,7 @@ using Microsoft.Extensions.Localization;
 
 namespace ClothingStoreERP.Web.Controllers;
 
-[Authorize(Policy = "AdminOnly")]
+[Authorize]
 public sealed class CatalogController : Controller
 {
     private static readonly IReadOnlyDictionary<string, string> ProductFieldMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -72,6 +74,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
     public async Task<IActionResult> Index(CatalogSearchViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -103,6 +106,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
     public async Task<IActionResult> Details(Guid id, CancellationToken cancellationToken)
     {
         var result = await _catalog.GetProductAsync(id, cancellationToken);
@@ -121,6 +125,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
     public async Task<IActionResult> CreateProduct(CancellationToken cancellationToken)
     {
         var model = new CreateProductViewModel();
@@ -129,6 +134,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
     public async Task<IActionResult> CreateProduct(CreateProductViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -185,6 +191,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
     public async Task<IActionResult> EditProduct(Guid id, CancellationToken cancellationToken)
     {
         var result = await _catalog.GetProductAsync(id, cancellationToken);
@@ -213,6 +220,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
     public async Task<IActionResult> EditProduct(EditProductViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -246,6 +254,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
     public async Task<IActionResult> ActivateProduct(Guid id, CancellationToken cancellationToken)
     {
         var result = await _catalog.ActivateProductAsync(id, cancellationToken);
@@ -253,6 +262,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
     public async Task<IActionResult> DeactivateProduct(Guid id, CancellationToken cancellationToken)
     {
         var result = await _catalog.DeactivateProductAsync(id, cancellationToken);
@@ -260,6 +270,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
     public async Task<IActionResult> AddVariant(Guid productId, CancellationToken cancellationToken)
     {
         var product = await _catalog.GetProductAsync(productId, cancellationToken);
@@ -282,6 +293,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
     public async Task<IActionResult> AddVariant(AddVariantViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -318,6 +330,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
     public async Task<IActionResult> EditVariant(Guid productId, Guid variantId, CancellationToken cancellationToken)
     {
         var result = await _catalog.GetVariantAsync(productId, variantId, cancellationToken);
@@ -348,6 +361,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
     public async Task<IActionResult> EditVariant(EditVariantViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -398,6 +412,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
     public async Task<IActionResult> ActivateVariant(Guid productId, Guid variantId, CancellationToken cancellationToken)
     {
         var result = await _catalog.ActivateVariantAsync(productId, variantId, cancellationToken);
@@ -405,6 +420,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
     public async Task<IActionResult> DeactivateVariant(Guid productId, Guid variantId, CancellationToken cancellationToken)
     {
         var result = await _catalog.DeactivateVariantAsync(productId, variantId, cancellationToken);
@@ -412,6 +428,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.CatalogCategories)]
     public async Task<IActionResult> Categories(CancellationToken cancellationToken)
     {
         var model = new CategoryListViewModel();
@@ -420,6 +437,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.CatalogCategories)]
     public async Task<IActionResult> CreateCategory(Guid? parentCategoryId, CancellationToken cancellationToken)
     {
         var model = new CategoryListViewModel
@@ -431,6 +449,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.CatalogCategories)]
     public async Task<IActionResult> CreateCategory(CategoryListViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -457,6 +476,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.CatalogCategories)]
     public async Task<IActionResult> EditCategory(Guid id, CancellationToken cancellationToken)
     {
         var categoriesResult = await _catalog.ListCategoriesAsync(cancellationToken);
@@ -481,6 +501,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.CatalogCategories)]
     public async Task<IActionResult> EditCategory(EditCategoryViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -506,6 +527,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.CatalogCategories)]
     public async Task<IActionResult> RenameCategory(Guid id, string? name, CancellationToken cancellationToken)
     {
         var result = await _catalog.UpdateCategoryNameAsync(id, name ?? string.Empty, cancellationToken);
@@ -527,6 +549,7 @@ public sealed class CatalogController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.CatalogCategories)]
     public async Task<IActionResult> DeleteCategory(Guid id, CancellationToken cancellationToken)
     {
         var result = await _catalog.DeleteCategoryAsync(id, cancellationToken);
@@ -547,6 +570,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.CatalogBrands)]
     public async Task<IActionResult> Brands(CancellationToken cancellationToken)
     {
         var model = new BrandListViewModel();
@@ -555,12 +579,14 @@ public sealed class CatalogController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.CatalogBrands)]
     public IActionResult CreateBrand()
     {
         return View(new BrandListViewModel());
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.CatalogBrands)]
     public async Task<IActionResult> CreateBrand(BrandListViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -583,6 +609,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.CatalogBrands)]
     public async Task<IActionResult> EditBrand(Guid id, CancellationToken cancellationToken)
     {
         var brandsResult = await _catalog.ListBrandsAsync(cancellationToken);
@@ -606,6 +633,7 @@ public sealed class CatalogController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.CatalogBrands)]
     public async Task<IActionResult> EditBrand(EditBrandViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -632,6 +660,7 @@ public sealed class CatalogController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.CatalogBrands)]
     public async Task<IActionResult> DeleteBrand(Guid id, CancellationToken cancellationToken)
     {
         var result = await _catalog.DeleteBrandAsync(id, cancellationToken);

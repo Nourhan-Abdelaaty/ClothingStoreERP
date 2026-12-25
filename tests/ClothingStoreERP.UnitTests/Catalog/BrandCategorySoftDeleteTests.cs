@@ -266,17 +266,17 @@ public sealed class BrandCategorySoftDeleteTests
     }
 
     [Fact]
-    public void SoftDeleteActions_EnforceAdminOnlyPostAndAntiforgery()
+    public void SoftDeleteActions_EnforceScreenPermissionPostAndAntiforgery()
     {
         var controllerType = typeof(CatalogController);
         var classAuthorize = controllerType.GetCustomAttribute<AuthorizeAttribute>();
         Assert.NotNull(classAuthorize);
-        Assert.Equal("AdminOnly", classAuthorize.Policy);
 
         foreach (var methodName in new[] { nameof(CatalogController.DeleteBrand), nameof(CatalogController.DeleteCategory) })
         {
             var method = controllerType.GetMethod(methodName);
             Assert.NotNull(method);
+            Assert.NotNull(method.GetCustomAttribute<ClothingStoreERP.Web.Authentication.HasScreenPermissionAttribute>());
             Assert.NotNull(method.GetCustomAttribute<HttpPostAttribute>());
             Assert.NotNull(method.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>());
         }

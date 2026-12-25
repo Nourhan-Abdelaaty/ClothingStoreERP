@@ -1,3 +1,5 @@
+using ClothingStoreERP.Application.Authentication;
+using ClothingStoreERP.Web.Authentication;
 using System.Security.Claims;
 using ClothingStoreERP.Application.Catalog;
 using ClothingStoreERP.Application.Inventory;
@@ -11,7 +13,7 @@ using Microsoft.Extensions.Localization;
 
 namespace ClothingStoreERP.Web.Controllers;
 
-[Authorize(Policy = "AdminOnly")]
+[Authorize]
 public sealed class SalesController : Controller
 {
     private const string DefaultWarehouseMissingCode = "DefaultWarehouseMissing";
@@ -43,6 +45,7 @@ public sealed class SalesController : Controller
     // --- Customers ---
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.SalesCustomers)]
     public async Task<IActionResult> Customers(CustomerSearchViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -66,12 +69,14 @@ public sealed class SalesController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.SalesCustomers)]
     public IActionResult CreateCustomer()
     {
         return View(new CustomerFormViewModel());
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.SalesCustomers)]
     public async Task<IActionResult> CreateCustomer(CustomerFormViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -96,6 +101,7 @@ public sealed class SalesController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.SalesCustomers)]
     public async Task<IActionResult> EditCustomer(Guid id, CancellationToken cancellationToken)
     {
         var result = await _sales.GetCustomerAsync(id, cancellationToken);
@@ -119,6 +125,7 @@ public sealed class SalesController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.SalesCustomers)]
     public async Task<IActionResult> EditCustomer(CustomerFormViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -154,6 +161,7 @@ public sealed class SalesController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.SalesCustomers)]
     public async Task<IActionResult> CustomerDetails(Guid id, CancellationToken cancellationToken)
     {
         var result = await _sales.GetCustomerAsync(id, cancellationToken);
@@ -175,6 +183,7 @@ public sealed class SalesController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.SalesCustomers)]
     public async Task<IActionResult> UpdateCreditLimit(CustomerCreditLimitFormViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -196,6 +205,7 @@ public sealed class SalesController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.SalesCustomers)]
     public async Task<IActionResult> ToggleCustomerActive(Guid id, bool isActive, CancellationToken cancellationToken)
     {
         var result = await _sales.SetCustomerActiveAsync(id, isActive, GetCurrentUserId(), cancellationToken);
@@ -214,6 +224,7 @@ public sealed class SalesController : Controller
     // --- POS ---
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.SalesPos)]
     public async Task<IActionResult> Pos(CancellationToken cancellationToken)
     {
         var (variants, usesLiveSearch) = await LoadActiveVariantOptionsAsync(cancellationToken);
@@ -227,6 +238,7 @@ public sealed class SalesController : Controller
     }
 
     [HttpGet]
+    [HasAnyScreenPermission(ScreenPermissions.SalesPos, ScreenPermissions.SalesInvoices, ScreenPermissions.SalesReturns)]
     public async Task<IActionResult> LookupVariant(string query, CancellationToken cancellationToken)
     {
         var result = await _sales.LookupVariantAsync(query, cancellationToken);
@@ -239,6 +251,7 @@ public sealed class SalesController : Controller
     }
 
     [HttpGet]
+    [HasAnyScreenPermission(ScreenPermissions.SalesPos, ScreenPermissions.SalesInvoices, ScreenPermissions.SalesReturns)]
     public async Task<IActionResult> SearchVariants(string? query, CancellationToken cancellationToken)
     {
         var term = query?.Trim() ?? string.Empty;
@@ -282,6 +295,7 @@ public sealed class SalesController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.SalesPos)]
     public async Task<IActionResult> CompletePos(PosViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -329,6 +343,7 @@ public sealed class SalesController : Controller
     // --- Sales Invoices ---
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.SalesInvoices)]
     public async Task<IActionResult> Invoices(SalesInvoiceSearchViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -352,6 +367,7 @@ public sealed class SalesController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.SalesInvoices)]
     public async Task<IActionResult> CreateInvoice(CancellationToken cancellationToken)
     {
         var (variants, usesLiveSearch) = await LoadActiveVariantOptionsAsync(cancellationToken);
@@ -364,6 +380,7 @@ public sealed class SalesController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.SalesInvoices)]
     public async Task<IActionResult> CreateInvoice(SalesInvoiceFormViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -440,6 +457,7 @@ public sealed class SalesController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.SalesInvoices)]
     public async Task<IActionResult> EditInvoice(Guid id, CancellationToken cancellationToken)
     {
         var result = await _sales.GetInvoiceAsync(id, cancellationToken);
@@ -484,6 +502,7 @@ public sealed class SalesController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.SalesInvoices)]
     public async Task<IActionResult> EditInvoice(SalesInvoiceFormViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -525,6 +544,7 @@ public sealed class SalesController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.SalesInvoices)]
     public async Task<IActionResult> InvoiceDetails(Guid id, CancellationToken cancellationToken)
     {
         var result = await _sales.GetInvoiceAsync(id, cancellationToken);
@@ -538,6 +558,7 @@ public sealed class SalesController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.SalesInvoices)]
     public async Task<IActionResult> ApproveInvoice(ApproveSalesInvoiceViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -576,6 +597,7 @@ public sealed class SalesController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.SalesInvoices)]
     public async Task<IActionResult> CancelInvoice(Guid id, CancellationToken cancellationToken)
     {
         var result = await _sales.CancelInvoiceDraftAsync(id, GetCurrentUserId(), cancellationToken);
@@ -594,6 +616,7 @@ public sealed class SalesController : Controller
     // --- Customer Payments ---
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.SalesPayments)]
     public async Task<IActionResult> Payments(SalesPaymentSearchViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -626,6 +649,7 @@ public sealed class SalesController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.SalesPayments)]
     public async Task<IActionResult> CreatePayment(
         Guid? customerId,
         Guid? salesInvoiceId,
@@ -642,6 +666,7 @@ public sealed class SalesController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.SalesPayments)]
     public async Task<IActionResult> CreatePayment(
         CreateSalesPaymentViewModel model,
         CancellationToken cancellationToken)
@@ -692,6 +717,7 @@ public sealed class SalesController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.SalesPayments)]
     public async Task<IActionResult> VoidPayment(
         VoidSalesPaymentViewModel model,
         CancellationToken cancellationToken)
@@ -728,6 +754,7 @@ public sealed class SalesController : Controller
     // --- Customer Statement ---
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.SalesCustomers)]
     public async Task<IActionResult> CustomerStatement(
         Guid id,
         DateOnly? fromDate,
@@ -765,6 +792,7 @@ public sealed class SalesController : Controller
     // --- Sales Returns & Exchanges ---
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.SalesReturns)]
     public async Task<IActionResult> Returns(SalesReturnSearchViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -798,6 +826,7 @@ public sealed class SalesController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.SalesReturns)]
     public async Task<IActionResult> ReturnDetails(Guid id, CancellationToken cancellationToken)
     {
         var result = await _sales.GetReturnAsync(id, cancellationToken);
@@ -811,6 +840,7 @@ public sealed class SalesController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.SalesReturns)]
     public async Task<IActionResult> CreateReturn(Guid? salesInvoiceId, CancellationToken cancellationToken)
     {
         var model = new CreateSalesReturnViewModel
@@ -823,6 +853,7 @@ public sealed class SalesController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.SalesReturns)]
     public async Task<IActionResult> CreateReturn(CreateSalesReturnViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);

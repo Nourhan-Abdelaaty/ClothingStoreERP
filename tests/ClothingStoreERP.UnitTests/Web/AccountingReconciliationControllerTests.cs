@@ -171,7 +171,7 @@ public sealed class AccountingReconciliationControllerTests
     {
         var authorize = typeof(AccountingController).GetCustomAttribute<AuthorizeAttribute>();
         Assert.NotNull(authorize);
-        Assert.Equal("AdminOnly", authorize!.Policy);
+        Assert.NotNull(typeof(AccountingController).GetMethod(nameof(AccountingController.Reconciliation))!.GetCustomAttribute<ClothingStoreERP.Web.Authentication.HasScreenPermissionAttribute>());
     }
 
     private static AccountDto MakeAccount(Guid id, string code, string nameEn, string nameAr) =>

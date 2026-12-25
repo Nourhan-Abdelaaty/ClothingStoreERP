@@ -1,3 +1,5 @@
+using ClothingStoreERP.Application.Authentication;
+using ClothingStoreERP.Web.Authentication;
 using System.Security.Claims;
 using ClothingStoreERP.Application.Catalog;
 using ClothingStoreERP.Application.Inventory;
@@ -11,7 +13,7 @@ using Microsoft.Extensions.Localization;
 
 namespace ClothingStoreERP.Web.Controllers;
 
-[Authorize(Policy = "AdminOnly")]
+[Authorize]
 public sealed class InventoryController : Controller
 {
     private const string DefaultWarehouseMissingCode = "DefaultWarehouseMissing";
@@ -36,6 +38,7 @@ public sealed class InventoryController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.InventoryBalances)]
     public async Task<IActionResult> Index(StockBalanceSearchViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -78,6 +81,7 @@ public sealed class InventoryController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.InventoryBalances)]
     public async Task<IActionResult> Product(Guid id, CancellationToken cancellationToken)
     {
         var result = await _inventory.GetProductStockAsync(id, cancellationToken);
@@ -101,6 +105,7 @@ public sealed class InventoryController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.InventoryMovements)]
     public async Task<IActionResult> Movements(StockMovementSearchViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -142,6 +147,7 @@ public sealed class InventoryController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.InventoryBalances)]
     public async Task<IActionResult> Adjust(Guid? variantId, CancellationToken cancellationToken)
     {
         var model = new ManualAdjustmentViewModel
@@ -154,6 +160,7 @@ public sealed class InventoryController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.InventoryBalances)]
     public async Task<IActionResult> Adjust(ManualAdjustmentViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -196,6 +203,7 @@ public sealed class InventoryController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.InventoryOpeningBalances)]
     public async Task<IActionResult> OpeningBalances(int pageNumber = 1, int pageSize = InventoryDefaults.DefaultPageSize, CancellationToken cancellationToken = default)
     {
         var model = new OpeningBalanceBatchListViewModel
@@ -222,6 +230,7 @@ public sealed class InventoryController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.InventoryOpeningBalances)]
     public async Task<IActionResult> CreateOpeningBalance(CancellationToken cancellationToken)
     {
         var model = new CreateOpeningBalanceViewModel();
@@ -230,6 +239,7 @@ public sealed class InventoryController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.InventoryOpeningBalances)]
     public async Task<IActionResult> CreateOpeningBalance(CreateOpeningBalanceViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -279,6 +289,7 @@ public sealed class InventoryController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.InventoryOpeningBalances)]
     public async Task<IActionResult> OpeningBalanceDetails(Guid id, CancellationToken cancellationToken)
     {
         var result = await _inventory.GetOpeningBalanceBatchAsync(id, cancellationToken);
@@ -302,6 +313,7 @@ public sealed class InventoryController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.InventoryStocktakes)]
     public async Task<IActionResult> Stocktakes(
         StocktakeStatus? status = null,
         int pageNumber = 1,
@@ -333,6 +345,7 @@ public sealed class InventoryController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.InventoryStocktakes)]
     public async Task<IActionResult> CreateStocktake(CancellationToken cancellationToken)
     {
         var model = new CreateStocktakeViewModel();
@@ -341,6 +354,7 @@ public sealed class InventoryController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.InventoryStocktakes)]
     public async Task<IActionResult> CreateStocktake(CreateStocktakeViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -376,6 +390,7 @@ public sealed class InventoryController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.InventoryStocktakes)]
     public async Task<IActionResult> StocktakeDetails(Guid id, CancellationToken cancellationToken)
     {
         var result = await _inventory.GetStocktakeSessionAsync(id, cancellationToken);
@@ -399,6 +414,7 @@ public sealed class InventoryController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.InventoryStocktakes)]
     public async Task<IActionResult> SaveStocktakeCounts(SaveStocktakeCountsViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -440,6 +456,7 @@ public sealed class InventoryController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.InventoryStocktakes)]
     public async Task<IActionResult> RefreshStocktakeSnapshots(Guid sessionId, CancellationToken cancellationToken)
     {
         var result = await _inventory.RefreshStocktakeSnapshotsAsync(sessionId, cancellationToken);
@@ -456,6 +473,7 @@ public sealed class InventoryController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.InventoryStocktakes)]
     public async Task<IActionResult> PostStocktake(Guid sessionId, CancellationToken cancellationToken)
     {
         var result = await _inventory.PostStocktakeAsync(sessionId, GetCurrentUserId(), cancellationToken);
@@ -485,6 +503,7 @@ public sealed class InventoryController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.InventoryStocktakes)]
     public async Task<IActionResult> CancelStocktake(Guid sessionId, CancellationToken cancellationToken)
     {
         var result = await _inventory.CancelStocktakeAsync(sessionId, GetCurrentUserId(), cancellationToken);

@@ -17,14 +17,14 @@ public sealed class InitialAdminProvisioner : IInitialAdminSetupWorkflow
 
     private readonly ApplicationDbContext _dbContext;
     private readonly UserManager<ApplicationUser> _userManager;
-    private readonly RoleManager<IdentityRole> _roleManager;
+    private readonly RoleManager<ApplicationRole> _roleManager;
     private readonly IPasswordHasher<ApplicationUser> _passwordHasher;
     private readonly ILogger<InitialAdminProvisioner> _logger;
 
     public InitialAdminProvisioner(
         ApplicationDbContext dbContext,
         UserManager<ApplicationUser> userManager,
-        RoleManager<IdentityRole> roleManager,
+        RoleManager<ApplicationRole> roleManager,
         IPasswordHasher<ApplicationUser> passwordHasher,
         ILogger<InitialAdminProvisioner> logger)
     {
@@ -155,22 +155,13 @@ public sealed class InitialAdminProvisioner : IInitialAdminSetupWorkflow
                 return new InitialAdminProvisioningResult(InitialAdminProvisioningOutcome.Conflict);
             }
 
-            var adminRole = await _roleManager.FindByNameAsync(AdminRoleName);
+            var adminRole = await AdminRolePermissionSync.EnsureAdminRoleHasAllScreensAsync(
+                _roleManager,
+                createIfMissing: true);
             if (adminRole is null)
             {
-                var roleResult = await _roleManager.CreateAsync(new IdentityRole(AdminRoleName));
-                if (!roleResult.Succeeded)
-                {
-                    await RollbackSafelyAsync(transaction);
-                    return new InitialAdminProvisioningResult(InitialAdminProvisioningOutcome.Failure);
-                }
-
-                adminRole = await _roleManager.FindByNameAsync(AdminRoleName);
-                if (adminRole is null)
-                {
-                    await RollbackSafelyAsync(transaction);
-                    return new InitialAdminProvisioningResult(InitialAdminProvisioningOutcome.Failure);
-                }
+                await RollbackSafelyAsync(transaction);
+                return new InitialAdminProvisioningResult(InitialAdminProvisioningOutcome.Failure);
             }
 
             var user = new ApplicationUser

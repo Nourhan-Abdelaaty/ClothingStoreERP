@@ -37,6 +37,11 @@ public sealed class CreateUserViewModel
     [StringLength(256)]
     public string Email { get; set; } = string.Empty;
 
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Users_Error_RoleRequired))]
+    public string RoleId { get; set; } = string.Empty;
+
+    public IReadOnlyList<RoleOptionResult> AvailableRoles { get; set; } = [];
+
     [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Users_Error_ValidationRequired))]
     [DataType(DataType.Password)]
     public string Password { get; set; } = string.Empty;
@@ -45,6 +50,24 @@ public sealed class CreateUserViewModel
     [Compare(nameof(Password), ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Users_Error_PasswordConfirmMismatch))]
     [DataType(DataType.Password)]
     public string ConfirmPassword { get; set; } = string.Empty;
+}
+
+public sealed class EditUserViewModel
+{
+    [Required]
+    public string UserId { get; set; } = string.Empty;
+
+    public string UserName { get; set; } = string.Empty;
+
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Users_Error_ValidationRequired))]
+    [EmailAddress]
+    [StringLength(256)]
+    public string Email { get; set; } = string.Empty;
+
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Users_Error_RoleRequired))]
+    public string RoleId { get; set; } = string.Empty;
+
+    public IReadOnlyList<RoleOptionResult> AvailableRoles { get; set; } = [];
 }
 
 public sealed class ResetUserPasswordViewModel

@@ -30,6 +30,8 @@ public static class DependencyInjection
 
         services.AddDbContext<ApplicationDbContext>(options => options.UseSqlServer(connectionString));
 
+        services.AddMemoryCache();
+
         services
             .AddIdentityCore<ApplicationUser>(options =>
             {
@@ -42,7 +44,7 @@ public static class DependencyInjection
                 options.Lockout.MaxFailedAccessAttempts = 5;
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
             })
-            .AddRoles<IdentityRole>()
+            .AddRoles<ApplicationRole>()
             .AddSignInManager()
             .AddDefaultTokenProviders()
             .AddEntityFrameworkStores<ApplicationDbContext>();
@@ -52,6 +54,8 @@ public static class DependencyInjection
             provider.GetRequiredService<InitialAdminProvisioner>());
         services.AddScoped<IAuthenticationWorkflow, IdentityAuthenticationWorkflow>();
         services.AddScoped<IUserManagementWorkflow, IdentityUserManagementWorkflow>();
+        services.AddScoped<IRoleManagementWorkflow, IdentityRoleManagementWorkflow>();
+        services.AddScoped<IScreenPermissionService, ScreenPermissionService>();
         services.AddScoped<ICatalogStore, CatalogStore>();
         services.AddScoped<ICatalogUseCases, CatalogUseCases>();
         services.TryAddSingleton(TimeProvider.System);

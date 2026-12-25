@@ -69,12 +69,12 @@ public sealed class AccountAndUsersControllerTests
     }
 
     [Fact]
-    public void UsersController_EnforcesAdminOnly_AntiForgery_AndNoDeleteOrRegistration()
+    public void UsersController_EnforcesScreenPermission_AntiForgery_AndNoDeleteOrRegistration()
     {
         var type = typeof(UsersController);
-        var authorize = type.GetCustomAttribute<AuthorizeAttribute>();
+        var authorize = type.GetCustomAttribute<ClothingStoreERP.Web.Authentication.HasScreenPermissionAttribute>();
         Assert.NotNull(authorize);
-        Assert.Equal("AdminOnly", authorize!.Policy);
+        Assert.Equal(ScreenPermissions.AdminUsers, authorize!.ScreenKey);
 
         var postMethods = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Where(m => m.GetCustomAttribute<HttpPostAttribute>() is not null)
@@ -178,6 +178,7 @@ public sealed class AccountAndUsersControllerTests
     {
         var workflow = Proxy.Create<IUserManagementWorkflow>((m, _) => m?.Name switch
         {
+            nameof(IUserManagementWorkflow.GetRolesForSelectionAsync) => Task.FromResult<IReadOnlyList<RoleOptionResult>>([]),
             nameof(IUserManagementWorkflow.CreateAdminUserAsync) => Task.FromResult(
                 UserManagementResult<string>.Validation(new UserManagementError("PasswordPolicy", "NewPassword"))),
             _ => throw new NotSupportedException(m?.Name)

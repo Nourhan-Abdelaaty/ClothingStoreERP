@@ -72,12 +72,20 @@ public sealed record UserSummaryResult(
     bool IsActive,
     bool IsLockedOut,
     DateTimeOffset? LockoutEndUtc,
-    bool IsAdmin);
+    bool IsAdmin,
+    string? RoleId = null,
+    string? RoleName = null);
 
 public sealed record CreateAdminUserInput(
     string UserName,
     string Email,
-    string Password);
+    string Password,
+    string? RoleId = null);
+
+public sealed record UpdateUserInput(
+    string UserId,
+    string Email,
+    string RoleId);
 
 public sealed record ResetUserPasswordInput(
     string UserId,
@@ -99,8 +107,16 @@ public interface IUserManagementWorkflow
         string userId,
         CancellationToken cancellationToken = default);
 
+    Task<IReadOnlyList<RoleOptionResult>> GetRolesForSelectionAsync(
+        CancellationToken cancellationToken = default);
+
     Task<UserManagementResult<string>> CreateAdminUserAsync(
         CreateAdminUserInput input,
+        CancellationToken cancellationToken = default);
+
+    Task<UserManagementResult> UpdateUserAsync(
+        UpdateUserInput input,
+        string currentUserId,
         CancellationToken cancellationToken = default);
 
     Task<UserManagementResult> SetUserActiveAsync(

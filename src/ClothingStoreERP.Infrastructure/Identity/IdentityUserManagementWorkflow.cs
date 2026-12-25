@@ -15,7 +15,7 @@ internal sealed class IdentityUserManagementWorkflow : IUserManagementWorkflow
     private const int AppLockTimeoutMs = 30000;
 
     private readonly UserManager<ApplicationUser> _userManager;
-    private readonly RoleManager<IdentityRole> _roleManager;
+    private readonly RoleManager<ApplicationRole> _roleManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly ApplicationDbContext _dbContext;
     private readonly TimeProvider _timeProvider;
@@ -23,7 +23,7 @@ internal sealed class IdentityUserManagementWorkflow : IUserManagementWorkflow
 
     public IdentityUserManagementWorkflow(
         UserManager<ApplicationUser> userManager,
-        RoleManager<IdentityRole> roleManager,
+        RoleManager<ApplicationRole> roleManager,
         SignInManager<ApplicationUser> signInManager,
         ApplicationDbContext dbContext,
         TimeProvider timeProvider,
@@ -84,23 +84,35 @@ internal sealed class IdentityUserManagementWorkflow : IUserManagementWorkflow
             .OrderBy(u => u.UserName)
             .ToListAsync(cancellationToken);
 
-        var adminRoleId = await _dbContext.Roles
+        var rolesById = await _dbContext.Roles
             .AsNoTracking()
-            .Where(r => r.NormalizedName == AdminRole.ToUpperInvariant())
-            .Select(r => r.Id)
-            .SingleOrDefaultAsync(cancellationToken);
+            .ToDictionaryAsync(r => r.Id, StringComparer.Ordinal, cancellationToken);
 
-        var adminUserIds = adminRoleId is null
-            ? new HashSet<string>(StringComparer.Ordinal)
-            : (await _dbContext.UserRoles
-                .AsNoTracking()
-                .Where(ur => ur.RoleId == adminRoleId)
-                .Select(ur => ur.UserId)
-                .ToListAsync(cancellationToken))
-                .ToHashSet(StringComparer.Ordinal);
+        var userRoles = await _dbContext.UserRoles
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        var primaryRoleByUserId = new Dictionary<string, ApplicationRole>(StringComparer.Ordinal);
+        foreach (var ur in userRoles)
+        {
+            if (!rolesById.TryGetValue(ur.RoleId, out var role))
+            {
+                continue;
+            }
+
+            if (!primaryRoleByUserId.TryGetValue(ur.UserId, out var existing) || (role.IsSystemRole && !existing.IsSystemRole))
+            {
+                primaryRoleByUserId[ur.UserId] = role;
+            }
+        }
 
         var summaries = users
-            .Select(u => ToSummary(u, adminUserIds.Contains(u.Id), now))
+            .Select(u =>
+            {
+                primaryRoleByUserId.TryGetValue(u.Id, out var role);
+                var isAdmin = role is not null && string.Equals(role.NormalizedName, AdminRole.ToUpperInvariant(), StringComparison.Ordinal);
+                return ToSummary(u, isAdmin, now, role?.Id, role?.Name);
+            })
             .ToList();
 
         return UserManagementResult<IReadOnlyList<UserSummaryResult>>.Success(summaries);
@@ -124,9 +136,29 @@ internal sealed class IdentityUserManagementWorkflow : IUserManagementWorkflow
             return UserManagementResult<UserSummaryResult>.NotFound();
         }
 
-        var isAdmin = await _userManager.IsInRoleAsync(user, AdminRole);
+        var roles = await (
+            from ur in _dbContext.UserRoles.AsNoTracking()
+            join r in _dbContext.Roles.AsNoTracking() on ur.RoleId equals r.Id
+            where ur.UserId == user.Id
+            orderby r.IsSystemRole descending, r.Name
+            select r)
+            .ToListAsync(cancellationToken);
+
+        var primaryRole = roles.FirstOrDefault();
+        var isAdmin = roles.Any(r => string.Equals(r.NormalizedName, AdminRole.ToUpperInvariant(), StringComparison.Ordinal));
         return UserManagementResult<UserSummaryResult>.Success(
-            ToSummary(user, isAdmin, _timeProvider.GetUtcNow()));
+            ToSummary(user, isAdmin, _timeProvider.GetUtcNow(), primaryRole?.Id, primaryRole?.Name));
+    }
+
+    public async Task<IReadOnlyList<RoleOptionResult>> GetRolesForSelectionAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return await _dbContext.Roles
+            .AsNoTracking()
+            .OrderByDescending(r => r.IsSystemRole)
+            .ThenBy(r => r.Name)
+            .Select(r => new RoleOptionResult(r.Id, r.Name ?? string.Empty, r.IsSystemRole))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<UserManagementResult<string>> CreateAdminUserAsync(
@@ -145,9 +177,19 @@ internal sealed class IdentityUserManagementWorkflow : IUserManagementWorkflow
                 new UserManagementError("ValidationRequired"));
         }
 
-        if (!await _roleManager.RoleExistsAsync(AdminRole))
+        ApplicationRole? targetRole;
+        if (string.IsNullOrWhiteSpace(input.RoleId))
         {
-            _logger.LogError("Cannot create Admin user because the '{Role}' role does not exist.", AdminRole);
+            targetRole = await _roleManager.FindByNameAsync(AdminRole);
+        }
+        else
+        {
+            targetRole = await _roleManager.FindByIdAsync(input.RoleId.Trim());
+        }
+
+        if (targetRole is null || string.IsNullOrWhiteSpace(targetRole.Name))
+        {
+            _logger.LogError("Cannot create user because the requested role does not exist.");
             return UserManagementResult<string>.Failure("RoleMissing");
         }
 
@@ -178,7 +220,7 @@ internal sealed class IdentityUserManagementWorkflow : IUserManagementWorkflow
             return new UserManagementResult<string>(mapped.Outcome, null, mapped.Errors);
         }
 
-        var roleResult = await _userManager.AddToRoleAsync(user, AdminRole);
+        var roleResult = await _userManager.AddToRoleAsync(user, targetRole.Name);
         if (!roleResult.Succeeded)
         {
             // Compensating delete prevents leaving behind a role-less orphaned account.
@@ -187,8 +229,125 @@ internal sealed class IdentityUserManagementWorkflow : IUserManagementWorkflow
             return UserManagementResult<string>.Failure("RoleMissing");
         }
 
-        _logger.LogInformation("Admin user account created.");
+        _logger.LogInformation("User account created with role assignment.");
         return UserManagementResult<string>.Success(user.Id);
+    }
+
+    public async Task<UserManagementResult> UpdateUserAsync(
+        UpdateUserInput input,
+        string currentUserId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (string.IsNullOrWhiteSpace(input.UserId))
+        {
+            return UserManagementResult.NotFound();
+        }
+
+        var email = input.Email?.Trim() ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(input.RoleId))
+        {
+            return UserManagementResult.Validation(new UserManagementError("ValidationRequired"));
+        }
+
+        var targetRole = await _roleManager.FindByIdAsync(input.RoleId.Trim());
+        if (targetRole is null || string.IsNullOrWhiteSpace(targetRole.Name))
+        {
+            return UserManagementResult.Validation(new UserManagementError("RoleMissing", nameof(input.RoleId)));
+        }
+
+        var strategy = _dbContext.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async () =>
+        {
+            await using var transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+            var lockResult = await AcquireActiveAdminsLockAsync(transaction, cancellationToken);
+            if (!lockResult.Succeeded)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return lockResult;
+            }
+
+            var user = await _userManager.FindByIdAsync(input.UserId);
+            if (user is null)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return UserManagementResult.NotFound();
+            }
+
+            var normalizedEmail = _userManager.NormalizeEmail(email);
+            var duplicateEmail = await _dbContext.Users
+                .AsNoTracking()
+                .AnyAsync(u => u.Id != user.Id && u.NormalizedEmail == normalizedEmail, cancellationToken);
+            if (duplicateEmail)
+            {
+                await transaction.RollbackAsync(cancellationToken);
+                return UserManagementResult.Conflict("DuplicateEmail", nameof(input.Email));
+            }
+
+            var currentRoles = await _userManager.GetRolesAsync(user);
+            var wasAdmin = currentRoles.Any(r => string.Equals(r, AdminRole, StringComparison.OrdinalIgnoreCase));
+            var willBeAdmin = string.Equals(targetRole.Name, AdminRole, StringComparison.OrdinalIgnoreCase);
+
+            if (wasAdmin && !willBeAdmin && user.IsActive)
+            {
+                var activeAdminCount = await CountActiveAdminsAsync(cancellationToken);
+                if (activeAdminCount <= 1)
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    return UserManagementResult.ForbiddenRule("LastActiveAdmin");
+                }
+            }
+
+            var emailChanged = !string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase);
+            if (emailChanged)
+            {
+                user.Email = email;
+                user.NormalizedEmail = normalizedEmail;
+                var updateEmailResult = await _userManager.UpdateAsync(user);
+                if (!updateEmailResult.Succeeded)
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    return MapIdentityFailure(updateEmailResult.Errors);
+                }
+            }
+
+            var roleChanged = currentRoles.Count != 1
+                || !string.Equals(currentRoles[0], targetRole.Name, StringComparison.OrdinalIgnoreCase);
+            if (roleChanged)
+            {
+                if (currentRoles.Count > 0)
+                {
+                    var removeResult = await _userManager.RemoveFromRolesAsync(user, currentRoles);
+                    if (!removeResult.Succeeded)
+                    {
+                        await transaction.RollbackAsync(cancellationToken);
+                        return MapIdentityFailure(removeResult.Errors);
+                    }
+                }
+
+                var addResult = await _userManager.AddToRoleAsync(user, targetRole.Name);
+                if (!addResult.Succeeded)
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    return MapIdentityFailure(addResult.Errors);
+                }
+
+                // Rotate security stamp so the user's role claims refresh promptly on their next validation check.
+                var stampResult = await _userManager.UpdateSecurityStampAsync(user);
+                if (!stampResult.Succeeded)
+                {
+                    await transaction.RollbackAsync(cancellationToken);
+                    return MapIdentityFailure(stampResult.Errors);
+                }
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+            _logger.LogInformation("User account updated.");
+            return UserManagementResult.Success();
+        });
     }
 
     public async Task<UserManagementResult> SetUserActiveAsync(
@@ -383,7 +542,12 @@ internal sealed class IdentityUserManagementWorkflow : IUserManagementWorkflow
             .CountAsync(cancellationToken);
     }
 
-    private static UserSummaryResult ToSummary(ApplicationUser user, bool isAdmin, DateTimeOffset nowUtc)
+    private static UserSummaryResult ToSummary(
+        ApplicationUser user,
+        bool isAdmin,
+        DateTimeOffset nowUtc,
+        string? roleId,
+        string? roleName)
     {
         var isLockedOut = user.LockoutEnd.HasValue && user.LockoutEnd.Value > nowUtc;
         return new UserSummaryResult(
@@ -393,7 +557,9 @@ internal sealed class IdentityUserManagementWorkflow : IUserManagementWorkflow
             user.IsActive,
             isLockedOut,
             isLockedOut ? user.LockoutEnd : null,
-            isAdmin);
+            isAdmin,
+            roleId,
+            roleName);
     }
 
     private static UserManagementResult MapIdentityFailure(IEnumerable<IdentityError> errors)

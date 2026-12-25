@@ -440,6 +440,8 @@ public sealed class AccountingIntegrationSetupTests
                 services.AddSingleton<IAccountingSeedProvisioner>(new FakeAccountingSeedProvisioner());
                 services.RemoveAll<IAccountingIntegrationSetupWorkflow>();
                 services.AddSingleton<IAccountingIntegrationSetupWorkflow>(IntegrationWorkflow);
+                services.RemoveAll<IScreenPermissionService>();
+                services.AddSingleton<IScreenPermissionService>(new FakeScreenPermissionService());
 
                 services.AddAuthentication(options =>
                 {
@@ -449,6 +451,26 @@ public sealed class AccountingIntegrationSetupTests
                 }).AddScheme<TestAuthOptions, TestAuthHandler>("TestScheme", opts => opts.Role = _role);
             });
         }
+    }
+
+    private sealed class FakeScreenPermissionService : IScreenPermissionService
+    {
+        public Task<IReadOnlySet<string>> GetAllowedScreensAsync(ClaimsPrincipal? user, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlySet<string>>(
+                user?.IsInRole("Admin") == true
+                    ? new HashSet<string>(ScreenPermissionCatalog.AllKeys, StringComparer.Ordinal)
+                    : new HashSet<string>(StringComparer.Ordinal));
+
+        public async Task<bool> HasScreenAsync(ClaimsPrincipal? user, string screenKey, CancellationToken cancellationToken = default) =>
+            (await GetAllowedScreensAsync(user, cancellationToken)).Contains(screenKey);
+
+        public async Task<bool> HasAnyScreenAsync(ClaimsPrincipal? user, IReadOnlyList<string> screenKeys, CancellationToken cancellationToken = default)
+        {
+            var allowed = await GetAllowedScreensAsync(user, cancellationToken);
+            return screenKeys.Any(allowed.Contains);
+        }
+
+        public void InvalidateCache() { }
     }
 
     private sealed class FakeAdminSetupWorkflow : IInitialAdminSetupWorkflow

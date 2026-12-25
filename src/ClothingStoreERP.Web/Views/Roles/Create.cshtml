@@ -1,0 +1,49 @@
+@model RoleFormViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Roles_CreateRole"];
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Roles" asp-action="Index">@Localizer["Roles_Title"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Roles_CreateRole"]</li>
+        </ol>
+    </nav>
+    <h1 class="erp-page-title">@Localizer["Roles_CreateRole"]</h1>
+</header>
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div asp-validation-summary="All" class="alert alert-danger erp-alert mb-4" role="alert"></div>
+}
+
+<form asp-controller="Roles" asp-action="Create" method="post" class="vstack gap-4">
+    <div class="card erp-card">
+        <div class="card-body row g-3">
+            <div class="col-12 col-md-5">
+                <label asp-for="Name" class="form-label">@Localizer["Roles_Name"] <span class="text-danger">*</span></label>
+                <input asp-for="Name" class="form-control" autocomplete="off" required />
+                <span asp-validation-for="Name" class="text-danger small"></span>
+            </div>
+            <div class="col-12 col-md-7">
+                <label asp-for="Description" class="form-label">@Localizer["Roles_Description"]</label>
+                <input asp-for="Description" class="form-control" autocomplete="off" />
+                <span asp-validation-for="Description" class="text-danger small"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="card erp-card">
+        <div class="card-body">
+            <partial name="_ScreenChecklist" model="Model" />
+        </div>
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">@Localizer["Roles_CreateRole"]</button>
+        <a class="btn btn-outline-secondary" asp-controller="Roles" asp-action="Index">@Localizer["Common_Cancel"]</a>
+    </div>
+</form>

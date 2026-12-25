@@ -35,7 +35,7 @@
     <div class="alert alert-danger erp-alert mb-4" role="alert">@errorMessage</div>
 }
 
-<div class="alert alert-info small mb-3" role="note">@Localizer["Users_AdminOnlyNotice"]</div>
+<div class="alert alert-info small mb-3" role="note">@Localizer["Users_ManageRolesHint"]</div>
 <div class="alert alert-light border small mb-4" role="note">@Localizer["Users_SessionInvalidationNote"]</div>
 
 <div class="card erp-card">
@@ -73,9 +73,9 @@
                             </td>
                             <td dir="ltr">@(user.Email ?? "-")</td>
                             <td>
-                                @if (user.IsAdmin)
+                                @if (!string.IsNullOrWhiteSpace(user.RoleName))
                                 {
-                                    <span class="badge bg-dark-subtle text-dark">@Localizer["Users_Role_Admin"]</span>
+                                    <span class="badge @(user.IsAdmin ? "bg-dark-subtle text-dark" : "bg-primary-subtle text-primary")">@user.RoleName</span>
                                 }
                                 else
                                 {
@@ -101,6 +101,7 @@
                             </td>
                             <td class="erp-col-actions">
                                 <div class="erp-row-actions">
+                                    <a class="btn btn-sm btn-outline-secondary" asp-controller="Users" asp-action="Edit" asp-route-id="@user.Id">@Localizer["Common_Edit"]</a>
                                     @if (isSelf)
                                     {
                                         <a class="btn btn-sm btn-outline-primary" asp-controller="Account" asp-action="ChangePassword">@Localizer["Navigation_ChangePassword"]</a>

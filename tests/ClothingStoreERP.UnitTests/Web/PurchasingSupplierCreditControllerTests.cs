@@ -264,12 +264,12 @@ public sealed class PurchasingSupplierCreditControllerTests
         var type = typeof(PurchasingController);
         var authorize = type.GetCustomAttribute<AuthorizeAttribute>();
         Assert.NotNull(authorize);
-        Assert.Equal("AdminOnly", authorize!.Policy);
 
         foreach (var methodName in new[] { nameof(PurchasingController.SettleSupplierCredit), nameof(PurchasingController.RecordSupplierRefund) })
         {
             var post = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
                 .Single(m => m.Name == methodName && m.GetCustomAttribute<HttpPostAttribute>() is not null);
+            Assert.NotNull(post.GetCustomAttribute<ClothingStoreERP.Web.Authentication.HasScreenPermissionAttribute>());
             Assert.NotNull(post.GetCustomAttribute<ValidateAntiForgeryTokenAttribute>());
         }
     }

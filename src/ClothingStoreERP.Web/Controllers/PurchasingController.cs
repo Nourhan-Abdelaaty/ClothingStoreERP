@@ -1,3 +1,5 @@
+using ClothingStoreERP.Application.Authentication;
+using ClothingStoreERP.Web.Authentication;
 using System.Security.Claims;
 using ClothingStoreERP.Application.Catalog;
 using ClothingStoreERP.Application.Purchasing;
@@ -10,7 +12,7 @@ using Microsoft.Extensions.Localization;
 
 namespace ClothingStoreERP.Web.Controllers;
 
-[Authorize(Policy = "AdminOnly")]
+[Authorize]
 public sealed class PurchasingController : Controller
 {
     private const string DefaultWarehouseMissingCode = "DefaultWarehouseMissing";
@@ -36,6 +38,7 @@ public sealed class PurchasingController : Controller
     // --- Suppliers ---
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingSuppliers)]
     public async Task<IActionResult> Suppliers(SupplierSearchViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -59,12 +62,14 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingSuppliers)]
     public IActionResult CreateSupplier()
     {
         return View(new SupplierFormViewModel());
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.PurchasingSuppliers)]
     public async Task<IActionResult> CreateSupplier(SupplierFormViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -90,6 +95,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingSuppliers)]
     public async Task<IActionResult> EditSupplier(Guid id, CancellationToken cancellationToken)
     {
         var result = await _purchasing.GetSupplierAsync(id, cancellationToken);
@@ -112,6 +118,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.PurchasingSuppliers)]
     public async Task<IActionResult> EditSupplier(SupplierFormViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -141,6 +148,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.PurchasingSuppliers)]
     public async Task<IActionResult> ActivateSupplier(Guid id, CancellationToken cancellationToken)
     {
         var result = await _purchasing.ActivateSupplierAsync(id, GetCurrentUserId(), cancellationToken);
@@ -157,6 +165,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.PurchasingSuppliers)]
     public async Task<IActionResult> DeactivateSupplier(Guid id, CancellationToken cancellationToken)
     {
         var result = await _purchasing.DeactivateSupplierAsync(id, GetCurrentUserId(), cancellationToken);
@@ -175,6 +184,7 @@ public sealed class PurchasingController : Controller
     // --- Purchase Invoices ---
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingInvoices)]
     public async Task<IActionResult> Invoices(PurchaseInvoiceSearchViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -208,6 +218,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingInvoices)]
     public async Task<IActionResult> CreateInvoice(CancellationToken cancellationToken)
     {
         var model = new PurchaseInvoiceFormViewModel
@@ -219,6 +230,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.PurchasingInvoices)]
     public async Task<IActionResult> CreateInvoice(PurchaseInvoiceFormViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -268,6 +280,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingInvoices)]
     public async Task<IActionResult> EditInvoice(Guid id, CancellationToken cancellationToken)
     {
         var result = await _purchasing.GetInvoiceAsync(id, cancellationToken);
@@ -312,6 +325,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.PurchasingInvoices)]
     public async Task<IActionResult> EditInvoice(PurchaseInvoiceFormViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -367,6 +381,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingInvoices)]
     public async Task<IActionResult> InvoiceDetails(Guid id, CancellationToken cancellationToken)
     {
         var result = await _purchasing.GetInvoiceAsync(id, cancellationToken);
@@ -391,6 +406,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.PurchasingInvoices)]
     public async Task<IActionResult> ApproveInvoice(Guid id, CancellationToken cancellationToken)
     {
         var result = await _purchasing.ApprovePurchaseInvoiceAsync(id, GetCurrentUserId(), cancellationToken);
@@ -411,6 +427,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.PurchasingInvoices)]
     public async Task<IActionResult> CancelInvoice(Guid id, CancellationToken cancellationToken)
     {
         var result = await _purchasing.CancelPurchaseInvoiceAsync(id, GetCurrentUserId(), cancellationToken);
@@ -429,6 +446,7 @@ public sealed class PurchasingController : Controller
     // --- Supplier Payments ---
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingPayments)]
     public async Task<IActionResult> Payments(SupplierPaymentSearchViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -462,6 +480,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingPayments)]
     public async Task<IActionResult> CreatePayment(Guid? supplierId, Guid? invoiceId, CancellationToken cancellationToken)
     {
         var model = new CreateSupplierPaymentViewModel
@@ -489,6 +508,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.PurchasingPayments)]
     public async Task<IActionResult> CreatePayment(CreateSupplierPaymentViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -534,6 +554,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.PurchasingPayments)]
     public async Task<IActionResult> RecordPayment(RecordPaymentFormViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -574,6 +595,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.PurchasingPayments)]
     public async Task<IActionResult> VoidPayment(VoidPaymentFormViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -606,6 +628,7 @@ public sealed class PurchasingController : Controller
     // --- Purchase Returns ---
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingReturns)]
     public async Task<IActionResult> Returns(PurchaseReturnSearchViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -639,6 +662,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingReturns)]
     public async Task<IActionResult> CreateReturn(Guid invoiceId, CancellationToken cancellationToken)
     {
         var invoiceResult = await _purchasing.GetInvoiceAsync(invoiceId, cancellationToken);
@@ -681,6 +705,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.PurchasingReturns)]
     public async Task<IActionResult> CreateReturn(PurchaseReturnFormViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -712,6 +737,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingReturns)]
     public async Task<IActionResult> EditReturn(Guid id, CancellationToken cancellationToken)
     {
         var returnResult = await _purchasing.GetReturnAsync(id, cancellationToken);
@@ -768,6 +794,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.PurchasingReturns)]
     public async Task<IActionResult> EditReturn(PurchaseReturnFormViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -804,6 +831,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingReturns)]
     public async Task<IActionResult> ReturnDetails(Guid id, CancellationToken cancellationToken)
     {
         var result = await _purchasing.GetReturnAsync(id, cancellationToken);
@@ -823,6 +851,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.PurchasingReturns)]
     public async Task<IActionResult> ApproveReturn(Guid id, CancellationToken cancellationToken)
     {
         var result = await _purchasing.ApprovePurchaseReturnAsync(id, GetCurrentUserId(), cancellationToken);
@@ -843,6 +872,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpPost]
+    [HasScreenPermission(ScreenPermissions.PurchasingReturns)]
     public async Task<IActionResult> CancelReturn(Guid id, CancellationToken cancellationToken)
     {
         var result = await _purchasing.CancelPurchaseReturnAsync(id, GetCurrentUserId(), cancellationToken);
@@ -917,6 +947,7 @@ public sealed class PurchasingController : Controller
     // --- Supplier Details, Credit Settlement & Refunds (MVP-02 / G-05) ---
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingSuppliers)]
     public async Task<IActionResult> SupplierDetails(
         Guid id,
         int refundPageNumber = 1,
@@ -989,6 +1020,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingSuppliers)]
     public async Task<IActionResult> SettleSupplierCredit(
         Guid supplierId,
         Guid? purchaseInvoiceId = null,
@@ -1024,6 +1056,7 @@ public sealed class PurchasingController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.PurchasingSuppliers)]
     public async Task<IActionResult> SettleSupplierCredit(
         SettleSupplierCreditFormViewModel model,
         CancellationToken cancellationToken = default)
@@ -1061,6 +1094,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingSuppliers)]
     public async Task<IActionResult> RecordSupplierRefund(
         Guid supplierId,
         Guid? purchaseReturnId = null,
@@ -1087,6 +1121,7 @@ public sealed class PurchasingController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.PurchasingSuppliers)]
     public async Task<IActionResult> RecordSupplierRefund(
         RecordSupplierRefundFormViewModel model,
         CancellationToken cancellationToken = default)

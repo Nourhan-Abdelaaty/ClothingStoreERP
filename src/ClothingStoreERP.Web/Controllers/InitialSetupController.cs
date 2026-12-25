@@ -2,6 +2,7 @@ using System.Security.Claims;
 using ClothingStoreERP.Application.Accounting;
 using ClothingStoreERP.Application.Authentication;
 using ClothingStoreERP.Application.Inventory;
+using ClothingStoreERP.Web.Authentication;
 using ClothingStoreERP.Web.Models;
 using ClothingStoreERP.Web.Resources;
 using Microsoft.AspNetCore.Authorization;
@@ -172,7 +173,7 @@ public sealed class InitialSetupController : Controller
         return View("Index", model);
     }
 
-    [Authorize(Policy = "AdminOnly")]
+    [HasScreenPermission(ScreenPermissions.AdminSystemSetup)]
     [HttpPost("cutover-date")]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("InitialSetup")]
@@ -207,7 +208,7 @@ public sealed class InitialSetupController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    [Authorize(Policy = "AdminOnly")]
+    [HasScreenPermission(ScreenPermissions.AdminSystemSetup)]
     [HttpPost("accounting-integration")]
     [ValidateAntiForgeryToken]
     [EnableRateLimiting("InitialSetup")]

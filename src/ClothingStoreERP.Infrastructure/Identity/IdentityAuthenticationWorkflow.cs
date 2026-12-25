@@ -7,8 +7,6 @@ namespace ClothingStoreERP.Infrastructure.Identity;
 
 public sealed class IdentityAuthenticationWorkflow : IAuthenticationWorkflow
 {
-    private const string AdminRoleName = "Admin";
-
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly SignInManager<ApplicationUser> _signInManager;
 
@@ -42,7 +40,7 @@ public sealed class IdentityAuthenticationWorkflow : IAuthenticationWorkflow
             return AuthenticationResult.Failure;
         }
 
-        if (!user.IsActive || !await _userManager.IsInRoleAsync(user, AdminRoleName))
+        if (!user.IsActive)
         {
             return AuthenticationResult.Failure;
         }
