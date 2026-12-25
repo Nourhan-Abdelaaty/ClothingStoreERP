@@ -5352,4 +5352,16 @@
   <data name="AccessDenied_BackHome" xml:space="preserve">
     <value>Back to Home</value>
   </data>
+  <data name="Header_UserMenuLabel" xml:space="preserve">
+    <value>User menu</value>
+  </data>
+  <data name="Header_SignedInAs" xml:space="preserve">
+    <value>Signed in as</value>
+  </data>
+  <data name="Header_Role_Admin" xml:space="preserve">
+    <value>Admin</value>
+  </data>
+  <data name="Header_Role_User" xml:space="preserve">
+    <value>User</value>
+  </data>
 </root>

@@ -5352,4 +5352,16 @@
   <data name="AccessDenied_BackHome" xml:space="preserve">
     <value>العودة للرئيسية</value>
   </data>
+  <data name="Header_UserMenuLabel" xml:space="preserve">
+    <value>قائمة المستخدم</value>
+  </data>
+  <data name="Header_SignedInAs" xml:space="preserve">
+    <value>مسجل الدخول باسم</value>
+  </data>
+  <data name="Header_Role_Admin" xml:space="preserve">
+    <value>مدير النظام</value>
+  </data>
+  <data name="Header_Role_User" xml:space="preserve">
+    <value>مستخدم</value>
+  </data>
 </root>

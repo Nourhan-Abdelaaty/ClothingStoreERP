@@ -1,6 +1,28 @@
+@using System.Security.Claims
 @inject IStringLocalizer<SharedResource> Localizer
 @{
     var isAuthenticated = User.Identity?.IsAuthenticated == true;
+    var userEmail = isAuthenticated ? User.FindFirst(ClaimTypes.Email)?.Value : null;
+    var rawUserName = isAuthenticated
+        ? (!string.IsNullOrWhiteSpace(User.Identity?.Name) ? User.Identity.Name! : userEmail)
+        : null;
+    var userName = string.IsNullOrWhiteSpace(rawUserName)
+        ? Localizer["Header_Role_User"].Value
+        : rawUserName;
+    var roles = isAuthenticated
+        ? User.FindAll(ClaimTypes.Role)
+            .Select(c => c.Value)
+            .Where(r => !string.IsNullOrWhiteSpace(r))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList()
+        : new List<string>();
+    var formattedRoles = roles
+        .Select(r => string.Equals(r, "Admin", StringComparison.OrdinalIgnoreCase)
+            ? Localizer["Header_Role_Admin"].Value
+            : r)
+        .ToList();
+    var primaryRoleLabel = formattedRoles.FirstOrDefault();
+    var initials = isAuthenticated ? GetUserInitials(userName) : string.Empty;
 }
 <header class="app-header">
     <div class="app-header-inner d-flex align-items-center justify-content-between gap-2 gap-sm-3">
@@ -58,9 +80,79 @@
             <div class="app-header-actions d-flex align-items-center gap-2 gap-sm-3 flex-shrink-0">
                 <partial name="_LanguageSwitch" />
                 <span class="vr app-header-divider d-none d-sm-inline-block" aria-hidden="true"></span>
-                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="d-inline-flex m-0">
-                    <button type="submit" class="btn app-header-logout d-inline-flex align-items-center gap-2"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="app-logout-icon flex-shrink-0"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><polyline points="16 17 21 12 16 7" /><line x1="21" y1="12" x2="9" y2="12" /></svg>@Localizer["Navigation_Logout"]</button>
-                </form>
+                <div class="dropdown app-user-menu">
+                    <button type="button"
+                            class="app-user-trigger"
+                            id="app-user-menu-btn"
+                            data-bs-toggle="dropdown"
+                            data-bs-auto-close="true"
+                            aria-expanded="false"
+                            aria-label="@Localizer["Header_UserMenuLabel"]: @userName">
+                        <span class="app-user-avatar" aria-hidden="true">
+                            <span class="app-user-avatar-text">@initials</span>
+                            <span class="app-user-status-dot"></span>
+                        </span>
+                        <span class="app-user-meta">
+                            <span class="app-user-name" title="@userName">@userName</span>
+                            @if (!string.IsNullOrWhiteSpace(primaryRoleLabel))
+                            {
+                                <span class="app-user-role d-none d-sm-block">@primaryRoleLabel</span>
+                            }
+                        </span>
+                        <svg class="app-user-chevron flex-shrink-0" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <path d="m6 9 6 6 6-6" />
+                        </svg>
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end app-user-dropdown" aria-labelledby="app-user-menu-btn">
+                        <div class="app-user-dropdown-header">
+                            <span class="app-user-avatar app-user-avatar-lg" aria-hidden="true">
+                                <span class="app-user-avatar-text">@initials</span>
+                            </span>
+                            <div class="min-w-0 flex-grow-1">
+                                <div class="app-user-dropdown-caption">@Localizer["Header_SignedInAs"]</div>
+                                <div class="app-user-dropdown-name text-truncate" title="@userName">@userName</div>
+                                @if (!string.IsNullOrWhiteSpace(userEmail) && !string.Equals(userEmail, userName, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    <div class="app-user-dropdown-email text-truncate" title="@userEmail" dir="ltr">@userEmail</div>
+                                }
+                                @if (formattedRoles.Count > 0)
+                                {
+                                    <div class="app-user-dropdown-roles">
+                                        @foreach (var role in formattedRoles)
+                                        {
+                                            <span class="app-user-role-badge">@role</span>
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                        <div class="app-user-dropdown-body">
+                            <a class="dropdown-item app-user-dropdown-item"
+                               asp-area=""
+                               asp-controller="Account"
+                               asp-action="ChangePassword">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="flex-shrink-0">
+                                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                                </svg>
+                                <span>@Localizer["Navigation_ChangePassword"]</span>
+                            </a>
+                        </div>
+                        <div class="app-user-dropdown-divider" role="separator"></div>
+                        <div class="app-user-dropdown-body">
+                            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                                <button type="submit" class="dropdown-item app-user-dropdown-item app-user-dropdown-logout">
+                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" class="app-logout-icon flex-shrink-0">
+                                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                                        <polyline points="16 17 21 12 16 7" />
+                                        <line x1="21" y1="12" x2="9" y2="12" />
+                                    </svg>
+                                    <span>@Localizer["Navigation_Logout"]</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
             </div>
         }
         else
@@ -73,3 +165,45 @@
         }
     </div>
 </header>
+
+@functions {
+    private static string GetUserInitials(string name)
+    {
+        var trimmed = name.Trim();
+        var atIndex = trimmed.IndexOf('@');
+        if (atIndex > 0)
+        {
+            trimmed = trimmed[..atIndex];
+        }
+
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return "U";
+        }
+
+        var parts = trimmed.Split([' ', '.', '_', '-', '+'], StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length >= 2)
+        {
+            var first = parts[0][0];
+            var second = parts[1][0];
+            if (IsArabicChar(first) || IsArabicChar(second))
+            {
+                return first.ToString();
+            }
+
+            return $"{char.ToUpperInvariant(first)}{char.ToUpperInvariant(second)}";
+        }
+
+        var single = parts[0];
+        if (IsArabicChar(single[0]))
+        {
+            return single[0].ToString();
+        }
+
+        return single.Length >= 2
+            ? single[..2].ToUpperInvariant()
+            : char.ToUpperInvariant(single[0]).ToString();
+    }
+
+    private static bool IsArabicChar(char ch) => ch is >= '\u0600' and <= '\u06FF';
+}
