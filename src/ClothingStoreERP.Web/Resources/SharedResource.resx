@@ -5070,4 +5070,10 @@
   <data name="Accounting_Error_ReversalDateRequired" xml:space="preserve">
     <value>Reversal date is required.</value>
   </data>
+  <data name="Navigation_HelpGroup" xml:space="preserve">
+    <value>Help</value>
+  </data>
+  <data name="Navigation_UserGuide" xml:space="preserve">
+    <value>User Guide</value>
+  </data>
 </root>

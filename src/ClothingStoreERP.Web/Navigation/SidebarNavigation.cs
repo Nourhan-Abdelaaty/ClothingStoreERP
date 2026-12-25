@@ -487,6 +487,20 @@ public static class SidebarNavigation
                 IsCurrent: adminItems.Any(item => item.IsActive)));
         }
 
+        var userGuideItem = new SidebarNavigationItem(
+            "Navigation_UserGuide",
+            "Home",
+            "UserGuide",
+            IsAction(controllerName, actionName, "Home", "UserGuide"));
+
+        groups.Add(new SidebarNavigationGroup(
+            Key: "help",
+            LabelResourceKey: "Navigation_HelpGroup",
+            IconName: "user-guide",
+            Items: [userGuideItem],
+            IsCurrent: userGuideItem.IsActive,
+            IsCollapsible: false));
+
         return groups;
     }
 
@@ -627,6 +641,7 @@ public static class SidebarNavigation
         return (item.Controller, item.Action) switch
         {
             ("Home", "Index") => "home",
+            ("Home", "UserGuide") => "user-guide",
             ("Sales", "Pos") => "sales-pos",
             ("Sales", "Invoices") => "sales-invoices",
             ("Sales", "Returns") => "sales-returns",

@@ -65,6 +65,12 @@ public class HomeController : Controller
         });
     }
 
+    [Authorize]
+    public IActionResult UserGuide()
+    {
+        return View();
+    }
+
     [AllowAnonymous]
     public IActionResult Privacy()
     {

@@ -1,0 +1,814 @@
+@using System.Globalization
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    var isArabic = CultureInfo.CurrentUICulture.Name == "ar-EG";
+    ViewData["Title"] = Localizer["Navigation_UserGuide"];
+}
+
+<style>
+    .ug-root {
+        max-width: 1040px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 1.25rem;
+    }
+
+    .ug-hero {
+        background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 58%, #0f766e 100%);
+        color: #fff;
+        border-radius: 1rem;
+        padding: 1.75rem 2rem;
+    }
+
+    .ug-hero h1 {
+        color: #fff;
+        font-size: 1.6rem;
+        font-weight: 700;
+        margin: 0 0 0.5rem;
+    }
+
+    .ug-hero p {
+        color: rgba(255, 255, 255, 0.92);
+        margin: 0;
+        max-width: 760px;
+        line-height: 1.7;
+    }
+
+    .ug-card {
+        background: var(--bs-body-bg, #fff);
+        border: 1px solid var(--bs-border-color, #e2e8f0);
+        border-radius: 0.875rem;
+        padding: 1.25rem 1.5rem;
+    }
+
+    .ug-benefits {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 0.75rem;
+        margin-top: 0.85rem;
+    }
+
+    .ug-benefit {
+        background: var(--bs-tertiary-bg, #f8fafc);
+        border: 1px solid var(--bs-border-color, #e2e8f0);
+        border-radius: 0.75rem;
+        padding: 0.9rem 1rem;
+    }
+
+    .ug-benefit strong {
+        display: block;
+        margin-bottom: 0.2rem;
+        font-size: 0.96rem;
+    }
+
+    .ug-benefit span {
+        color: var(--bs-secondary-color, #64748b);
+        font-size: 0.9rem;
+    }
+
+    .ug-workflow {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 0.65rem;
+    }
+
+    .ug-step {
+        background: #eff6ff;
+        color: #1e3a8a;
+        border: 1px solid #bfdbfe;
+        padding: 0.4rem 0.85rem;
+        border-radius: 0.6rem;
+        font-weight: 600;
+        font-size: 0.9rem;
+    }
+
+    .ug-toc {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .ug-toc a {
+        text-decoration: none;
+        background: var(--bs-tertiary-bg, #f1f5f9);
+        color: var(--bs-body-color, #1e293b);
+        border: 1px solid var(--bs-border-color, #e2e8f0);
+        padding: 0.35rem 0.8rem;
+        border-radius: 999px;
+        font-size: 0.88rem;
+        font-weight: 600;
+    }
+
+    .ug-toc a:hover {
+        background: #eff6ff;
+        color: #1d4ed8;
+        border-color: #bfdbfe;
+    }
+
+    .ug-module {
+        background: var(--bs-body-bg, #fff);
+        border: 1px solid var(--bs-border-color, #e2e8f0);
+        border-radius: 0.875rem;
+        overflow: hidden;
+        break-inside: avoid;
+    }
+
+    .ug-module-head {
+        padding: 0.95rem 1.35rem;
+        border-bottom: 1px solid var(--bs-border-color, #e2e8f0);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .ug-module-head h2 {
+        font-size: 1.18rem;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .ug-badge {
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 0.2rem 0.65rem;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.78);
+    }
+
+    .ug-home .ug-module-head { background: #eff6ff; color: #1d4ed8; }
+    .ug-sales .ug-module-head { background: #f0fdfa; color: #0f766e; }
+    .ug-inventory .ug-module-head { background: #fffbeb; color: #b45309; }
+    .ug-purchasing .ug-module-head { background: #f5f3ff; color: #6d28d9; }
+    .ug-catalog .ug-module-head { background: #fff1f2; color: #be123c; }
+    .ug-accounting .ug-module-head { background: #eff6ff; color: #1e40af; }
+    .ug-admin .ug-module-head { background: #f1f5f9; color: #334155; }
+
+    .ug-module-body {
+        padding: 0.5rem 1.35rem 1rem;
+    }
+
+    .ug-page {
+        padding: 0.85rem 0;
+        border-bottom: 1px dashed var(--bs-border-color, #e2e8f0);
+    }
+
+    .ug-page:last-child {
+        border-bottom: none;
+        padding-bottom: 0.25rem;
+    }
+
+    .ug-page-title {
+        font-weight: 700;
+        font-size: 1.01rem;
+        margin-bottom: 0.2rem;
+    }
+
+    .ug-page-desc {
+        margin: 0 0 0.35rem;
+        font-size: 0.94rem;
+        line-height: 1.65;
+    }
+
+    .ug-how {
+        margin: 0;
+        padding: 0.5rem 0.85rem;
+        background: var(--bs-tertiary-bg, #f8fafc);
+        border-inline-start: 3px solid #94a3b8;
+        border-radius: 0.4rem;
+        font-size: 0.9rem;
+        line-height: 1.65;
+    }
+
+    .ug-home .ug-how { border-inline-start-color: #1d4ed8; }
+    .ug-sales .ug-how { border-inline-start-color: #0f766e; }
+    .ug-inventory .ug-how { border-inline-start-color: #b45309; }
+    .ug-purchasing .ug-how { border-inline-start-color: #6d28d9; }
+    .ug-catalog .ug-how { border-inline-start-color: #be123c; }
+    .ug-accounting .ug-how { border-inline-start-color: #1e40af; }
+    .ug-admin .ug-how { border-inline-start-color: #334155; }
+
+    .ug-tips {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 0.7rem;
+        margin-top: 0.65rem;
+    }
+
+    .ug-tip {
+        background: var(--bs-tertiary-bg, #f8fafc);
+        border: 1px solid var(--bs-border-color, #e2e8f0);
+        border-radius: 0.65rem;
+        padding: 0.75rem 0.9rem;
+        font-size: 0.91rem;
+    }
+
+    @@media print {
+        .ug-no-print,
+        .app-sidebar,
+        .app-header {
+            display: none !important;
+        }
+        .ug-root {
+            max-width: 100%;
+        }
+        .ug-hero {
+            color: #0f172a;
+            background: #f1f5f9;
+            border: 1px solid #cbd5e1;
+        }
+        .ug-hero h1,
+        .ug-hero p {
+            color: #0f172a;
+        }
+    }
+</style>
+
+@if (isArabic)
+{
+    <section class="ug-root" aria-labelledby="user-guide-heading">
+        <div class="ug-hero d-flex flex-wrap align-items-start justify-content-between gap-3">
+            <div>
+                <h1 id="user-guide-heading">دليل المستخدم المبسط – نظام NourERP</h1>
+                <p>
+                    نظام متكامل وبسيط لإدارة أي متجر أو نشاط تجاري من مكان واحد: من تعريف المنتجات والأصناف،
+                    إلى الشراء من الموردين، ومتابعة المخزون بدقة، والبيع السريع من نقطة البيع، وحتى تقارير الأرباح والحسابات.
+                </p>
+            </div>
+            <button type="button" class="btn btn-light fw-semibold ug-no-print" onclick="window.print()">
+                طباعة / حفظ PDF
+            </button>
+        </div>
+
+        <div class="ug-card">
+            <h2 class="h5 fw-bold mb-2">لماذا نظام NourERP مهم لمتجرك؟</h2>
+            <p class="text-muted mb-0">
+                بدلاً من الاعتماد على الدفاتر الورقية أو ملفات متفرقة، يربط النظام كل حركة في المحل تلقائياً؛
+                فبمجرد اعتماد فاتورة بيع أو شراء، يتحدث المخزون والحسابات في نفس اللحظة، مما يمنع الأخطاء ويوفر وقتك ويوضح لك صورة الأرباح الحقيقية يومياً.
+            </p>
+            <div class="ug-benefits">
+                <div class="ug-benefit">
+                    <strong>بيع أسرع وأدق</strong>
+                    <span>شاشة كاشير (POS) سريعة تدعم البحث بالاسم أو الكود أو الباركود وتحسب الإجمالي والخصم تلقائياً.</span>
+                </div>
+                <div class="ug-benefit">
+                    <strong>ضبط كامل للمخزون</strong>
+                    <span>معرفة العدد المتاح من كل صنف وخياراته (مثل المقاس أو اللون أو الحجم أو النوع) مع تنبيه للأصناف التي نفدت.</span>
+                </div>
+                <div class="ug-benefit">
+                    <strong>متابعة العملاء والموردين</strong>
+                    <span>معرفة من عليه رصيد ومن له رصيد، وتسجيل الدفعات الجزئية والمرتجعات بسهولة.</span>
+                </div>
+                <div class="ug-benefit">
+                    <strong>صورة مالية واضحة</strong>
+                    <span>تقارير جاهزة للأرباح والمصروفات والنقدية تساعدك على اتخاذ قرارات الشراء والتسعير بثقة.</span>
+                </div>
+            </div>
+
+            <h3 class="h6 fw-bold mt-3 mb-1">ترتيب العمل داخل النظام (ببساطة)</h3>
+            <div class="ug-workflow">
+                <span class="ug-step">1. أضف المنتجات</span>
+                <span class="text-muted fw-bold">←</span>
+                <span class="ug-step">2. سجّل المشتريات أو الرصيد الافتتاحي</span>
+                <span class="text-muted fw-bold">←</span>
+                <span class="ug-step">3. بِع من نقطة البيع</span>
+                <span class="text-muted fw-bold">←</span>
+                <span class="ug-step">4. راقب المخزون والأرباح</span>
+            </div>
+        </div>
+
+        <div class="ug-card ug-no-print">
+            <h2 class="h6 fw-bold mb-2">انتقال سريع للأقسام</h2>
+            <nav class="ug-toc" aria-label="أقسام دليل المستخدم">
+                <a href="#ug-home">الرئيسية</a>
+                <a href="#ug-sales">المبيعات ونقطة البيع</a>
+                <a href="#ug-inventory">المخزون</a>
+                <a href="#ug-purchasing">المشتريات</a>
+                <a href="#ug-catalog">كتالوج المنتجات</a>
+                <a href="#ug-accounting">الحسابات</a>
+                <a href="#ug-admin">الإدارة والمستخدمين</a>
+                <a href="#ug-tips">نصائح سريعة</a>
+            </nav>
+        </div>
+
+        <article class="ug-module ug-home" id="ug-home">
+            <div class="ug-module-head">
+                <h2>1. الرئيسية (لوحة التحكم)</h2>
+                <span class="ug-badge">متابعة يومية</span>
+            </div>
+            <div class="ug-module-body">
+                <div class="ug-page">
+                    <div class="ug-page-title">لوحة التحكم</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> تعطيك ملخصاً فورياً لأداء المتجر في شاشة واحدة (صافي المبيعات، المشتريات، مستحقات العملاء والموردين، قيمة المخزون، الأصناف التي نفدت، والمستندات التي تحتاج مراجعة أو اعتماد).</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> اختر الفترة الزمنية من أعلى الصفحة (اليوم، 7 أيام، 30 يوماً، هذا الشهر، هذا العام، أو تاريخ مخصص) واضغط <em>تطبيق</em>. ومن زر <em>بيع جديد (نقطة البيع)</em> يمكنك الانتقال فوراً للكاشير.</p>
+                </div>
+            </div>
+        </article>
+
+        <article class="ug-module ug-sales" id="ug-sales">
+            <div class="ug-module-head">
+                <h2>2. المبيعات ونقطة البيع</h2>
+                <span class="ug-badge">العمل اليومي</span>
+            </div>
+            <div class="ug-module-body">
+                <div class="ug-page">
+                    <div class="ug-page-title">نقطة البيع (POS)</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> الشاشة الأساسية للكاشير لإتمام البيع بسرعة داخل المتجر، وخصم الأصناف من المخزون تلقائياً.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> ابحث عن الصنف بالاسم أو كود الـ SKU أو الباركود، اختر المتغير المطلوب إن وُجد، أضفه للسلة وعدّل الكمية أو الخصم، اختر طريقة الدفع، ثم اضغط إتمام البيع لإصدار الفاتورة.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">فواتير المبيعات</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> حفظ ومراجعة جميع فواتير البيع (المسودة، المعتمدة، أو الملغية)، مع إمكانية إنشاء فاتورة بيع مفصّلة.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> استخدم البحث أو الفلتر للوصول لأي فاتورة وعرض تفاصيلها أو تعديل المسودات واعتمادها. لإنشاء فاتورة جديدة اضغط إضافة فاتورة، اختر العميل والأصناف، ثم احفظ واعتمد.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">مرتجعات المبيعات والاستبدال</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> تنظيم إرجاع أو استبدال الأصناف من العملاء بشكل صحيح، بحيث تعود البضاعة للمخزون ويُعدَّل حساب العميل أو النقدية تلقائياً.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> أنشئ مرتجعاً جديداً، اختر فاتورة البيع الأصلية، حدد الأصناف والكميات المرتجعة، واختر طريقة رد المبلغ (نقدي أو رصيد للعميل) ثم اعتمد المرتجع.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">مدفوعات العملاء</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> تسجيل التحصيلات التي يدفعها العملاء (نقدي، تحويل بنكي، أو محافظ إلكترونية) لسداد فواتيرهم أو رصيدهم الآجل.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> اضغط تسجيل دفعة، اختر العميل، أدخل المبلغ وطريقة الدفع، ثم احفظ ليُخصم المبلغ من رصيد العميل فوراً.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">العملاء</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> الاحتفاظ ببيانات العملاء وسجل مشترياتهم ومعرفة الرصيد المتبقي لكل عميل مع كشف حساب تفصيلي.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> أضف بيانات العميل (الاسم، الهاتف، إلخ)، وعند فتح صفحة أي عميل يمكنك متابعة فواتيره أو عرض كشف حسابه.</p>
+                </div>
+            </div>
+        </article>
+
+        <article class="ug-module ug-inventory" id="ug-inventory">
+            <div class="ug-module-head">
+                <h2>3. المخزون</h2>
+                <span class="ug-badge">مراقبة الكميات</span>
+            </div>
+            <div class="ug-module-body">
+                <div class="ug-page">
+                    <div class="ug-page-title">أرصدة المخزون</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> معرفة الكمية المتاحة حالياً من كل منتج وتفاصيله، وتحديد الأصناف التي قاربت على النفاد أو نفدت.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> ابحث باسم المنتج أو الباركود لمشاهدة الرصيد وتكلفته. عند الحاجة لتصحيح كمية يدوياً (مثل تالف أو فرق بسيط)، استخدم خيار تعديل الرصيد مع كتابة السبب.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">حركات المخزون</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> سجل تاريخي كامل يوضح كل حركة دخول أو خروج للأصناف (بسبب بيع، شراء، مرتجع، جرد، أو تعديل يدوي).</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> اختر الصنف أو الفترة الزمنية لتتبع سبب أي زيادة أو نقص في الكمية بدقة.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">جرد المخزون</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> مطابقة الكميات الموجودة فعلياً في المخزن مع الكميات المسجلة في النظام ومعالجة أي عجز أو زيادة.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> افتح جلسة جرد جديدة، أدخل الكمية الفعلية التي تم عدّها لكل صنف، راجع الفروقات، ثم اعتمد الجرد لتحديث الأرصدة تلقائياً.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">الأرصدة الافتتاحية (للمخزون)</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> تُستخدم عند بداية تشغيل النظام لأول مرة لإدخال البضاعة الموجودة في المحل مسبقاً مع كمياتها وتكلفتها.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> أنشئ مستند رصيد افتتاحي، أضف المنتجات وكمياتها وأسعار تكلفتها، ثم احفظ واعتمد ليبدأ المخزون بشكل سليم.</p>
+                </div>
+            </div>
+        </article>
+
+        <article class="ug-module ug-purchasing" id="ug-purchasing">
+            <div class="ug-module-head">
+                <h2>4. المشتريات</h2>
+                <span class="ug-badge">توريد البضاعة</span>
+            </div>
+            <div class="ug-module-body">
+                <div class="ug-page">
+                    <div class="ug-page-title">فواتير المشتريات</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> تسجيل البضاعة المشتراة من الموردين وتكاليفها؛ وبمجرد الاعتماد تزيد الكميات في المخزون وتُحسب تكلفة الصنف تلقائياً.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> اضغط فاتورة جديدة، اختر المورد، أضف الأصناف والكميات وأسعار الشراء (والخصم إن وُجد)، ثم اعتمد الفاتورة عند استلام البضاعة.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">مرتجعات المشتريات</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> توثيق البضاعة المعادة إلى المورد (مثلاً بسبب عيوب أو استبدال)، فتُنقص من المخزون ويُخصم ثمنها من حساب المورد.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> أنشئ مرتجع شراء جديد، اختر الفاتورة أو المورد، حدد الأصناف والكميات المرتجعة، ثم اعتمد المستند.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">مدفوعات الموردين</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> تسجيل كل مبلغ يتم دفعه للموردين لتبقى معرفة ما عليك من التزامات واضحة دائماً.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> اضغط إضافة دفعة، اختر المورد، أدخل المبلغ المدفوع وطريقة الدفع (نقدي/بنك/محفظة)، ثم احفظ.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">الموردون</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> دليل كامل لكل الموردين مع بيانات التواصل، وتاريخ الفواتير، والأرصدة المستحقة، وتسوية الأرصدة الدائنة أو المبالغ المستردة.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> أضف كل مورد جديد من هذه الصفحة، ومن صفحة تفاصيل المورد يمكنك مراجعة فواتيره أو تسوية أي رصيد أو مبلغ مسترد منه.</p>
+                </div>
+            </div>
+        </article>
+
+        <article class="ug-module ug-catalog" id="ug-catalog">
+            <div class="ug-module-head">
+                <h2>5. كتالوج المنتجات</h2>
+                <span class="ug-badge">تأسيس البيانات</span>
+            </div>
+            <div class="ug-module-body">
+                <div class="ug-page">
+                    <div class="ug-page-title">المنتجات</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> المكان الذي تُعرّف فيه كل المنتجات أو الأصناف مع تفاصيلها (الاسم، الفئة، العلامة التجارية، المتغيرات مثل المقاس أو اللون أو الحجم أو النوع، كود SKU، الباركود، وسعر الشراء والبيع).</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> أضف المنتج الأساسي أولاً، ثم افتح تفاصيله لإضافة متغيراته مع الباركود والأسعار الخاصة بكل متغير.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">الفئات</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> تنظيم الأصناف في مجموعات واضحة تناسب نشاط متجرك لتسهيل البحث والإدارة.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> أضف الفئات الرئيسية التي يتعامل بها متجرك، ثم اخترها عند إضافة أو تعديل أي منتج.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">العلامات التجارية</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> تصنيف المنتجات حسب البراند أو الشركة المصنّعة لمعرفة الأصناف التابعة لكل علامة تجارية بسهولة.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> أضف أسماء العلامات التجارية المتوفرة في المتجر، واربطها بالمنتجات عند الإنشاء أو التعديل.</p>
+                </div>
+            </div>
+        </article>
+
+        <article class="ug-module ug-accounting" id="ug-accounting">
+            <div class="ug-module-head">
+                <h2>6. الحسابات والتقارير المالية</h2>
+                <span class="ug-badge">الإدارة المالية</span>
+            </div>
+            <div class="ug-module-body">
+                <div class="ug-page">
+                    <div class="ug-page-title">قيود اليومية</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> تسجيل العمليات المالية اليومية (المصروفات مثل الإيجار والكهرباء والرواتب، أو الإيرادات والتسويات)، وتظهر هنا أيضاً القيود المُنشأة تلقائياً من المبيعات والمشتريات.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> لتسجيل مصروف أو حركة مالية يدوية، أنشئ قيداً جديداً، أدخل الطرف المدين والدائن وتأكد من تساوي القيمتين، ثم احفظ ورحّل القيد.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">دفتر الأستاذ للحساب</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> كشف تفصيلي يعرض جميع الحركات التي تمت على حساب محدد (مثل الخزينة، البنك، أو مصروف معين) مع الرصيد بعد كل حركة.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> اختر الحساب وحدد الفترة الزمنية لعرض كل الحركات المرتبطة به.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">ميزان المراجعة</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> أداة للتأكد من سلامة الحسابات وتوازن إجمالي الأرصدة المدينة مع الدائنة قبل مراجعة التقارير الختامية.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> حدد الفترة الزمنية لمراجعة أرصدة جميع الحسابات والتأكد من أن الميزان متوازن.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">مطابقة الدفاتر الفرعية</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> مقارنة سريعة للتأكد من أن أرصدة العملاء والموردين والمخزون متطابقة تماماً مع الحسابات العامة.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> افتح الصفحة بشكل دوري (أسبوعياً أو شهرياً) للتأكد من عدم وجود أي فروقات.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">قائمة الدخل (الأرباح والخسائر)</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> توضح لك صافي ربح أو خسارة المتجر خلال أي فترة (المبيعات مطروحاً منها تكلفة البضاعة والمصروفات التشغيلية).</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> اختر تاريخ البداية والنهاية لمشاهدة الإيرادات والمصروفات وصافي الدخل.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">الميزانية العمومية</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> تعطيك صورة عن المركز المالي للمتجر: ماذا يملك (الأصول مثل النقدية والمخزون) وماذا عليه (الالتزامات) ورأس المال.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> حدد التاريخ المطلوب لعرض ملخص الأصول والالتزامات وحقوق الملكية.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">قائمة التدفقات النقدية</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> تبيّن أين دخلت الأموال النقدية وأين خرجت فعلياً خلال الفترة.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> اختر الفترة الزمنية لمراجعة حركة الكاش الداخل والخارج وصافي التغير في النقدية.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">تقرير خصومات المشتريات</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> يوضح إجمالي الخصومات التي حصلت عليها من الموردين خلال فترة معينة لتقييم التوفير الفعلي.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> حدد الفترة الزمنية لعرض تفاصيل الخصومات المكتسبة من فواتير الشراء.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">دليل الحسابات</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> القائمة المنظمة لكل حسابات المتجر (الخزينة، البنك، المبيعات، المشتريات، المصروفات، إلخ).</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> راجع الحسابات الموجودة، وعند الحاجة (مثل إضافة حساب مصروف جديد أو محفظة إلكترونية) أضف حساباً جديداً أو عدّل بياناته.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">الأرصدة الافتتاحية (للحسابات)</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> إدخال الأرصدة المالية التي بدأ بها المتجر عند تفعيل النظام (مثل مبلغ الكاش الموجود بالخزينة أو رصيد البنك في البداية).</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> تُستخدم مرة واحدة عند بداية العمل لإدخال الأرصدة الأولية للحسابات ثم حفظها.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">الفترات المحاسبية</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> تقسيم السنة إلى فترات (شهرية أو سنوية) وإغلاق الفترات المنتهية لمنع أي تعديل غير مقصود على حسابات قديمة.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> افتح فترة جديدة مع بداية العمل، وبعد مراجعة الشهر أو السنة بالكامل يمكنك إغلاق الفترة لحماية بياناتها.</p>
+                </div>
+            </div>
+        </article>
+
+        <article class="ug-module ug-admin" id="ug-admin">
+            <div class="ug-module-head">
+                <h2>7. الإدارة والمستخدمون</h2>
+                <span class="ug-badge">خاص بالمدير</span>
+            </div>
+            <div class="ug-module-body">
+                <div class="ug-page">
+                    <div class="ug-page-title">المستخدمون</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> التحكم الكامل في من يمكنه الدخول إلى النظام لحماية بيانات متجرك وأسراره المالية.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> أضف حساباً جديداً لكل موظف، وأعد تعيين كلمة المرور إذا نسيها أي مستخدم، أو أوقف الحساب عند انتهاء عمل الموظف.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">حسابك الشخصي واللغة</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> تأمين حسابك الشخصي واختيار اللغة المناسبة لك أثناء العمل.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> يمكنك تغيير كلمة المرور في أي وقت، والتبديل بين العربية والإنجليزية من الشريط العلوي، واستخدام البحث السريع داخل القائمة الجانبية.</p>
+                </div>
+            </div>
+        </article>
+
+        <div class="ug-card" id="ug-tips">
+            <h2 class="h5 fw-bold mb-2">نصائح سريعة للاستفادة القصوى من النظام</h2>
+            <div class="ug-tips">
+                <div class="ug-tip"><strong>1. لا تترك الفواتير «مسودة»:</strong> الفاتورة المسودة لا تؤثر على المخزون أو الحسابات حتى تقوم باعتمادها.</div>
+                <div class="ug-tip"><strong>2. راجع لوحة التحكم يومياً:</strong> تابع قسم <em>يحتاج إلى متابعة</em> لتتأكد من عدم وجود أصناف نافدة أو مستندات معلقة.</div>
+                <div class="ug-tip"><strong>3. سجّل كل مصروف يوم بيوم:</strong> تسجيل المصروفات البسيطة أولاً بأول يضمن دقة تقرير الأرباح.</div>
+                <div class="ug-tip"><strong>4. استخدم الجرد الدوري:</strong> عمل جرد دوري للمخزون يحافظ على تطابق الأرقام مع البضاعة الفعلية في المتجر.</div>
+            </div>
+        </div>
+    </section>
+}
+else
+{
+    <section class="ug-root" aria-labelledby="user-guide-heading">
+        <div class="ug-hero d-flex flex-wrap align-items-start justify-content-between gap-3">
+            <div>
+                <h1 id="user-guide-heading">Simple User Guide – NourERP</h1>
+                <p>
+                    An all-in-one, easy-to-use system for managing any commercial or retail store from one place:
+                    from defining products and variants, to purchasing from suppliers, tracking inventory,
+                    fast point-of-sale checkout, and monitoring profits and accounting.
+                </p>
+            </div>
+            <button type="button" class="btn btn-light fw-semibold ug-no-print" onclick="window.print()">
+                Print / Save PDF
+            </button>
+        </div>
+
+        <div class="ug-card">
+            <h2 class="h5 fw-bold mb-2">Why NourERP Matters for Your Store</h2>
+            <p class="text-muted mb-0">
+                Instead of paper notebooks or scattered spreadsheets, NourERP links every operation automatically.
+                As soon as a sales or purchase invoice is approved, inventory and accounting update instantly—saving time,
+                reducing errors, and showing your real profit picture every day.
+            </p>
+            <div class="ug-benefits">
+                <div class="ug-benefit">
+                    <strong>Faster, Accurate Sales</strong>
+                    <span>A quick POS screen with name, SKU, or barcode search and automatic totals and discounts.</span>
+                </div>
+                <div class="ug-benefit">
+                    <strong>Full Inventory Control</strong>
+                    <span>Know the exact quantity of every item and variant (size, color, type, pack, etc.) with out-of-stock alerts.</span>
+                </div>
+                <div class="ug-benefit">
+                    <strong>Customer &amp; Supplier Tracking</strong>
+                    <span>See who owes you and who you owe, with easy handling of partial payments and returns.</span>
+                </div>
+                <div class="ug-benefit">
+                    <strong>Clear Financial Picture</strong>
+                    <span>Ready-to-read profit, expense, and cash reports to support smarter buying and pricing decisions.</span>
+                </div>
+            </div>
+
+            <h3 class="h6 fw-bold mt-3 mb-1">Daily Workflow (Simplified)</h3>
+            <div class="ug-workflow">
+                <span class="ug-step">1. Add Products</span>
+                <span class="text-muted fw-bold">&rarr;</span>
+                <span class="ug-step">2. Record Purchases / Opening Stock</span>
+                <span class="text-muted fw-bold">&rarr;</span>
+                <span class="ug-step">3. Sell via POS</span>
+                <span class="text-muted fw-bold">&rarr;</span>
+                <span class="ug-step">4. Track Stock &amp; Profits</span>
+            </div>
+        </div>
+
+        <div class="ug-card ug-no-print">
+            <h2 class="h6 fw-bold mb-2">Quick Jump</h2>
+            <nav class="ug-toc" aria-label="User guide sections">
+                <a href="#ug-home">Home</a>
+                <a href="#ug-sales">Sales &amp; POS</a>
+                <a href="#ug-inventory">Inventory</a>
+                <a href="#ug-purchasing">Purchasing</a>
+                <a href="#ug-catalog">Product Catalog</a>
+                <a href="#ug-accounting">Accounting</a>
+                <a href="#ug-admin">Administration</a>
+                <a href="#ug-tips">Quick Tips</a>
+            </nav>
+        </div>
+
+        <article class="ug-module ug-home" id="ug-home">
+            <div class="ug-module-head">
+                <h2>1. Home (Dashboard)</h2>
+                <span class="ug-badge">Daily Overview</span>
+            </div>
+            <div class="ug-module-body">
+                <div class="ug-page">
+                    <div class="ug-page-title">Dashboard</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Gives an instant summary of store performance (net sales, purchases, receivables, payables, inventory value, out-of-stock items, and pending drafts).</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Choose a date preset (Today, 7 Days, 30 Days, This Month, This Year, or Custom) and click <em>Apply</em>. Use <em>New Sale (POS)</em> to jump straight to checkout.</p>
+                </div>
+            </div>
+        </article>
+
+        <article class="ug-module ug-sales" id="ug-sales">
+            <div class="ug-module-head">
+                <h2>2. Sales &amp; POS</h2>
+                <span class="ug-badge">Daily Operations</span>
+            </div>
+            <div class="ug-module-body">
+                <div class="ug-page">
+                    <div class="ug-page-title">Point of Sale (POS)</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> The cashier's main screen for fast in-store sales with automatic stock deduction.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Search by name, SKU, or barcode, pick the required variant if applicable, add to cart, adjust quantity/discount, pick the payment method, and complete the sale.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Sales Invoices</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Stores and tracks all sales invoices (draft, approved, or cancelled) and lets you create detailed invoices.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Search or filter to view invoices, edit drafts, and approve them. Create a new invoice by selecting a customer, items, saving, and approving.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Sales Returns &amp; Exchanges</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Properly handles returned or exchanged items so stock, cash, and customer balances stay accurate.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Create a return, choose the original invoice, select returned items and quantities, pick the refund method (cash or customer credit), and approve.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Customer Payments</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Records customer collections (cash, bank transfer, or mobile wallets) against open balances.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Click to record a payment, choose the customer, enter the amount and payment method, and save.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Customers</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Keeps customer details, purchase history, current balance, and detailed statements.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Add customers with their contact info, then open any customer profile to check invoices or view their statement.</p>
+                </div>
+            </div>
+        </article>
+
+        <article class="ug-module ug-inventory" id="ug-inventory">
+            <div class="ug-module-head">
+                <h2>3. Inventory</h2>
+                <span class="ug-badge">Stock Control</span>
+            </div>
+            <div class="ug-module-body">
+                <div class="ug-page">
+                    <div class="ug-page-title">Inventory Balances</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Shows current stock levels and unit costs for every product and variant, and highlights out-of-stock items.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Search by product or barcode. If you need a manual correction (e.g., damaged item), use Stock Adjustment and record a reason.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Stock Movements</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> A complete audit trail of every stock increase or decrease (sales, purchases, returns, stocktakes, or adjustments).</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Filter by item or date range to trace why stock changed.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Stocktakes</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Reconciles actual physical stock on shelves against the system balances.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Start a stocktake session, enter counted quantities, review variances, and approve to update balances automatically.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Opening Balances (Inventory)</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Used once at setup to enter existing on-hand stock and unit costs.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Create an opening balance document, enter items, quantities, and costs, then approve.</p>
+                </div>
+            </div>
+        </article>
+
+        <article class="ug-module ug-purchasing" id="ug-purchasing">
+            <div class="ug-module-head">
+                <h2>4. Purchasing</h2>
+                <span class="ug-badge">Restocking</span>
+            </div>
+            <div class="ug-module-body">
+                <div class="ug-page">
+                    <div class="ug-page-title">Purchase Invoices</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Records goods bought from suppliers; approving automatically increases inventory and updates average cost.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Select the supplier, add items, quantities, and purchase prices (plus any discount), then approve upon receiving goods.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Purchase Returns</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Records items sent back to suppliers, reducing inventory and adjusting the supplier balance.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Create a purchase return, select the supplier/invoice and returned quantities, and approve.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Supplier Payments</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Tracks all amounts paid to suppliers so you always know what remains payable.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Add a payment, pick the supplier, enter amount and payment method, and save.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Suppliers</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Directory of suppliers with contact info, purchase history, balances, credit settlements, and refunds.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Add suppliers here and open a supplier's details page to track invoices or settle credits and refunds.</p>
+                </div>
+            </div>
+        </article>
+
+        <article class="ug-module ug-catalog" id="ug-catalog">
+            <div class="ug-module-head">
+                <h2>5. Product Catalog</h2>
+                <span class="ug-badge">Master Data</span>
+            </div>
+            <div class="ug-module-body">
+                <div class="ug-page">
+                    <div class="ug-page-title">Products</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Defines all products and their variants (e.g., size, color, pack, or type), SKUs, barcodes, and purchase/selling prices.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Create the product first, then open its details to add variants with barcodes and prices.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Categories</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Organizes your items into clear groups suited to your store for faster lookup and reporting.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Add your main product categories and assign them when creating or editing products.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Brands</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Groups products by brand or manufacturer.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Add the brands you carry and link them to products.</p>
+                </div>
+            </div>
+        </article>
+
+        <article class="ug-module ug-accounting" id="ug-accounting">
+            <div class="ug-module-head">
+                <h2>6. Accounting &amp; Financial Reports</h2>
+                <span class="ug-badge">Finance</span>
+            </div>
+            <div class="ug-module-body">
+                <div class="ug-page">
+                    <div class="ug-page-title">Journal Entries</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Records expenses (rent, utilities, salaries) and adjustments, alongside entries posted automatically from sales and purchases.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Create an entry with balanced debit and credit lines, save, and post it.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Account Ledger</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Shows every transaction and running balance for any specific account (cash, bank, expense, etc.).</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Choose the account and date range to review all movements.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Trial Balance</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Confirms that total debits equal total credits before reviewing financial statements.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Select a period to check all account balances and verify balance integrity.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Subledger Reconciliation</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Verifies that customer, supplier, and inventory balances match the general ledger.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Open periodically (weekly or monthly) to ensure there are no discrepancies.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Income Statement</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Shows net profit or loss for any period (sales minus cost of goods sold and operating expenses).</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Pick start and end dates to view revenue, expenses, and net income.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Balance Sheet</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Summarizes what the business owns (assets), owes (liabilities), and equity.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Choose the reporting date to view your financial position.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Cash Flow Statement</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Shows where cash came from and where it went during the selected period.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Select a period to review cash inflows, outflows, and net cash change.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Purchase Discount Report</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Highlights total discounts earned from suppliers over time.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Filter by date range to see discount savings from purchase invoices.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Chart of Accounts</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Organized list of all accounts (cash, bank, sales, purchases, expenses, etc.).</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Review existing accounts or add/edit accounts when needed (such as a new expense or wallet).</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Opening Balances (Accounting)</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Enters initial financial balances when starting with the system (starting cash, bank balance, etc.).</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Used once during initial setup to record starting account balances.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Accounting Periods</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Splits the year into periods and locks closed periods to prevent accidental edits to historical records.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Open a period to begin posting, and close it once reviewed.</p>
+                </div>
+            </div>
+        </article>
+
+        <article class="ug-module ug-admin" id="ug-admin">
+            <div class="ug-module-head">
+                <h2>7. Administration</h2>
+                <span class="ug-badge">Admin Only</span>
+            </div>
+            <div class="ug-module-body">
+                <div class="ug-page">
+                    <div class="ug-page-title">Users</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Controls who can access the system to protect your store's data.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Add staff accounts, reset passwords when needed, or deactivate accounts for former employees.</p>
+                </div>
+                <div class="ug-page">
+                    <div class="ug-page-title">Profile &amp; Language</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Keeps your account secure and lets you work in your preferred language.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Change your password anytime, switch between Arabic and English from the top bar, and use quick search in the sidebar.</p>
+                </div>
+            </div>
+        </article>
+
+        <div class="ug-card" id="ug-tips">
+            <h2 class="h5 fw-bold mb-2">Quick Tips</h2>
+            <div class="ug-tips">
+                <div class="ug-tip"><strong>1. Don't leave invoices as drafts:</strong> Drafts do not affect stock or accounting until approved.</div>
+                <div class="ug-tip"><strong>2. Check the Dashboard daily:</strong> Review the <em>Needs Attention</em> section for out-of-stock items or pending documents.</div>
+                <div class="ug-tip"><strong>3. Log every expense promptly:</strong> Daily expense entries keep your profit reports accurate.</div>
+                <div class="ug-tip"><strong>4. Run periodic stocktakes:</strong> Keeps system numbers aligned with actual shelf quantities.</div>
+            </div>
+        </div>
+    </section>
+}

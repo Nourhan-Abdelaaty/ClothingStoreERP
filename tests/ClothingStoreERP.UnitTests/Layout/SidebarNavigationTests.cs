@@ -22,7 +22,8 @@ public sealed class SidebarNavigationTests
 
         var groups = SidebarNavigation.Build(user, "Home", "Index");
 
-        var group = Assert.Single(groups);
+        Assert.Equal(2, groups.Count);
+        var group = groups[0];
         Assert.Equal("main", group.Key);
         Assert.Equal("Navigation_MainGroup", group.LabelResourceKey);
         Assert.False(group.IsCollapsible);
@@ -32,6 +33,17 @@ public sealed class SidebarNavigationTests
         Assert.Equal("Home", item.Controller);
         Assert.Equal("Index", item.Action);
         Assert.True(item.IsActive);
+
+        var helpGroup = groups[1];
+        Assert.Equal("help", helpGroup.Key);
+        Assert.Equal("Navigation_HelpGroup", helpGroup.LabelResourceKey);
+        Assert.False(helpGroup.IsCollapsible);
+        Assert.False(helpGroup.IsCurrent);
+        var guideItem = Assert.Single(helpGroup.Items);
+        Assert.Equal("Navigation_UserGuide", guideItem.LabelResourceKey);
+        Assert.Equal("Home", guideItem.Controller);
+        Assert.Equal("UserGuide", guideItem.Action);
+        Assert.False(guideItem.IsActive);
     }
 
     [Fact]
@@ -49,9 +61,12 @@ public sealed class SidebarNavigationTests
                  })
         {
             var groups = SidebarNavigation.Build(user, controller, action);
-            var group = Assert.Single(groups);
-            Assert.False(group.IsCurrent);
-            Assert.False(Assert.Single(group.Items).IsActive);
+            Assert.Equal(["main", "help"], groups.Select(g => g.Key));
+            Assert.All(groups, group =>
+            {
+                Assert.False(group.IsCurrent);
+                Assert.False(Assert.Single(group.Items).IsActive);
+            });
         }
     }
 
@@ -62,9 +77,9 @@ public sealed class SidebarNavigationTests
 
         var groups = SidebarNavigation.Build(user, "Home", "Index");
 
-        Assert.Equal(7, groups.Count);
+        Assert.Equal(8, groups.Count);
         Assert.Equal(
-            ["main", "sales", "inventory", "purchasing", "catalog", "accounting", "administration"],
+            ["main", "sales", "inventory", "purchasing", "catalog", "accounting", "administration", "help"],
             groups.Select(g => g.Key));
         Assert.Equal(
             [
@@ -74,22 +89,25 @@ public sealed class SidebarNavigationTests
                 "Purchasing_Title",
                 "Catalog_Title",
                 "Accounting_Title",
-                "Navigation_AdministrationGroup"
+                "Navigation_AdministrationGroup",
+                "Navigation_HelpGroup"
             ],
             groups.Select(g => g.LabelResourceKey));
 
-        // Only Home is non-collapsible and active on /
+        // Only Home and User Guide are non-collapsible; only Home is active on /
         Assert.False(groups[0].IsCollapsible);
         Assert.True(groups[0].IsCurrent);
-        for (var i = 1; i < groups.Count; i++)
+        for (var i = 1; i < groups.Count - 1; i++)
         {
             Assert.True(groups[i].IsCollapsible);
             Assert.False(groups[i].IsCurrent);
         }
+        Assert.False(groups[^1].IsCollapsible);
+        Assert.False(groups[^1].IsCurrent);
 
         // Every implemented screen appears exactly once with no duplicate routes
         var allItems = groups.SelectMany(g => g.Items).ToList();
-        Assert.Equal(28, allItems.Count);
+        Assert.Equal(29, allItems.Count);
         var distinctRoutes = allItems
             .Select(i => $"{i.Controller}/{i.Action}".ToUpperInvariant())
             .Distinct(StringComparer.Ordinal)

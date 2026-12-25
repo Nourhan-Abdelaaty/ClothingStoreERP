@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>دليل المستخدم المبسط – نظام NourERP</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --text: #1e293b;
+      --muted: #5b677a;
+      --border: #e2e8f0;
+      --primary: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --sales: #0f766e;
+      --sales-soft: #f0fdfa;
+      --inventory: #b45309;
+      --inventory-soft: #fffbeb;
+      --purchasing: #6d28d9;
+      --purchasing-soft: #f5f3ff;
+      --catalog: #be123c;
+      --catalog-soft: #fff1f2;
+      --accounting: #1e40af;
+      --accounting-soft: #eff6ff;
+      --admin: #334155;
+      --admin-soft: #f1f5f9;
+      --radius: 14px;
+      --shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.75;
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 28px 18px 60px;
+    }
+
+    /* Header / Cover */
+    .hero {
+      background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 55%, #0f766e 100%);
+      color: #fff;
+      border-radius: 20px;
+      padding: 36px 32px;
+      box-shadow: 0 12px 32px rgba(29, 78, 216, 0.22);
+      margin-bottom: 24px;
+      position: relative;
+    }
+
+    .hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .print-btn {
+      background: #fff;
+      color: #1e3a8a;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .print-btn:hover { background: #eff6ff; }
+
+    .hero h1 {
+      margin: 6px 0 10px;
+      font-size: 2rem;
+      line-height: 1.3;
+    }
+
+    .hero p {
+      margin: 0;
+      font-size: 1.05rem;
+      color: rgba(255, 255, 255, 0.92);
+      max-width: 720px;
+    }
+
+    /* Cards & Sections */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px 26px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+    }
+
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1.35rem;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .benefits-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .benefit {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .benefit strong {
+      display: block;
+      color: #0f172a;
+      margin-bottom: 4px;
+      font-size: 0.98rem;
+    }
+
+    .benefit span {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    /* Quick TOC */
+    .toc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .toc a {
+      text-decoration: none;
+      color: var(--text);
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: background 0.15s;
+    }
+
+    .toc a:hover {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: #bfdbfe;
+    }
+
+    /* Workflow strip */
+    .workflow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .wf-step {
+      background: var(--primary-soft);
+      color: #1e3a8a;
+      border: 1px solid #bfdbfe;
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.92rem;
+    }
+
+    .wf-arrow {
+      color: #94a3b8;
+      font-weight: bold;
+    }
+
+    /* Module Headers */
+    .module-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+      page-break-inside: avoid;
+    }
+
+    .module-header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .module-header h2 {
+      margin: 0;
+      font-size: 1.28rem;
+    }
+
+    .module-tag {
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.75);
+    }
+
+    .mod-home .module-header { background: var(--primary-soft); color: var(--primary); }
+    .mod-sales .module-header { background: var(--sales-soft); color: var(--sales); }
+    .mod-inventory .module-header { background: var(--inventory-soft); color: var(--inventory); }
+    .mod-purchasing .module-header { background: var(--purchasing-soft); color: var(--purchasing); }
+    .mod-catalog .module-header { background: var(--catalog-soft); color: var(--catalog); }
+    .mod-accounting .module-header { background: var(--accounting-soft); color: var(--accounting); }
+    .mod-admin .module-header { background: var(--admin-soft); color: var(--admin); }
+
+    .module-body {
+      padding: 14px 22px 20px;
+    }
+
+    .page-item {
+      border-bottom: 1px dashed var(--border);
+      padding: 14px 0;
+    }
+
+    .page-item:last-child {
+      border-bottom: none;
+      padding-bottom: 4px;
+    }
+
+    .page-title {
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: #0f172a;
+      margin-bottom: 4px;
+    }
+
+    .page-desc {
+      margin: 0 0 6px;
+      font-size: 0.96rem;
+    }
+
+    .page-desc strong { color: #334155; }
+
+    .how-to {
+      margin: 4px 0 0;
+      padding: 8px 14px;
+      background: #f8fafc;
+      border-right: 3px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.93rem;
+      color: #334155;
+    }
+
+    .mod-sales .how-to { border-right-color: var(--sales); }
+    .mod-inventory .how-to { border-right-color: var(--inventory); }
+    .mod-purchasing .how-to { border-right-color: var(--purchasing); }
+    .mod-catalog .how-to { border-right-color: var(--catalog); }
+    .mod-accounting .how-to { border-right-color: var(--accounting); }
+    .mod-home .how-to { border-right-color: var(--primary); }
+    .mod-admin .how-to { border-right-color: var(--admin); }
+
+    .tips {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .tip-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.93rem;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-top: 28px;
+    }
+
+    @media print {
+      body { background: #fff; }
+      .container { max-width: 100%; padding: 0; }
+      .print-btn, .toc-card { display: none; }
+      .hero { box-shadow: none; padding: 24px; }
+      .card, .module-card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+
+    <!-- الغلاف والمقدمة -->
+    <header class="hero">
+      <div class="hero-top">
+        <span class="badge">دليل الاستخدام المبسط</span>
+        <button class="print-btn" onclick="window.print()">طباعة / حفظ PDF</button>
+      </div>
+      <h1>مرحباً بك في نظام NourERP</h1>
+      <p>
+        نظام متكامل وبسيط لإدارة أي متجر أو نشاط تجاري من مكان واحد: من تعريف المنتجات والأصناف،
+        إلى الشراء من الموردين، ومتابعة المخزون بدقة، والبيع السريع من الكاشير، وحتى تقارير الأرباح والحسابات.
+      </p>
+    </header>
+
+    <!-- مقدمة عن أهمية النظام وفائدته -->
+    <section class="card">
+      <h2>لماذا نظام NourERP مهم لمتجرك؟</h2>
+      <p style="margin:0; color:#475569;">
+        بدلاً من الاعتماد على الدفاتر الورقية أو ملفات متفرقة، يربط النظام كل حركة في المحل تلقائياً؛
+        فبمجرد تسجيل فاتورة بيع أو شراء، يتحدث المخزون والحسابات في نفس اللحظة، مما يمنع الأخطاء ويوفر وقتك ويوضح لك صورة الأرباح الحقيقية يومياً.
+      </p>
+
+      <div class="benefits-grid">
+        <div class="benefit">
+          <strong>بيع أسرع وأدق</strong>
+          <span>شاشة كاشير (POS) سريعة تدعم البحث بالاسم أو الباركود، وتحسب الإجمالي والخصم تلقائياً.</span>
+        </div>
+        <div class="benefit">
+          <strong>ضبط كامل للمخزون</strong>
+          <span>معرفة العدد المتاح من كل صنف وخياراته (مثل المقاس أو اللون أو الحجم أو النوع) مع تنبيه فوري للأصناف التي نفدت.</span>
+        </div>
+        <div class="benefit">
+          <strong>متابعة العملاء والموردين</strong>
+          <span>معرفة من عليه رصيد ومن له رصيد، وتسجيل الدفعات الجزئية والمرتجعات بسهولة.</span>
+        </div>
+        <div class="benefit">
+          <strong>صورة مالية واضحة</strong>
+          <span>تقارير جاهزة للأرباح والمصروفات والنقدية تساعدك على اتخاذ قرارات الشراء والتسعير بثقة.</span>
+        </div>
+      </div>
+
+      <h3 style="margin:20px 0 6px; font-size:1.05rem;">ترتيب العمل داخل النظام (ببساطة)</h3>
+      <div class="workflow">
+        <span class="wf-step">1. أضف المنتجات</span>
+        <span class="wf-arrow">←</span>
+        <span class="wf-step">2. سجّل المشتريات أو الرصيد الافتتاحي</span>
+        <span class="wf-arrow">←</span>
+        <span class="wf-step">3. بِع من نقطة البيع</span>
+        <span class="wf-arrow">←</span>
+        <span class="wf-step">4. راقب المخزون والأرباح</span>
+      </div>
+    </section>
+
+    <!-- فهرس سريع -->
+    <section class="card toc-card">
+      <h2 style="font-size:1.15rem; margin-bottom:6px;">انتقال سريع للأقسام</h2>
+      <nav class="toc">
+        <a href="#home">الرئيسية (لوحة التحكم)</a>
+        <a href="#sales">المبيعات ونقطة البيع</a>
+        <a href="#inventory">المخزون</a>
+        <a href="#purchasing">المشتريات</a>
+        <a href="#catalog">كتالوج المنتجات</a>
+        <a href="#accounting">الحسابات</a>
+        <a href="#admin">الإدارة والمستخدمين</a>
+        <a href="#tips">نصائح سريعة</a>
+      </nav>
+    </section>
+
+    <!-- 1. الرئيسية -->
+    <article class="module-card mod-home" id="home">
+      <div class="module-header">
+        <h2>1. الرئيسية (لوحة التحكم)</h2>
+        <span class="module-tag">متابعة يومية</span>
+      </div>
+      <div class="module-body">
+        <div class="page-item">
+          <div class="page-title">لوحة التحكم</div>
+          <p class="page-desc"><strong>أهميتها:</strong> تعطيك ملخصاً فورياً لأداء المحل في شاشة واحدة (صافي المبيعات، المشتريات، مستحقات العملاء والموردين، قيمة المخزون، الأصناف التي نفدت، والمستندات التي تحتاج مراجعة أو اعتماد).</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> اختر الفترة الزمنية من أعلى الصفحة (اليوم، 7 أيام، 30 يوماً، هذا الشهر، هذا العام، أو تاريخ مخصص) واضغط <em>تطبيق</em>. ومن زر <em>بيع جديد (نقطة البيع)</em> يمكنك الانتقال فوراً للكاشير.</div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 2. المبيعات ونقطة البيع -->
+    <article class="module-card mod-sales" id="sales">
+      <div class="module-header">
+        <h2>2. المبيعات ونقطة البيع</h2>
+        <span class="module-tag">العمل اليومي</span>
+      </div>
+      <div class="module-body">
+        <div class="page-item">
+          <div class="page-title">نقطة البيع (POS)</div>
+          <p class="page-desc"><strong>أهميتها:</strong> الشاشة الأساسية للكاشير لإتمام البيع بسرعة داخل المحل، وخصم القطع من المخزون تلقائياً.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> ابحث عن القطعة بالاسم أو كود الـ SKU أو الباركود، اختر المقاس واللون، أضفها للسلة وعدّل الكمية أو الخصم إن وُجد، اختر طريقة الدفع، ثم اضغط إتمام البيع لإصدار الفاتورة.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">فواتير المبيعات</div>
+          <p class="page-desc"><strong>أهميتها:</strong> حفظ ومراجعة جميع فواتير البيع (المسودة، المعتمدة، أو الملغية)، مع إمكانية إنشاء فاتورة بيع مفصّلة.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> استخدم البحث أو الفلتر للوصول لأي فاتورة وعرض تفاصيلها أو تعديل المسودات واعتمادها. لإنشاء فاتورة جديدة اضغط إضافة فاتورة، اختر العميل والأصناف، ثم احفظ واعتمد.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">مرتجعات المبيعات والاستبدال</div>
+          <p class="page-desc"><strong>أهميتها:</strong> تنظيم إرجاع أو استبدال القطع من العملاء بشكل صحيح، بحيث تعود البضاعة للمخزون ويُعدَّل حساب العميل أو النقدية تلقائياً.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> أنشئ مرتجعاً جديداً، اختر فاتورة البيع الأصلية، حدد القطع والكميات المرتجعة، واختر طريقة رد المبلغ (نقدي أو رصيد للعميل) ثم اعتمد المرتجع.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">مدفوعات العملاء</div>
+          <p class="page-desc"><strong>أهميتها:</strong> تسجيل التحصيلات التي يدفعها العملاء (نقدي، تحويل بنكي، أو محافظ إلكترونية) لسداد فواتيرهم أو رصيدهم الآجل.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> اضغط تسجيل دفعة، اختر العميل، أدخل المبلغ وطريقة الدفع، ثم احفظ ليُخصم المبلغ من رصيد العميل فوراً.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">العملاء</div>
+          <p class="page-desc"><strong>أهميتها:</strong> الاحتفاظ ببيانات العملاء وسجل مشترياتهم ومعرفة الرصيد المتبقي لكل عميل مع كشف حساب تفصيلي.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> أضف بيانات العميل (الاسم، الهاتف، إلخ)، وعند فتح صفحة أي عميل يمكنك متابعة فواتيره أو طباعة/عرض كشف حسابه.</div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 3. المخزون -->
+    <article class="module-card mod-inventory" id="inventory">
+      <div class="module-header">
+        <h2>3. المخزون</h2>
+        <span class="module-tag">مراقبة الكميات</span>
+      </div>
+      <div class="module-body">
+        <div class="page-item">
+          <div class="page-title">أرصدة المخزون</div>
+          <p class="page-desc"><strong>أهميتها:</strong> معرفة الكمية المتاحة حالياً من كل منتج حسب المقاس واللون، وتحديد الأصناف التي قاربت على النفاد أو نفدت.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> ابحث باسم المنتج أو الباركود لمشاهدة الرصيد وتكلفته. عند الحاجة لتصحيح كمية يدوياً (مثل تالف أو فرق بسيط)، استخدم خيار تعديل الرصيد مع كتابة السبب.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">حركات المخزون</div>
+          <p class="page-desc"><strong>أهميتها:</strong> سجل تاريخي كامل يوضح كل قطعة دخلت أو خرجت من المحل (بسبب بيع، شراء، مرتجع، جرد، أو تعديل يدوي).</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> اختر الصنف أو الفترة الزمنية لتتبع سبب أي زيادة أو نقص في الكمية بدقة.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">جرد المخزون</div>
+          <p class="page-desc"><strong>أهميتها:</strong> مطابقة الكميات الموجودة فعلياً على الأرفف مع الكميات المسجلة في النظام ومعالجة أي عجز أو زيادة.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> افتح جلسة جرد جديدة، أدخل الكمية الفعلية التي تم عدّها لكل صنف، راجع الفروقات، ثم اعتمد الجرد لتحديث الأرصدة تلقائياً.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">الأرصدة الافتتاحية (للمخزون)</div>
+          <p class="page-desc"><strong>أهميتها:</strong> تُستخدم عند بداية تشغيل النظام لأول مرة لإدخال البضاعة الموجودة في المحل مسبقاً مع كمياتها وتكلفتها.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> أنشئ مستند رصيد افتتاحي، أضف المنتجات وكمياتها وأسعار تكلفتها، ثم احفظ واعتمد ليبدأ المخزون بشكل سليم.</div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 4. المشتريات -->
+    <article class="module-card mod-purchasing" id="purchasing">
+      <div class="module-header">
+        <h2>4. المشتريات</h2>
+        <span class="module-tag">توريد البضاعة</span>
+      </div>
+      <div class="module-body">
+        <div class="page-item">
+          <div class="page-title">فواتير المشتريات</div>
+          <p class="page-desc"><strong>أهميتها:</strong> تسجيل البضاعة المشتراة من الموردين وتكاليفها؛ وبمجرد الاعتماد تزيد الكميات في المخزون وتُحسب تكلفة الصنف تلقائياً.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> اضغط فاتورة جديدة، اختر المورد، أضف الأصناف والكميات وأسعار الشراء (والخصم إن وُجد)، ثم اعتمد الفاتورة عند استلام البضاعة.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">مرتجعات المشتريات</div>
+          <p class="page-desc"><strong>أهميتها:</strong> توثيق البضاعة المعادة إلى المورد (مثلاً بسبب عيوب أو استبدال)، فتُنقص من المخزون ويُخصم ثمنها من حساب المورد.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> أنشئ مرتجع شراء جديد، اختر الفاتورة أو المورد، حدد القطع والكميات المرتجعة، ثم اعتمد المستند.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">مدفوعات الموردين</div>
+          <p class="page-desc"><strong>أهميتها:</strong> تسجيل كل مبلغ يتم دفعه للموردين لتبقى معرفة ما عليك من التزامات واضحة دائماً.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> اضغط إضافة دفعة، اختر المورد، أدخل المبلغ المدفوع وطريقة الدفع (نقدي/بنك/محفظة)، ثم احفظ.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">الموردون</div>
+          <p class="page-desc"><strong>أهميتها:</strong> دليل كامل لكل الموردين مع بيانات التواصل، وتاريخ الفواتير، والأرصدة المستحقة، وتسوية الأرصدة الدائنة أو المبالغ المستردة.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> أضف كل مورد جديد من هذه الصفحة، ومن صفحة تفاصيل المورد يمكنك مراجعة فواتيره أو تسوية أي رصيد أو مبلغ مسترد منه.</div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 5. كتالوج المنتجات -->
+    <article class="module-card mod-catalog" id="catalog">
+      <div class="module-header">
+        <h2>5. كتالوج المنتجات</h2>
+        <span class="module-tag">تأسيس البيانات</span>
+      </div>
+      <div class="module-body">
+        <div class="page-item">
+          <div class="page-title">المنتجات</div>
+          <p class="page-desc"><strong>أهميتها:</strong> المكان الذي تُعرّف فيه كل المنتجات أو الأصناف مع تفاصيلها (الاسم، الفئة، العلامة التجارية، المتغيرات مثل المقاس أو اللون أو الحجم أو النوع، كود SKU، الباركود، وسعر الشراء والبيع).</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> أضف المنتج الأساسي أولاً، ثم افتح تفاصيله لإضافة متغيراته مع الباركود والأسعار الخاصة بكل متغير.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">الفئات</div>
+          <p class="page-desc"><strong>أهميتها:</strong> تنظيم الأصناف في مجموعات واضحة تناسب نشاط متجرك لتسهيل البحث وإدارة الأصناف.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> أضف الفئات الرئيسية التي يتعامل بها متجرك، ثم اخترها عند إضافة أو تعديل أي منتج.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">العلامات التجارية</div>
+          <p class="page-desc"><strong>أهميتها:</strong> تصنيف المنتجات حسب البراند أو المصنّع لمعرفة الأصناف التابعة لكل علامة تجارية بسهولة.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> أضف أسماء العلامات التجارية أو البراندات المتوفرة في المحل، واربُطها بالمنتجات عند الإنشاء أو التعديل.</div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 6. الحسابات -->
+    <article class="module-card mod-accounting" id="accounting">
+      <div class="module-header">
+        <h2>6. الحسابات والتقارير المالية</h2>
+        <span class="module-tag">الإدارة المالية</span>
+      </div>
+      <div class="module-body">
+        <div class="page-item">
+          <div class="page-title">قيود اليومية</div>
+          <p class="page-desc"><strong>أهميتها:</strong> تسجيل العمليات المالية اليومية (المصروفات مثل الإيجار والكهرباء والرواتب، أو الإيرادات والتسويات)، وتظهر هنا أيضاً القيود المُنشأة تلقائياً من المبيعات والمشتريات.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> لتسجيل مصروف أو حركة مالية يدوية، أنشئ قيداً جديداً، أدخل الطرف المدين والدائن وتأكد من تساوي القيمتين، ثم احفظ ورحّل القيد.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">دفتر الأستاذ للحساب</div>
+          <p class="page-desc"><strong>أهميتها:</strong> كشف تفصيلي يعرض جميع الحركات التي تمت على حساب محدد (مثل الخزينة، البنك، أو مصروف معين) مع الرصيد بعد كل حركة.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> اختر الحساب وحدد الفترة الزمنية لعرض كل الحركات المرتبطة به.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">ميزان المراجعة</div>
+          <p class="page-desc"><strong>أهميتها:</strong> أداة للتأكد من سلامة الحسابات وتوازن إجمالي الأرصدة المدينة مع الدائنة قبل مراجعة التقارير الختامية.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> حدد الفترة الزمنية لمراجعة أرصدة جميع الحسابات والتأكد من أن الميزان متوازن.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">مطابقة الدفاتر الفرعية</div>
+          <p class="page-desc"><strong>أهميتها:</strong> مقارنة سريعة للتأكد من أن أرصدة العملاء والموردين والمخزون متطابقة تماماً مع الحسابات العامة.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> افتح الصفحة بشكل دوري (أسبوعياً أو شهرياً) للتأكد من عدم وجود أي فروقات.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">قائمة الدخل (الأرباح والخسائر)</div>
+          <p class="page-desc"><strong>أهميتها:</strong> توضح لك صافي ربح أو خسارة المحل خلال أي فترة (المبيعات مطروحاً منها تكلفة البضاعة والمصروفات التشغيلية).</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> اختر تاريخ البداية والنهاية لمشاهدة الإيرادات والمصروفات وصافي الدخل.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">الميزانية العمومية</div>
+          <p class="page-desc"><strong>أهميتها:</strong> تعطيك صورة عن المركز المالي للمتجر: ماذا يملك (الأصول مثل النقدية والمخزون) وماذا عليه (الالتزامات) ورأس المال.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> حدد التاريخ المطلوب لعرض ملخص الأصول والالتزامات وحقوق الملكية.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">قائمة التدفقات النقدية</div>
+          <p class="page-desc"><strong>أهميتها:</strong> تبيّن أين دخلت الأموال النقدية وأين خرجت فعلياً خلال الفترة.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> اختر الفترة الزمنية لمراجعة حركة الكاش الداخل والخارج وصافي التغير في النقدية.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">تقرير خصومات المشتريات</div>
+          <p class="page-desc"><strong>أهميتها:</strong> يوضح إجمالي الخصومات التي حصلت عليها من الموردين خلال فترة معينة لتقييم التوفير الفعلي.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> حدد الفترة الزمنية لعرض تفاصيل الخصومات المكتسبة من فواتير الشراء.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">دليل الحسابات</div>
+          <p class="page-desc"><strong>أهميتها:</strong> القائمة المنظمة لكل حسابات المحل (الخزينة، البنك، المبيعات، المشتريات، المصروفات، إلخ).</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> راجع الحسابات الموجودة، وعند الحاجة (مثل إضافة حساب مصروف جديد أو محفظة إلكترونية) أضف حساباً جديداً أو عدّل بياناته.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">الأرصدة الافتتاحية (للحسابات)</div>
+          <p class="page-desc"><strong>أهميتها:</strong> إدخال الأرصدة المالية التي بدأ بها المحل عند تفعيل النظام (مثل مبلغ الكاش الموجود بالخزينة أو رصيد البنك في البداية).</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> تُستخدم مرة واحدة عند بداية العمل لإدخال الأرصدة الأولية للحسابات ثم حفظها.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">الفترات المحاسبية</div>
+          <p class="page-desc"><strong>أهميتها:</strong> تقسيم السنة إلى فترات (شهرية أو سنوية) وإغلاق الفترات المنتهية لمنع أي تعديل غير مقصود على حسابات قديمة.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> افتح فترة جديدة مع بداية العمل، وبعد مراجعة الشهر أو السنة بالكامل يمكنك إغلاق الفترة لحماية بياناتها.</div>
+        </div>
+      </div>
+    </article>
+
+    <!-- 7. الإدارة -->
+    <article class="module-card mod-admin" id="admin">
+      <div class="module-header">
+        <h2>7. الإدارة والمستخدمون</h2>
+        <span class="module-tag">خاص بالمدير</span>
+      </div>
+      <div class="module-body">
+        <div class="page-item">
+          <div class="page-title">المستخدمون</div>
+          <p class="page-desc"><strong>أهميتها:</strong> التحكم الكامل في من يمكنه الدخول إلى النظام لحماية بيانات متجرك وأسراره المالية.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> أضف حساباً جديداً لكل موظف، وأعد تعيين كلمة المرور إذا نسيها أي مستخدم، أو أوقف الحساب عند انتهاء عمل الموظف.</div>
+        </div>
+
+        <div class="page-item">
+          <div class="page-title">حسابك الشخصي واللغة</div>
+          <p class="page-desc"><strong>أهميتها:</strong> تأمين حسابك الشخصي واختيار اللغة المناسبة لك أثناء العمل.</p>
+          <div class="how-to"><strong>طريقة الاستخدام:</strong> يمكنك تغيير كلمة المرور في أي وقت، كما يمكنك التبديل بين اللغة العربية والإنجليزية من الشريط العلوي، مع إمكانية البحث السريع عن أي صفحة داخل القائمة الجانبية.</div>
+        </div>
+      </div>
+    </article>
+
+    <!-- نصائح سريعة -->
+    <section class="card" id="tips">
+      <h2>نصائح سريعة للاستفادة القصوى من النظام</h2>
+      <div class="tips">
+        <div class="tip-box"><strong>1. لا تترك الفواتير «مسودة»:</strong> الفاتورة المسودة لا تؤثر على المخزون أو الحسابات حتى تقوم باعتمادها.</div>
+        <div class="tip-box"><strong>2. راجع لوحة التحكم يومياً:</strong> تابع قسم <em>يحتاج إلى متابعة</em> لتتأكد من عدم وجود أصناف نافدة أو مستندات معلقة.</div>
+        <div class="tip-box"><strong>3. سجّل كل مصروف يوم بيوم:</strong> تسجيل المصروفات البسيطة أولاً بأول يضمن أن تقرير الأرباح دقيق 100%.</div>
+        <div class="tip-box"><strong>4. استخدم الجرد الدوري:</strong> عمل جرد دوري للمخزون يحافظ على تطابق الأرقام مع البضاعة الفعلية في المحل.</div>
+      </div>
+    </section>
+
+    <footer>
+      دليل المستخدم المبسط لنظام <strong>NourERP</strong> لإدارة المتاجر والأنشطة التجارية
+    </footer>
+  </div>
+</body>
+</html>

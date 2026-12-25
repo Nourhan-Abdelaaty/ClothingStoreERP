@@ -5070,4 +5070,10 @@
   <data name="Accounting_Error_ReversalDateRequired" xml:space="preserve">
     <value>تاريخ العكس مطلوب.</value>
   </data>
+  <data name="Navigation_HelpGroup" xml:space="preserve">
+    <value>المساعدة</value>
+  </data>
+  <data name="Navigation_UserGuide" xml:space="preserve">
+    <value>دليل المستخدم</value>
+  </data>
 </root>
