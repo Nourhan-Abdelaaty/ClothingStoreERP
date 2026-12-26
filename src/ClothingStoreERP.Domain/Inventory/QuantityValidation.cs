@@ -48,4 +48,24 @@ public static class QuantityValidation
             throw new ArgumentOutOfRangeException(paramName, "Quantity exceeds the maximum supported decimal(18,3) value.");
         }
     }
+
+    public static void EnsureValidFractionPolicy(decimal quantity, bool allowFractions, string paramName)
+    {
+        if (!allowFractions && quantity != decimal.Truncate(quantity))
+        {
+            throw new ArgumentException("Fractional quantities are not allowed for the selected unit of measure.", paramName);
+        }
+    }
+
+    public static decimal ComputeBaseQuantity(decimal quantity, decimal conversionFactor, string paramName = "quantity")
+    {
+        EnsurePositive(conversionFactor, nameof(conversionFactor));
+        var baseQuantity = Math.Round(quantity * conversionFactor, MaxScale, MidpointRounding.AwayFromZero);
+        if (baseQuantity > MaxValue)
+        {
+            throw new ArgumentOutOfRangeException(paramName, "Converted base quantity exceeds the maximum supported decimal(18,3) value.");
+        }
+
+        return baseQuantity;
+    }
 }

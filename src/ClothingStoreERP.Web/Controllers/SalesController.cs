@@ -232,6 +232,7 @@ public sealed class SalesController : Controller
         {
             Customers = await LoadActiveCustomersAsync(cancellationToken),
             VariantOptions = variants,
+            VariantUnitsByVariantId = await LoadVariantUnitsMapAsync(variants.Select(v => v.ProductVariantId), cancellationToken),
             VariantPickerUsesLiveSearch = usesLiveSearch
         };
         return View(model);
@@ -279,17 +280,36 @@ public sealed class SalesController : Controller
             .ToList();
 
         var stockMap = await BuildStockByVariantMapAsync(cancellationToken);
-        var items = matched.Select(x => new VariantLookupResult(
-            x.Product.Id,
-            x.Variant.Id,
-            x.Product.Name,
-            x.Variant.Sku,
-            x.Variant.Barcode,
-            x.Variant.Size,
-            x.Variant.Color,
-            x.Variant.SellingPrice,
-            stockMap.GetValueOrDefault(x.Variant.Id, 0m),
-            x.Product.IsActive && x.Variant.IsActive)).ToList();
+        var items = new List<VariantLookupResult>(matched.Count);
+        foreach (var x in matched)
+        {
+            var unitsRes = await _catalog.ListVariantUnitsAsync(x.Variant.Id, includeInactive: false, cancellationToken);
+            var availableUnits = unitsRes.Outcome == CatalogOutcome.Succeeded && unitsRes.Value is not null
+                ? unitsRes.Value.Select(u => new VariantUnitOptionResult(
+                    u.UnitOfMeasureId, u.UnitName, u.UnitSymbol, u.AllowFractions,
+                    u.ConversionFactor, u.SellingPrice, u.Barcode,
+                    u.IsBaseUnit, u.IsDefaultSalesUnit, u.IsDefaultPurchaseUnit)).ToList()
+                : new List<VariantUnitOptionResult>();
+            var defaultUnit = availableUnits.FirstOrDefault(u => u.IsDefaultSalesUnit)
+                ?? availableUnits.FirstOrDefault(u => u.IsBaseUnit);
+
+            items.Add(new VariantLookupResult(
+                x.Product.Id,
+                x.Variant.Id,
+                x.Product.Name,
+                x.Variant.Sku,
+                x.Variant.Barcode,
+                x.Variant.Size,
+                x.Variant.Color,
+                defaultUnit?.SellingPrice ?? x.Variant.SellingPrice,
+                stockMap.GetValueOrDefault(x.Variant.Id, 0m),
+                x.Product.IsActive && x.Variant.IsActive,
+                defaultUnit?.UnitOfMeasureId,
+                defaultUnit?.UnitName,
+                defaultUnit?.ConversionFactor ?? 1m,
+                defaultUnit?.AllowFractions ?? true,
+                availableUnits));
+        }
 
         return Ok(items);
     }
@@ -302,10 +322,11 @@ public sealed class SalesController : Controller
         model.Customers = await LoadActiveCustomersAsync(cancellationToken);
         var (variants, usesLiveSearch) = await LoadActiveVariantOptionsAsync(cancellationToken);
         model.VariantOptions = variants;
+        model.VariantUnitsByVariantId = await LoadVariantUnitsMapAsync(variants.Select(v => v.ProductVariantId), cancellationToken);
         model.VariantPickerUsesLiveSearch = usesLiveSearch;
 
         var lineInputs = model.Lines
-            .Select(l => new SalesInvoiceLineInput(l.ProductVariantId, l.Quantity, l.LineDiscountType, l.LineDiscountValue, l.UnitPrice))
+            .Select(l => new SalesInvoiceLineInput(l.ProductVariantId, l.Quantity, l.LineDiscountType, l.LineDiscountValue, l.UnitPrice, l.UnitOfMeasureId))
             .ToList();
         var paymentInputs = model.Payments
             .Where(p => p.Amount > 0m)
@@ -375,6 +396,7 @@ public sealed class SalesController : Controller
         {
             Customers = await LoadActiveCustomersAsync(cancellationToken),
             VariantOptions = variants,
+            VariantUnitsByVariantId = await LoadVariantUnitsMapAsync(variants.Select(v => v.ProductVariantId), cancellationToken),
             VariantPickerUsesLiveSearch = usesLiveSearch
         });
     }
@@ -387,10 +409,11 @@ public sealed class SalesController : Controller
         model.Customers = await LoadActiveCustomersAsync(cancellationToken);
         var (variants, usesLiveSearch) = await LoadActiveVariantOptionsAsync(cancellationToken);
         model.VariantOptions = variants;
+        model.VariantUnitsByVariantId = await LoadVariantUnitsMapAsync(variants.Select(v => v.ProductVariantId), cancellationToken);
         model.VariantPickerUsesLiveSearch = usesLiveSearch;
 
         var lineInputs = model.Lines
-            .Select(l => new SalesInvoiceLineInput(l.ProductVariantId, l.Quantity, l.LineDiscountType, l.LineDiscountValue, l.UnitPrice))
+            .Select(l => new SalesInvoiceLineInput(l.ProductVariantId, l.Quantity, l.LineDiscountType, l.LineDiscountValue, l.UnitPrice, l.UnitOfMeasureId))
             .ToList();
 
         var initialPayments = (model.InitialPayments ?? [])
@@ -488,6 +511,7 @@ public sealed class SalesController : Controller
             Lines = inv.Lines.Select(l => new SalesInvoiceLineFormItem
             {
                 ProductVariantId = l.ProductVariantId,
+                UnitOfMeasureId = l.UnitOfMeasureId,
                 Sku = l.SkuSnapshot,
                 ProductName = l.ProductNameSnapshot,
                 UnitPrice = l.UnitPrice,
@@ -497,6 +521,7 @@ public sealed class SalesController : Controller
             }).ToList(),
             Customers = await LoadActiveCustomersAsync(cancellationToken),
             VariantOptions = variants,
+            VariantUnitsByVariantId = await LoadVariantUnitsMapAsync(variants.Select(v => v.ProductVariantId), cancellationToken),
             VariantPickerUsesLiveSearch = usesLiveSearch
         });
     }
@@ -517,7 +542,7 @@ public sealed class SalesController : Controller
         }
 
         var lineInputs = model.Lines
-            .Select(l => new SalesInvoiceLineInput(l.ProductVariantId, l.Quantity, l.LineDiscountType, l.LineDiscountValue, l.UnitPrice))
+            .Select(l => new SalesInvoiceLineInput(l.ProductVariantId, l.Quantity, l.LineDiscountType, l.LineDiscountValue, l.UnitPrice, l.UnitOfMeasureId))
             .ToList();
 
         var result = await _sales.UpdateInvoiceDraftAsync(
@@ -1109,6 +1134,7 @@ public sealed class SalesController : Controller
                             SalesInvoiceLineId = l.Id,
                             Sku = l.SkuSnapshot,
                             ProductName = l.ProductNameSnapshot,
+                            UnitNameSnapshot = l.UnitNameSnapshot,
                             OriginalQuantity = l.Quantity,
                             AlreadyReturnedQuantity = l.AlreadyReturnedQuantity,
                             ReturnableQuantity = l.ReturnableQuantity,
@@ -1172,5 +1198,24 @@ public sealed class SalesController : Controller
 
         var localized = _localizer[$"Sales_Error_{first.Code}"];
         return localized.ResourceNotFound ? (first.Message ?? first.Code) : localized.Value;
+    }
+
+    private async Task<Dictionary<Guid, IReadOnlyList<VariantUnitOptionResult>>> LoadVariantUnitsMapAsync(
+        IEnumerable<Guid> variantIds,
+        CancellationToken cancellationToken)
+    {
+        var map = new Dictionary<Guid, IReadOnlyList<VariantUnitOptionResult>>();
+        foreach (var variantId in variantIds.Distinct())
+        {
+            var res = await _catalog.ListVariantUnitsAsync(variantId, includeInactive: false, cancellationToken);
+            if (res.Outcome == CatalogOutcome.Succeeded && res.Value is { Count: > 0 })
+            {
+                map[variantId] = res.Value.Select(u => new VariantUnitOptionResult(
+                    u.UnitOfMeasureId, u.UnitName, u.UnitSymbol, u.AllowFractions,
+                    u.ConversionFactor, u.SellingPrice, u.Barcode,
+                    u.IsBaseUnit, u.IsDefaultSalesUnit, u.IsDefaultPurchaseUnit)).ToList();
+            }
+        }
+        return map;
     }
 }

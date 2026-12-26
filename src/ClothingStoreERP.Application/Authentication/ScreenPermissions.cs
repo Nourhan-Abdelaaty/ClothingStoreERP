@@ -31,6 +31,7 @@ public static class ScreenPermissions
     public const string CatalogProducts = "screen.catalog.products";
     public const string CatalogCategories = "screen.catalog.categories";
     public const string CatalogBrands = "screen.catalog.brands";
+    public const string CatalogUnits = "screen.catalog.units";
 
     // Accounting
     public const string AccountingJournals = "screen.accounting.journals";
@@ -52,6 +53,7 @@ public static class ScreenPermissions
     // Administration
     public const string AdminUsers = "screen.admin.users";
     public const string AdminRoles = "screen.admin.roles";
+    public const string AdminBackups = "screen.admin.backups";
     public const string AdminSystemSetup = "screen.admin.system_setup";
 }
 
@@ -99,7 +101,8 @@ public static class ScreenPermissionCatalog
         [
             new(ScreenPermissions.CatalogProducts, "catalog", "Navigation_Catalog"),
             new(ScreenPermissions.CatalogCategories, "catalog", "Catalog_CategoriesTitle"),
-            new(ScreenPermissions.CatalogBrands, "catalog", "Catalog_BrandsTitle")
+            new(ScreenPermissions.CatalogBrands, "catalog", "Catalog_BrandsTitle"),
+            new(ScreenPermissions.CatalogUnits, "catalog", "Catalog_UnitsTitle")
         ]),
         new("accounting", "Accounting_Title",
         [
@@ -124,6 +127,7 @@ public static class ScreenPermissionCatalog
         [
             new(ScreenPermissions.AdminUsers, "administration", "Navigation_Users"),
             new(ScreenPermissions.AdminRoles, "administration", "Navigation_Roles"),
+            new(ScreenPermissions.AdminBackups, "administration", "Navigation_Backups"),
             new(ScreenPermissions.AdminSystemSetup, "administration", "Roles_Screen_SystemSetup")
         ])
     ];

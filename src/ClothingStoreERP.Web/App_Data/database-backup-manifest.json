@@ -1,0 +1,47 @@
+[
+  {
+    "fileName": "ClothingStoreERP_Test5_backup_20261226_161646.bak",
+    "createdAtUtc": "2026-12-26T16:16:46.4647331+00:00",
+    "triggerType": 0,
+    "createdBy": "Admin",
+    "databaseName": "ClothingStoreERP_Test5",
+    "isCompressed": true,
+    "copiedToSecondary": false
+  },
+  {
+    "fileName": "ClothingStoreERP_Test5_backup_20261226_161954.bak",
+    "createdAtUtc": "2026-12-26T16:19:54.1074195+00:00",
+    "triggerType": 0,
+    "createdBy": "Admin",
+    "databaseName": "ClothingStoreERP_Test5",
+    "isCompressed": true,
+    "copiedToSecondary": false
+  },
+  {
+    "fileName": "ClothingStoreERP_Test5_backup_20261226_162239.bak",
+    "createdAtUtc": "2026-12-26T16:22:39.7284707+00:00",
+    "triggerType": 1,
+    "createdBy": "System",
+    "databaseName": "ClothingStoreERP_Test5",
+    "isCompressed": true,
+    "copiedToSecondary": false
+  },
+  {
+    "fileName": "ClothingStoreERP_Test5_backup_20261226_162540.bak",
+    "createdAtUtc": "2026-12-26T16:25:40.1833719+00:00",
+    "triggerType": 0,
+    "createdBy": "Admin",
+    "databaseName": "ClothingStoreERP_Test5",
+    "isCompressed": true,
+    "copiedToSecondary": false
+  },
+  {
+    "fileName": "ClothingStoreERP_Test5_backup_20261226_164843.bak",
+    "createdAtUtc": "2026-12-26T16:48:43.0962243+00:00",
+    "triggerType": 0,
+    "createdBy": "Admin",
+    "databaseName": "ClothingStoreERP_Test5",
+    "isCompressed": true,
+    "copiedToSecondary": false
+  }
+]

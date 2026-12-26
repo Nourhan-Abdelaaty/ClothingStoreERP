@@ -203,7 +203,8 @@ public sealed record VariantStockResult(
     decimal QuantityOnHand,
     DateTimeOffset? UpdatedAtUtc,
     decimal RemainingValue = 0m,
-    decimal? AverageUnitCost = null);
+    decimal? AverageUnitCost = null,
+    string? BaseUnitName = null);
 
 public sealed record ProductStockResult(
     Guid ProductId,
@@ -240,7 +241,10 @@ public sealed record StockMovementResult(
     decimal? UnitCostSnapshot = null,
     decimal? TotalCost = null,
     decimal? ValueBalanceAfter = null,
-    AdjustmentCategory? AdjustmentCategory = null);
+    AdjustmentCategory? AdjustmentCategory = null,
+    string? BaseUnitName = null,
+    Guid? SalesInvoiceId = null,
+    Guid? SalesReturnId = null);
 
 public sealed record OpeningBalanceBatchSummaryResult(
     Guid Id,
@@ -296,7 +300,8 @@ public sealed record StocktakeLineResult(
     decimal? VarianceQuantity,
     Guid? AdjustmentMovementId,
     string? Notes,
-    decimal? TotalValue = null);
+    decimal? TotalValue = null,
+    string? BaseUnitName = null);
 
 public sealed record StocktakeProductTotalResult(
     Guid ProductId,

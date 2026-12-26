@@ -250,22 +250,49 @@ public sealed class InventoryController : Controller
             return View(model);
         }
 
-        var lines = model.Lines
+        var submittedLines = model.Lines
             .Where(line => line is not null && line.ProductVariantId.HasValue && line.Quantity.HasValue)
-            .Select(line =>
-            {
-                var totalValue = line.UnitCost.HasValue && line.Quantity.HasValue
-                    ? MoneyValidation.Round2(line.Quantity.Value * line.UnitCost.Value)
-                    : line.TotalValue;
-                line.TotalValue = totalValue;
-
-                return new OpeningBalanceLineInput(
-                    line.ProductVariantId!.Value,
-                    line.Quantity!.Value,
-                    line.ProductId,
-                    totalValue);
-            })
             .ToList();
+
+        var lines = new List<OpeningBalanceLineInput>(submittedLines.Count);
+        for (var idx = 0; idx < submittedLines.Count; idx++)
+        {
+            var line = submittedLines[idx];
+            var totalValue = line.UnitCost.HasValue && line.Quantity.HasValue
+                ? MoneyValidation.Round2(line.Quantity.Value * line.UnitCost.Value)
+                : line.TotalValue;
+            line.TotalValue = totalValue;
+
+            var baseQuantity = line.Quantity!.Value;
+            if (line.UnitOfMeasureId.HasValue)
+            {
+                var unitsRes = await _catalog.ListVariantUnitsAsync(line.ProductVariantId!.Value, includeInactive: false, cancellationToken);
+                var matchedUnit = unitsRes.Outcome == CatalogOutcome.Succeeded
+                    ? unitsRes.Value?.FirstOrDefault(u => u.UnitOfMeasureId == line.UnitOfMeasureId.Value)
+                    : null;
+                if (matchedUnit is null)
+                {
+                    ModelState.AddModelError(string.Empty, _localizer["Catalog_Error_InvalidUnit"].Value);
+                    await PopulateActiveVariantsAsync(model, cancellationToken);
+                    return View(model);
+                }
+
+                if (!matchedUnit.AllowFractions && line.Quantity.Value != decimal.Truncate(line.Quantity.Value))
+                {
+                    ModelState.AddModelError(string.Empty, _localizer["Inventory_Error_QuantityScale"].Value);
+                    await PopulateActiveVariantsAsync(model, cancellationToken);
+                    return View(model);
+                }
+
+                baseQuantity = QuantityValidation.ComputeBaseQuantity(line.Quantity.Value, matchedUnit.ConversionFactor);
+            }
+
+            lines.Add(new OpeningBalanceLineInput(
+                line.ProductVariantId!.Value,
+                baseQuantity,
+                line.ProductId,
+                totalValue));
+        }
 
         var result = await _inventory.PostOpeningBalanceBatchAsync(
             new CreateOpeningBalanceBatchInput(lines, NormalizeOptional(model.Notes)),
@@ -570,6 +597,16 @@ public sealed class InventoryController : Controller
         if (balances.Outcome == InventoryOutcome.Succeeded && balances.Value is not null)
         {
             model.ActiveVariants = balances.Value.Items;
+            var unitsMap = new Dictionary<Guid, IReadOnlyList<ClothingStoreERP.Application.Catalog.ProductVariantUnitResult>>();
+            foreach (var v in model.ActiveVariants)
+            {
+                var unitsRes = await _catalog.ListVariantUnitsAsync(v.ProductVariantId, includeInactive: false, cancellationToken);
+                if (unitsRes.Outcome == CatalogOutcome.Succeeded && unitsRes.Value is { Count: > 0 })
+                {
+                    unitsMap[v.ProductVariantId] = unitsRes.Value;
+                }
+            }
+            model.VariantUnitsByVariantId = unitsMap;
         }
         else if (IsDefaultWarehouseMissing(balances.Errors))
         {

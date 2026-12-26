@@ -6,6 +6,7 @@ public sealed class PurchaseReturnLine
 {
     public const int SkuSnapshotMaxLength = 200;
     public const int NotesMaxLength = 1000;
+    public const int UnitNameSnapshotMaxLength = 100;
 
     private PurchaseReturnLine()
     {
@@ -24,7 +25,11 @@ public sealed class PurchaseReturnLine
         decimal grossReturnAmount,
         decimal proratedDiscountAmount,
         decimal returnAmount,
-        string? notes)
+        string? notes,
+        Guid? unitOfMeasureId,
+        string? unitNameSnapshot,
+        decimal conversionFactorSnapshot,
+        decimal baseQuantity)
     {
         Id = id;
         PurchaseReturnId = purchaseReturnId;
@@ -38,6 +43,10 @@ public sealed class PurchaseReturnLine
         ProratedDiscountAmount = proratedDiscountAmount;
         ReturnAmount = returnAmount;
         Notes = notes;
+        UnitOfMeasureId = unitOfMeasureId;
+        UnitNameSnapshot = unitNameSnapshot;
+        ConversionFactorSnapshot = conversionFactorSnapshot;
+        BaseQuantity = baseQuantity;
     }
 
     public Guid Id { get; private set; }
@@ -53,6 +62,14 @@ public sealed class PurchaseReturnLine
     public string SkuSnapshot { get; private set; }
 
     public decimal ReturnQuantity { get; private set; }
+
+    public Guid? UnitOfMeasureId { get; private set; }
+
+    public string? UnitNameSnapshot { get; private set; }
+
+    public decimal ConversionFactorSnapshot { get; private set; } = 1m;
+
+    public decimal BaseQuantity { get; private set; }
 
     public decimal UnitPurchasePrice { get; private set; }
 
@@ -104,7 +121,10 @@ public sealed class PurchaseReturnLine
         decimal returnQuantity,
         decimal originalInvoiceLineUnitPurchasePrice,
         decimal proratedDiscountAmount,
-        string? notes = null)
+        string? notes = null,
+        Guid? unitOfMeasureId = null,
+        string? unitNameSnapshot = null,
+        decimal conversionFactorSnapshot = 1m)
     {
         if (purchaseReturnId == Guid.Empty)
         {
@@ -164,6 +184,17 @@ public sealed class PurchaseReturnLine
             }
         }
 
+        var baseQuantity = QuantityValidation.ComputeBaseQuantity(returnQuantity, conversionFactorSnapshot, nameof(returnQuantity));
+        string? normalizedUnitName = null;
+        if (!string.IsNullOrWhiteSpace(unitNameSnapshot))
+        {
+            normalizedUnitName = unitNameSnapshot.Trim();
+            if (normalizedUnitName.Length > UnitNameSnapshotMaxLength)
+            {
+                throw new ArgumentException($"Unit name snapshot cannot exceed {UnitNameSnapshotMaxLength} characters.", nameof(unitNameSnapshot));
+            }
+        }
+
         return new PurchaseReturnLine(
             Guid.NewGuid(),
             purchaseReturnId,
@@ -176,7 +207,11 @@ public sealed class PurchaseReturnLine
             grossReturnAmount,
             proratedDiscountAmount,
             returnAmount,
-            normalizedNotes);
+            normalizedNotes,
+            unitOfMeasureId,
+            normalizedUnitName,
+            conversionFactorSnapshot,
+            baseQuantity);
     }
 
     internal void ApplyDiscountProration(decimal proratedDiscountAmount)

@@ -239,6 +239,36 @@
         metaDiv.appendChild(stockSpan);
         tdSku.appendChild(nameDiv);
         tdSku.appendChild(metaDiv);
+
+        const units = Array.isArray(variant.availableUnits) && variant.availableUnits.length > 0
+            ? variant.availableUnits
+            : ((window.__variantUnitsMap && window.__variantUnitsMap[variant.productVariantId]) || []);
+        if (units.length > 0) {
+            const unitSel = document.createElement('select');
+            unitSel.dataset.field = 'UnitOfMeasureId';
+            unitSel.dataset.noSearch = 'true';
+            unitSel.className = 'form-select form-select-sm mt-1 js-pos-unit-select';
+            const selectedUnitId = variant.matchedUnitOfMeasureId
+                || (units.find(u => u.isDefaultSalesUnit) || units.find(u => u.isBaseUnit) || units[0]).unitOfMeasureId;
+            units.forEach(u => {
+                const opt = document.createElement('option');
+                opt.value = u.unitOfMeasureId;
+                opt.dataset.price = Number(u.sellingPrice).toFixed(2);
+                const factor = Number(u.conversionFactor);
+                opt.textContent = u.unitName + (factor !== 1 ? ` (×${factor})` : '');
+                if (u.unitOfMeasureId === selectedUnitId) opt.selected = true;
+                unitSel.appendChild(opt);
+            });
+            unitSel.addEventListener('change', () => {
+                const opt = unitSel.options[unitSel.selectedIndex];
+                if (opt && opt.dataset.price !== undefined) {
+                    priceInput.value = Number(opt.dataset.price).toFixed(2);
+                    tr.dataset.price = opt.dataset.price;
+                    recalc();
+                }
+            });
+            tdSku.appendChild(unitSel);
+        }
         tr.appendChild(tdSku);
 
         const tdPrice = document.createElement('td');

@@ -60,6 +60,7 @@ public sealed class PurchaseInvoiceSearchViewModel
 public sealed class PurchaseInvoiceLineFormViewModel
 {
     public Guid ProductVariantId { get; set; }
+    public Guid? UnitOfMeasureId { get; set; }
     public decimal Quantity { get; set; }
     public decimal AcceptedQuantity { get; set; }
     public decimal RejectedQuantity { get; set; }
@@ -102,6 +103,7 @@ public sealed class PurchaseInvoiceFormViewModel
     public List<PurchaseInvoiceLineFormViewModel> Lines { get; set; } = [new()];
     public IReadOnlyList<SupplierResult> Suppliers { get; set; } = [];
     public IReadOnlyList<VariantOptionViewModel> Variants { get; set; } = [];
+    public Dictionary<Guid, IReadOnlyList<ClothingStoreERP.Application.Catalog.ProductVariantUnitResult>> VariantUnitsByVariantId { get; set; } = [];
 }
 
 public sealed class PurchaseInvoiceDetailsViewModel
@@ -209,6 +211,7 @@ public sealed class PurchaseReturnLineFormViewModel
     public Guid PurchaseInvoiceLineId { get; set; }
     public string Sku { get; set; } = string.Empty;
     public string ProductName { get; set; } = string.Empty;
+    public string? UnitNameSnapshot { get; set; }
     public decimal AcceptedQuantity { get; set; }
     public decimal AlreadyReturnedQuantity { get; set; }
     public decimal RemainingReturnableQuantity { get; set; }

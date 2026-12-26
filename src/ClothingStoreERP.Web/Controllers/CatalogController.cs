@@ -172,6 +172,13 @@ public sealed class CatalogController : Controller
             }
         }
 
+        await PopulateProductLookupsAsync(model, cancellationToken);
+        if (model.Units.Count > 0 && !model.InitialBaseUnitId.HasValue)
+        {
+            ModelState.AddModelError(nameof(model.InitialBaseUnitId), _localizer["Catalog_BaseUnitRequired"].Value);
+            return View(model);
+        }
+
         var result = await _catalog.CreateProductAsync(new CreateProductInput(
             model.Name,
             model.CategoryId!.Value,
@@ -181,11 +188,30 @@ public sealed class CatalogController : Controller
 
         if (result.Outcome == CatalogOutcome.Succeeded)
         {
+            if (model.InitialBaseUnitId.HasValue)
+            {
+                var created = await _catalog.GetProductAsync(result.Value, cancellationToken);
+                if (created.Outcome == CatalogOutcome.Succeeded && created.Value is not null)
+                {
+                    foreach (var variant in created.Value.Variants)
+                    {
+                        await _catalog.AddVariantUnitAsync(new CreateProductVariantUnitInput(
+                            variant.Id,
+                            model.InitialBaseUnitId.Value,
+                            ConversionFactor: 1m,
+                            SellingPrice: variant.SellingPrice,
+                            Barcode: null,
+                            IsBaseUnit: true,
+                            IsDefaultSalesUnit: true,
+                            IsDefaultPurchaseUnit: true), cancellationToken);
+                    }
+                }
+            }
+
             TempData["Success"] = _localizer["Catalog_ProductCreated"].Value;
             return RedirectToAction(nameof(Details), new { id = result.Value });
         }
 
-        await PopulateProductLookupsAsync(model, cancellationToken);
         AddMappedErrors(result.Errors, string.Empty, ProductFieldMap, InitialVariantFieldMap);
         return View(model);
     }
@@ -685,6 +711,9 @@ public sealed class CatalogController : Controller
         var lookups = await LoadLookupsAsync(cancellationToken);
         model.Categories = lookups.Categories;
         model.Brands = lookups.Brands;
+
+        var unitsResult = await _catalog.ListUnitsOfMeasureAsync(includeInactive: false, cancellationToken);
+        model.Units = unitsResult.Outcome == CatalogOutcome.Succeeded ? (unitsResult.Value ?? []) : [];
     }
 
     private async Task PopulateProductLookupsAsync(EditProductViewModel model, CancellationToken cancellationToken)
@@ -872,9 +901,43 @@ public sealed class CatalogController : Controller
             "CategoryNotFound" => _localizer["Catalog_Error_CategoryNotFound"].Value,
             "BrandNotFound" => _localizer["Catalog_Error_BrandNotFound"].Value,
             "CatalogConflict" => _localizer["Catalog_Error_Conflict"].Value,
+            "UnitNameConflict" => _localizer["Catalog_Error_UnitNameConflict"].Value,
+            "VariantUnitConflict" => _localizer["Catalog_Error_VariantUnitConflict"].Value,
+            "BaseUnitAlreadyExists" => _localizer["Catalog_Error_BaseUnitAlreadyExists"].Value,
+            "ConversionFactorLocked" => _localizer["Catalog_Error_ConversionFactorLocked"].Value,
+            "CannotDeactivateBaseUnit" => _localizer["Catalog_Error_CannotDeactivateBaseUnit"].Value,
+            "CannotDeleteBaseUnit" => _localizer["Catalog_VariantUnits_CannotDeleteBase"].Value,
+            "VariantUnitInUse" => _localizer["Catalog_VariantUnits_CannotDeleteInUse"].Value,
+            "UnitInUse" => _localizer["Catalog_Units_CannotDeleteInUse"].Value,
+            "UnitNotFound" => _localizer["Catalog_Error_UnitNotFound"].Value,
+            "InvalidUnit" => _localizer["Catalog_Error_InvalidUnit"].Value,
+            "InvalidVariantUnit" => LocalizeVariantUnitError(error.Message),
             "CatalogPersistenceFailure" or "CatalogSearchFailure" => _localizer["Catalog_Error_Persistence"].Value,
             _ => _localizer["Catalog_Error_Validation"].Value
         };
+    }
+
+    private string LocalizeVariantUnitError(string? message)
+    {
+        if (!string.IsNullOrWhiteSpace(message))
+        {
+            if (message.Contains("conversion factor must be exactly 1", StringComparison.OrdinalIgnoreCase))
+            {
+                return _localizer["Catalog_Error_BaseUnitFactorMustBeOne"].Value;
+            }
+
+            if (message.Contains("greater than zero", StringComparison.OrdinalIgnoreCase))
+            {
+                return _localizer["Catalog_Error_ConversionFactorPositive"].Value;
+            }
+
+            if (message.Contains("negative", StringComparison.OrdinalIgnoreCase))
+            {
+                return _localizer["Catalog_PriceNonNegative"].Value;
+            }
+        }
+
+        return _localizer["Catalog_Error_InvalidUnit"].Value;
     }
 
     private string LocalizeRequired(string? field)
@@ -916,5 +979,252 @@ public sealed class CatalogController : Controller
     private static string? NormalizeOptional(string? value)
     {
         return string.IsNullOrWhiteSpace(value) ? null : value;
+    }
+
+    [HttpGet]
+    [HasScreenPermission(ScreenPermissions.CatalogUnits)]
+    public async Task<IActionResult> Units(bool includeInactive = true, CancellationToken cancellationToken = default)
+    {
+        var result = await _catalog.ListUnitsOfMeasureAsync(includeInactive, cancellationToken);
+        var model = new UnitOfMeasureListViewModel
+        {
+            IncludeInactive = includeInactive,
+            Units = result.Outcome == CatalogOutcome.Succeeded ? (result.Value ?? []) : []
+        };
+
+        if (result.Outcome != CatalogOutcome.Succeeded)
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+        }
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.CatalogUnits)]
+    public async Task<IActionResult> CreateUnit(UnitOfMeasureListViewModel model, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        if (!ModelState.IsValid)
+        {
+            var list = await _catalog.ListUnitsOfMeasureAsync(includeInactive: true, cancellationToken);
+            model.Units = list.Outcome == CatalogOutcome.Succeeded ? (list.Value ?? []) : [];
+            return View("Units", model);
+        }
+
+        var result = await _catalog.CreateUnitOfMeasureAsync(new CreateUnitOfMeasureInput(
+            model.NewName,
+            model.NewSymbol,
+            model.NewAllowFractions), cancellationToken);
+
+        if (result.Outcome != CatalogOutcome.Succeeded)
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+        }
+        else
+        {
+            TempData["Success"] = _localizer["Catalog_Units_CreatedSuccess"].Value;
+        }
+
+        return RedirectToAction(nameof(Units));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.CatalogUnits)]
+    public async Task<IActionResult> ToggleUnitStatus(Guid id, bool activate, CancellationToken cancellationToken = default)
+    {
+        var result = activate
+            ? await _catalog.ActivateUnitOfMeasureAsync(id, cancellationToken)
+            : await _catalog.DeactivateUnitOfMeasureAsync(id, cancellationToken);
+
+        if (result.Outcome != CatalogOutcome.Succeeded)
+        {
+            TempData["Error"] = result.Errors?.FirstOrDefault()?.Message ?? LocalizeFirstError(result.Errors);
+        }
+
+        return RedirectToAction(nameof(Units));
+    }
+
+    [HttpGet]
+    [HasScreenPermission(ScreenPermissions.CatalogUnits)]
+    public async Task<IActionResult> EditUnit(Guid id, CancellationToken cancellationToken = default)
+    {
+        var result = await _catalog.GetUnitOfMeasureAsync(id, cancellationToken);
+        if (result.Outcome == CatalogOutcome.NotFound || result.Value is null)
+        {
+            return NotFound();
+        }
+
+        var unit = result.Value;
+        return View(new EditUnitOfMeasureViewModel
+        {
+            UnitOfMeasureId = unit.Id,
+            Name = unit.Name,
+            Symbol = unit.Symbol,
+            AllowFractions = unit.AllowFractions
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.CatalogUnits)]
+    public async Task<IActionResult> EditUnit(EditUnitOfMeasureViewModel model, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        var result = await _catalog.UpdateUnitOfMeasureAsync(new UpdateUnitOfMeasureInput(
+            model.UnitOfMeasureId,
+            model.Name,
+            model.Symbol,
+            model.AllowFractions), cancellationToken);
+
+        if (result.Outcome == CatalogOutcome.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Outcome != CatalogOutcome.Succeeded)
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+            return View(model);
+        }
+
+        TempData["Success"] = _localizer["Catalog_Units_UpdatedSuccess"].Value;
+        return RedirectToAction(nameof(Units));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.CatalogUnits)]
+    public async Task<IActionResult> DeleteUnit(Guid id, CancellationToken cancellationToken = default)
+    {
+        var result = await _catalog.DeleteUnitOfMeasureAsync(id, cancellationToken);
+        if (result.Outcome == CatalogOutcome.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Outcome == CatalogOutcome.Conflict && result.Errors?.Any(e => e.Code == "UnitInUse") == true)
+        {
+            TempData["Error"] = _localizer["Catalog_Units_CannotDeleteInUse"].Value;
+        }
+        else if (result.Outcome != CatalogOutcome.Succeeded)
+        {
+            TempData["Error"] = result.Errors?.FirstOrDefault()?.Message ?? LocalizeFirstError(result.Errors);
+        }
+        else
+        {
+            TempData["Success"] = _localizer["Catalog_Units_DeletedSuccess"].Value;
+        }
+
+        return RedirectToAction(nameof(Units));
+    }
+
+    [HttpGet]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
+    public async Task<IActionResult> VariantUnits(Guid productId, Guid variantId, CancellationToken cancellationToken = default)
+    {
+        var variantResult = await _catalog.GetVariantAsync(productId, variantId, cancellationToken);
+        if (variantResult.Outcome == CatalogOutcome.NotFound || variantResult.Value is null)
+        {
+            return NotFound();
+        }
+
+        var variant = variantResult.Value;
+        var assigned = await _catalog.ListVariantUnitsAsync(variantId, includeInactive: true, cancellationToken);
+        var available = await _catalog.ListUnitsOfMeasureAsync(includeInactive: false, cancellationToken);
+
+        var model = new VariantUnitsViewModel
+        {
+            ProductId = variant.ProductId,
+            ProductName = variant.ProductName,
+            ProductVariantId = variant.Id,
+            Sku = variant.Sku,
+            BaseSellingPrice = variant.SellingPrice,
+            NewSellingPrice = variant.SellingPrice,
+            AssignedUnits = assigned.Outcome == CatalogOutcome.Succeeded ? (assigned.Value ?? []) : [],
+            AvailableUnits = available.Outcome == CatalogOutcome.Succeeded ? (available.Value ?? []) : []
+        };
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
+    public async Task<IActionResult> AddVariantUnit(VariantUnitsViewModel model, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        var result = await _catalog.AddVariantUnitAsync(new CreateProductVariantUnitInput(
+            model.ProductVariantId,
+            model.NewUnitOfMeasureId,
+            model.NewConversionFactor,
+            model.NewSellingPrice,
+            model.NewBarcode,
+            model.NewIsBaseUnit,
+            model.NewIsDefaultSalesUnit,
+            model.NewIsDefaultPurchaseUnit), cancellationToken);
+
+        if (result.Outcome != CatalogOutcome.Succeeded)
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+        }
+        else
+        {
+            TempData["Success"] = _localizer["Catalog_VariantUnits_AddedSuccess"].Value;
+        }
+
+        return RedirectToAction(nameof(VariantUnits), new { productId = model.ProductId, variantId = model.ProductVariantId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
+    public async Task<IActionResult> DeleteVariantUnit(
+        Guid productId,
+        Guid variantId,
+        Guid variantUnitId,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _catalog.DeleteVariantUnitAsync(variantUnitId, cancellationToken);
+        if (result.Outcome != CatalogOutcome.Succeeded)
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+        }
+        else
+        {
+            TempData["Success"] = _localizer["Catalog_VariantUnits_DeletedSuccess"].Value;
+        }
+
+        return RedirectToAction(nameof(VariantUnits), new { productId, variantId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
+    public async Task<IActionResult> ToggleVariantUnitStatus(
+        Guid productId,
+        Guid variantId,
+        Guid variantUnitId,
+        bool activate,
+        CancellationToken cancellationToken = default)
+    {
+        var result = activate
+            ? await _catalog.ActivateVariantUnitAsync(variantUnitId, cancellationToken)
+            : await _catalog.DeactivateVariantUnitAsync(variantUnitId, cancellationToken);
+
+        if (result.Outcome != CatalogOutcome.Succeeded)
+        {
+            TempData["Error"] = result.Errors?.FirstOrDefault()?.Message ?? LocalizeFirstError(result.Errors);
+        }
+
+        return RedirectToAction(nameof(VariantUnits), new { productId, variantId });
     }
 }

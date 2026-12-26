@@ -180,6 +180,14 @@ internal sealed class InventoryStore : IInventoryStore
                     row.UpdatedAtUtc))
                 .ToListAsync(cancellationToken);
 
+            var unitNames = await LoadBaseUnitNamesAsync(items.Select(i => i.ProductVariantId), cancellationToken);
+            if (unitNames.Count > 0)
+            {
+                items = items
+                    .Select(i => unitNames.TryGetValue(i.ProductVariantId, out var u) ? i with { BaseUnitName = u } : i)
+                    .ToList();
+            }
+
             return InventoryResult<PagedResult<VariantStockResult>>.Success(
                 new PagedResult<VariantStockResult>(items, criteria.PageNumber, criteria.PageSize, totalCount));
         }
@@ -248,6 +256,14 @@ internal sealed class InventoryStore : IInventoryStore
                     balance != null ? balance.QuantityOnHand : 0m,
                     balance != null ? (DateTimeOffset?)balance.UpdatedAtUtc : null))
                 .ToListAsync(cancellationToken);
+
+            var unitNames = await LoadBaseUnitNamesAsync(variants.Select(v => v.ProductVariantId), cancellationToken);
+            if (unitNames.Count > 0)
+            {
+                variants = variants
+                    .Select(v => unitNames.TryGetValue(v.ProductVariantId, out var u) ? v with { BaseUnitName = u } : v)
+                    .ToList();
+            }
 
             var totalQuantity = variants.Sum(v => v.QuantityOnHand);
 
@@ -465,8 +481,23 @@ internal sealed class InventoryStore : IInventoryStore
                     row.Movement.PerformedByUserId,
                     row.UserName,
                     row.Movement.PurchaseInvoiceId,
-                    row.Movement.PurchaseReturnId))
+                    row.Movement.PurchaseReturnId,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    row.Movement.SalesInvoiceId,
+                    row.Movement.SalesReturnId))
                 .ToListAsync(cancellationToken);
+
+            var unitNames = await LoadBaseUnitNamesAsync(items.Select(i => i.ProductVariantId), cancellationToken);
+            if (unitNames.Count > 0)
+            {
+                items = items
+                    .Select(i => unitNames.TryGetValue(i.ProductVariantId, out var u) ? i with { BaseUnitName = u } : i)
+                    .ToList();
+            }
 
             return InventoryResult<PagedResult<StockMovementResult>>.Success(
                 new PagedResult<StockMovementResult>(items, criteria.PageNumber, criteria.PageSize, totalCount));
@@ -611,6 +642,14 @@ internal sealed class InventoryStore : IInventoryStore
                     movement.PerformedByUserId,
                     user != null ? user.UserName : null))
                 .ToListAsync(cancellationToken);
+
+            var unitNames = await LoadBaseUnitNamesAsync(movements.Select(m => m.ProductVariantId), cancellationToken);
+            if (unitNames.Count > 0)
+            {
+                movements = movements
+                    .Select(m => unitNames.TryGetValue(m.ProductVariantId, out var u) ? m with { BaseUnitName = u } : m)
+                    .ToList();
+            }
 
             return InventoryResult<OpeningBalanceBatchDetailResult>.Success(
                 new OpeningBalanceBatchDetailResult(
@@ -790,6 +829,14 @@ internal sealed class InventoryStore : IInventoryStore
                     line.AdjustmentMovementId,
                     line.Notes))
                 .ToListAsync(cancellationToken);
+
+            var unitNames = await LoadBaseUnitNamesAsync(lines.Select(l => l.ProductVariantId), cancellationToken);
+            if (unitNames.Count > 0)
+            {
+                lines = lines
+                    .Select(l => unitNames.TryGetValue(l.ProductVariantId, out var u) ? l with { BaseUnitName = u } : l)
+                    .ToList();
+            }
 
             var productTotals = lines
                 .GroupBy(l => new { l.ProductId, l.ProductName })
@@ -2461,6 +2508,28 @@ internal sealed class InventoryStore : IInventoryStore
             "Inventory persistence operation {Operation} failed with {ExceptionType}.",
             operation,
             exception.GetType().FullName);
+    }
+
+    private async Task<Dictionary<Guid, string>> LoadBaseUnitNamesAsync(
+        IEnumerable<Guid> variantIds,
+        CancellationToken cancellationToken)
+    {
+        var ids = variantIds.Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var rows = await (
+            from vu in _dbContext.ProductVariantUnits.AsNoTracking()
+            join u in _dbContext.UnitsOfMeasure.AsNoTracking() on vu.UnitOfMeasureId equals u.Id
+            where ids.Contains(vu.ProductVariantId) && vu.IsBaseUnit
+            select new { vu.ProductVariantId, u.Name })
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .GroupBy(r => r.ProductVariantId)
+            .ToDictionary(g => g.Key, g => g.First().Name);
     }
 
     private sealed record VariantMetadata(

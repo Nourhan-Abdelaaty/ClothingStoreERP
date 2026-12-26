@@ -118,7 +118,7 @@ internal sealed class ReportsStore : IReportsStore
                     g.Key.ProductVariantId,
                     ProductName = g.Key.ProductNameSnapshot,
                     Sku = g.Key.SkuSnapshot,
-                    Qty = g.Sum(x => x.Quantity),
+                    Qty = g.Sum(x => x.BaseQuantity),
                     GrossRevenue = g.Sum(x => x.GrossLineTotal),
                     Discounts = g.Sum(x => x.LineDiscountAmount),
                     NetRevenue = g.Sum(x => x.NetLineTotal),
@@ -127,11 +127,26 @@ internal sealed class ReportsStore : IReportsStore
                 .OrderByDescending(x => x.NetRevenue)
                 .ToListAsync(cancellationToken);
 
-            var totalCogs = MoneyValidation.Round2(productRowsRaw.Sum(x => x.CogsTotal));
+            var grossCogs = productRowsRaw.Sum(x => x.CogsTotal);
+            var reversedCogs = await _dbContext.SalesReturnLines
+                .AsNoTracking()
+                .Join(
+                    _dbContext.SalesReturns.AsNoTracking()
+                        .Where(r => r.Status == SalesReturnStatus.Approved
+                                    && r.ReturnDate >= fromDate
+                                    && r.ReturnDate <= toDate),
+                    line => line.SalesReturnId,
+                    ret => ret.Id,
+                    (line, _) => line.ReversedCogsAmount ?? 0m)
+                .SumAsync(cancellationToken);
+
+            var totalCogs = MoneyValidation.Round2(grossCogs - reversedCogs);
             var estimatedGrossProfit = MoneyValidation.Round2(netSales - totalCogs);
 
-            var topProducts = productRowsRaw
-                .Take(criteria.TopProductsLimit)
+            var topProductRowsRaw = productRowsRaw.Take(criteria.TopProductsLimit).ToList();
+            var topUnitNames = await LoadBaseUnitNamesAsync(topProductRowsRaw.Select(x => x.ProductVariantId), cancellationToken);
+
+            var topProducts = topProductRowsRaw
                 .Select(x =>
                 {
                     var net = MoneyValidation.Round2(x.NetRevenue);
@@ -146,7 +161,8 @@ internal sealed class ReportsStore : IReportsStore
                         MoneyValidation.Round2(x.Discounts),
                         net,
                         cogs,
-                        MoneyValidation.Round2(net - cogs));
+                        MoneyValidation.Round2(net - cogs),
+                        topUnitNames.GetValueOrDefault(x.ProductVariantId));
                 })
                 .ToList();
 
@@ -232,6 +248,7 @@ internal sealed class ReportsStore : IReportsStore
                 })
                 .ToDictionaryAsync(x => x.ProductVariantId, cancellationToken);
 
+            var baseUnitNames = await LoadBaseUnitNamesAsync(variants.Select(v => v.ProductVariantId), cancellationToken);
             var threshold = criteria.LowStockThreshold;
             var allRows = new List<InventoryReportRow>(variants.Count);
 
@@ -257,7 +274,8 @@ internal sealed class ReportsStore : IReportsStore
                     totalValue,
                     MoneyValidation.Round2(v.SellingPrice),
                     isOutOfStock,
-                    isLowStock));
+                    isLowStock,
+                    baseUnitNames.GetValueOrDefault(v.ProductVariantId)));
             }
 
             var totalVariants = allRows.Count;
@@ -521,5 +539,27 @@ internal sealed class ReportsStore : IReportsStore
         {
             return ReportsResult<PartyBalancesResult>.Cancelled();
         }
+    }
+
+    private async Task<Dictionary<Guid, string>> LoadBaseUnitNamesAsync(
+        IEnumerable<Guid> variantIds,
+        CancellationToken cancellationToken)
+    {
+        var ids = variantIds.Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var rows = await (
+            from vu in _dbContext.ProductVariantUnits.AsNoTracking()
+            join u in _dbContext.UnitsOfMeasure.AsNoTracking() on vu.UnitOfMeasureId equals u.Id
+            where ids.Contains(vu.ProductVariantId) && vu.IsBaseUnit
+            select new { vu.ProductVariantId, u.Name })
+            .ToListAsync(cancellationToken);
+
+        return rows
+            .GroupBy(r => r.ProductVariantId)
+            .ToDictionary(g => g.Key, g => g.First().Name);
     }
 }

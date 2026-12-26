@@ -7,6 +7,7 @@ public sealed class SalesInvoiceLine
 {
     public const int SkuSnapshotMaxLength = 200;
     public const int ProductNameSnapshotMaxLength = 200;
+    public const int UnitNameSnapshotMaxLength = 100;
 
     private SalesInvoiceLine()
     {
@@ -27,7 +28,11 @@ public sealed class SalesInvoiceLine
         DiscountType lineDiscountType,
         decimal lineDiscountValue,
         decimal lineDiscountAmount,
-        decimal netLineTotal)
+        decimal netLineTotal,
+        Guid? unitOfMeasureId,
+        string? unitNameSnapshot,
+        decimal conversionFactorSnapshot,
+        decimal baseQuantity)
     {
         Id = id;
         SalesInvoiceId = salesInvoiceId;
@@ -42,6 +47,10 @@ public sealed class SalesInvoiceLine
         LineDiscountValue = lineDiscountValue;
         LineDiscountAmount = lineDiscountAmount;
         NetLineTotal = netLineTotal;
+        UnitOfMeasureId = unitOfMeasureId;
+        UnitNameSnapshot = unitNameSnapshot;
+        ConversionFactorSnapshot = conversionFactorSnapshot;
+        BaseQuantity = baseQuantity;
     }
 
     public Guid Id { get; private set; }
@@ -57,6 +66,14 @@ public sealed class SalesInvoiceLine
     public string ProductNameSnapshot { get; private set; }
 
     public decimal Quantity { get; private set; }
+
+    public Guid? UnitOfMeasureId { get; private set; }
+
+    public string? UnitNameSnapshot { get; private set; }
+
+    public decimal ConversionFactorSnapshot { get; private set; } = 1m;
+
+    public decimal BaseQuantity { get; private set; }
 
     public decimal UnitPrice { get; private set; }
 
@@ -99,7 +116,10 @@ public sealed class SalesInvoiceLine
         decimal quantity,
         decimal unitPrice,
         DiscountType lineDiscountType = DiscountType.None,
-        decimal lineDiscountValue = 0m)
+        decimal lineDiscountValue = 0m,
+        Guid? unitOfMeasureId = null,
+        string? unitNameSnapshot = null,
+        decimal conversionFactorSnapshot = 1m)
     {
         if (salesInvoiceId == Guid.Empty)
         {
@@ -175,6 +195,11 @@ public sealed class SalesInvoiceLine
             throw new InvalidOperationException("Line net total cannot be negative.");
         }
 
+        var baseQuantity = QuantityValidation.ComputeBaseQuantity(quantity, conversionFactorSnapshot, nameof(quantity));
+        var normalizedUnitName = string.IsNullOrWhiteSpace(unitNameSnapshot)
+            ? null
+            : NormalizeRequired(unitNameSnapshot, UnitNameSnapshotMaxLength, nameof(unitNameSnapshot));
+
         return new SalesInvoiceLine(
             Guid.NewGuid(),
             salesInvoiceId,
@@ -188,7 +213,11 @@ public sealed class SalesInvoiceLine
             lineDiscountType,
             normalizedDiscountValue,
             discountAmount,
-            netLineTotal);
+            netLineTotal,
+            unitOfMeasureId,
+            normalizedUnitName,
+            conversionFactorSnapshot,
+            baseQuantity);
     }
 
     private static string NormalizeRequired(string value, int maxLength, string paramName)

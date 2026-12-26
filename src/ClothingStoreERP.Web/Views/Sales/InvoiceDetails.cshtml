@@ -124,7 +124,17 @@
                 {
                     <tr>
                         <td><div class="fw-semibold" dir="ltr">@line.SkuSnapshot</div><div class="small text-muted">@line.ProductNameSnapshot</div></td>
-                        <td class="text-end text-nowrap" dir="ltr">@line.Quantity.ToString("F3")</td>
+                        <td class="text-end text-nowrap" dir="ltr">
+                            @line.Quantity.ToString("0.###")
+                            @if (!string.IsNullOrWhiteSpace(line.UnitNameSnapshot))
+                            {
+                                <span class="badge bg-light text-dark border ms-1">@line.UnitNameSnapshot</span>
+                                @if (line.ConversionFactorSnapshot != 1m)
+                                {
+                                    <div class="small text-muted">(= @line.BaseQuantity.ToString("0.###"))</div>
+                                }
+                            }
+                        </td>
                         <td class="text-end text-nowrap" dir="ltr">@line.UnitPrice.ToString("F2")</td>
                         <td class="text-end text-nowrap" dir="ltr">@line.LineDiscountAmount.ToString("F2")</td>
                         <td class="text-end text-nowrap fw-semibold" dir="ltr">@line.NetLineTotal.ToString("F2")</td>

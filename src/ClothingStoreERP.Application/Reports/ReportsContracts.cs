@@ -59,7 +59,8 @@ public sealed record SalesReportProductRow(
     decimal Discounts,
     decimal NetRevenue,
     decimal CogsTotal,
-    decimal EstimatedProfit);
+    decimal EstimatedProfit,
+    string? BaseUnitName = null);
 
 public sealed record SalesReportResult(
     DateOnly FromDate,
@@ -110,7 +111,8 @@ public sealed record InventoryReportRow(
     decimal TotalValue,
     decimal SellingPrice,
     bool IsOutOfStock,
-    bool IsLowStock);
+    bool IsLowStock,
+    string? BaseUnitName = null);
 
 public sealed record InventoryReportResult(
     decimal LowStockThreshold,

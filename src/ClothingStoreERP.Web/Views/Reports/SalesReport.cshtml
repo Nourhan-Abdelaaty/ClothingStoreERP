@@ -179,7 +179,13 @@
                                             <a asp-controller="Catalog" asp-action="Details" asp-route-id="@item.ProductId" class="fw-semibold text-decoration-none">@item.ProductName</a>
                                             <div class="small text-muted" dir="ltr">@item.Sku</div>
                                         </td>
-                                        <td class="erp-col-num" dir="ltr">@item.QuantitySold.ToString("0.##")</td>
+                                        <td class="erp-col-num" dir="ltr">
+                                            @item.QuantitySold.ToString("0.###")
+                                            @if (!string.IsNullOrWhiteSpace(item.BaseUnitName))
+                                            {
+                                                <span class="badge bg-light text-dark border ms-1 fw-normal">@item.BaseUnitName</span>
+                                            }
+                                        </td>
                                         <td class="erp-col-num" dir="ltr">@item.NetRevenue.ToString("N2")</td>
                                         <td class="erp-col-num text-muted" dir="ltr">@item.CogsTotal.ToString("N2")</td>
                                         <td class="erp-col-num fw-semibold" dir="ltr">@item.EstimatedProfit.ToString("N2")</td>

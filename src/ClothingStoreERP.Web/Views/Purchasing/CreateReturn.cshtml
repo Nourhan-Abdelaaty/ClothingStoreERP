@@ -75,7 +75,13 @@
                                     <input type="hidden" name="Lines[@i].PurchaseInvoiceLineId" value="@Model.Lines[i].PurchaseInvoiceLineId" />
                                 </td>
                                 <td dir="ltr">@Model.Lines[i].Sku</td>
-                                <td dir="ltr">@Model.Lines[i].AcceptedQuantity.ToString("0.###")</td>
+                                <td dir="ltr">
+                                    @Model.Lines[i].AcceptedQuantity.ToString("0.###")
+                                    @if (!string.IsNullOrWhiteSpace(Model.Lines[i].UnitNameSnapshot))
+                                    {
+                                        <span class="badge bg-light text-dark border ms-1">@Model.Lines[i].UnitNameSnapshot</span>
+                                    }
+                                </td>
                                 <td dir="ltr">@Model.Lines[i].AlreadyReturnedQuantity.ToString("0.###")</td>
                                 <td dir="ltr">@Model.Lines[i].RemainingReturnableQuantity.ToString("0.###")</td>
                                 <td dir="ltr">@Model.Lines[i].AvailableStockQuantity.ToString("0.###")</td>

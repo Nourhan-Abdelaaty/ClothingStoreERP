@@ -226,6 +226,7 @@ public sealed class PurchasingController : Controller
             Suppliers = await LoadAllSuppliersAsync(onlyActive: true, cancellationToken),
             Variants = await LoadVariantOptionsAsync(cancellationToken)
         };
+        model.VariantUnitsByVariantId = await LoadVariantUnitsMapAsync(model.Variants.Select(v => v.VariantId), cancellationToken);
         return View(model);
     }
 
@@ -242,7 +243,9 @@ public sealed class PurchasingController : Controller
                 l.AcceptedQuantity,
                 l.RejectedQuantity,
                 l.UnitPurchasePrice,
-                l.RejectionReason))
+                l.RejectionReason,
+                ProductId: null,
+                UnitOfMeasureId: l.UnitOfMeasureId))
             .ToList();
 
         if (!ModelState.IsValid)
@@ -312,6 +315,7 @@ public sealed class PurchasingController : Controller
             Lines = invoice.Lines.Select(l => new PurchaseInvoiceLineFormViewModel
             {
                 ProductVariantId = l.ProductVariantId,
+                UnitOfMeasureId = l.UnitOfMeasureId,
                 Quantity = l.Quantity,
                 AcceptedQuantity = l.AcceptedQuantity,
                 RejectedQuantity = l.RejectedQuantity,
@@ -342,7 +346,9 @@ public sealed class PurchasingController : Controller
                 l.AcceptedQuantity,
                 l.RejectedQuantity,
                 l.UnitPurchasePrice,
-                l.RejectionReason))
+                l.RejectionReason,
+                ProductId: null,
+                UnitOfMeasureId: l.UnitOfMeasureId))
             .ToList();
 
         if (!ModelState.IsValid)
@@ -682,11 +688,13 @@ public sealed class PurchasingController : Controller
 
         if (returnableResult.Outcome == PurchasingOutcome.Succeeded && returnableResult.Value is not null)
         {
+            var unitByLineId = invoiceResult.Value.Lines.ToDictionary(il => il.Id, il => il.UnitNameSnapshot);
             model.Lines = returnableResult.Value.Select(l => new PurchaseReturnLineFormViewModel
             {
                 PurchaseInvoiceLineId = l.PurchaseInvoiceLineId,
                 Sku = l.Sku,
                 ProductName = l.ProductName,
+                UnitNameSnapshot = unitByLineId.GetValueOrDefault(l.PurchaseInvoiceLineId),
                 AcceptedQuantity = l.AcceptedQuantity,
                 AlreadyReturnedQuantity = l.AlreadyReturnedQuantity,
                 RemainingReturnableQuantity = l.RemainingReturnableQuantity,
@@ -942,6 +950,23 @@ public sealed class PurchasingController : Controller
     {
         model.Suppliers = await LoadAllSuppliersAsync(onlyActive: true, cancellationToken);
         model.Variants = await LoadVariantOptionsAsync(cancellationToken);
+        model.VariantUnitsByVariantId = await LoadVariantUnitsMapAsync(model.Variants.Select(v => v.VariantId), cancellationToken);
+    }
+
+    private async Task<Dictionary<Guid, IReadOnlyList<ClothingStoreERP.Application.Catalog.ProductVariantUnitResult>>> LoadVariantUnitsMapAsync(
+        IEnumerable<Guid> variantIds,
+        CancellationToken cancellationToken)
+    {
+        var map = new Dictionary<Guid, IReadOnlyList<ClothingStoreERP.Application.Catalog.ProductVariantUnitResult>>();
+        foreach (var variantId in variantIds.Distinct())
+        {
+            var res = await _catalog.ListVariantUnitsAsync(variantId, includeInactive: false, cancellationToken);
+            if (res.Outcome == ClothingStoreERP.Application.Catalog.CatalogOutcome.Succeeded && res.Value is { Count: > 0 })
+            {
+                map[variantId] = res.Value;
+            }
+        }
+        return map;
     }
 
     // --- Supplier Details, Credit Settlement & Refunds (MVP-02 / G-05) ---

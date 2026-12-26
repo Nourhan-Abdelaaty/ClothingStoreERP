@@ -103,6 +103,10 @@ public sealed class CreateProductViewModel
     public IReadOnlyList<CatalogCategoryResult> Categories { get; set; } = [];
 
     public IReadOnlyList<CatalogBrandResult> Brands { get; set; } = [];
+
+    public Guid? InitialBaseUnitId { get; set; }
+
+    public IReadOnlyList<UnitOfMeasureResult> Units { get; set; } = [];
 }
 
 public sealed class EditProductViewModel
@@ -256,4 +260,61 @@ public sealed class EditBrandViewModel
     [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_BrandNameRequired))]
     [StringLength(200, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength200))]
     public string Name { get; set; } = string.Empty;
+}
+
+public sealed class UnitOfMeasureListViewModel
+{
+    public IReadOnlyList<UnitOfMeasureResult> Units { get; set; } = [];
+    public bool IncludeInactive { get; set; } = true;
+
+    [Required]
+    [StringLength(100)]
+    public string NewName { get; set; } = string.Empty;
+
+    [StringLength(20)]
+    public string? NewSymbol { get; set; }
+
+    public bool NewAllowFractions { get; set; }
+}
+
+public sealed class EditUnitOfMeasureViewModel
+{
+    public Guid UnitOfMeasureId { get; set; }
+
+    [Required]
+    [StringLength(100)]
+    public string Name { get; set; } = string.Empty;
+
+    [StringLength(20)]
+    public string? Symbol { get; set; }
+
+    public bool AllowFractions { get; set; }
+}
+
+public sealed class VariantUnitsViewModel
+{
+    public Guid ProductId { get; set; }
+    public string ProductName { get; set; } = string.Empty;
+    public Guid ProductVariantId { get; set; }
+    public string Sku { get; set; } = string.Empty;
+    public decimal BaseSellingPrice { get; set; }
+
+    public IReadOnlyList<ProductVariantUnitResult> AssignedUnits { get; set; } = [];
+    public IReadOnlyList<UnitOfMeasureResult> AvailableUnits { get; set; } = [];
+
+    [Required]
+    public Guid NewUnitOfMeasureId { get; set; }
+
+    [Range(0.001, 999999999999.999)]
+    public decimal NewConversionFactor { get; set; } = 1m;
+
+    [Range(0, 999999999999.99)]
+    public decimal NewSellingPrice { get; set; }
+
+    [StringLength(200)]
+    public string? NewBarcode { get; set; }
+
+    public bool NewIsBaseUnit { get; set; }
+    public bool NewIsDefaultSalesUnit { get; set; }
+    public bool NewIsDefaultPurchaseUnit { get; set; }
 }

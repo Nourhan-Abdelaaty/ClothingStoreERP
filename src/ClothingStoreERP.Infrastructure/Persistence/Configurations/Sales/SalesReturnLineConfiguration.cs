@@ -10,9 +10,17 @@ internal sealed class SalesReturnLineConfiguration : IEntityTypeConfiguration<Sa
     public void Configure(EntityTypeBuilder<SalesReturnLine> builder)
     {
         builder.ToTable(SalesModelConstants.SalesReturnLinesTable, tableBuilder =>
+        {
             tableBuilder.HasCheckConstraint(
                 "CK_SalesReturnLines_ReversedCogsAmount_NonNegative",
-                "[ReversedCogsAmount] IS NULL OR [ReversedCogsAmount] >= 0"));
+                "[ReversedCogsAmount] IS NULL OR [ReversedCogsAmount] >= 0");
+            tableBuilder.HasCheckConstraint(
+                "CK_SalesReturnLines_ConversionFactor_Positive",
+                "[ConversionFactorSnapshot] > 0");
+            tableBuilder.HasCheckConstraint(
+                "CK_SalesReturnLines_BaseQuantity_Positive",
+                "[BaseQuantity] > 0");
+        });
 
         builder.HasKey(line => line.Id);
         builder.Property(line => line.Id).ValueGeneratedNever();
@@ -24,6 +32,10 @@ internal sealed class SalesReturnLineConfiguration : IEntityTypeConfiguration<Sa
 
         builder.Property(line => line.SkuSnapshot).IsRequired().HasMaxLength(SalesReturnLine.SkuSnapshotMaxLength);
         builder.Property(line => line.Quantity).HasPrecision(18, 3).IsRequired();
+        builder.Property(line => line.UnitOfMeasureId).IsRequired(false);
+        builder.Property(line => line.UnitNameSnapshot).IsRequired(false).HasMaxLength(SalesReturnLine.UnitNameSnapshotMaxLength);
+        builder.Property(line => line.ConversionFactorSnapshot).HasPrecision(18, 3).HasDefaultValue(1m).IsRequired();
+        builder.Property(line => line.BaseQuantity).HasPrecision(18, 3).IsRequired();
         builder.Property(line => line.UnitRefundAmount).HasPrecision(18, 2).IsRequired();
         builder.Property(line => line.ReturnAmount).HasPrecision(18, 2).IsRequired();
         builder.Property(line => line.ReversedCogsAmount).HasPrecision(18, 2).IsRequired(false);

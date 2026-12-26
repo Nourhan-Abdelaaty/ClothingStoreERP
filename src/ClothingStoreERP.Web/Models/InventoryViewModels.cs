@@ -214,6 +214,7 @@ public sealed class OpeningBalanceLineViewModel
 {
     public Guid? ProductVariantId { get; set; }
     public Guid? ProductId { get; set; }
+    public Guid? UnitOfMeasureId { get; set; }
 
     [PositiveDecimal(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_QuantityPositive))]
     [MaxDecimalScale(3, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_QuantityScale))]
@@ -238,6 +239,7 @@ public sealed class CreateOpeningBalanceViewModel : IValidatableObject
 
     public bool DefaultWarehouseMissing { get; set; }
     public IReadOnlyList<VariantStockResult> ActiveVariants { get; set; } = [];
+    public Dictionary<Guid, IReadOnlyList<ClothingStoreERP.Application.Catalog.ProductVariantUnitResult>> VariantUnitsByVariantId { get; set; } = [];
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {

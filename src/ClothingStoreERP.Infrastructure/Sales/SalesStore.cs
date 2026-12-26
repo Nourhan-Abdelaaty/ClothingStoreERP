@@ -56,26 +56,105 @@ internal sealed class SalesStore : ISalesStore
             var normalizedSku = trimmed.ToUpperInvariant();
             var activeWarehouseId = warehouseId.Value;
 
-            var row = await (
-                from variant in _dbContext.ProductVariants.AsNoTracking()
+            // 1. Check unit-level barcode first (returns variant + matched unit + unit selling price).
+            var unitMatch = await (
+                from vu in _dbContext.ProductVariantUnits.AsNoTracking()
+                join u in _dbContext.UnitsOfMeasure.AsNoTracking() on vu.UnitOfMeasureId equals u.Id
+                join variant in _dbContext.ProductVariants.AsNoTracking() on vu.ProductVariantId equals variant.Id
                 join balance in _dbContext.StockBalances.AsNoTracking()
                     .Where(b => b.WarehouseId == activeWarehouseId)
                     on variant.Id equals balance.ProductVariantId into balances
                 from balance in balances.DefaultIfEmpty()
-                where variant.Barcode == trimmed
-                    || EF.Property<string>(variant, CatalogModelConstants.NormalizedSkuColumn) == normalizedSku
-                select new VariantLookupResult(
-                    EF.Property<Guid>(variant, CatalogModelConstants.ProductIdColumn),
-                    variant.Id,
-                    variant.Product!.Name,
+                where vu.IsActive && u.IsActive && vu.Barcode == trimmed
+                select new
+                {
+                    ProductId = EF.Property<Guid>(variant, CatalogModelConstants.ProductIdColumn),
+                    ProductVariantId = variant.Id,
+                    ProductName = variant.Product!.Name,
                     variant.Sku,
-                    variant.Barcode,
+                    Barcode = vu.Barcode,
                     variant.Size,
                     variant.Color,
-                    variant.SellingPrice,
-                    balance != null ? balance.QuantityOnHand : 0m,
-                    variant.Product.IsActive && variant.IsActive))
+                    SellingPrice = vu.SellingPrice,
+                    QuantityOnHand = balance != null ? balance.QuantityOnHand : 0m,
+                    IsActive = variant.Product.IsActive && variant.IsActive,
+                    vu.UnitOfMeasureId,
+                    UnitName = u.Name,
+                    vu.ConversionFactor,
+                    u.AllowFractions
+                })
                 .FirstOrDefaultAsync(cancellationToken);
+
+            VariantLookupResult? row = null;
+            if (unitMatch is not null)
+            {
+                var availableUnits = await LoadAvailableVariantUnitsAsync(unitMatch.ProductVariantId, cancellationToken);
+                row = new VariantLookupResult(
+                    unitMatch.ProductId,
+                    unitMatch.ProductVariantId,
+                    unitMatch.ProductName,
+                    unitMatch.Sku,
+                    unitMatch.Barcode,
+                    unitMatch.Size,
+                    unitMatch.Color,
+                    unitMatch.SellingPrice,
+                    unitMatch.QuantityOnHand,
+                    unitMatch.IsActive,
+                    unitMatch.UnitOfMeasureId,
+                    unitMatch.UnitName,
+                    unitMatch.ConversionFactor,
+                    unitMatch.AllowFractions,
+                    availableUnits);
+            }
+            else
+            {
+                var baseRow = await (
+                    from variant in _dbContext.ProductVariants.AsNoTracking()
+                    join balance in _dbContext.StockBalances.AsNoTracking()
+                        .Where(b => b.WarehouseId == activeWarehouseId)
+                        on variant.Id equals balance.ProductVariantId into balances
+                    from balance in balances.DefaultIfEmpty()
+                    where variant.Barcode == trimmed
+                        || EF.Property<string>(variant, CatalogModelConstants.NormalizedSkuColumn) == normalizedSku
+                    select new
+                    {
+                        ProductId = EF.Property<Guid>(variant, CatalogModelConstants.ProductIdColumn),
+                        ProductVariantId = variant.Id,
+                        ProductName = variant.Product!.Name,
+                        variant.Sku,
+                        variant.Barcode,
+                        variant.Size,
+                        variant.Color,
+                        variant.SellingPrice,
+                        QuantityOnHand = balance != null ? balance.QuantityOnHand : 0m,
+                        IsActive = variant.Product.IsActive && variant.IsActive
+                    })
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                if (baseRow is not null)
+                {
+                    var availableUnits = await LoadAvailableVariantUnitsAsync(baseRow.ProductVariantId, cancellationToken);
+                    var defaultUnit = availableUnits.FirstOrDefault(u => u.IsDefaultSalesUnit)
+                        ?? availableUnits.FirstOrDefault(u => u.IsBaseUnit);
+
+                    row = new VariantLookupResult(
+                        baseRow.ProductId,
+                        baseRow.ProductVariantId,
+                        baseRow.ProductName,
+                        baseRow.Sku,
+                        baseRow.Barcode,
+                        baseRow.Size,
+                        baseRow.Color,
+                        defaultUnit?.SellingPrice ?? baseRow.SellingPrice,
+                        baseRow.QuantityOnHand,
+                        baseRow.IsActive,
+                        defaultUnit?.UnitOfMeasureId,
+                        defaultUnit?.UnitName,
+                        defaultUnit?.ConversionFactor ?? 1m,
+                        defaultUnit?.AllowFractions ?? true,
+                        availableUnits);
+                }
+            }
 
             return row is null
                 ? SalesResult<VariantLookupResult>.NotFound("VariantNotFound", nameof(query))
@@ -601,7 +680,11 @@ internal sealed class SalesStore : ISalesStore
                     l.LineDiscountValue,
                     l.LineDiscountAmount,
                     l.NetLineTotal,
-                    invoice.GetEffectiveNetLineTotal(l.Id));
+                    invoice.GetEffectiveNetLineTotal(l.Id),
+                    l.UnitOfMeasureId,
+                    l.UnitNameSnapshot,
+                    l.ConversionFactorSnapshot,
+                    l.BaseQuantity);
             }).ToList();
 
             var paymentResults = payments.Select(p => new SalesPaymentResult(
@@ -1960,7 +2043,10 @@ internal sealed class SalesStore : ISalesStore
                     l.Quantity,
                     l.UnitRefundAmount,
                     l.ReturnAmount,
-                    l.Notes)).ToList()));
+                    l.Notes,
+                    l.UnitNameSnapshot,
+                    l.ConversionFactorSnapshot,
+                    l.BaseQuantity)).ToList()));
         }
         catch (OperationCanceledException)
         {
@@ -2102,7 +2188,10 @@ internal sealed class SalesStore : ISalesStore
                         origLine.SkuSnapshot,
                         rl.Quantity,
                         netReturnAmt,
-                        rl.Notes));
+                        rl.Notes,
+                        origLine.UnitOfMeasureId,
+                        origLine.UnitNameSnapshot,
+                        origLine.ConversionFactorSnapshot));
                 }
 
                 var activePaid = await _dbContext.SalesPayments.AsNoTracking()
@@ -2292,7 +2381,7 @@ internal sealed class SalesStore : ISalesStore
                     StockMovementCostResult costResult;
                     try
                     {
-                        costResult = bal.ApplyIncreaseWithValue(rl.Quantity, reversedCogs, timestampUtc);
+                        costResult = bal.ApplyIncreaseWithValue(rl.BaseQuantity, reversedCogs, timestampUtc);
                     }
                     catch (InvalidInventoryCostStateException costStateEx)
                     {
@@ -2313,7 +2402,7 @@ internal sealed class SalesStore : ISalesStore
                         rl.ProductId,
                         rl.ProductVariantId,
                         rl.SkuSnapshot,
-                        rl.Quantity,
+                        rl.BaseQuantity,
                         costResult.BalanceAfter,
                         salesReturn.Id,
                         timestampUtc,
@@ -2393,17 +2482,17 @@ internal sealed class SalesStore : ISalesStore
                             return SalesResult<Guid>.InsufficientStock(repLine.SkuSnapshot, repLine.Quantity, 0m);
                         }
 
-                        if (repLine.Quantity > bal.QuantityOnHand)
+                        if (repLine.BaseQuantity > bal.QuantityOnHand)
                         {
                             await RollbackSafelyAsync(transaction);
                             _dbContext.ChangeTracker.Clear();
-                            return SalesResult<Guid>.InsufficientStock(repLine.SkuSnapshot, repLine.Quantity, bal.QuantityOnHand);
+                            return SalesResult<Guid>.InsufficientStock(repLine.SkuSnapshot, repLine.BaseQuantity, bal.QuantityOnHand);
                         }
 
                         StockMovementCostResult costResult;
                         try
                         {
-                            costResult = bal.ApplyDecreaseAtCurrentMwac(repLine.Quantity, timestampUtc);
+                            costResult = bal.ApplyDecreaseAtCurrentMwac(repLine.BaseQuantity, timestampUtc);
                         }
                         catch (InvalidInventoryCostStateException costStateEx)
                         {
@@ -2424,7 +2513,7 @@ internal sealed class SalesStore : ISalesStore
                             repLine.ProductId,
                             repLine.ProductVariantId,
                             repLine.SkuSnapshot,
-                            repLine.Quantity,
+                            repLine.BaseQuantity,
                             costResult.BalanceAfter,
                             replacementInvoice.Id,
                             timestampUtc,
@@ -2785,6 +2874,29 @@ internal sealed class SalesStore : ISalesStore
 
     // --- Private Helpers ---
 
+    private async Task<IReadOnlyList<VariantUnitOptionResult>> LoadAvailableVariantUnitsAsync(
+        Guid productVariantId,
+        CancellationToken cancellationToken)
+    {
+        return await (
+            from vu in _dbContext.ProductVariantUnits.AsNoTracking()
+            join u in _dbContext.UnitsOfMeasure.AsNoTracking() on vu.UnitOfMeasureId equals u.Id
+            where vu.ProductVariantId == productVariantId && vu.IsActive && u.IsActive
+            orderby vu.IsBaseUnit descending, vu.ConversionFactor, u.Name
+            select new VariantUnitOptionResult(
+                vu.UnitOfMeasureId,
+                u.Name,
+                u.Symbol,
+                u.AllowFractions,
+                vu.ConversionFactor,
+                vu.SellingPrice,
+                vu.Barcode,
+                vu.IsBaseUnit,
+                vu.IsDefaultSalesUnit,
+                vu.IsDefaultPurchaseUnit))
+            .ToListAsync(cancellationToken);
+    }
+
     private async Task<SalesResult<List<SalesInvoiceLine>>> BuildInvoiceLinesAsync(
         Guid invoiceId,
         IReadOnlyList<SalesInvoiceLineInput> lineInputs,
@@ -2804,6 +2916,23 @@ internal sealed class SalesStore : ISalesStore
             })
             .ToDictionaryAsync(v => v.Id, cancellationToken);
 
+        var unitRows = await (
+            from vu in _dbContext.ProductVariantUnits.AsNoTracking()
+            join u in _dbContext.UnitsOfMeasure.AsNoTracking() on vu.UnitOfMeasureId equals u.Id
+            where variantIds.Contains(vu.ProductVariantId) && vu.IsActive && u.IsActive
+            select new
+            {
+                vu.ProductVariantId,
+                vu.UnitOfMeasureId,
+                UnitName = u.Name,
+                vu.ConversionFactor,
+                vu.SellingPrice,
+                u.AllowFractions
+            })
+            .ToListAsync(cancellationToken);
+
+        var unitsByKey = unitRows.ToDictionary(u => (u.ProductVariantId, u.UnitOfMeasureId));
+
         var built = new List<SalesInvoiceLine>(lineInputs.Count);
         foreach (var lineInput in lineInputs)
         {
@@ -2820,7 +2949,36 @@ internal sealed class SalesStore : ISalesStore
                     $"SKU '{variant.Sku}' is inactive and cannot be sold."));
             }
 
-            var unitPrice = lineInput.UnitPrice ?? variant.SellingPrice;
+            Guid? unitOfMeasureId = null;
+            string? unitNameSnapshot = null;
+            decimal conversionFactor = 1m;
+            decimal resolvedSellingPrice = variant.SellingPrice;
+
+            if (lineInput.UnitOfMeasureId.HasValue)
+            {
+                if (!unitsByKey.TryGetValue((lineInput.ProductVariantId, lineInput.UnitOfMeasureId.Value), out var vu))
+                {
+                    return SalesResult<List<SalesInvoiceLine>>.Validation(new SalesError(
+                        "InvalidVariantUnit",
+                        nameof(lineInput.UnitOfMeasureId),
+                        $"The selected unit is not active for SKU '{variant.Sku}'."));
+                }
+
+                if (!vu.AllowFractions && lineInput.Quantity != decimal.Truncate(lineInput.Quantity))
+                {
+                    return SalesResult<List<SalesInvoiceLine>>.Validation(new SalesError(
+                        "FractionalQuantityNotAllowed",
+                        nameof(lineInput.Quantity),
+                        $"Fractional quantities are not allowed for unit '{vu.UnitName}'."));
+                }
+
+                unitOfMeasureId = vu.UnitOfMeasureId;
+                unitNameSnapshot = vu.UnitName;
+                conversionFactor = vu.ConversionFactor;
+                resolvedSellingPrice = vu.SellingPrice;
+            }
+
+            var unitPrice = lineInput.UnitPrice ?? resolvedSellingPrice;
             built.Add(SalesInvoiceLine.Create(
                 invoiceId,
                 variant.ProductId,
@@ -2830,7 +2988,10 @@ internal sealed class SalesStore : ISalesStore
                 lineInput.Quantity,
                 unitPrice,
                 lineInput.LineDiscountType,
-                lineInput.LineDiscountValue));
+                lineInput.LineDiscountValue,
+                unitOfMeasureId,
+                unitNameSnapshot,
+                conversionFactor));
         }
 
         return SalesResult<List<SalesInvoiceLine>>.Success(built);
@@ -2891,18 +3052,18 @@ internal sealed class SalesStore : ISalesStore
         {
             if (!balances.TryGetValue(line.ProductVariantId, out var balance))
             {
-                return SalesResult.InsufficientStock(line.SkuSnapshot, line.Quantity, 0m);
+                return SalesResult.InsufficientStock(line.SkuSnapshot, line.BaseQuantity, 0m);
             }
 
-            if (line.Quantity > balance.QuantityOnHand)
+            if (line.BaseQuantity > balance.QuantityOnHand)
             {
-                return SalesResult.InsufficientStock(line.SkuSnapshot, line.Quantity, balance.QuantityOnHand);
+                return SalesResult.InsufficientStock(line.SkuSnapshot, line.BaseQuantity, balance.QuantityOnHand);
             }
 
             StockMovementCostResult costResult;
             try
             {
-                costResult = balance.ApplyDecreaseAtCurrentMwac(line.Quantity, timestampUtc);
+                costResult = balance.ApplyDecreaseAtCurrentMwac(line.BaseQuantity, timestampUtc);
             }
             catch (InvalidInventoryCostStateException costStateEx)
             {
@@ -2919,7 +3080,7 @@ internal sealed class SalesStore : ISalesStore
                 line.ProductId,
                 line.ProductVariantId,
                 line.SkuSnapshot,
-                line.Quantity,
+                line.BaseQuantity,
                 costResult.BalanceAfter,
                 invoice.Id,
                 timestampUtc,

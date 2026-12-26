@@ -1,0 +1,226 @@
+@model ClothingStoreERP.Web.Models.VariantUnitsViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = $"{Localizer["Catalog_VariantUnits_Title"]} - {Model.Sku}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h3 mb-0">@Localizer["Catalog_VariantUnits_Title"]</h1>
+        <div class="text-muted">@Model.ProductName — SKU: <strong>@Model.Sku</strong> (@Localizer["Catalog_VariantUnits_BasePrice"]: @Model.BaseSellingPrice.ToString("0.00"))</div>
+    </div>
+    <a asp-action="Details" asp-route-id="@Model.ProductId" class="btn btn-outline-secondary">@Localizer["Catalog_Units_BackToProduct"]</a>
+</div>
+
+@if (TempData["Success"] is string success)
+{
+    <div class="alert alert-success">@success</div>
+}
+@if (TempData["Error"] is string error)
+{
+    <div class="alert alert-danger">@error</div>
+}
+
+<div class="card mb-4">
+    <div class="card-header">@Localizer["Catalog_VariantUnits_AssignHeader"]</div>
+    <div class="card-body">
+        <form asp-action="AddVariantUnit" method="post" class="row g-3 align-items-end">
+            @Html.AntiForgeryToken()
+            <input type="hidden" asp-for="ProductId" />
+            <input type="hidden" asp-for="ProductVariantId" />
+            <div class="col-md-3">
+                <label asp-for="NewUnitOfMeasureId" class="form-label">@Localizer["Catalog_VariantUnits_Unit"]</label>
+                <select asp-for="NewUnitOfMeasureId" class="form-select" data-val="true" data-val-required="@Localizer["Catalog_BaseUnitRequired"]">
+                    <option value="">@Localizer["Catalog_VariantUnits_Select"]</option>
+                    @foreach (var unit in Model.AvailableUnits)
+                    {
+                        <option value="@unit.Id">@unit.Name @(unit.Symbol != null ? $"({unit.Symbol})" : "")</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="NewConversionFactor" class="form-label">@Localizer["Catalog_VariantUnits_FactorLabel"]</label>
+                <input asp-for="NewConversionFactor" class="form-control" type="number" step="0.001" min="0.001" data-val="true" data-val-required="@Localizer["Catalog_Error_Required"]" />
+            </div>
+            <div class="col-md-2">
+                <label asp-for="NewSellingPrice" class="form-label">@Localizer["Catalog_VariantUnits_SellingPrice"]</label>
+                <input asp-for="NewSellingPrice" class="form-control" type="number" step="0.01" min="0" data-val="true" data-val-required="@Localizer["Catalog_PriceRequired"]" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="NewBarcode" class="form-label">@Localizer["Catalog_VariantUnits_BarcodeOptional"]</label>
+                <input asp-for="NewBarcode" class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">@Localizer["Catalog_VariantUnits_Add"]</button>
+            </div>
+            <div class="col-12 d-flex gap-4">
+                <div class="form-check">
+                    <input asp-for="NewIsBaseUnit" class="form-check-input" />
+                    <label asp-for="NewIsBaseUnit" class="form-check-label">@Localizer["Catalog_VariantUnits_IsBaseUnit"]</label>
+                </div>
+                <div class="form-check">
+                    <input asp-for="NewIsDefaultSalesUnit" class="form-check-input" />
+                    <label asp-for="NewIsDefaultSalesUnit" class="form-check-label">@Localizer["Catalog_VariantUnits_IsDefaultSales"]</label>
+                </div>
+                <div class="form-check">
+                    <input asp-for="NewIsDefaultPurchaseUnit" class="form-check-input" />
+                    <label asp-for="NewIsDefaultPurchaseUnit" class="form-check-label">@Localizer["Catalog_VariantUnits_IsDefaultPurchase"]</label>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body p-0">
+        <table class="table table-striped align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>@Localizer["Catalog_VariantUnits_Unit"]</th>
+                    <th>@Localizer["Catalog_VariantUnits_FactorCol"]</th>
+                    <th>@Localizer["Catalog_VariantUnits_SellingPrice"]</th>
+                    <th>@Localizer["Catalog_VariantUnits_BarcodeCol"]</th>
+                    <th>@Localizer["Catalog_VariantUnits_Flags"]</th>
+                    <th>@Localizer["Catalog_Units_Status"]</th>
+                    <th class="text-end">@Localizer["Catalog_Units_Action"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.AssignedUnits.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-4">@Localizer["Catalog_VariantUnits_Empty"]</td></tr>
+                }
+                else
+                {
+                    @foreach (var item in Model.AssignedUnits)
+                    {
+                        <tr>
+                            <td class="fw-medium">@item.UnitName @(item.UnitSymbol != null ? $"({item.UnitSymbol})" : "")</td>
+                            <td>@item.ConversionFactor.ToString("0.###")</td>
+                            <td>@item.SellingPrice.ToString("0.00")</td>
+                            <td>@(item.Barcode ?? "-")</td>
+                            <td>
+                                @if (item.IsBaseUnit) { <span class="badge bg-primary me-1">@Localizer["Catalog_VariantUnits_BadgeBase"]</span> }
+                                @if (item.IsDefaultSalesUnit) { <span class="badge bg-info text-dark me-1">@Localizer["Catalog_VariantUnits_BadgeDefaultSale"]</span> }
+                                @if (item.IsDefaultPurchaseUnit) { <span class="badge bg-warning text-dark">@Localizer["Catalog_VariantUnits_BadgeDefaultPurchase"]</span> }
+                            </td>
+                            <td>
+                                @if (item.IsActive)
+                                {
+                                    <span class="badge bg-success">@Localizer["Catalog_Units_Active"]</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">@Localizer["Catalog_Units_Inactive"]</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                @if (!item.IsBaseUnit)
+                                {
+                                    <form asp-action="ToggleVariantUnitStatus" method="post" class="d-inline me-1">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="productId" value="@Model.ProductId" />
+                                        <input type="hidden" name="variantId" value="@Model.ProductVariantId" />
+                                        <input type="hidden" name="variantUnitId" value="@item.Id" />
+                                        <input type="hidden" name="activate" value="@((!item.IsActive).ToString().ToLowerInvariant())" />
+                                        <button type="submit" class="btn btn-sm @(item.IsActive ? "btn-outline-warning" : "btn-outline-success")">
+                                            @(item.IsActive ? Localizer["Catalog_Units_Deactivate"] : Localizer["Catalog_Units_Activate"])
+                                        </button>
+                                    </form>
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#deleteVariantUnitModal"
+                                            data-variant-unit-id="@item.Id"
+                                            data-variant-unit-name="@item.UnitName">
+                                        @Localizer["Catalog_Units_DeleteButton"]
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="deleteVariantUnitModal" tabindex="-1" aria-labelledby="deleteVariantUnitModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-0 pb-0">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-danger bg-opacity-10 text-danger" style="width: 40px; height: 40px;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M3 6h18" />
+                            <path d="M8 6V4h8v2" />
+                            <path d="M19 6l-1 14H6L5 6" />
+                            <path d="M10 11v6M14 11v6" />
+                        </svg>
+                    </span>
+                    <h5 class="modal-title fw-semibold mb-0" id="deleteVariantUnitModalLabel">@Localizer["Catalog_Units_DeleteModalTitle"]</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Localizer["Catalog_Units_CancelButton"]"></button>
+            </div>
+            <div class="modal-body py-3">
+                <p class="mb-2">
+                    @Localizer["Catalog_Units_DeleteConfirm"]
+                    <strong id="deleteVariantUnitName" class="text-dark"></strong>
+                </p>
+                <p class="text-muted small mb-0">@Localizer["Catalog_VariantUnits_DeleteModalNote"]</p>
+            </div>
+            <div class="modal-footer border-0 pt-0 gap-2">
+                <button type="button" class="btn btn-light px-3" data-bs-dismiss="modal">@Localizer["Catalog_Units_CancelButton"]</button>
+                <form asp-action="DeleteVariantUnit" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="productId" value="@Model.ProductId" />
+                    <input type="hidden" name="variantId" value="@Model.ProductVariantId" />
+                    <input type="hidden" name="variantUnitId" id="deleteVariantUnitId" value="" />
+                    <button type="submit" class="btn btn-danger px-3">@Localizer["Catalog_Units_DeleteButton"]</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (function () {
+            var basePrice = @Model.BaseSellingPrice.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);
+            var factorInput = document.getElementById('NewConversionFactor');
+            var priceInput = document.getElementById('NewSellingPrice');
+            var isBaseCheckbox = document.getElementById('NewIsBaseUnit');
+
+            function updatePriceFromFactor() {
+                if (!factorInput || !priceInput) return;
+                var factor = parseFloat(factorInput.value);
+                if (!isNaN(factor) && factor > 0) {
+                    priceInput.value = (basePrice * factor).toFixed(2);
+                }
+            }
+
+            if (factorInput && priceInput) {
+                factorInput.addEventListener('input', updatePriceFromFactor);
+                factorInput.addEventListener('change', updatePriceFromFactor);
+            }
+
+            if (isBaseCheckbox && factorInput && priceInput) {
+                isBaseCheckbox.addEventListener('change', function () {
+                    if (isBaseCheckbox.checked) {
+                        factorInput.value = '1';
+                        priceInput.value = basePrice.toFixed(2);
+                    }
+                });
+            }
+
+            var modal = document.getElementById('deleteVariantUnitModal');
+            if (!modal) return;
+            modal.addEventListener('show.bs.modal', function (event) {
+                var button = event.relatedTarget;
+                if (!button) return;
+                document.getElementById('deleteVariantUnitId').value = button.getAttribute('data-variant-unit-id') || '';
+                document.getElementById('deleteVariantUnitName').textContent = button.getAttribute('data-variant-unit-name') || '';
+            });
+        })();
+    </script>
+}

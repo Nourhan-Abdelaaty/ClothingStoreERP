@@ -173,7 +173,13 @@
                                         <span class="badge text-bg-secondary ms-1">@Localizer["Common_Inactive"]</span>
                                     }
                                 </td>
-                                <td>@line.SystemQuantitySnapshot.ToString("0.000")</td>
+                                <td>
+                                    @line.SystemQuantitySnapshot.ToString("0.###")
+                                    @if (!string.IsNullOrWhiteSpace(line.BaseUnitName))
+                                    {
+                                        <span class="badge bg-light text-dark border ms-1 fw-normal">@line.BaseUnitName</span>
+                                    }
+                                </td>
                                 <td>
                                     @if (isDraft)
                                     {

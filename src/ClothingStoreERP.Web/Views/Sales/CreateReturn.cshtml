@@ -162,7 +162,13 @@ else
                                         <div class="fw-semibold" dir="ltr">@line.Sku</div>
                                         <div class="small text-muted">@line.ProductName</div>
                                     </td>
-                                    <td class="text-end" dir="ltr">@line.OriginalQuantity.ToString("F3")</td>
+                                    <td class="text-end" dir="ltr">
+                                        @line.OriginalQuantity.ToString("0.###")
+                                        @if (!string.IsNullOrWhiteSpace(line.UnitNameSnapshot))
+                                        {
+                                            <span class="badge bg-light text-dark border ms-1">@line.UnitNameSnapshot</span>
+                                        }
+                                    </td>
                                     <td class="text-end" dir="ltr">@line.AlreadyReturnedQuantity.ToString("F3")</td>
                                     <td class="text-end fw-semibold" dir="ltr">@line.ReturnableQuantity.ToString("F3")</td>
                                     <td class="text-end" dir="ltr">@line.EffectiveNetLineTotal.ToString("F2")</td>

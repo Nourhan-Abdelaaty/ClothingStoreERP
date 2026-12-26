@@ -29,8 +29,8 @@ The existing project requirements describe a clothing-store use case. CAT-001 es
 - Optionally associate zero or one Brand with a Product. A Brand may be associated with multiple Products.
 - Maintain the fixed optional Size and Color Variant fields; no customer-defined attributes or dynamic attribute fields are in scope.
 - Generate a SKU for every variant and allow an authorized catalog user to enter or edit it, subject to uniqueness validation.
-- Optionally add or edit one barcode for a variant.
-- Maintain one current selling price per variant.
+- Optionally add or edit one base barcode for a variant, plus optional unique barcodes per unit of measure (`ProductVariantUnit`) — see [uom-amendment.md](uom-amendment.md).
+- Maintain one current base selling price per variant, plus optional per-unit selling prices via `ProductVariantUnit` — see [uom-amendment.md](uom-amendment.md).
 - Search and filter catalog records for daily product-maintenance and product-lookup work.
 - Preserve catalog identity and avoid catalog changes rewriting completed sales data in future modules.
 
@@ -210,14 +210,14 @@ Hard deletion is not allowed for Products, Variants, Categories, or Brands. Use 
 ### 11.2 Barcode
 
 - A Barcode is optional and may be added after a Variant is created.
-- A Variant may have zero or one Barcode; multiple Barcodes per Variant are not supported.
+- A Variant may have zero or one base Barcode; additional unit-specific Barcodes are supported via `ProductVariantUnit` (see [uom-amendment.md](uom-amendment.md)). Each assigned Barcode is globally unique.
 - Every assigned Barcode must be globally unique across all Variants in the customer's catalog.
 - A user may replace or remove a Variant's Barcode.
 - Barcode format, normalization, case-sensitivity, and reuse rules are not defined and remain explicitly deferred for later business or technical decisions.
 
 ## 12. Selling Price Rules
 
-- Every Variant has exactly one required current Selling Price in the catalog.
+- Every Variant has one required current base Selling Price in the catalog, and may define additional per-unit Selling Prices via `ProductVariantUnit` (see [uom-amendment.md](uom-amendment.md)).
 - Variants belonging to the same Product may have different current Selling Prices.
 - A Selling Price must be zero or greater; negative Selling Prices are not allowed.
 - A Selling Price supports two decimal places.
@@ -245,7 +245,7 @@ The catalog must validate, at minimum:
 - Generated and manually entered SKUs must not be reused after deactivation. Hard deletion is not permitted.
 - Identical Size/Color combinations are allowed for different Variants. The catalog must not impose a uniqueness constraint on those fixed fields.
 - Size and Color are both optional; neither is universal for every Variant.
-- A Variant may have zero or one Barcode; multiple Barcodes per Variant are not supported.
+- A Variant may have zero or one base Barcode; additional unit-specific Barcodes are supported via `ProductVariantUnit` (see [uom-amendment.md](uom-amendment.md)). Each assigned Barcode is globally unique.
 - A Barcode must be globally unique across all Variants in the customer's catalog.
 - A Variant's Barcode may be replaced or removed.
 - Barcode format, normalization, case-sensitivity, and reuse rules remain deferred and must not be invented in validation or technical planning.
