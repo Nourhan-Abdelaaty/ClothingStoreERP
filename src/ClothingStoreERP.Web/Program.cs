@@ -1,4 +1,5 @@
 using ClothingStoreERP.Infrastructure;
+using ClothingStoreERP.Infrastructure.Backups;
 using ClothingStoreERP.Web.Authentication;
 using ClothingStoreERP.Web.Localization;
 using Microsoft.AspNetCore.Localization;
@@ -12,6 +13,7 @@ if (string.IsNullOrWhiteSpace(connectionString))
 }
 
 builder.Services.AddInfrastructure(connectionString);
+builder.Services.AddDatabaseBackups(connectionString, builder.Configuration, builder.Environment.ContentRootPath);
 builder.Services.AddScoped<ActiveUserCookieEvents>();
 builder.Services
     .AddAuthentication(Microsoft.AspNetCore.Identity.IdentityConstants.ApplicationScheme)

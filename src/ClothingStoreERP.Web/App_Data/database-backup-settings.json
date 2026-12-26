@@ -1,0 +1,14 @@
+{
+  "enabled": false,
+  "dailyRunTime": "00:00",
+  "retentionDays": 30,
+  "maxBackupsToKeep": 30,
+  "backupDirectory": "D:\\Projects\\Backups",
+  "secondaryDirectory": "",
+  "compressToZip": true,
+  "lastScheduledRunDate": "2026-12-26",
+  "lastBackupAtUtc": "2026-12-26T16:48:43.4772919+00:00",
+  "lastBackupFileName": "ClothingStoreERP_Test5_backup_20261226_164843.bak",
+  "lastBackupSucceeded": true,
+  "lastBackupErrorCode": null
+}

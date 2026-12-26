@@ -411,6 +411,12 @@ public static class SidebarNavigation
                 "Index",
                 string.Equals(controllerName, "Roles", StringComparison.OrdinalIgnoreCase)
                     && RoleManagementActions.Contains(actionName, StringComparer.OrdinalIgnoreCase)));
+        if (CanAccess(ScreenPermissions.AdminBackups))
+            adminItems.Add(new(
+                "Navigation_Backups",
+                "Backups",
+                "Index",
+                IsAction(controllerName, actionName, "Backups", "Index")));
         AddIfAny(groups, "administration", "Navigation_AdministrationGroup", "module-administration", adminItems);
 
         var userGuideItem = new SidebarNavigationItem(
@@ -600,6 +606,7 @@ public static class SidebarNavigation
             ("Accounting", "Periods") => "accounting-periods",
             ("Users", "Index") => "admin-users",
             ("Roles", "Index") => "admin-roles",
+            ("Backups", "Index") => "admin-backups",
             _ => "dot"
         };
     }

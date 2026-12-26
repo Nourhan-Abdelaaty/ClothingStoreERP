@@ -5592,4 +5592,193 @@
   <data name="Header_Role_User" xml:space="preserve">
     <value>User</value>
   </data>
+  <data name="Navigation_Backups" xml:space="preserve">
+    <value>Database Backups</value>
+  </data>
+  <data name="Backups_Title" xml:space="preserve">
+    <value>Database Backups</value>
+  </data>
+  <data name="Backups_Subtitle" xml:space="preserve">
+    <value>Create manual backups, configure daily scheduled backups, retention policy, and external sync folder.</value>
+  </data>
+  <data name="Backups_CreateNow" xml:space="preserve">
+    <value>Create Backup Now</value>
+  </data>
+  <data name="Backups_DatabaseName" xml:space="preserve">
+    <value>Database</value>
+  </data>
+  <data name="Backups_LastBackup" xml:space="preserve">
+    <value>Last Backup</value>
+  </data>
+  <data name="Backups_StatusSucceeded" xml:space="preserve">
+    <value>Succeeded</value>
+  </data>
+  <data name="Backups_StatusFailed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Backups_NeverRun" xml:space="preserve">
+    <value>No backups yet</value>
+  </data>
+  <data name="Backups_AutoSchedule" xml:space="preserve">
+    <value>Daily Auto Backup</value>
+  </data>
+  <data name="Backups_ScheduleEnabled" xml:space="preserve">
+    <value>Enabled</value>
+  </data>
+  <data name="Backups_ScheduleDisabled" xml:space="preserve">
+    <value>Disabled</value>
+  </data>
+  <data name="Backups_TotalStorage" xml:space="preserve">
+    <value>Total Backup Size</value>
+  </data>
+  <data name="Backups_TotalCountFormat" xml:space="preserve">
+    <value>{0} backup file(s)</value>
+  </data>
+  <data name="Backups_HistoryTitle" xml:space="preserve">
+    <value>Available Backups</value>
+  </data>
+  <data name="Backups_FileName" xml:space="preserve">
+    <value>File Name</value>
+  </data>
+  <data name="Backups_CreatedAt" xml:space="preserve">
+    <value>Created At</value>
+  </data>
+  <data name="Backups_Size" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="Backups_Type" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Backups_NoBackups" xml:space="preserve">
+    <value>No backup files found in the active folder yet.</value>
+  </data>
+  <data name="Backups_CompressedBadge" xml:space="preserve">
+    <value>Compressed</value>
+  </data>
+  <data name="Backups_SecondaryCopiedBadge" xml:space="preserve">
+    <value>External Copy</value>
+  </data>
+  <data name="Backups_TypeScheduled" xml:space="preserve">
+    <value>Scheduled</value>
+  </data>
+  <data name="Backups_TypeManual" xml:space="preserve">
+    <value>Manual</value>
+  </data>
+  <data name="Backups_Download" xml:space="preserve">
+    <value>Download</value>
+  </data>
+  <data name="Backups_ConfirmDelete" xml:space="preserve">
+    <value>Are you sure you want to permanently delete backup file '{0}'?</value>
+  </data>
+  <data name="Backups_RestoreGuideTitle" xml:space="preserve">
+    <value>How to Restore Safely</value>
+  </data>
+  <data name="Backups_RestoreGuideBody" xml:space="preserve">
+    <value>For data safety, restore operations are intentionally performed outside the web app using SQL Server Management Studio (SSMS): if the file is .zip, extract the .bak file first, right-click Databases &gt; Restore Database &gt; Device, choose the .bak file, and periodically test restores on a separate database.</value>
+  </data>
+  <data name="Backups_SettingsTitle" xml:space="preserve">
+    <value>Backup &amp; Schedule Settings</value>
+  </data>
+  <data name="Backups_Setting_Enabled" xml:space="preserve">
+    <value>Enable daily automatic backup</value>
+  </data>
+  <data name="Backups_Setting_EnabledHelp" xml:space="preserve">
+    <value>Runs once per day while the application is running.</value>
+  </data>
+  <data name="Backups_Setting_DailyRunTime" xml:space="preserve">
+    <value>Daily Run Time (Server Local Time)</value>
+  </data>
+  <data name="Backups_Setting_RetentionDays" xml:space="preserve">
+    <value>Retention (Days)</value>
+  </data>
+  <data name="Backups_Setting_MaxBackups" xml:space="preserve">
+    <value>Max Files to Keep</value>
+  </data>
+  <data name="Backups_Setting_PrimaryDirectory" xml:space="preserve">
+    <value>Primary Backup Folder</value>
+  </data>
+  <data name="Backups_Setting_PrimaryDirectoryHelp" xml:space="preserve">
+    <value>Leave empty to use the default App_Data\Backups folder. The SQL Server service account must have write permission to this folder.</value>
+  </data>
+  <data name="Backups_SqlDefaultPathHint" xml:space="preserve">
+    <value>SQL Server default backup path</value>
+  </data>
+  <data name="Backups_Setting_SecondaryDirectory" xml:space="preserve">
+    <value>External / Cloud Sync Folder (Optional)</value>
+  </data>
+  <data name="Backups_Setting_SecondaryDirectoryHelp" xml:space="preserve">
+    <value>Each new backup is also copied here (e.g., Google Drive, OneDrive, or USB drive folder).</value>
+  </data>
+  <data name="Backups_Setting_CompressToZip" xml:space="preserve">
+    <value>Compress backups to .zip (Express edition)</value>
+  </data>
+  <data name="Backups_Setting_CompressToZipHelp" xml:space="preserve">
+    <value>Saves disk space and speeds up downloads when SQL Server native compression is unavailable.</value>
+  </data>
+  <data name="Backups_NativeCompressionActive" xml:space="preserve">
+    <value>Your SQL Server edition uses native backup compression automatically.</value>
+  </data>
+  <data name="Backups_SaveSettings" xml:space="preserve">
+    <value>Save Settings</value>
+  </data>
+  <data name="Backups_CreatedSuccess" xml:space="preserve">
+    <value>Backup created successfully: {0}</value>
+  </data>
+  <data name="Backups_RetentionCleaned" xml:space="preserve">
+    <value>({0} old backup(s) removed by retention policy.)</value>
+  </data>
+  <data name="Backups_DeletedSuccess" xml:space="preserve">
+    <value>Backup file deleted successfully.</value>
+  </data>
+  <data name="Backups_SettingsSavedSuccess" xml:space="preserve">
+    <value>Backup settings saved successfully.</value>
+  </data>
+  <data name="Backups_Warning_SecondaryCopyFailed" xml:space="preserve">
+    <value>The primary backup succeeded, but copying it to the external/cloud sync folder failed. Please verify the path is accessible.</value>
+  </data>
+  <data name="Backups_Error_Generic" xml:space="preserve">
+    <value>The backup operation could not be completed.</value>
+  </data>
+  <data name="Backups_Error_AlreadyRunning" xml:space="preserve">
+    <value>Another backup operation is currently running. Please wait a moment and try again.</value>
+  </data>
+  <data name="Backups_Error_DirectoryAccessDenied" xml:space="preserve">
+    <value>Cannot access or create the backup folder. Check folder permissions.</value>
+  </data>
+  <data name="Backups_Error_SqlServerWriteDenied" xml:space="preserve">
+    <value>SQL Server does not have write permission to the backup folder. Grant write access to the SQL Server service account or use the SQL Server default backup path.</value>
+  </data>
+  <data name="Backups_Error_SqlBackupFailed" xml:space="preserve">
+    <value>SQL Server failed to create the database backup.</value>
+  </data>
+  <data name="Backups_Error_InvalidFileName" xml:space="preserve">
+    <value>Invalid backup file name.</value>
+  </data>
+  <data name="Backups_Error_NotFound" xml:space="preserve">
+    <value>The requested backup file was not found.</value>
+  </data>
+  <data name="Backups_Error_DeleteFailed" xml:space="preserve">
+    <value>Failed to delete the backup file.</value>
+  </data>
+  <data name="Backups_Error_InvalidSettings" xml:space="preserve">
+    <value>Please review the backup settings values and try again.</value>
+  </data>
+  <data name="Backups_Error_InvalidDailyRunTime" xml:space="preserve">
+    <value>Daily run time must be in HH:mm format (e.g., 02:00).</value>
+  </data>
+  <data name="Backups_Error_InvalidRetentionDays" xml:space="preserve">
+    <value>Retention days must be between 1 and 3650.</value>
+  </data>
+  <data name="Backups_Error_InvalidMaxBackups" xml:space="preserve">
+    <value>Max backups to keep must be between 1 and 500.</value>
+  </data>
+  <data name="Backups_Error_InvalidBackupDirectory" xml:space="preserve">
+    <value>Primary backup folder must be a valid absolute path.</value>
+  </data>
+  <data name="Backups_Error_InvalidSecondaryDirectory" xml:space="preserve">
+    <value>External/cloud sync folder must be a valid absolute path.</value>
+  </data>
+  <data name="Backups_Error_SettingsSaveFailed" xml:space="preserve">
+    <value>Failed to save backup settings to disk.</value>
+  </data>
 </root>

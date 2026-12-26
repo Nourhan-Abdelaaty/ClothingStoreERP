@@ -53,6 +53,7 @@ public static class ScreenPermissions
     // Administration
     public const string AdminUsers = "screen.admin.users";
     public const string AdminRoles = "screen.admin.roles";
+    public const string AdminBackups = "screen.admin.backups";
     public const string AdminSystemSetup = "screen.admin.system_setup";
 }
 
@@ -126,6 +127,7 @@ public static class ScreenPermissionCatalog
         [
             new(ScreenPermissions.AdminUsers, "administration", "Navigation_Users"),
             new(ScreenPermissions.AdminRoles, "administration", "Navigation_Roles"),
+            new(ScreenPermissions.AdminBackups, "administration", "Navigation_Backups"),
             new(ScreenPermissions.AdminSystemSetup, "administration", "Roles_Screen_SystemSetup")
         ])
     ];

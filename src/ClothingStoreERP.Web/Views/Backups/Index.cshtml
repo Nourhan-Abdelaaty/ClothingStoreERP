@@ -1,0 +1,295 @@
+@using ClothingStoreERP.Application.Backups
+@model BackupsIndexViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Backups_Title"];
+
+    string FormatSize(long bytes)
+    {
+        if (bytes < 1024) return $"{bytes} B";
+        if (bytes < 1024 * 1024) return $"{bytes / 1024d:0.0} KB";
+        if (bytes < 1024L * 1024 * 1024) return $"{bytes / (1024d * 1024):0.00} MB";
+        return $"{bytes / (1024d * 1024 * 1024):0.00} GB";
+    }
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Backups_Title"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Backups_Title"]</h1>
+            <p class="erp-page-subtitle mb-0">@Localizer["Backups_Subtitle"]</p>
+        </div>
+        <div class="erp-page-actions">
+            <form asp-controller="Backups" asp-action="Create" method="post" class="d-inline">
+                <button type="submit" class="btn btn-primary">
+                    @Localizer["Backups_CreateNow"]
+                </button>
+            </form>
+        </div>
+    </div>
+</header>
+
+@if (TempData["Success"] is string successMessage)
+{
+    <div class="alert alert-success erp-alert mb-4" role="status">@successMessage</div>
+}
+@if (TempData["Warning"] is string warningMessage)
+{
+    <div class="alert alert-warning erp-alert mb-4" role="alert">@warningMessage</div>
+}
+@if (TempData["Error"] is string errorMessage)
+{
+    <div class="alert alert-danger erp-alert mb-4" role="alert">@errorMessage</div>
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card erp-card h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">@Localizer["Backups_DatabaseName"]</div>
+                <div class="fw-semibold text-truncate" dir="ltr">@Model.StorageInfo.DatabaseName</div>
+                @if (!string.IsNullOrWhiteSpace(Model.StorageInfo.SqlServerEdition))
+                {
+                    <div class="text-muted small mt-1 text-truncate" dir="ltr">@Model.StorageInfo.SqlServerEdition</div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card erp-card h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">@Localizer["Backups_LastBackup"]</div>
+                @if (Model.CurrentSettings.LastBackupAtUtc.HasValue)
+                {
+                    <div class="fw-semibold" dir="ltr">
+                        @Model.CurrentSettings.LastBackupAtUtc.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm")
+                    </div>
+                    <div class="mt-1">
+                        @if (Model.CurrentSettings.LastBackupSucceeded == true)
+                        {
+                            <span class="badge bg-success-subtle text-success">@Localizer["Backups_StatusSucceeded"]</span>
+                        }
+                        else if (Model.CurrentSettings.LastBackupSucceeded == false)
+                        {
+                            <span class="badge bg-danger-subtle text-danger">@Localizer["Backups_StatusFailed"]</span>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="fw-semibold text-muted">@Localizer["Backups_NeverRun"]</div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card erp-card h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">@Localizer["Backups_AutoSchedule"]</div>
+                @if (Model.CurrentSettings.Enabled)
+                {
+                    <div class="fw-semibold">
+                        <span class="badge bg-success-subtle text-success">@Localizer["Backups_ScheduleEnabled"]</span>
+                    </div>
+                    <div class="text-muted small mt-1" dir="ltr">@Model.CurrentSettings.DailyRunTime</div>
+                }
+                else
+                {
+                    <div class="fw-semibold">
+                        <span class="badge bg-secondary-subtle text-secondary">@Localizer["Backups_ScheduleDisabled"]</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card erp-card h-100">
+            <div class="card-body">
+                <div class="text-muted small mb-1">@Localizer["Backups_TotalStorage"]</div>
+                <div class="fw-semibold" dir="ltr">@FormatSize(Model.StorageInfo.TotalSizeBytes)</div>
+                <div class="text-muted small mt-1">
+                    @string.Format(Localizer["Backups_TotalCountFormat"].Value, Model.StorageInfo.TotalBackupCount)
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (!Model.StorageInfo.DirectoryAccessible)
+{
+    <div class="alert alert-warning erp-alert mb-4" role="alert">
+        @Localizer["Backups_Error_DirectoryAccessDenied"]
+        <div class="small mt-1" dir="ltr">@Model.StorageInfo.ActiveBackupDirectory</div>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-12 col-xl-8">
+        <div class="card erp-card">
+            <div class="card-header d-flex align-items-center justify-content-between">
+                <h2 class="h6 mb-0">@Localizer["Backups_HistoryTitle"]</h2>
+                <span class="text-muted small text-truncate ms-3" dir="ltr">@Model.StorageInfo.ActiveBackupDirectory</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table erp-table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">@Localizer["Backups_FileName"]</th>
+                            <th scope="col">@Localizer["Backups_CreatedAt"]</th>
+                            <th scope="col">@Localizer["Backups_Size"]</th>
+                            <th scope="col">@Localizer["Backups_Type"]</th>
+                            <th scope="col" class="erp-col-actions">@Localizer["Common_Actions"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Backups.Count == 0)
+                        {
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-4">@Localizer["Backups_NoBackups"]</td>
+                            </tr>
+                        }
+                        else
+                        {
+                            foreach (var item in Model.Backups)
+                            {
+                                <tr>
+                                    <td>
+                                        <div class="fw-semibold text-break" dir="ltr">@item.FileName</div>
+                                        <div class="d-flex flex-wrap gap-1 mt-1">
+                                            @if (item.IsCompressed)
+                                            {
+                                                <span class="badge bg-info-subtle text-info">@Localizer["Backups_CompressedBadge"]</span>
+                                            }
+                                            @if (item.CopiedToSecondary)
+                                            {
+                                                <span class="badge bg-success-subtle text-success">@Localizer["Backups_SecondaryCopiedBadge"]</span>
+                                            }
+                                            @if (!string.IsNullOrWhiteSpace(item.CreatedBy))
+                                            {
+                                                <span class="text-muted small">@item.CreatedBy</span>
+                                            }
+                                        </div>
+                                    </td>
+                                    <td class="text-nowrap" dir="ltr">@item.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                                    <td class="text-nowrap" dir="ltr">@FormatSize(item.SizeBytes)</td>
+                                    <td class="text-nowrap">
+                                        @if (item.TriggerType == BackupTriggerType.Scheduled)
+                                        {
+                                            <span class="badge bg-primary-subtle text-primary">@Localizer["Backups_TypeScheduled"]</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary-subtle text-secondary">@Localizer["Backups_TypeManual"]</span>
+                                        }
+                                    </td>
+                                    <td class="erp-col-actions">
+                                        <div class="erp-row-actions">
+                                            <a class="btn btn-sm btn-outline-primary"
+                                               asp-controller="Backups"
+                                               asp-action="Download"
+                                               asp-route-fileName="@item.FileName">
+                                                @Localizer["Backups_Download"]
+                                            </a>
+                                            <form asp-controller="Backups"
+                                                  asp-action="Delete"
+                                                  method="post"
+                                                  class="d-inline"
+                                                  data-confirm-message="@string.Format(Localizer["Backups_ConfirmDelete"].Value, item.FileName)"
+                                                  data-confirm-title="@Localizer["Common_Delete"]"
+                                                  data-confirm-ok-text="@Localizer["Common_Delete"]"
+                                                  data-confirm-variant="danger">
+                                                <input type="hidden" name="fileName" value="@item.FileName" />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">@Localizer["Common_Delete"]</button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card erp-card mt-4">
+            <div class="card-body">
+                <h2 class="h6 mb-2">@Localizer["Backups_RestoreGuideTitle"]</h2>
+                <p class="text-muted small mb-0">@Localizer["Backups_RestoreGuideBody"]</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-4">
+        <div class="card erp-card">
+            <div class="card-header">
+                <h2 class="h6 mb-0">@Localizer["Backups_SettingsTitle"]</h2>
+            </div>
+            <div class="card-body">
+                <form asp-controller="Backups" asp-action="SaveSettings" method="post">
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" name="Enabled" value="true" id="backupEnabled" @(Model.SettingsForm.Enabled ? "checked" : null) />
+                        <input type="hidden" name="Enabled" value="false" />
+                        <label class="form-check-label fw-semibold" for="backupEnabled">@Localizer["Backups_Setting_Enabled"]</label>
+                        <div class="form-text">@Localizer["Backups_Setting_EnabledHelp"]</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="dailyRunTime">@Localizer["Backups_Setting_DailyRunTime"]</label>
+                        <input class="form-control" type="time" id="dailyRunTime" name="DailyRunTime" value="@Model.SettingsForm.DailyRunTime" required dir="ltr" />
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label" for="retentionDays">@Localizer["Backups_Setting_RetentionDays"]</label>
+                            <input class="form-control" type="number" min="1" max="3650" id="retentionDays" name="RetentionDays" value="@Model.SettingsForm.RetentionDays" required dir="ltr" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label" for="maxBackups">@Localizer["Backups_Setting_MaxBackups"]</label>
+                            <input class="form-control" type="number" min="1" max="500" id="maxBackups" name="MaxBackupsToKeep" value="@Model.SettingsForm.MaxBackupsToKeep" required dir="ltr" />
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="backupDirectory">@Localizer["Backups_Setting_PrimaryDirectory"]</label>
+                        <input class="form-control" type="text" id="backupDirectory" name="BackupDirectory" value="@Model.SettingsForm.BackupDirectory" placeholder="@Model.StorageInfo.ActiveBackupDirectory" dir="ltr" />
+                        <div class="form-text">
+                            @Localizer["Backups_Setting_PrimaryDirectoryHelp"]
+                            @if (!string.IsNullOrWhiteSpace(Model.StorageInfo.InstanceDefaultBackupPath))
+                            {
+                                <div class="mt-1">
+                                    <span>@Localizer["Backups_SqlDefaultPathHint"]:</span>
+                                    <code dir="ltr">@Model.StorageInfo.InstanceDefaultBackupPath</code>
+                                </div>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="secondaryDirectory">@Localizer["Backups_Setting_SecondaryDirectory"]</label>
+                        <input class="form-control" type="text" id="secondaryDirectory" name="SecondaryDirectory" value="@Model.SettingsForm.SecondaryDirectory" placeholder="G:\My Drive\ERPBackups" dir="ltr" />
+                        <div class="form-text">@Localizer["Backups_Setting_SecondaryDirectoryHelp"]</div>
+                    </div>
+
+                    <div class="form-check mb-4">
+                        <input class="form-check-input" type="checkbox" name="CompressToZip" value="true" id="compressToZip" @(Model.SettingsForm.CompressToZip ? "checked" : null) />
+                        <input type="hidden" name="CompressToZip" value="false" />
+                        <label class="form-check-label" for="compressToZip">@Localizer["Backups_Setting_CompressToZip"]</label>
+                        <div class="form-text">
+                            @(Model.StorageInfo.SupportsNativeCompression
+                                ? Localizer["Backups_NativeCompressionActive"]
+                                : Localizer["Backups_Setting_CompressToZipHelp"])
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100">@Localizer["Backups_SaveSettings"]</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

@@ -5592,4 +5592,193 @@
   <data name="Header_Role_User" xml:space="preserve">
     <value>مستخدم</value>
   </data>
+  <data name="Navigation_Backups" xml:space="preserve">
+    <value>النسخ الاحتياطي</value>
+  </data>
+  <data name="Backups_Title" xml:space="preserve">
+    <value>النسخ الاحتياطي لقاعدة البيانات</value>
+  </data>
+  <data name="Backups_Subtitle" xml:space="preserve">
+    <value>إنشاء نسخ احتياطية يدوية، وضبط الجدولة اليومية التلقائية، وسياسة الاحتفاظ، ومجلد النسخ الخارجي.</value>
+  </data>
+  <data name="Backups_CreateNow" xml:space="preserve">
+    <value>إنشاء نسخة احتياطية الآن</value>
+  </data>
+  <data name="Backups_DatabaseName" xml:space="preserve">
+    <value>قاعدة البيانات</value>
+  </data>
+  <data name="Backups_LastBackup" xml:space="preserve">
+    <value>آخر نسخة احتياطية</value>
+  </data>
+  <data name="Backups_StatusSucceeded" xml:space="preserve">
+    <value>ناجحة</value>
+  </data>
+  <data name="Backups_StatusFailed" xml:space="preserve">
+    <value>فشلت</value>
+  </data>
+  <data name="Backups_NeverRun" xml:space="preserve">
+    <value>لا توجد نسخ بعد</value>
+  </data>
+  <data name="Backups_AutoSchedule" xml:space="preserve">
+    <value>النسخ اليومي التلقائي</value>
+  </data>
+  <data name="Backups_ScheduleEnabled" xml:space="preserve">
+    <value>مفعّل</value>
+  </data>
+  <data name="Backups_ScheduleDisabled" xml:space="preserve">
+    <value>غير مفعّل</value>
+  </data>
+  <data name="Backups_TotalStorage" xml:space="preserve">
+    <value>إجمالي مساحة النسخ</value>
+  </data>
+  <data name="Backups_TotalCountFormat" xml:space="preserve">
+    <value>{0} نسخة احتياطية</value>
+  </data>
+  <data name="Backups_HistoryTitle" xml:space="preserve">
+    <value>النسخ الاحتياطية المتاحة</value>
+  </data>
+  <data name="Backups_FileName" xml:space="preserve">
+    <value>اسم الملف</value>
+  </data>
+  <data name="Backups_CreatedAt" xml:space="preserve">
+    <value>تاريخ الإنشاء</value>
+  </data>
+  <data name="Backups_Size" xml:space="preserve">
+    <value>الحجم</value>
+  </data>
+  <data name="Backups_Type" xml:space="preserve">
+    <value>النوع</value>
+  </data>
+  <data name="Backups_NoBackups" xml:space="preserve">
+    <value>لا توجد ملفات نسخ احتياطي في المجلد الحالي حتى الآن.</value>
+  </data>
+  <data name="Backups_CompressedBadge" xml:space="preserve">
+    <value>مضغوطة</value>
+  </data>
+  <data name="Backups_SecondaryCopiedBadge" xml:space="preserve">
+    <value>نسخة خارجية</value>
+  </data>
+  <data name="Backups_TypeScheduled" xml:space="preserve">
+    <value>تلقائية</value>
+  </data>
+  <data name="Backups_TypeManual" xml:space="preserve">
+    <value>يدوية</value>
+  </data>
+  <data name="Backups_Download" xml:space="preserve">
+    <value>تحميل</value>
+  </data>
+  <data name="Backups_ConfirmDelete" xml:space="preserve">
+    <value>هل أنت متأكد من حذف ملف النسخة الاحتياطية '{0}' نهائيًا؟</value>
+  </data>
+  <data name="Backups_RestoreGuideTitle" xml:space="preserve">
+    <value>طريقة الاستعادة الآمنة (Restore)</value>
+  </data>
+  <data name="Backups_RestoreGuideBody" xml:space="preserve">
+    <value>حفاظًا على سلامة البيانات، تتم الاستعادة من خارج تطبيق الويب عبر SQL Server Management Studio (SSMS): إذا كان الملف بصيغة .zip فك الضغط أولًا لاستخراج ملف .bak، ثم كليك يمين على Databases &gt; Restore Database &gt; Device واختر الملف، ويُنصح بتجربة الاستعادة دوريًا على قاعدة بيانات تجريبية منفصلة.</value>
+  </data>
+  <data name="Backups_SettingsTitle" xml:space="preserve">
+    <value>إعدادات النسخ والجدولة</value>
+  </data>
+  <data name="Backups_Setting_Enabled" xml:space="preserve">
+    <value>تفعيل النسخ الاحتياطي اليومي التلقائي</value>
+  </data>
+  <data name="Backups_Setting_EnabledHelp" xml:space="preserve">
+    <value>يتم أخذ نسخة واحدة يوميًا تلقائيًا أثناء تشغيل التطبيق.</value>
+  </data>
+  <data name="Backups_Setting_DailyRunTime" xml:space="preserve">
+    <value>وقت التشغيل اليومي (بتوقيت السيرفر)</value>
+  </data>
+  <data name="Backups_Setting_RetentionDays" xml:space="preserve">
+    <value>الاحتفاظ (بالأيام)</value>
+  </data>
+  <data name="Backups_Setting_MaxBackups" xml:space="preserve">
+    <value>أقصى عدد للنسخ</value>
+  </data>
+  <data name="Backups_Setting_PrimaryDirectory" xml:space="preserve">
+    <value>مجلد الحفظ الرئيسي</value>
+  </data>
+  <data name="Backups_Setting_PrimaryDirectoryHelp" xml:space="preserve">
+    <value>اتركه فارغًا لاستخدام مجلد App_Data\Backups الافتراضي. يجب أن يمتلك حساب خدمة SQL Server صلاحية الكتابة على هذا المجلد.</value>
+  </data>
+  <data name="Backups_SqlDefaultPathHint" xml:space="preserve">
+    <value>المسار الافتراضي لـ SQL Server</value>
+  </data>
+  <data name="Backups_Setting_SecondaryDirectory" xml:space="preserve">
+    <value>مجلد النسخ الخارجي / السحابي (اختياري)</value>
+  </data>
+  <data name="Backups_Setting_SecondaryDirectoryHelp" xml:space="preserve">
+    <value>تُنسخ كل نسخة جديدة تلقائيًا هنا أيضًا (مثل مجلد Google Drive أو OneDrive أو فلاشة).</value>
+  </data>
+  <data name="Backups_Setting_CompressToZip" xml:space="preserve">
+    <value>ضغط النسخ بصيغة .zip (لنسخة Express)</value>
+  </data>
+  <data name="Backups_Setting_CompressToZipHelp" xml:space="preserve">
+    <value>يوفر مساحة التخزين ويسرّع التحميل عندما لا يدعم SQL Server الضغط المدمج.</value>
+  </data>
+  <data name="Backups_NativeCompressionActive" xml:space="preserve">
+    <value>نسخة SQL Server الحالية تستخدم الضغط المدمج تلقائيًا.</value>
+  </data>
+  <data name="Backups_SaveSettings" xml:space="preserve">
+    <value>حفظ الإعدادات</value>
+  </data>
+  <data name="Backups_CreatedSuccess" xml:space="preserve">
+    <value>تم إنشاء النسخة الاحتياطية بنجاح: {0}</value>
+  </data>
+  <data name="Backups_RetentionCleaned" xml:space="preserve">
+    <value>(تم حذف {0} نسخة قديمة حسب سياسة الاحتفاظ.)</value>
+  </data>
+  <data name="Backups_DeletedSuccess" xml:space="preserve">
+    <value>تم حذف ملف النسخة الاحتياطية بنجاح.</value>
+  </data>
+  <data name="Backups_SettingsSavedSuccess" xml:space="preserve">
+    <value>تم حفظ إعدادات النسخ الاحتياطي بنجاح.</value>
+  </data>
+  <data name="Backups_Warning_SecondaryCopyFailed" xml:space="preserve">
+    <value>تمت النسخة الرئيسية بنجاح، لكن تعذر نسخها إلى المجلد الخارجي/السحابي. يُرجى التأكد من المسار وإمكانية الوصول إليه.</value>
+  </data>
+  <data name="Backups_Error_Generic" xml:space="preserve">
+    <value>تعذر إتمام عملية النسخ الاحتياطي.</value>
+  </data>
+  <data name="Backups_Error_AlreadyRunning" xml:space="preserve">
+    <value>توجد عملية نسخ احتياطي جارية حاليًا. يُرجى الانتظار لحظات ثم المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Backups_Error_DirectoryAccessDenied" xml:space="preserve">
+    <value>تعذر الوصول إلى مجلد النسخ الاحتياطي أو إنشائه. تأكد من صلاحيات المجلد.</value>
+  </data>
+  <data name="Backups_Error_SqlServerWriteDenied" xml:space="preserve">
+    <value>لا يمتلك SQL Server صلاحية الكتابة على مجلد النسخ الاحتياطي. امنح حساب خدمة SQL Server صلاحية الكتابة أو استخدم المسار الافتراضي لـ SQL Server.</value>
+  </data>
+  <data name="Backups_Error_SqlBackupFailed" xml:space="preserve">
+    <value>فشل SQL Server في إنشاء النسخة الاحتياطية لقاعدة البيانات.</value>
+  </data>
+  <data name="Backups_Error_InvalidFileName" xml:space="preserve">
+    <value>اسم ملف النسخة الاحتياطية غير صالح.</value>
+  </data>
+  <data name="Backups_Error_NotFound" xml:space="preserve">
+    <value>ملف النسخة الاحتياطية المطلوب غير موجود.</value>
+  </data>
+  <data name="Backups_Error_DeleteFailed" xml:space="preserve">
+    <value>تعذر حذف ملف النسخة الاحتياطية.</value>
+  </data>
+  <data name="Backups_Error_InvalidSettings" xml:space="preserve">
+    <value>يُرجى مراجعة قيم إعدادات النسخ الاحتياطي والمحاولة مرة أخرى.</value>
+  </data>
+  <data name="Backups_Error_InvalidDailyRunTime" xml:space="preserve">
+    <value>وقت التشغيل اليومي يجب أن يكون بصيغة HH:mm (مثال: 02:00).</value>
+  </data>
+  <data name="Backups_Error_InvalidRetentionDays" xml:space="preserve">
+    <value>عدد أيام الاحتفاظ يجب أن يكون بين 1 و 3650.</value>
+  </data>
+  <data name="Backups_Error_InvalidMaxBackups" xml:space="preserve">
+    <value>أقصى عدد للنسخ يجب أن يكون بين 1 و 500.</value>
+  </data>
+  <data name="Backups_Error_InvalidBackupDirectory" xml:space="preserve">
+    <value>مجلد الحفظ الرئيسي يجب أن يكون مسارًا كاملًا صحيحًا.</value>
+  </data>
+  <data name="Backups_Error_InvalidSecondaryDirectory" xml:space="preserve">
+    <value>مجلد النسخ الخارجي/السحابي يجب أن يكون مسارًا كاملًا صحيحًا.</value>
+  </data>
+  <data name="Backups_Error_SettingsSaveFailed" xml:space="preserve">
+    <value>تعذر حفظ إعدادات النسخ الاحتياطي على القرص.</value>
+  </data>
 </root>
