@@ -13,8 +13,8 @@ namespace ClothingStoreERP.Infrastructure.Inventory;
 internal sealed class DefaultWarehouseProvisioner : IDefaultWarehouseSetupWorkflow
 {
     public const string DefaultWarehouseCode = "MAIN";
-    public const string DefaultWarehouseName = "Main Warehouse";
-    private const string AppLockResource = "ClothingStoreERP:INV-001:DefaultWarehouse";
+    public const string DefaultWarehouseName = "المخزن الرئيسي";
+    internal const string AppLockResource = "ClothingStoreERP:INV-001:DefaultWarehouse";
     private const int AppLockTimeoutMs = 30000;
 
     private readonly ApplicationDbContext _dbContext;
@@ -108,11 +108,14 @@ internal sealed class DefaultWarehouseProvisioner : IDefaultWarehouseSetupWorkfl
                     return new DefaultWarehouseProvisioningResult(DefaultWarehouseProvisioningOutcome.Conflict);
                 }
 
+                var adminUserId = await ResolveInitialAdminUserIdAsync(cancellationToken);
+
                 var warehouse = Warehouse.Create(
                     DefaultWarehouseCode,
                     DefaultWarehouseName,
                     isDefault: true,
-                    isActive: true);
+                    isActive: true,
+                    responsibleUserId: adminUserId);
 
                 _dbContext.Warehouses.Add(warehouse);
                 await _dbContext.SaveChangesAsync(cancellationToken);
@@ -159,6 +162,30 @@ internal sealed class DefaultWarehouseProvisioner : IDefaultWarehouseSetupWorkfl
             InventoryOutcome.Conflict => new DefaultWarehouseProvisioningResult(DefaultWarehouseProvisioningOutcome.Conflict),
             _ => new DefaultWarehouseProvisioningResult(DefaultWarehouseProvisioningOutcome.Failure)
         };
+
+    private async Task<string?> ResolveInitialAdminUserIdAsync(CancellationToken cancellationToken)
+    {
+        var adminRoleId = await _dbContext.Roles
+            .AsNoTracking()
+            .Where(r => r.NormalizedName == "ADMIN")
+            .Select(r => r.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (adminRoleId is null)
+        {
+            return null;
+        }
+
+        return await _dbContext.UserRoles
+            .AsNoTracking()
+            .Where(ur => ur.RoleId == adminRoleId)
+            .Join(
+                _dbContext.Users.AsNoTracking().Where(u => u.IsActive),
+                ur => ur.UserId,
+                u => u.Id,
+                (ur, u) => u.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
 
     private async Task<InventoryResult> AcquireDefaultWarehouseLockAsync(
         IDbContextTransaction transaction,

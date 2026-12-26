@@ -1,3 +1,4 @@
+using ClothingStoreERP.Domain.Inventory;
 using ClothingStoreERP.Domain.Purchasing;
 using ClothingStoreERP.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -139,6 +140,15 @@ internal sealed class PurchaseInvoiceConfiguration : IEntityTypeConfiguration<Pu
         builder.HasOne<Supplier>()
             .WithMany()
             .HasForeignKey(invoice => invoice.SupplierId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Property(invoice => invoice.WarehouseId).IsRequired();
+        builder.HasIndex(invoice => invoice.WarehouseId)
+            .HasDatabaseName("IX_PurchaseInvoices_WarehouseId");
+        builder.HasOne<Warehouse>()
+            .WithMany()
+            .HasForeignKey(invoice => invoice.WarehouseId)
             .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
 

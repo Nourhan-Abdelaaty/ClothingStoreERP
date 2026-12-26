@@ -106,6 +106,54 @@ public sealed class InventoryUseCasesTests
     }
 
     [Fact]
+    public async Task CreateAndUpdateWarehouseValidateFieldsAndNormalizeOptionalResponsibleUser()
+    {
+        var store = new FakeInventoryStore();
+        var useCases = new InventoryUseCases(store, TimeProvider.System);
+
+        var invalidCreate = await useCases.CreateWarehouseAsync(new CreateWarehouseInput("  ", "  ", new string('U', Warehouse.UserIdMaxLength + 1)));
+        Assert.Equal(InventoryOutcome.ValidationFailed, invalidCreate.Outcome);
+        Assert.Equal(3, invalidCreate.Errors!.Count);
+        Assert.Equal(0, store.CallCount);
+
+        var validCreate = await useCases.CreateWarehouseAsync(new CreateWarehouseInput("  wh-2  ", "  مخزن فرعي  ", "   "));
+        Assert.Equal(InventoryOutcome.Succeeded, validCreate.Outcome);
+        Assert.Equal("wh-2", store.LastCreateWarehouseInput!.Code);
+        Assert.Equal("مخزن فرعي", store.LastCreateWarehouseInput.Name);
+        Assert.Null(store.LastCreateWarehouseInput.ResponsibleUserId);
+
+        var emptyUpdate = await useCases.UpdateWarehouseAsync(new UpdateWarehouseInput(Guid.Empty, "WH-2", "Name", null));
+        Assert.Equal(InventoryOutcome.NotFound, emptyUpdate.Outcome);
+
+        var validUpdate = await useCases.UpdateWarehouseAsync(new UpdateWarehouseInput(Guid.NewGuid(), "  WH-2  ", "  Updated  ", "  user-1  "));
+        Assert.Equal(InventoryOutcome.Succeeded, validUpdate.Outcome);
+        Assert.Equal("WH-2", store.LastUpdateWarehouseInput!.Code);
+        Assert.Equal("Updated", store.LastUpdateWarehouseInput.Name);
+        Assert.Equal("user-1", store.LastUpdateWarehouseInput.ResponsibleUserId);
+    }
+
+    [Fact]
+    public async Task CreateStockTransferValidatesDifferentWarehousesAndLines()
+    {
+        var store = new FakeInventoryStore();
+        var useCases = new InventoryUseCases(store, TimeProvider.System);
+        var whId = Guid.NewGuid();
+        var varId = Guid.NewGuid();
+
+        var sameWh = await useCases.CreateStockTransferAsync(
+            new CreateStockTransferInput(whId, whId, new DateOnly(2026, 12, 26), [new StockTransferLineInput(varId, 2m)]),
+            "admin-1");
+        Assert.Equal(InventoryOutcome.ValidationFailed, sameWh.Outcome);
+        Assert.Contains(sameWh.Errors!, e => e.Code == "SameSourceAndDestinationWarehouse");
+
+        var valid = await useCases.CreateStockTransferAsync(
+            new CreateStockTransferInput(whId, Guid.NewGuid(), new DateOnly(2026, 12, 26), [new StockTransferLineInput(varId, 2m)], PostImmediately: true),
+            "admin-1");
+        Assert.Equal(InventoryOutcome.Succeeded, valid.Outcome);
+        Assert.Equal(2, store.CallCount); // draft + post
+    }
+
+    [Fact]
     public async Task PostOpeningBalanceBatchValidatesEmptyDuplicateAndScaleAndStampsSingleTimestamp()
     {
         var store = new FakeInventoryStore();
@@ -293,6 +341,84 @@ public sealed class InventoryUseCasesTests
         public Task<InventoryResult<WarehouseOptionResult?>> GetDefaultWarehouseAsync(CancellationToken cancellationToken) =>
             Task.FromResult(InventoryResult<WarehouseOptionResult?>.Success(null));
 
+        public Task<InventoryResult<IReadOnlyList<WarehouseSummaryResult>>> ListWarehousesAsync(CancellationToken cancellationToken)
+        {
+            CallCount++;
+            if (ThrowCancellation) throw new OperationCanceledException();
+            return Task.FromResult(InventoryResult<IReadOnlyList<WarehouseSummaryResult>>.Success([]));
+        }
+
+        public Task<InventoryResult<WarehouseSummaryResult>> GetWarehouseAsync(Guid warehouseId, CancellationToken cancellationToken)
+        {
+            CallCount++;
+            if (ThrowCancellation) throw new OperationCanceledException();
+            return Task.FromResult(InventoryResult<WarehouseSummaryResult>.NotFound("WarehouseNotFound"));
+        }
+
+        public Task<InventoryResult<IReadOnlyList<WarehouseUserOptionResult>>> ListWarehouseResponsibleUserOptionsAsync(string? includeUserId, CancellationToken cancellationToken)
+        {
+            CallCount++;
+            if (ThrowCancellation) throw new OperationCanceledException();
+            return Task.FromResult(InventoryResult<IReadOnlyList<WarehouseUserOptionResult>>.Success([]));
+        }
+
+        public CreateWarehouseInput? LastCreateWarehouseInput { get; private set; }
+        public UpdateWarehouseInput? LastUpdateWarehouseInput { get; private set; }
+
+        public Task<InventoryResult<Guid>> CreateWarehouseAsync(CreateWarehouseInput input, CancellationToken cancellationToken)
+        {
+            CallCount++;
+            LastCreateWarehouseInput = input;
+            if (ThrowCancellation) throw new OperationCanceledException();
+            return Task.FromResult(InventoryResult<Guid>.Success(Guid.NewGuid()));
+        }
+
+        public Task<InventoryResult> UpdateWarehouseAsync(UpdateWarehouseInput input, CancellationToken cancellationToken)
+        {
+            CallCount++;
+            LastUpdateWarehouseInput = input;
+            if (ThrowCancellation) throw new OperationCanceledException();
+            return Task.FromResult(InventoryResult.Success());
+        }
+
+        public Task<InventoryResult> SetWarehouseActiveAsync(Guid warehouseId, bool isActive, CancellationToken cancellationToken)
+        {
+            CallCount++;
+            if (ThrowCancellation) throw new OperationCanceledException();
+            return Task.FromResult(InventoryResult.Success());
+        }
+
+        public Task<InventoryResult> SetDefaultWarehouseAsync(Guid warehouseId, CancellationToken cancellationToken)
+        {
+            CallCount++;
+            if (ThrowCancellation) throw new OperationCanceledException();
+            return Task.FromResult(InventoryResult.Success());
+        }
+
+        public Task<InventoryResult<PagedResult<StockTransferSummaryResult>>> ListStockTransfersAsync(StockTransferStatus? status, Guid? warehouseId, int pageNumber, int pageSize, CancellationToken cancellationToken) =>
+            Task.FromResult(InventoryResult<PagedResult<StockTransferSummaryResult>>.Success(new PagedResult<StockTransferSummaryResult>([], pageNumber, pageSize, 0)));
+
+        public Task<InventoryResult<StockTransferDetailResult>> GetStockTransferAsync(Guid transferId, CancellationToken cancellationToken) =>
+            Task.FromResult(InventoryResult<StockTransferDetailResult>.NotFound("StockTransferNotFound"));
+
+        public Task<InventoryResult<Guid>> CreateStockTransferDraftAsync(CreateStockTransferInput input, string createdByUserId, DateTimeOffset operationTimestampUtc, CancellationToken cancellationToken)
+        {
+            CallCount++;
+            return Task.FromResult(InventoryResult<Guid>.Success(Guid.NewGuid()));
+        }
+
+        public Task<InventoryResult> ExecuteStockTransferPostingAsync(Guid transferId, string postedByUserId, DateTimeOffset operationTimestampUtc, CancellationToken cancellationToken)
+        {
+            CallCount++;
+            return Task.FromResult(InventoryResult.Success());
+        }
+
+        public Task<InventoryResult> CancelStockTransferAsync(Guid transferId, string cancelledByUserId, DateTimeOffset operationTimestampUtc, CancellationToken cancellationToken)
+        {
+            CallCount++;
+            return Task.FromResult(InventoryResult.Success());
+        }
+
         public Task<InventoryResult<PagedResult<VariantStockResult>>> SearchBalancesAsync(StockBalanceSearchCriteria criteria, CancellationToken cancellationToken)
         {
             CallCount++;
@@ -324,7 +450,7 @@ public sealed class InventoryUseCasesTests
                 new PagedResult<StockMovementResult>([], criteria.PageNumber, criteria.PageSize, 0)));
         }
 
-        public Task<InventoryResult<PagedResult<OpeningBalanceBatchSummaryResult>>> ListOpeningBalanceBatchesAsync(int pageNumber, int pageSize, CancellationToken cancellationToken)
+        public Task<InventoryResult<PagedResult<OpeningBalanceBatchSummaryResult>>> ListOpeningBalanceBatchesAsync(int pageNumber, int pageSize, CancellationToken cancellationToken, Guid? warehouseId = null)
         {
             CallCount++;
             if (ThrowCancellation) throw new OperationCanceledException();

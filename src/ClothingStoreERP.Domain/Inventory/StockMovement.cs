@@ -13,6 +13,8 @@ public sealed class StockMovement
     public const string DefaultPurchaseReturnReason = "Purchase return";
     public const string DefaultSalesIssueReason = "Sales invoice issue";
     public const string DefaultSalesReturnReason = "Sales return";
+    public const string DefaultTransferOutReason = "Stock transfer out";
+    public const string DefaultTransferInReason = "Stock transfer in";
 
     private StockMovement()
     {
@@ -40,6 +42,7 @@ public sealed class StockMovement
         Guid? purchaseReturnId,
         Guid? salesInvoiceId,
         Guid? salesReturnId,
+        Guid? stockTransferId,
         DateTimeOffset occurredAtUtc,
         string performedByUserId)
     {
@@ -61,6 +64,7 @@ public sealed class StockMovement
         PurchaseReturnId = purchaseReturnId;
         SalesInvoiceId = salesInvoiceId;
         SalesReturnId = salesReturnId;
+        StockTransferId = stockTransferId;
         OccurredAtUtc = occurredAtUtc;
         PerformedByUserId = performedByUserId;
     }
@@ -100,6 +104,8 @@ public sealed class StockMovement
     public Guid? SalesInvoiceId { get; private set; }
 
     public Guid? SalesReturnId { get; private set; }
+
+    public Guid? StockTransferId { get; private set; }
 
     public DateTimeOffset OccurredAtUtc { get; private set; }
 
@@ -191,6 +197,7 @@ public sealed class StockMovement
             purchaseReturnId: null,
             salesInvoiceId: null,
             salesReturnId: null,
+            stockTransferId: null,
             occurredAtUtc,
             performedByUserId), cost);
     }
@@ -230,6 +237,7 @@ public sealed class StockMovement
             purchaseReturnId: null,
             salesInvoiceId: null,
             salesReturnId: null,
+            stockTransferId: null,
             occurredAtUtc,
             performedByUserId), cost, adjustmentCategory);
     }
@@ -274,6 +282,7 @@ public sealed class StockMovement
             purchaseReturnId: null,
             salesInvoiceId: null,
             salesReturnId: null,
+            stockTransferId: null,
             occurredAtUtc,
             performedByUserId), cost);
     }
@@ -317,6 +326,7 @@ public sealed class StockMovement
             purchaseReturnId: null,
             salesInvoiceId: null,
             salesReturnId: null,
+            stockTransferId: null,
             occurredAtUtc,
             performedByUserId), cost);
     }
@@ -360,6 +370,7 @@ public sealed class StockMovement
             purchaseReturnId,
             salesInvoiceId: null,
             salesReturnId: null,
+            stockTransferId: null,
             occurredAtUtc,
             performedByUserId), cost);
     }
@@ -403,6 +414,7 @@ public sealed class StockMovement
             purchaseReturnId: null,
             salesInvoiceId,
             salesReturnId: null,
+            stockTransferId: null,
             occurredAtUtc,
             performedByUserId), cost);
     }
@@ -446,6 +458,95 @@ public sealed class StockMovement
             purchaseReturnId: null,
             salesInvoiceId: null,
             salesReturnId,
+            stockTransferId: null,
+            occurredAtUtc,
+            performedByUserId), cost);
+    }
+
+    public static StockMovement CreateTransferOut(
+        Guid warehouseId,
+        Guid productId,
+        Guid productVariantId,
+        string skuSnapshot,
+        decimal quantity,
+        decimal balanceAfter,
+        Guid stockTransferId,
+        DateTimeOffset occurredAtUtc,
+        string performedByUserId,
+        string? reason = null,
+        string? notes = null,
+        StockMovementCostResult? cost = null)
+    {
+        if (stockTransferId == Guid.Empty)
+        {
+            throw new ArgumentException("Stock Transfer ID cannot be empty.", nameof(stockTransferId));
+        }
+
+        var resolvedReason = string.IsNullOrWhiteSpace(reason) ? DefaultTransferOutReason : reason;
+
+        return ApplyInitialCost(CreateInternal(
+            warehouseId,
+            productId,
+            productVariantId,
+            skuSnapshot,
+            StockMovementType.TransferOut,
+            StockMovementDirection.Decrease,
+            quantity,
+            balanceAfter,
+            StockMovementSource.StockTransfer,
+            resolvedReason,
+            notes,
+            openingBalanceBatchId: null,
+            stocktakeSessionId: null,
+            purchaseInvoiceId: null,
+            purchaseReturnId: null,
+            salesInvoiceId: null,
+            salesReturnId: null,
+            stockTransferId,
+            occurredAtUtc,
+            performedByUserId), cost);
+    }
+
+    public static StockMovement CreateTransferIn(
+        Guid warehouseId,
+        Guid productId,
+        Guid productVariantId,
+        string skuSnapshot,
+        decimal quantity,
+        decimal balanceAfter,
+        Guid stockTransferId,
+        DateTimeOffset occurredAtUtc,
+        string performedByUserId,
+        string? reason = null,
+        string? notes = null,
+        StockMovementCostResult? cost = null)
+    {
+        if (stockTransferId == Guid.Empty)
+        {
+            throw new ArgumentException("Stock Transfer ID cannot be empty.", nameof(stockTransferId));
+        }
+
+        var resolvedReason = string.IsNullOrWhiteSpace(reason) ? DefaultTransferInReason : reason;
+
+        return ApplyInitialCost(CreateInternal(
+            warehouseId,
+            productId,
+            productVariantId,
+            skuSnapshot,
+            StockMovementType.TransferIn,
+            StockMovementDirection.Increase,
+            quantity,
+            balanceAfter,
+            StockMovementSource.StockTransfer,
+            resolvedReason,
+            notes,
+            openingBalanceBatchId: null,
+            stocktakeSessionId: null,
+            purchaseInvoiceId: null,
+            purchaseReturnId: null,
+            salesInvoiceId: null,
+            salesReturnId: null,
+            stockTransferId,
             occurredAtUtc,
             performedByUserId), cost);
     }
@@ -468,6 +569,7 @@ public sealed class StockMovement
         Guid? purchaseReturnId,
         Guid? salesInvoiceId,
         Guid? salesReturnId,
+        Guid? stockTransferId,
         DateTimeOffset occurredAtUtc,
         string performedByUserId)
     {
@@ -544,6 +646,7 @@ public sealed class StockMovement
             purchaseReturnId,
             salesInvoiceId,
             salesReturnId,
+            stockTransferId,
             occurredAtUtc,
             trimmedUserId);
     }

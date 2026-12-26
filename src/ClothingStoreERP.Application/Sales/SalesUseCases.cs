@@ -23,6 +23,7 @@ public sealed class SalesUseCases : ISalesUseCases
 
     public async Task<SalesResult<VariantLookupResult>> LookupVariantAsync(
         string query,
+        Guid? warehouseId = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -33,7 +34,7 @@ public sealed class SalesUseCases : ISalesUseCases
                     new SalesError("QueryRequired", nameof(query), "SKU or barcode query is required."));
             }
 
-            var result = await _store.LookupVariantAsync(query.Trim(), cancellationToken);
+            var result = await _store.LookupVariantAsync(query.Trim(), warehouseId, cancellationToken);
             return EnsureSucceededHasValue(result);
         }
         catch (OperationCanceledException)

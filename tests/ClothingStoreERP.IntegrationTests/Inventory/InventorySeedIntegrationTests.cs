@@ -197,7 +197,7 @@ public sealed class InventorySeedIntegrationTests
             var defaultWarehouses = await db.Warehouses.AsNoTracking().Where(w => w.IsDefault).ToListAsync();
             var warehouse = Assert.Single(defaultWarehouses);
             Assert.Equal("MAIN", warehouse.Code);
-            Assert.Equal("Main Warehouse", warehouse.Name);
+            Assert.Equal("المخزن الرئيسي", warehouse.Name);
             Assert.True(warehouse.IsActive);
 
             var workflow = scope.ServiceProvider.GetRequiredService<IDefaultWarehouseSetupWorkflow>();

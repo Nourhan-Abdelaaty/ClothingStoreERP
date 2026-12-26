@@ -20,6 +20,8 @@ public static class ScreenPermissions
     public const string InventoryMovements = "screen.inventory.movements";
     public const string InventoryStocktakes = "screen.inventory.stocktakes";
     public const string InventoryOpeningBalances = "screen.inventory.opening_balances";
+    public const string InventoryTransfers = "screen.inventory.transfers";
+    public const string InventoryWarehouses = "screen.inventory.warehouses";
 
     // Purchasing
     public const string PurchasingInvoices = "screen.purchasing.invoices";
@@ -88,7 +90,9 @@ public static class ScreenPermissionCatalog
             new(ScreenPermissions.InventoryBalances, "inventory", "Inventory_BalancesTitle"),
             new(ScreenPermissions.InventoryMovements, "inventory", "Inventory_MovementsTitle"),
             new(ScreenPermissions.InventoryStocktakes, "inventory", "Inventory_StocktakesTitle"),
-            new(ScreenPermissions.InventoryOpeningBalances, "inventory", "Inventory_OpeningBalancesTitle")
+            new(ScreenPermissions.InventoryTransfers, "inventory", "Inventory_TransfersTitle"),
+            new(ScreenPermissions.InventoryOpeningBalances, "inventory", "Inventory_OpeningBalancesTitle"),
+            new(ScreenPermissions.InventoryWarehouses, "inventory", "Inventory_WarehousesTitle")
         ]),
         new("purchasing", "Purchasing_Title",
         [

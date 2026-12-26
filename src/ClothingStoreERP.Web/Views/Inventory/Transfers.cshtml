@@ -1,0 +1,141 @@
+@model StockTransferListViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Inventory_TransfersTitle"];
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Inventory" asp-action="Index">@Localizer["Inventory_Title"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Inventory_TransfersTitle"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Inventory_TransfersTitle"]</h1>
+            <p class="erp-page-subtitle">@Localizer["Inventory_TransfersSubtitle"]</p>
+        </div>
+        <a class="btn btn-primary" asp-controller="Inventory" asp-action="CreateTransfer">@Localizer["Inventory_NewTransfer"]</a>
+    </div>
+</header>
+
+<nav class="erp-module-tabs" aria-label="@Localizer["Inventory_Title"]">
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Index">@Localizer["Inventory_BalancesTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Movements">@Localizer["Inventory_MovementsTitle"]</a>
+    <a class="erp-module-tab active" asp-controller="Inventory" asp-action="Transfers" aria-current="true">@Localizer["Inventory_TransfersTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="OpeningBalances">@Localizer["Inventory_OpeningBalancesTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Stocktakes">@Localizer["Inventory_StocktakesTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Warehouses">@Localizer["Inventory_WarehousesTitle"]</a>
+</nav>
+
+<partial name="_InventoryAlerts" />
+
+<form asp-controller="Inventory" asp-action="Transfers" method="get" class="erp-filter-panel mb-4">
+    <div class="erp-filter-primary">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label asp-for="WarehouseId" class="form-label">@Localizer["Inventory_Warehouse"]</label>
+                <select asp-for="WarehouseId" class="form-select">
+                    <option value="">@Localizer["Inventory_AllWarehouses"]</option>
+                    @foreach (var wh in Model.Warehouses)
+                    {
+                        <option value="@wh.Id">@wh.Name (@wh.Code)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="Status" class="form-label">@Localizer["Inventory_Status"]</label>
+                <select asp-for="Status" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    <option value="@StockTransferStatus.Draft">@Localizer["Inventory_TransferStatus_Draft"]</option>
+                    <option value="@StockTransferStatus.Posted">@Localizer["Inventory_TransferStatus_Posted"]</option>
+                    <option value="@StockTransferStatus.Cancelled">@Localizer["Inventory_TransferStatus_Cancelled"]</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
+                <a class="btn btn-outline-secondary" asp-controller="Inventory" asp-action="Transfers">@Localizer["Common_Clear"]</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<section class="erp-panel">
+    @if (Model.Results.Items.Count == 0)
+    {
+        <div class="erp-empty-state">
+            <p class="erp-empty-body mb-3">@Localizer["Inventory_NoTransfers"]</p>
+            <a class="btn btn-primary" asp-controller="Inventory" asp-action="CreateTransfer">@Localizer["Inventory_NewTransfer"]</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table erp-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>@Localizer["Inventory_Transfer_Number"]</th>
+                        <th>@Localizer["Inventory_Transfer_Date"]</th>
+                        <th>@Localizer["Inventory_Transfer_FromWarehouse"]</th>
+                        <th>@Localizer["Inventory_Transfer_ToWarehouse"]</th>
+                        <th class="text-end">@Localizer["Inventory_Transfer_LineCount"]</th>
+                        <th class="text-end">@Localizer["Inventory_Transfer_TotalQty"]</th>
+                        <th class="text-end">@Localizer["Inventory_TotalValue"]</th>
+                        <th>@Localizer["Inventory_Status"]</th>
+                        <th class="text-end">@Localizer["Inventory_Warehouse_Actions"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in Model.Results.Items)
+                    {
+                        var badgeClass = item.Status switch
+                        {
+                            StockTransferStatus.Posted => "bg-success-subtle text-success",
+                            StockTransferStatus.Cancelled => "bg-secondary-subtle text-secondary",
+                            _ => "bg-warning-subtle text-warning-emphasis"
+                        };
+                        var statusText = item.Status switch
+                        {
+                            StockTransferStatus.Posted => Localizer["Inventory_TransferStatus_Posted"].Value,
+                            StockTransferStatus.Cancelled => Localizer["Inventory_TransferStatus_Cancelled"].Value,
+                            _ => Localizer["Inventory_TransferStatus_Draft"].Value
+                        };
+                        <tr>
+                            <td class="fw-medium" dir="ltr">@item.TransferNumber</td>
+                            <td dir="ltr">@item.TransferDate.ToString("yyyy-MM-dd")</td>
+                            <td>@item.FromWarehouseName <span class="text-muted small" dir="ltr">(@item.FromWarehouseCode)</span></td>
+                            <td>@item.ToWarehouseName <span class="text-muted small" dir="ltr">(@item.ToWarehouseCode)</span></td>
+                            <td class="text-end" dir="ltr">@item.LineCount</td>
+                            <td class="text-end" dir="ltr">@item.TotalQuantity.ToString("0.###")</td>
+                            <td class="text-end" dir="ltr">@item.TotalCost.ToString("N2")</td>
+                            <td><span class="badge @badgeClass">@statusText</span></td>
+                            <td class="text-end">
+                                <a class="btn btn-sm btn-outline-primary" asp-controller="Inventory" asp-action="TransferDetails" asp-route-id="@item.Id">
+                                    @Localizer["Common_Details"]
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.TotalPages > 1)
+        {
+            <div class="erp-panel-footer d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <span class="small text-muted">@string.Format(Localizer["Inventory_PageIndicator"].Value, Model.Results.PageNumber, Model.TotalPages, Model.Results.TotalCount)</span>
+                <div class="d-flex gap-2">
+                    @if (Model.Results.PageNumber > 1)
+                    {
+                        <a class="btn btn-sm btn-outline-secondary" asp-controller="Inventory" asp-action="Transfers" asp-route-status="@Model.Status" asp-route-warehouseId="@Model.WarehouseId" asp-route-pageNumber="@(Model.Results.PageNumber - 1)" asp-route-pageSize="@Model.PageSize">@Localizer["Inventory_PreviousPage"]</a>
+                    }
+                    @if (Model.Results.PageNumber < Model.TotalPages)
+                    {
+                        <a class="btn btn-sm btn-outline-secondary" asp-controller="Inventory" asp-action="Transfers" asp-route-status="@Model.Status" asp-route-warehouseId="@Model.WarehouseId" asp-route-pageNumber="@(Model.Results.PageNumber + 1)" asp-route-pageSize="@Model.PageSize">@Localizer["Inventory_NextPage"]</a>
+                    }
+                </div>
+            </div>
+        }
+    }
+</section>

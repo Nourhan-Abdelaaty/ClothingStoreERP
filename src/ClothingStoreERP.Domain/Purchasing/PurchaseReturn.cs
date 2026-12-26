@@ -53,6 +53,8 @@ public sealed class PurchaseReturn
 
     public Guid SupplierId { get; private set; }
 
+    public Guid WarehouseId { get; private set; }
+
     public DateOnly ReturnDate { get; private set; }
 
     public PurchaseReturnStatus Status { get; private set; }
@@ -164,6 +166,18 @@ public sealed class PurchaseReturn
 
         _lines.Clear();
         _lines.AddRange(lineList);
+    }
+
+    public void SetWarehouse(Guid warehouseId)
+    {
+        EnsureDraft();
+
+        if (warehouseId == Guid.Empty)
+        {
+            throw new ArgumentException("Warehouse ID cannot be empty.", nameof(warehouseId));
+        }
+
+        WarehouseId = warehouseId;
     }
 
     public void ApplyDiscountProration(

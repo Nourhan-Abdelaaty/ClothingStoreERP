@@ -359,7 +359,9 @@
         if (!query) return;
 
         try {
-            const resp = await fetch(`${lookupUrl}?query=${encodeURIComponent(query)}`);
+            const whSelect = document.getElementById('posWarehouseSelect');
+            const whParam = whSelect && whSelect.value ? `&warehouseId=${encodeURIComponent(whSelect.value)}` : '';
+            const resp = await fetch(`${lookupUrl}?query=${encodeURIComponent(query)}${whParam}`);
             if (!resp.ok) {
                 const err = await resp.json().catch(() => ({}));
                 showError(err.message || msgNotFound);

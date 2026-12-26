@@ -73,12 +73,14 @@ public sealed class StockBalanceSearchViewModel
     public string? Barcode { get; set; }
     public Guid? CategoryId { get; set; }
     public Guid? BrandId { get; set; }
+    public Guid? WarehouseId { get; set; }
     public StockFilterState StockState { get; set; } = StockFilterState.All;
     public bool IncludeInactive { get; set; }
     public int PageNumber { get; set; } = 1;
     public int PageSize { get; set; } = InventoryDefaults.DefaultPageSize;
 
     public bool DefaultWarehouseMissing { get; set; }
+    public IReadOnlyList<WarehouseSummaryResult> Warehouses { get; set; } = [];
     public IReadOnlyList<CatalogCategoryResult> Categories { get; set; } = [];
     public IReadOnlyList<CatalogBrandResult> Brands { get; set; } = [];
     public PagedResult<VariantStockResult> Results { get; set; } =
@@ -96,6 +98,7 @@ public sealed class StockBalanceSearchViewModel
         || !string.IsNullOrWhiteSpace(Barcode)
         || CategoryId.HasValue
         || BrandId.HasValue
+        || WarehouseId.HasValue
         || StockState != StockFilterState.All
         || IncludeInactive;
 }
@@ -117,6 +120,8 @@ public sealed class StockMovementSearchViewModel
     public StockMovementSource? SourceType { get; set; }
     public Guid? OpeningBalanceBatchId { get; set; }
     public Guid? StocktakeSessionId { get; set; }
+    public Guid? StockTransferId { get; set; }
+    public Guid? WarehouseId { get; set; }
     public DateTimeOffset? FromUtc { get; set; }
     public DateTimeOffset? ToUtc { get; set; }
     public string? PerformedByUserId { get; set; }
@@ -124,6 +129,7 @@ public sealed class StockMovementSearchViewModel
     public int PageSize { get; set; } = InventoryDefaults.DefaultPageSize;
 
     public bool DefaultWarehouseMissing { get; set; }
+    public IReadOnlyList<WarehouseSummaryResult> Warehouses { get; set; } = [];
     public PagedResult<StockMovementResult> Results { get; set; } =
         new([], 1, InventoryDefaults.DefaultPageSize, 0);
 
@@ -139,6 +145,8 @@ public sealed class ManualAdjustmentViewModel : IValidatableObject
     public Guid? ProductVariantId { get; set; }
 
     public Guid? ProductId { get; set; }
+
+    public Guid? WarehouseId { get; set; }
 
     [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_VariantRequired))]
     [Display(ResourceType = typeof(SharedResource), Name = nameof(SharedResource.Inventory_Direction))]
@@ -168,6 +176,7 @@ public sealed class ManualAdjustmentViewModel : IValidatableObject
     public string? Notes { get; set; }
 
     public bool DefaultWarehouseMissing { get; set; }
+    public IReadOnlyList<WarehouseSummaryResult> Warehouses { get; set; } = [];
     public VariantStockResult? SelectedVariant { get; set; }
     public IReadOnlyList<VariantStockResult> AvailableVariants { get; set; } = [];
 
@@ -199,9 +208,11 @@ public sealed class ManualAdjustmentViewModel : IValidatableObject
 
 public sealed class OpeningBalanceBatchListViewModel
 {
+    public Guid? WarehouseId { get; set; }
     public int PageNumber { get; set; } = 1;
     public int PageSize { get; set; } = InventoryDefaults.DefaultPageSize;
     public bool DefaultWarehouseMissing { get; set; }
+    public IReadOnlyList<WarehouseSummaryResult> Warehouses { get; set; } = [];
     public PagedResult<OpeningBalanceBatchSummaryResult> Results { get; set; } =
         new([], 1, InventoryDefaults.DefaultPageSize, 0);
 
@@ -231,6 +242,8 @@ public sealed class OpeningBalanceLineViewModel
 
 public sealed class CreateOpeningBalanceViewModel : IValidatableObject
 {
+    public Guid? WarehouseId { get; set; }
+
     [StringLength(1000, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_NotesMaxLength))]
     [Display(ResourceType = typeof(SharedResource), Name = nameof(SharedResource.Inventory_Notes))]
     public string? Notes { get; set; }
@@ -238,6 +251,7 @@ public sealed class CreateOpeningBalanceViewModel : IValidatableObject
     public List<OpeningBalanceLineViewModel> Lines { get; set; } = [new()];
 
     public bool DefaultWarehouseMissing { get; set; }
+    public IReadOnlyList<WarehouseSummaryResult> Warehouses { get; set; } = [];
     public IReadOnlyList<VariantStockResult> ActiveVariants { get; set; } = [];
     public Dictionary<Guid, IReadOnlyList<ClothingStoreERP.Application.Catalog.ProductVariantUnitResult>> VariantUnitsByVariantId { get; set; } = [];
 
@@ -345,6 +359,8 @@ public sealed class StocktakeListViewModel
 
 public sealed class CreateStocktakeViewModel : IValidatableObject
 {
+    public Guid? WarehouseId { get; set; }
+
     [Display(ResourceType = typeof(SharedResource), Name = nameof(SharedResource.Inventory_StocktakeScope))]
     public StocktakeScopeType ScopeType { get; set; } = StocktakeScopeType.AllActive;
 
@@ -361,6 +377,7 @@ public sealed class CreateStocktakeViewModel : IValidatableObject
     public string? Notes { get; set; }
 
     public bool DefaultWarehouseMissing { get; set; }
+    public IReadOnlyList<WarehouseSummaryResult> Warehouses { get; set; } = [];
     public IReadOnlyList<CatalogProductResult> Products { get; set; } = [];
     public IReadOnlyList<CatalogCategoryResult> Categories { get; set; } = [];
     public IReadOnlyList<CatalogBrandResult> Brands { get; set; } = [];
@@ -442,4 +459,114 @@ public sealed class StocktakeDetailsViewModel
     public bool DefaultWarehouseMissing { get; set; }
     public StocktakeSessionDetailResult? Session { get; set; }
     public IReadOnlyList<StocktakeDriftItem> DriftItems { get; set; } = [];
+}
+
+public sealed class WarehouseListViewModel
+{
+    public IReadOnlyList<WarehouseSummaryResult> Warehouses { get; set; } = [];
+    public IReadOnlyList<WarehouseUserOptionResult> UserOptions { get; set; } = [];
+
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Validation_Required))]
+    [StringLength(50, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Validation_StringLength))]
+    public string NewCode { get; set; } = string.Empty;
+
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Validation_Required))]
+    [StringLength(200, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Validation_StringLength))]
+    public string NewName { get; set; } = string.Empty;
+
+    [StringLength(450)]
+    public string? NewResponsibleUserId { get; set; }
+}
+
+public sealed class EditWarehouseViewModel
+{
+    public Guid Id { get; set; }
+
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Validation_Required))]
+    [StringLength(50, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Validation_StringLength))]
+    public string Code { get; set; } = string.Empty;
+
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Validation_Required))]
+    [StringLength(200, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Validation_StringLength))]
+    public string Name { get; set; } = string.Empty;
+
+    [StringLength(450)]
+    public string? ResponsibleUserId { get; set; }
+
+    public bool IsDefault { get; set; }
+    public bool IsActive { get; set; }
+    public IReadOnlyList<WarehouseUserOptionResult> UserOptions { get; set; } = [];
+}
+
+public sealed class StockTransferListViewModel
+{
+    public StockTransferStatus? Status { get; set; }
+    public Guid? WarehouseId { get; set; }
+    public int PageNumber { get; set; } = 1;
+    public int PageSize { get; set; } = InventoryDefaults.DefaultPageSize;
+    public IReadOnlyList<WarehouseSummaryResult> Warehouses { get; set; } = [];
+    public PagedResult<StockTransferSummaryResult> Results { get; set; } =
+        new([], 1, InventoryDefaults.DefaultPageSize, 0);
+
+    public int TotalPages => Results.PageSize <= 0
+        ? 0
+        : (int)Math.Ceiling(Results.TotalCount / (double)Results.PageSize);
+}
+
+public sealed class StockTransferLineViewModel
+{
+    public Guid? ProductVariantId { get; set; }
+
+    [PositiveDecimal(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_QuantityPositive))]
+    [MaxDecimalScale(3, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Inventory_Error_QuantityScale))]
+    public decimal? Quantity { get; set; }
+
+    [StringLength(500)]
+    public string? Notes { get; set; }
+}
+
+public sealed class CreateStockTransferViewModel : IValidatableObject
+{
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Validation_Required))]
+    public Guid? FromWarehouseId { get; set; }
+
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Validation_Required))]
+    public Guid? ToWarehouseId { get; set; }
+
+    public DateOnly TransferDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+
+    [StringLength(1000)]
+    public string? Notes { get; set; }
+
+    public bool PostImmediately { get; set; } = true;
+
+    public List<StockTransferLineViewModel> Lines { get; set; } = [new()];
+
+    public IReadOnlyList<WarehouseSummaryResult> Warehouses { get; set; } = [];
+    public IReadOnlyList<VariantStockResult> ActiveVariants { get; set; } = [];
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (FromWarehouseId.HasValue && ToWarehouseId.HasValue && FromWarehouseId.Value == ToWarehouseId.Value)
+        {
+            yield return new ValidationResult(
+                "Inventory_Error_SameSourceAndDestinationWarehouse",
+                [nameof(ToWarehouseId)]);
+        }
+
+        var populated = Lines
+            .Where(l => l is not null && (l.ProductVariantId.HasValue || l.Quantity.HasValue))
+            .ToList();
+        if (populated.Count == 0)
+        {
+            yield return new ValidationResult(
+                SharedResource.Inventory_Error_AtLeastOneLine,
+                [nameof(Lines)]);
+        }
+    }
+}
+
+public sealed class StockTransferDetailsViewModel
+{
+    public StockTransferDetailResult? Transfer { get; set; }
 }

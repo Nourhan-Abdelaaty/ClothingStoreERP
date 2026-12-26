@@ -59,6 +59,410 @@ internal sealed class InventoryStore : IInventoryStore
         }
     }
 
+    public async Task<InventoryResult<IReadOnlyList<WarehouseSummaryResult>>> ListWarehousesAsync(
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var items = await (
+                from w in _dbContext.Warehouses.AsNoTracking()
+                join u in _dbContext.Users.AsNoTracking()
+                    on w.ResponsibleUserId equals u.Id into users
+                from u in users.DefaultIfEmpty()
+                orderby w.IsDefault descending, w.IsActive descending, w.Code
+                select new WarehouseSummaryResult(
+                    w.Id,
+                    w.Code,
+                    w.Name,
+                    w.IsDefault,
+                    w.IsActive,
+                    w.ResponsibleUserId,
+                    u != null ? u.UserName : null))
+                .ToListAsync(cancellationToken);
+
+            return InventoryResult<IReadOnlyList<WarehouseSummaryResult>>.Success(items);
+        }
+        catch (OperationCanceledException)
+        {
+            return InventoryResult<IReadOnlyList<WarehouseSummaryResult>>.Cancelled();
+        }
+        catch (Exception exception)
+        {
+            LogPersistenceFailure(nameof(ListWarehousesAsync), exception);
+            return InventoryResult<IReadOnlyList<WarehouseSummaryResult>>.Failure("WarehouseLookupFailed");
+        }
+    }
+
+    public async Task<InventoryResult<WarehouseSummaryResult>> GetWarehouseAsync(
+        Guid warehouseId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var item = await (
+                from w in _dbContext.Warehouses.AsNoTracking()
+                where w.Id == warehouseId
+                join u in _dbContext.Users.AsNoTracking()
+                    on w.ResponsibleUserId equals u.Id into users
+                from u in users.DefaultIfEmpty()
+                select new WarehouseSummaryResult(
+                    w.Id,
+                    w.Code,
+                    w.Name,
+                    w.IsDefault,
+                    w.IsActive,
+                    w.ResponsibleUserId,
+                    u != null ? u.UserName : null))
+                .SingleOrDefaultAsync(cancellationToken);
+
+            return item is null
+                ? InventoryResult<WarehouseSummaryResult>.NotFound("WarehouseNotFound")
+                : InventoryResult<WarehouseSummaryResult>.Success(item);
+        }
+        catch (OperationCanceledException)
+        {
+            return InventoryResult<WarehouseSummaryResult>.Cancelled();
+        }
+        catch (Exception exception)
+        {
+            LogPersistenceFailure(nameof(GetWarehouseAsync), exception);
+            return InventoryResult<WarehouseSummaryResult>.Failure("WarehouseLookupFailed");
+        }
+    }
+
+    public async Task<InventoryResult<IReadOnlyList<WarehouseUserOptionResult>>> ListWarehouseResponsibleUserOptionsAsync(
+        string? includeUserId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var query = _dbContext.Users.AsNoTracking();
+            query = string.IsNullOrWhiteSpace(includeUserId)
+                ? query.Where(u => u.IsActive)
+                : query.Where(u => u.IsActive || u.Id == includeUserId);
+
+            var users = await query
+                .OrderByDescending(u => u.IsActive)
+                .ThenBy(u => u.UserName)
+                .Select(u => new WarehouseUserOptionResult(
+                    u.Id,
+                    u.UserName ?? u.Email ?? u.Id,
+                    u.IsActive))
+                .ToListAsync(cancellationToken);
+
+            return InventoryResult<IReadOnlyList<WarehouseUserOptionResult>>.Success(users);
+        }
+        catch (OperationCanceledException)
+        {
+            return InventoryResult<IReadOnlyList<WarehouseUserOptionResult>>.Cancelled();
+        }
+        catch (Exception exception)
+        {
+            LogPersistenceFailure(nameof(ListWarehouseResponsibleUserOptionsAsync), exception);
+            return InventoryResult<IReadOnlyList<WarehouseUserOptionResult>>.Failure("WarehouseLookupFailed");
+        }
+    }
+
+    public async Task<InventoryResult<Guid>> CreateWarehouseAsync(
+        CreateWarehouseInput input,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        try
+        {
+            var normalizedCode = input.Code.Trim().ToUpperInvariant();
+            var codeExists = await _dbContext.Warehouses
+                .AsNoTracking()
+                .AnyAsync(
+                    w => EF.Property<string>(w, InventoryModelConstants.NormalizedCodeColumn) == normalizedCode,
+                    cancellationToken);
+
+            if (codeExists)
+            {
+                return InventoryResult<Guid>.Conflict("WarehouseCodeExists");
+            }
+
+            if (!string.IsNullOrWhiteSpace(input.ResponsibleUserId))
+            {
+                var userExists = await _dbContext.Users
+                    .AsNoTracking()
+                    .AnyAsync(u => u.Id == input.ResponsibleUserId && u.IsActive, cancellationToken);
+                if (!userExists)
+                {
+                    return InventoryResult<Guid>.Validation(
+                        new InventoryError("ResponsibleUserNotFound", nameof(input.ResponsibleUserId), "Selected responsible user was not found or is inactive."));
+                }
+            }
+
+            var warehouse = Warehouse.Create(
+                input.Code,
+                input.Name,
+                isDefault: false,
+                isActive: true,
+                responsibleUserId: input.ResponsibleUserId);
+
+            _dbContext.Warehouses.Add(warehouse);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return InventoryResult<Guid>.Success(warehouse.Id);
+        }
+        catch (OperationCanceledException)
+        {
+            _dbContext.ChangeTracker.Clear();
+            return InventoryResult<Guid>.Cancelled();
+        }
+        catch (DbUpdateException exception)
+        {
+            _dbContext.ChangeTracker.Clear();
+            if (FindSqlException(exception) is { Number: 2601 or 2627 })
+            {
+                return InventoryResult<Guid>.Conflict("WarehouseCodeExists");
+            }
+
+            LogPersistenceFailure(nameof(CreateWarehouseAsync), exception);
+            return InventoryResult<Guid>.Failure("InventoryPersistenceFailure");
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            _dbContext.ChangeTracker.Clear();
+            LogPersistenceFailure(nameof(CreateWarehouseAsync), exception);
+            return InventoryResult<Guid>.Failure("InventoryPersistenceFailure");
+        }
+    }
+
+    public async Task<InventoryResult> UpdateWarehouseAsync(
+        UpdateWarehouseInput input,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        try
+        {
+            var warehouse = await _dbContext.Warehouses
+                .SingleOrDefaultAsync(w => w.Id == input.Id, cancellationToken);
+            if (warehouse is null)
+            {
+                return InventoryResult.NotFound("WarehouseNotFound");
+            }
+
+            var normalizedCode = input.Code.Trim().ToUpperInvariant();
+            var codeExists = await _dbContext.Warehouses
+                .AsNoTracking()
+                .AnyAsync(
+                    w => w.Id != input.Id
+                        && EF.Property<string>(w, InventoryModelConstants.NormalizedCodeColumn) == normalizedCode,
+                    cancellationToken);
+
+            if (codeExists)
+            {
+                return InventoryResult.Conflict("WarehouseCodeExists");
+            }
+
+            if (!string.IsNullOrWhiteSpace(input.ResponsibleUserId)
+                && !string.Equals(input.ResponsibleUserId, warehouse.ResponsibleUserId, StringComparison.Ordinal))
+            {
+                var userExists = await _dbContext.Users
+                    .AsNoTracking()
+                    .AnyAsync(u => u.Id == input.ResponsibleUserId && u.IsActive, cancellationToken);
+                if (!userExists)
+                {
+                    return InventoryResult.Validation(
+                        new InventoryError("ResponsibleUserNotFound", nameof(input.ResponsibleUserId), "Selected responsible user was not found or is inactive."));
+                }
+            }
+
+            warehouse.UpdateDetails(input.Code, input.Name, input.ResponsibleUserId);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return InventoryResult.Success();
+        }
+        catch (OperationCanceledException)
+        {
+            _dbContext.ChangeTracker.Clear();
+            return InventoryResult.Cancelled();
+        }
+        catch (DbUpdateException exception)
+        {
+            _dbContext.ChangeTracker.Clear();
+            if (FindSqlException(exception) is { Number: 2601 or 2627 })
+            {
+                return InventoryResult.Conflict("WarehouseCodeExists");
+            }
+
+            LogPersistenceFailure(nameof(UpdateWarehouseAsync), exception);
+            return InventoryResult.Failure("InventoryPersistenceFailure");
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            _dbContext.ChangeTracker.Clear();
+            LogPersistenceFailure(nameof(UpdateWarehouseAsync), exception);
+            return InventoryResult.Failure("InventoryPersistenceFailure");
+        }
+    }
+
+    public async Task<InventoryResult> SetWarehouseActiveAsync(
+        Guid warehouseId,
+        bool isActive,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var warehouse = await _dbContext.Warehouses
+                .SingleOrDefaultAsync(w => w.Id == warehouseId, cancellationToken);
+            if (warehouse is null)
+            {
+                return InventoryResult.NotFound("WarehouseNotFound");
+            }
+
+            if (warehouse.IsDefault && !isActive)
+            {
+                return InventoryResult.Conflict("CannotDeactivateDefaultWarehouse");
+            }
+
+            warehouse.SetActive(isActive);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return InventoryResult.Success();
+        }
+        catch (OperationCanceledException)
+        {
+            _dbContext.ChangeTracker.Clear();
+            return InventoryResult.Cancelled();
+        }
+        catch (Exception exception) when (exception is DbException or DbUpdateException or InvalidOperationException)
+        {
+            _dbContext.ChangeTracker.Clear();
+            LogPersistenceFailure(nameof(SetWarehouseActiveAsync), exception);
+            return InventoryResult.Failure("InventoryPersistenceFailure");
+        }
+    }
+
+    public async Task<InventoryResult> SetDefaultWarehouseAsync(
+        Guid warehouseId,
+        CancellationToken cancellationToken)
+    {
+        IDbContextTransaction transaction;
+        try
+        {
+            transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return InventoryResult.Cancelled();
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure(nameof(SetDefaultWarehouseAsync), exception);
+            return InventoryResult.Failure("InventoryPersistenceFailure");
+        }
+
+        await using (transaction)
+        {
+            try
+            {
+                var lockResult = await AcquireDefaultWarehouseLockAsync(transaction, cancellationToken);
+                if (lockResult.Outcome != InventoryOutcome.Succeeded)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return lockResult;
+                }
+
+                var target = await _dbContext.Warehouses
+                    .SingleOrDefaultAsync(w => w.Id == warehouseId, cancellationToken);
+                if (target is null)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return InventoryResult.NotFound("WarehouseNotFound");
+                }
+
+                if (!target.IsActive)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return InventoryResult.Validation(
+                        new InventoryError("CannotSetInactiveWarehouseAsDefault", nameof(warehouseId), "An inactive warehouse cannot be set as default."));
+                }
+
+                if (target.IsDefault)
+                {
+                    await transaction.CommitAsync(cancellationToken);
+                    return InventoryResult.Success();
+                }
+
+                var currentDefaults = await _dbContext.Warehouses
+                    .Where(w => w.IsDefault && w.Id != warehouseId)
+                    .ToListAsync(cancellationToken);
+
+                if (currentDefaults.Count > 0)
+                {
+                    foreach (var current in currentDefaults)
+                    {
+                        current.ClearDefault();
+                    }
+
+                    // Persist clearing first so the filtered unique index IX_Warehouses_IsDefault is satisfied.
+                    await _dbContext.SaveChangesAsync(cancellationToken);
+                }
+
+                target.MarkAsDefault();
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return InventoryResult.Success();
+            }
+            catch (OperationCanceledException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return InventoryResult.Cancelled();
+            }
+            catch (DbUpdateException exception)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                if (FindSqlException(exception) is { Number: 2601 or 2627 })
+                {
+                    return InventoryResult.Conflict("ConcurrencyConflict");
+                }
+
+                LogPersistenceFailure(nameof(SetDefaultWarehouseAsync), exception);
+                return InventoryResult.Failure("InventoryPersistenceFailure");
+            }
+            catch (Exception exception) when (exception is DbException or InvalidOperationException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                LogPersistenceFailure(nameof(SetDefaultWarehouseAsync), exception);
+                return InventoryResult.Failure("InventoryPersistenceFailure");
+            }
+        }
+    }
+
+    private async Task<InventoryResult> AcquireDefaultWarehouseLockAsync(
+        IDbContextTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        if (_dbContext.Database.GetDbConnection() is not SqlConnection sqlConnection
+            || transaction.GetDbTransaction() is not SqlTransaction sqlTransaction)
+        {
+            return InventoryResult.Failure("LockFailed", "SQL Server transaction is required for default warehouse locking.");
+        }
+
+        await using var command = sqlConnection.CreateCommand();
+        command.Transaction = sqlTransaction;
+        command.CommandText = """
+            DECLARE @result int;
+            EXEC @result = sp_getapplock
+                @Resource = @resource,
+                @LockMode = 'Exclusive',
+                @LockOwner = 'Transaction',
+                @LockTimeout = @lockTimeout;
+            SELECT @result;
+            """;
+        command.Parameters.Add(new SqlParameter("@resource", DefaultWarehouseProvisioner.AppLockResource));
+        command.Parameters.Add(new SqlParameter("@lockTimeout", AppLockTimeoutMs));
+
+        var rawResult = await command.ExecuteScalarAsync(cancellationToken);
+        return MapAppLockResult(rawResult);
+    }
+
     public async Task<InventoryResult<PagedResult<VariantStockResult>>> SearchBalancesAsync(
         StockBalanceSearchCriteria criteria,
         CancellationToken cancellationToken)
@@ -67,13 +471,26 @@ internal sealed class InventoryStore : IInventoryStore
 
         try
         {
-            var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
-            if (!warehouseId.HasValue)
+            Guid? filterWarehouseId = null;
+            string? filterWarehouseCode = null;
+            string? filterWarehouseName = null;
+            if (criteria.WarehouseId.HasValue)
             {
-                return InventoryResult<PagedResult<VariantStockResult>>.Failure("DefaultWarehouseMissing");
+                var selectedWarehouse = await _dbContext.Warehouses
+                    .AsNoTracking()
+                    .Where(w => w.Id == criteria.WarehouseId.Value)
+                    .Select(w => new { w.Id, w.Code, w.Name })
+                    .SingleOrDefaultAsync(cancellationToken);
+                if (selectedWarehouse is null)
+                {
+                    return InventoryResult<PagedResult<VariantStockResult>>.NotFound("WarehouseNotFound");
+                }
+
+                filterWarehouseId = selectedWarehouse.Id;
+                filterWarehouseCode = selectedWarehouse.Code;
+                filterWarehouseName = selectedWarehouse.Name;
             }
 
-            var activeWarehouseId = warehouseId.Value;
             var hasName = !string.IsNullOrWhiteSpace(criteria.Name);
             var nameFilter = criteria.Name;
             var hasSize = !string.IsNullOrWhiteSpace(criteria.Size);
@@ -87,10 +504,6 @@ internal sealed class InventoryStore : IInventoryStore
 
             var query =
                 from variant in _dbContext.ProductVariants.AsNoTracking()
-                join balance in _dbContext.StockBalances.AsNoTracking()
-                    .Where(candidate => candidate.WarehouseId == activeWarehouseId)
-                    on variant.Id equals balance.ProductVariantId into balances
-                from balance in balances.DefaultIfEmpty()
                 select new
                 {
                     Variant = variant,
@@ -99,9 +512,7 @@ internal sealed class InventoryStore : IInventoryStore
                     CategoryId = EF.Property<Guid>(variant.Product!, CatalogModelConstants.CategoryIdProperty),
                     CategoryName = variant.Product!.Category.Name,
                     BrandId = EF.Property<Guid?>(variant.Product!, CatalogModelConstants.BrandIdProperty),
-                    BrandName = variant.Product!.Brand != null ? variant.Product.Brand.Name : null,
-                    QuantityOnHand = balance != null ? balance.QuantityOnHand : 0m,
-                    UpdatedAtUtc = balance != null ? (DateTimeOffset?)balance.UpdatedAtUtc : null
+                    BrandName = variant.Product!.Brand != null ? variant.Product.Brand.Name : null
                 };
 
             if (!criteria.IncludeInactive)
@@ -149,44 +560,103 @@ internal sealed class InventoryStore : IInventoryStore
 
             if (criteria.StockState == StockFilterState.InStock)
             {
-                query = query.Where(row => row.QuantityOnHand > 0m);
+                var stockBalanceScope = filterWarehouseId.HasValue
+                    ? _dbContext.StockBalances.AsNoTracking().Where(b => b.WarehouseId == filterWarehouseId.Value)
+                    : _dbContext.StockBalances.AsNoTracking();
+                query = query.Where(row =>
+                    (stockBalanceScope
+                        .Where(b => b.ProductVariantId == row.Variant.Id)
+                        .Sum(b => (decimal?)b.QuantityOnHand) ?? 0m) > 0m);
             }
             else if (criteria.StockState == StockFilterState.OutOfStock)
             {
-                query = query.Where(row => row.QuantityOnHand == 0m);
+                var stockBalanceScope = filterWarehouseId.HasValue
+                    ? _dbContext.StockBalances.AsNoTracking().Where(b => b.WarehouseId == filterWarehouseId.Value)
+                    : _dbContext.StockBalances.AsNoTracking();
+                query = query.Where(row =>
+                    (stockBalanceScope
+                        .Where(b => b.ProductVariantId == row.Variant.Id)
+                        .Sum(b => (decimal?)b.QuantityOnHand) ?? 0m) == 0m);
             }
 
             var totalCount = await query.CountAsync(cancellationToken);
             var skip = (criteria.PageNumber - 1) * criteria.PageSize;
 
-            var items = await query
+            var pagedVariants = await query
                 .OrderBy(row => row.Product.Name)
                 .ThenBy(row => row.Variant.Sku)
                 .Skip(skip)
                 .Take(criteria.PageSize)
-                .Select(row => new VariantStockResult(
+                .Select(row => new
+                {
                     row.Variant.Id,
                     row.ProductId,
-                    row.Product.Name,
+                    ProductName = row.Product.Name,
                     row.CategoryName,
                     row.BrandName,
                     row.Variant.Sku,
                     row.Variant.Barcode,
                     row.Variant.Size,
                     row.Variant.Color,
-                    row.Product.IsActive,
-                    row.Variant.IsActive,
-                    row.QuantityOnHand,
-                    row.UpdatedAtUtc))
+                    ProductIsActive = row.Product.IsActive,
+                    VariantIsActive = row.Variant.IsActive
+                })
                 .ToListAsync(cancellationToken);
 
-            var unitNames = await LoadBaseUnitNamesAsync(items.Select(i => i.ProductVariantId), cancellationToken);
-            if (unitNames.Count > 0)
-            {
-                items = items
-                    .Select(i => unitNames.TryGetValue(i.ProductVariantId, out var u) ? i with { BaseUnitName = u } : i)
-                    .ToList();
-            }
+            var pagedVariantIds = pagedVariants.Select(v => v.Id).Distinct().ToList();
+            var balancesByVariant = pagedVariantIds.Count == 0
+                ? []
+                : await (filterWarehouseId.HasValue
+                    ? _dbContext.StockBalances.AsNoTracking()
+                        .Where(b => b.WarehouseId == filterWarehouseId.Value && pagedVariantIds.Contains(b.ProductVariantId))
+                    : _dbContext.StockBalances.AsNoTracking()
+                        .Where(b => pagedVariantIds.Contains(b.ProductVariantId)))
+                    .GroupBy(b => b.ProductVariantId)
+                    .Select(g => new
+                    {
+                        ProductVariantId = g.Key,
+                        QuantityOnHand = g.Sum(x => x.QuantityOnHand),
+                        RemainingValue = g.Sum(x => x.RemainingValue),
+                        UpdatedAtUtc = (DateTimeOffset?)g.Max(x => x.UpdatedAtUtc)
+                    })
+                    .ToDictionaryAsync(x => x.ProductVariantId, cancellationToken);
+
+            var unitNames = await LoadBaseUnitNamesAsync(pagedVariantIds, cancellationToken);
+
+            var items = pagedVariants
+                .Select(row =>
+                {
+                    var hasBalance = balancesByVariant.TryGetValue(row.Id, out var bal);
+                    var quantityOnHand = hasBalance ? bal!.QuantityOnHand : 0m;
+                    var remainingValue = hasBalance ? bal!.RemainingValue : 0m;
+                    var updatedAtUtc = hasBalance ? bal!.UpdatedAtUtc : null;
+                    var avgUnitCost = quantityOnHand > 0m
+                        ? Math.Round(remainingValue / quantityOnHand, 2, MidpointRounding.AwayFromZero)
+                        : (decimal?)null;
+                    unitNames.TryGetValue(row.Id, out var baseUnitName);
+
+                    return new VariantStockResult(
+                        row.Id,
+                        row.ProductId,
+                        row.ProductName,
+                        row.CategoryName,
+                        row.BrandName,
+                        row.Sku,
+                        row.Barcode,
+                        row.Size,
+                        row.Color,
+                        row.ProductIsActive,
+                        row.VariantIsActive,
+                        quantityOnHand,
+                        updatedAtUtc,
+                        remainingValue,
+                        avgUnitCost,
+                        baseUnitName,
+                        filterWarehouseId,
+                        filterWarehouseCode,
+                        filterWarehouseName);
+                })
+                .ToList();
 
             return InventoryResult<PagedResult<VariantStockResult>>.Success(
                 new PagedResult<VariantStockResult>(items, criteria.PageNumber, criteria.PageSize, totalCount));
@@ -208,12 +678,6 @@ internal sealed class InventoryStore : IInventoryStore
     {
         try
         {
-            var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
-            if (!warehouseId.HasValue)
-            {
-                return InventoryResult<ProductStockResult>.Failure("DefaultWarehouseMissing");
-            }
-
             var product = await _dbContext.Products
                 .AsNoTracking()
                 .Where(candidate => candidate.Id == productId)
@@ -232,38 +696,97 @@ internal sealed class InventoryStore : IInventoryStore
                 return InventoryResult<ProductStockResult>.NotFound("ProductNotFound");
             }
 
-            var activeWarehouseId = warehouseId.Value;
-            var variants = await (
-                from variant in _dbContext.ProductVariants.AsNoTracking()
-                    .Where(v => EF.Property<Guid>(v, CatalogModelConstants.ProductIdColumn) == productId)
-                join balance in _dbContext.StockBalances.AsNoTracking()
-                    .Where(b => b.WarehouseId == activeWarehouseId)
-                    on variant.Id equals balance.ProductVariantId into balances
-                from balance in balances.DefaultIfEmpty()
-                orderby variant.Sku
-                select new VariantStockResult(
-                    variant.Id,
-                    product.Id,
-                    product.Name,
-                    product.CategoryName,
-                    product.BrandName,
-                    variant.Sku,
-                    variant.Barcode,
-                    variant.Size,
-                    variant.Color,
-                    product.IsActive,
-                    variant.IsActive,
-                    balance != null ? balance.QuantityOnHand : 0m,
-                    balance != null ? (DateTimeOffset?)balance.UpdatedAtUtc : null))
+            var variantRows = await _dbContext.ProductVariants.AsNoTracking()
+                .Where(v => EF.Property<Guid>(v, CatalogModelConstants.ProductIdColumn) == productId)
+                .OrderBy(v => v.Sku)
+                .Select(v => new
+                {
+                    v.Id,
+                    v.Sku,
+                    v.Barcode,
+                    v.Size,
+                    v.Color,
+                    v.IsActive
+                })
                 .ToListAsync(cancellationToken);
 
-            var unitNames = await LoadBaseUnitNamesAsync(variants.Select(v => v.ProductVariantId), cancellationToken);
-            if (unitNames.Count > 0)
-            {
-                variants = variants
-                    .Select(v => unitNames.TryGetValue(v.ProductVariantId, out var u) ? v with { BaseUnitName = u } : v)
-                    .ToList();
-            }
+            var balancesByVariant = await _dbContext.StockBalances.AsNoTracking()
+                .Where(b => b.ProductId == productId)
+                .GroupBy(b => b.ProductVariantId)
+                .Select(g => new
+                {
+                    ProductVariantId = g.Key,
+                    QuantityOnHand = g.Sum(x => x.QuantityOnHand),
+                    RemainingValue = g.Sum(x => x.RemainingValue),
+                    UpdatedAtUtc = (DateTimeOffset?)g.Max(x => x.UpdatedAtUtc)
+                })
+                .ToDictionaryAsync(x => x.ProductVariantId, cancellationToken);
+
+            var unitNames = await LoadBaseUnitNamesAsync(variantRows.Select(v => v.Id), cancellationToken);
+
+            var variants = variantRows
+                .Select(variant =>
+                {
+                    var hasBalance = balancesByVariant.TryGetValue(variant.Id, out var bal);
+                    var quantityOnHand = hasBalance ? bal!.QuantityOnHand : 0m;
+                    var remainingValue = hasBalance ? bal!.RemainingValue : 0m;
+                    var updatedAtUtc = hasBalance ? bal!.UpdatedAtUtc : null;
+                    var avgUnitCost = quantityOnHand > 0m
+                        ? Math.Round(remainingValue / quantityOnHand, 2, MidpointRounding.AwayFromZero)
+                        : (decimal?)null;
+                    unitNames.TryGetValue(variant.Id, out var baseUnitName);
+
+                    return new VariantStockResult(
+                        variant.Id,
+                        product.Id,
+                        product.Name,
+                        product.CategoryName,
+                        product.BrandName,
+                        variant.Sku,
+                        variant.Barcode,
+                        variant.Size,
+                        variant.Color,
+                        product.IsActive,
+                        variant.IsActive,
+                        quantityOnHand,
+                        updatedAtUtc,
+                        remainingValue,
+                        avgUnitCost,
+                        baseUnitName);
+                })
+                .ToList();
+
+            var warehouses = await _dbContext.Warehouses.AsNoTracking()
+                .OrderByDescending(w => w.IsDefault)
+                .ThenBy(w => w.Code)
+                .Select(w => new { w.Id, w.Code, w.Name })
+                .ToListAsync(cancellationToken);
+
+            var balancesByWarehouse = await _dbContext.StockBalances.AsNoTracking()
+                .Where(b => b.ProductId == productId)
+                .GroupBy(b => b.WarehouseId)
+                .Select(g => new
+                {
+                    WarehouseId = g.Key,
+                    QuantityOnHand = g.Sum(x => x.QuantityOnHand),
+                    RemainingValue = g.Sum(x => x.RemainingValue),
+                    UpdatedAtUtc = (DateTimeOffset?)g.Max(x => x.UpdatedAtUtc)
+                })
+                .ToDictionaryAsync(x => x.WarehouseId, cancellationToken);
+
+            var warehouseTotals = warehouses
+                .Select(warehouse =>
+                {
+                    var hasBalance = balancesByWarehouse.TryGetValue(warehouse.Id, out var bal);
+                    return new VariantWarehouseStockResult(
+                        warehouse.Id,
+                        warehouse.Code,
+                        warehouse.Name,
+                        hasBalance ? bal!.QuantityOnHand : 0m,
+                        hasBalance ? bal!.RemainingValue : 0m,
+                        hasBalance ? bal!.UpdatedAtUtc : null);
+                })
+                .ToList();
 
             var totalQuantity = variants.Sum(v => v.QuantityOnHand);
 
@@ -274,7 +797,8 @@ internal sealed class InventoryStore : IInventoryStore
                 product.BrandName,
                 product.IsActive,
                 totalQuantity,
-                variants));
+                variants,
+                warehouseTotals));
         }
         catch (OperationCanceledException)
         {
@@ -346,13 +870,6 @@ internal sealed class InventoryStore : IInventoryStore
 
         try
         {
-            var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
-            if (!warehouseId.HasValue)
-            {
-                return InventoryResult<PagedResult<StockMovementResult>>.Failure("DefaultWarehouseMissing");
-            }
-
-            var activeWarehouseId = warehouseId.Value;
             var hasSku = !string.IsNullOrWhiteSpace(criteria.Sku);
             var skuNormalized = hasSku ? criteria.Sku!.Trim().ToUpperInvariant() : null;
             var hasBarcode = !string.IsNullOrWhiteSpace(criteria.Barcode);
@@ -360,9 +877,23 @@ internal sealed class InventoryStore : IInventoryStore
             var hasUser = !string.IsNullOrWhiteSpace(criteria.PerformedByUserId);
             var userFilter = criteria.PerformedByUserId;
 
+            var movementsSource = _dbContext.StockMovements.AsNoTracking();
+            if (criteria.WarehouseId.HasValue)
+            {
+                var filterWhId = criteria.WarehouseId.Value;
+                movementsSource = movementsSource.Where(m => m.WarehouseId == filterWhId);
+            }
+
+            if (criteria.StockTransferId.HasValue)
+            {
+                var filterTransferId = criteria.StockTransferId.Value;
+                movementsSource = movementsSource.Where(m => m.StockTransferId == filterTransferId);
+            }
+
             var query =
-                from movement in _dbContext.StockMovements.AsNoTracking()
-                    .Where(m => m.WarehouseId == activeWarehouseId)
+                from movement in movementsSource
+                join warehouse in _dbContext.Warehouses.AsNoTracking()
+                    on movement.WarehouseId equals warehouse.Id
                 join product in _dbContext.Products.AsNoTracking()
                     on movement.ProductId equals product.Id
                 join variant in _dbContext.ProductVariants.AsNoTracking()
@@ -373,6 +904,8 @@ internal sealed class InventoryStore : IInventoryStore
                 select new
                 {
                     Movement = movement,
+                    WarehouseCode = warehouse.Code,
+                    WarehouseName = warehouse.Name,
                     ProductName = product.Name,
                     Variant = variant,
                     UserName = user != null ? user.UserName : null
@@ -488,7 +1021,10 @@ internal sealed class InventoryStore : IInventoryStore
                     null,
                     null,
                     row.Movement.SalesInvoiceId,
-                    row.Movement.SalesReturnId))
+                    row.Movement.SalesReturnId,
+                    row.Movement.StockTransferId,
+                    row.WarehouseCode,
+                    row.WarehouseName))
                 .ToListAsync(cancellationToken);
 
             var unitNames = await LoadBaseUnitNamesAsync(items.Select(i => i.ProductVariantId), cancellationToken);
@@ -516,26 +1052,30 @@ internal sealed class InventoryStore : IInventoryStore
     public async Task<InventoryResult<PagedResult<OpeningBalanceBatchSummaryResult>>> ListOpeningBalanceBatchesAsync(
         int pageNumber,
         int pageSize,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? warehouseId = null)
     {
         try
         {
-            var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
-            if (!warehouseId.HasValue)
+            var batches = _dbContext.OpeningBalanceBatches.AsNoTracking();
+            if (warehouseId.HasValue && warehouseId.Value != Guid.Empty)
             {
-                return InventoryResult<PagedResult<OpeningBalanceBatchSummaryResult>>.Failure("DefaultWarehouseMissing");
+                var filterWarehouseId = warehouseId.Value;
+                batches = batches.Where(b => b.WarehouseId == filterWarehouseId);
             }
 
-            var activeWarehouseId = warehouseId.Value;
             var query =
-                from batch in _dbContext.OpeningBalanceBatches.AsNoTracking()
-                    .Where(b => b.WarehouseId == activeWarehouseId)
+                from batch in batches
+                join warehouse in _dbContext.Warehouses.AsNoTracking()
+                    on batch.WarehouseId equals warehouse.Id
                 join user in _dbContext.Users.AsNoTracking()
                     on batch.PerformedByUserId equals user.Id into users
                 from user in users.DefaultIfEmpty()
                 select new
                 {
                     Batch = batch,
+                    WarehouseCode = warehouse.Code,
+                    WarehouseName = warehouse.Name,
                     UserName = user != null ? user.UserName : null,
                     LineCount = batch.Movements.Count,
                     TotalUnits = batch.Movements.Sum(m => (decimal?)m.Quantity) ?? 0m
@@ -557,7 +1097,10 @@ internal sealed class InventoryStore : IInventoryStore
                     row.TotalUnits,
                     row.Batch.PostedAtUtc,
                     row.Batch.PerformedByUserId,
-                    row.UserName))
+                    row.UserName,
+                    row.Batch.WarehouseId,
+                    row.WarehouseCode,
+                    row.WarehouseName))
                 .ToListAsync(cancellationToken);
 
             return InventoryResult<PagedResult<OpeningBalanceBatchSummaryResult>>.Success(
@@ -580,22 +1123,20 @@ internal sealed class InventoryStore : IInventoryStore
     {
         try
         {
-            var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
-            if (!warehouseId.HasValue)
-            {
-                return InventoryResult<OpeningBalanceBatchDetailResult>.Failure("DefaultWarehouseMissing");
-            }
-
-            var activeWarehouseId = warehouseId.Value;
             var batch = await (
                 from candidate in _dbContext.OpeningBalanceBatches.AsNoTracking()
-                    .Where(b => b.Id == batchId && b.WarehouseId == activeWarehouseId)
+                    .Where(b => b.Id == batchId)
+                join warehouse in _dbContext.Warehouses.AsNoTracking()
+                    on candidate.WarehouseId equals warehouse.Id
                 join user in _dbContext.Users.AsNoTracking()
                     on candidate.PerformedByUserId equals user.Id into users
                 from user in users.DefaultIfEmpty()
                 select new
                 {
                     candidate.Id,
+                    candidate.WarehouseId,
+                    WarehouseCode = warehouse.Code,
+                    WarehouseName = warehouse.Name,
                     candidate.BatchNumber,
                     candidate.Notes,
                     candidate.PostedAtUtc,
@@ -661,7 +1202,10 @@ internal sealed class InventoryStore : IInventoryStore
                     batch.PostedAtUtc,
                     batch.PerformedByUserId,
                     batch.UserName,
-                    movements));
+                    movements,
+                    batch.WarehouseId,
+                    batch.WarehouseCode,
+                    batch.WarehouseName));
         }
         catch (OperationCanceledException)
         {
@@ -682,16 +1226,8 @@ internal sealed class InventoryStore : IInventoryStore
     {
         try
         {
-            var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
-            if (!warehouseId.HasValue)
-            {
-                return InventoryResult<PagedResult<StocktakeSessionSummaryResult>>.Failure("DefaultWarehouseMissing");
-            }
-
-            var activeWarehouseId = warehouseId.Value;
             var sessionsQuery = _dbContext.StocktakeSessions
-                .AsNoTracking()
-                .Where(s => s.WarehouseId == activeWarehouseId);
+                .AsNoTracking();
 
             if (status.HasValue)
             {
@@ -702,14 +1238,16 @@ internal sealed class InventoryStore : IInventoryStore
             var totalCount = await sessionsQuery.CountAsync(cancellationToken);
             var skip = (pageNumber - 1) * pageSize;
 
-            var pageSessions = await sessionsQuery
-                .OrderByDescending(s => s.StartedAtUtc)
-                .ThenBy(s => s.Id)
-                .Skip(skip)
-                .Take(pageSize)
-                .Select(s => new
+            var pageSessions = await (
+                from s in sessionsQuery
+                join w in _dbContext.Warehouses.AsNoTracking() on s.WarehouseId equals w.Id
+                orderby s.StartedAtUtc descending, s.Id
+                select new
                 {
                     s.Id,
+                    s.WarehouseId,
+                    WarehouseCode = w.Code,
+                    WarehouseName = w.Name,
                     s.ReferenceNumber,
                     s.Status,
                     s.Notes,
@@ -722,6 +1260,8 @@ internal sealed class InventoryStore : IInventoryStore
                     s.CancelledAtUtc,
                     s.CancelledByUserId
                 })
+                .Skip(skip)
+                .Take(pageSize)
                 .ToListAsync(cancellationToken);
 
             var userIds = pageSessions
@@ -749,7 +1289,10 @@ internal sealed class InventoryStore : IInventoryStore
                     GetUserName(userNames, s.PostedByUserId),
                     s.CancelledAtUtc,
                     s.CancelledByUserId,
-                    GetUserName(userNames, s.CancelledByUserId)))
+                    GetUserName(userNames, s.CancelledByUserId),
+                    s.WarehouseId,
+                    s.WarehouseCode,
+                    s.WarehouseName))
                 .ToList();
 
             return InventoryResult<PagedResult<StocktakeSessionSummaryResult>>.Success(
@@ -772,19 +1315,16 @@ internal sealed class InventoryStore : IInventoryStore
     {
         try
         {
-            var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
-            if (!warehouseId.HasValue)
-            {
-                return InventoryResult<StocktakeSessionDetailResult>.Failure("DefaultWarehouseMissing");
-            }
-
-            var activeWarehouseId = warehouseId.Value;
-            var session = await _dbContext.StocktakeSessions
-                .AsNoTracking()
-                .Where(s => s.Id == sessionId && s.WarehouseId == activeWarehouseId)
-                .Select(s => new
+            var session = await (
+                from s in _dbContext.StocktakeSessions.AsNoTracking()
+                    .Where(s => s.Id == sessionId)
+                join w in _dbContext.Warehouses.AsNoTracking() on s.WarehouseId equals w.Id
+                select new
                 {
                     s.Id,
+                    s.WarehouseId,
+                    WarehouseCode = w.Code,
+                    WarehouseName = w.Name,
                     s.ReferenceNumber,
                     s.Status,
                     s.Notes,
@@ -882,7 +1422,10 @@ internal sealed class InventoryStore : IInventoryStore
                     session.CancelledByUserId,
                     GetUserName(userNames, session.CancelledByUserId),
                     lines,
-                    productTotals));
+                    productTotals,
+                    session.WarehouseId,
+                    session.WarehouseCode,
+                    session.WarehouseName));
         }
         catch (OperationCanceledException)
         {
@@ -913,11 +1456,11 @@ internal sealed class InventoryStore : IInventoryStore
         {
             try
             {
-                var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
+                var (warehouseId, warehouseError) = await ResolveActiveWarehouseIdAsync(input.WarehouseId, cancellationToken);
                 if (!warehouseId.HasValue)
                 {
                     await RollbackSafelyAsync(transaction);
-                    return InventoryResult<Guid>.Failure("DefaultWarehouseMissing");
+                    return InventoryResult<Guid>.Failure(warehouseError!);
                 }
 
                 var lockResult = await AcquireVariantLocksAsync(
@@ -1132,11 +1675,11 @@ internal sealed class InventoryStore : IInventoryStore
         {
             try
             {
-                var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
+                var (warehouseId, warehouseError) = await ResolveActiveWarehouseIdAsync(input.WarehouseId, cancellationToken);
                 if (!warehouseId.HasValue)
                 {
                     await RollbackSafelyAsync(transaction);
-                    return InventoryResult<Guid>.Failure("DefaultWarehouseMissing");
+                    return InventoryResult<Guid>.Failure(warehouseError!);
                 }
 
                 var variantIds = input.Lines.Select(line => line.ProductVariantId).ToList();
@@ -1407,11 +1950,11 @@ internal sealed class InventoryStore : IInventoryStore
         {
             try
             {
-                var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
+                var (warehouseId, warehouseError) = await ResolveActiveWarehouseIdAsync(input.WarehouseId, cancellationToken);
                 if (!warehouseId.HasValue)
                 {
                     await RollbackSafelyAsync(transaction);
-                    return InventoryResult<Guid>.Failure("DefaultWarehouseMissing");
+                    return InventoryResult<Guid>.Failure(warehouseError!);
                 }
 
                 var variantsQuery = _dbContext.ProductVariants.AsNoTracking();
@@ -1536,13 +2079,6 @@ internal sealed class InventoryStore : IInventoryStore
         {
             try
             {
-                var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
-                if (!warehouseId.HasValue)
-                {
-                    await RollbackSafelyAsync(transaction);
-                    return InventoryResult.Failure("DefaultWarehouseMissing");
-                }
-
                 // Phase 9 (Task 9.1c / DEC-09-03): Acquire Stocktake Session Lock BEFORE loading/checking session status.
                 var sessionLockResult = await AcquireStocktakeSessionLockAsync(
                     transaction,
@@ -1557,7 +2093,7 @@ internal sealed class InventoryStore : IInventoryStore
 
                 var session = await _dbContext.StocktakeSessions
                     .Include(s => s.Lines)
-                    .SingleOrDefaultAsync(s => s.Id == input.SessionId && s.WarehouseId == warehouseId.Value, cancellationToken);
+                    .SingleOrDefaultAsync(s => s.Id == input.SessionId, cancellationToken);
 
                 if (session is null)
                 {
@@ -1565,6 +2101,8 @@ internal sealed class InventoryStore : IInventoryStore
                     _dbContext.ChangeTracker.Clear();
                     return InventoryResult.NotFound("StocktakeNotFound");
                 }
+
+                var warehouseId = (Guid?)session.WarehouseId;
 
                 if (session.Status != StocktakeStatus.Draft)
                 {
@@ -1654,13 +2192,6 @@ internal sealed class InventoryStore : IInventoryStore
         {
             try
             {
-                var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
-                if (!warehouseId.HasValue)
-                {
-                    await RollbackSafelyAsync(transaction);
-                    return InventoryResult.Failure("DefaultWarehouseMissing");
-                }
-
                 // Phase 9 (Task 9.1c / DEC-09-03): Acquire Stocktake Session Lock BEFORE loading/checking session status.
                 var sessionLockResult = await AcquireStocktakeSessionLockAsync(
                     transaction,
@@ -1675,7 +2206,7 @@ internal sealed class InventoryStore : IInventoryStore
 
                 var session = await _dbContext.StocktakeSessions
                     .Include(s => s.Lines)
-                    .SingleOrDefaultAsync(s => s.Id == sessionId && s.WarehouseId == warehouseId.Value, cancellationToken);
+                    .SingleOrDefaultAsync(s => s.Id == sessionId, cancellationToken);
 
                 if (session is null)
                 {
@@ -1683,6 +2214,8 @@ internal sealed class InventoryStore : IInventoryStore
                     _dbContext.ChangeTracker.Clear();
                     return InventoryResult.NotFound("StocktakeNotFound");
                 }
+
+                var warehouseId = (Guid?)session.WarehouseId;
 
                 if (session.Status != StocktakeStatus.Draft)
                 {
@@ -1758,13 +2291,6 @@ internal sealed class InventoryStore : IInventoryStore
         {
             try
             {
-                var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
-                if (!warehouseId.HasValue)
-                {
-                    await RollbackSafelyAsync(transaction);
-                    return InventoryResult.Failure("DefaultWarehouseMissing");
-                }
-
                 // Phase 9 (Task 9.1c / DEC-09-03): Acquire Stocktake Session Lock BEFORE loading/checking session status.
                 var sessionLockResult = await AcquireStocktakeSessionLockAsync(
                     transaction,
@@ -1779,7 +2305,7 @@ internal sealed class InventoryStore : IInventoryStore
 
                 var session = await _dbContext.StocktakeSessions
                     .Include(s => s.Lines)
-                    .SingleOrDefaultAsync(s => s.Id == sessionId && s.WarehouseId == warehouseId.Value, cancellationToken);
+                    .SingleOrDefaultAsync(s => s.Id == sessionId, cancellationToken);
 
                 if (session is null)
                 {
@@ -1787,6 +2313,8 @@ internal sealed class InventoryStore : IInventoryStore
                     _dbContext.ChangeTracker.Clear();
                     return InventoryResult.NotFound("StocktakeNotFound");
                 }
+
+                var warehouseId = (Guid?)session.WarehouseId;
 
                 if (session.Status != StocktakeStatus.Draft)
                 {
@@ -2050,13 +2578,6 @@ internal sealed class InventoryStore : IInventoryStore
         {
             try
             {
-                var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
-                if (!warehouseId.HasValue)
-                {
-                    await RollbackSafelyAsync(transaction);
-                    return InventoryResult.Failure("DefaultWarehouseMissing");
-                }
-
                 // Phase 9 (Task 9.1c / DEC-09-03): Acquire Stocktake Session Lock BEFORE loading/checking session status.
                 var sessionLockResult = await AcquireStocktakeSessionLockAsync(
                     transaction,
@@ -2070,7 +2591,7 @@ internal sealed class InventoryStore : IInventoryStore
                 }
 
                 var session = await _dbContext.StocktakeSessions
-                    .SingleOrDefaultAsync(s => s.Id == sessionId && s.WarehouseId == warehouseId.Value, cancellationToken);
+                    .SingleOrDefaultAsync(s => s.Id == sessionId, cancellationToken);
 
                 if (session is null)
                 {
@@ -2204,6 +2725,584 @@ internal sealed class InventoryStore : IInventoryStore
             .Where(w => w.IsDefault && w.IsActive)
             .Select(w => (Guid?)w.Id)
             .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    private async Task<(Guid? WarehouseId, string? ErrorCode)> ResolveActiveWarehouseIdAsync(
+        Guid? requestedWarehouseId,
+        CancellationToken cancellationToken)
+    {
+        if (!requestedWarehouseId.HasValue || requestedWarehouseId.Value == Guid.Empty)
+        {
+            var defaultId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
+            return defaultId.HasValue
+                ? (defaultId.Value, null)
+                : (null, "DefaultWarehouseMissing");
+        }
+
+        var warehouse = await _dbContext.Warehouses
+            .AsNoTracking()
+            .Where(w => w.Id == requestedWarehouseId.Value)
+            .Select(w => new { w.Id, w.IsActive })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (warehouse is null)
+        {
+            return (null, "WarehouseNotFound");
+        }
+
+        if (!warehouse.IsActive)
+        {
+            return (null, "WarehouseInactive");
+        }
+
+        return (warehouse.Id, null);
+    }
+
+    public async Task<InventoryResult<PagedResult<StockTransferSummaryResult>>> ListStockTransfersAsync(
+        StockTransferStatus? status,
+        Guid? warehouseId,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var query = _dbContext.StockTransfers.AsNoTracking();
+            if (status.HasValue)
+            {
+                var filterStatus = status.Value;
+                query = query.Where(t => t.Status == filterStatus);
+            }
+
+            if (warehouseId.HasValue && warehouseId.Value != Guid.Empty)
+            {
+                var filterWh = warehouseId.Value;
+                query = query.Where(t => t.FromWarehouseId == filterWh || t.ToWarehouseId == filterWh);
+            }
+
+            var totalCount = await query.CountAsync(cancellationToken);
+            var skip = (pageNumber - 1) * pageSize;
+
+            var pageRows = await (
+                from t in query
+                join fw in _dbContext.Warehouses.AsNoTracking() on t.FromWarehouseId equals fw.Id
+                join tw in _dbContext.Warehouses.AsNoTracking() on t.ToWarehouseId equals tw.Id
+                orderby t.TransferDate descending, t.CreatedAtUtc descending, t.Id
+                select new
+                {
+                    t.Id,
+                    t.TransferNumber,
+                    t.FromWarehouseId,
+                    FromCode = fw.Code,
+                    FromName = fw.Name,
+                    t.ToWarehouseId,
+                    ToCode = tw.Code,
+                    ToName = tw.Name,
+                    t.TransferDate,
+                    t.Status,
+                    LineCount = t.Lines.Count,
+                    TotalQuantity = t.Lines.Sum(l => (decimal?)l.Quantity) ?? 0m,
+                    TotalCost = t.Lines.Sum(l => l.TotalCost) ?? 0m,
+                    t.CreatedAtUtc,
+                    t.CreatedByUserId,
+                    t.PostedAtUtc,
+                    t.PostedByUserId
+                })
+                .Skip(skip)
+                .Take(pageSize)
+                .ToListAsync(cancellationToken);
+
+            var userIds = pageRows
+                .SelectMany(r => new[] { r.CreatedByUserId, r.PostedByUserId })
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .Select(id => id!)
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+            var userNames = await LoadUserNamesAsync(userIds, cancellationToken);
+
+            var items = pageRows
+                .Select(r => new StockTransferSummaryResult(
+                    r.Id,
+                    r.TransferNumber,
+                    r.FromWarehouseId,
+                    r.FromCode,
+                    r.FromName,
+                    r.ToWarehouseId,
+                    r.ToCode,
+                    r.ToName,
+                    r.TransferDate,
+                    r.Status,
+                    r.LineCount,
+                    r.TotalQuantity,
+                    r.TotalCost,
+                    r.CreatedAtUtc,
+                    GetUserName(userNames, r.CreatedByUserId),
+                    r.PostedAtUtc,
+                    GetUserName(userNames, r.PostedByUserId)))
+                .ToList();
+
+            return InventoryResult<PagedResult<StockTransferSummaryResult>>.Success(
+                new PagedResult<StockTransferSummaryResult>(items, pageNumber, pageSize, totalCount));
+        }
+        catch (OperationCanceledException)
+        {
+            return InventoryResult<PagedResult<StockTransferSummaryResult>>.Cancelled();
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure(nameof(ListStockTransfersAsync), exception);
+            return InventoryResult<PagedResult<StockTransferSummaryResult>>.Failure("InventoryPersistenceFailure");
+        }
+    }
+
+    public async Task<InventoryResult<StockTransferDetailResult>> GetStockTransferAsync(
+        Guid transferId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var header = await (
+                from t in _dbContext.StockTransfers.AsNoTracking().Where(t => t.Id == transferId)
+                join fw in _dbContext.Warehouses.AsNoTracking() on t.FromWarehouseId equals fw.Id
+                join tw in _dbContext.Warehouses.AsNoTracking() on t.ToWarehouseId equals tw.Id
+                select new
+                {
+                    t.Id,
+                    t.TransferNumber,
+                    t.FromWarehouseId,
+                    FromCode = fw.Code,
+                    FromName = fw.Name,
+                    t.ToWarehouseId,
+                    ToCode = tw.Code,
+                    ToName = tw.Name,
+                    t.TransferDate,
+                    t.Status,
+                    t.Notes,
+                    t.CreatedAtUtc,
+                    t.CreatedByUserId,
+                    t.PostedAtUtc,
+                    t.PostedByUserId,
+                    t.CancelledAtUtc,
+                    t.CancelledByUserId
+                })
+                .SingleOrDefaultAsync(cancellationToken);
+
+            if (header is null)
+            {
+                return InventoryResult<StockTransferDetailResult>.NotFound("StockTransferNotFound");
+            }
+
+            var lines = await (
+                from l in _dbContext.StockTransferLines.AsNoTracking().Where(l => l.StockTransferId == transferId)
+                join p in _dbContext.Products.AsNoTracking() on l.ProductId equals p.Id
+                join v in _dbContext.ProductVariants.AsNoTracking() on l.ProductVariantId equals v.Id
+                orderby p.Name, l.SkuSnapshot
+                select new StockTransferLineResult(
+                    l.Id,
+                    l.ProductId,
+                    p.Name,
+                    l.ProductVariantId,
+                    l.SkuSnapshot,
+                    v.Size,
+                    v.Color,
+                    l.Quantity,
+                    l.UnitCostSnapshot,
+                    l.TotalCost,
+                    l.Notes))
+                .ToListAsync(cancellationToken);
+
+            var unitNames = await LoadBaseUnitNamesAsync(lines.Select(l => l.ProductVariantId), cancellationToken);
+            if (unitNames.Count > 0)
+            {
+                lines = lines
+                    .Select(l => unitNames.TryGetValue(l.ProductVariantId, out var u) ? l with { BaseUnitName = u } : l)
+                    .ToList();
+            }
+
+            var userIds = new[] { header.CreatedByUserId, header.PostedByUserId, header.CancelledByUserId }
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .Select(id => id!)
+                .Distinct(StringComparer.Ordinal)
+                .ToList();
+            var userNames = await LoadUserNamesAsync(userIds, cancellationToken);
+
+            return InventoryResult<StockTransferDetailResult>.Success(
+                new StockTransferDetailResult(
+                    header.Id,
+                    header.TransferNumber,
+                    header.FromWarehouseId,
+                    header.FromCode,
+                    header.FromName,
+                    header.ToWarehouseId,
+                    header.ToCode,
+                    header.ToName,
+                    header.TransferDate,
+                    header.Status,
+                    header.Notes,
+                    header.CreatedAtUtc,
+                    header.CreatedByUserId,
+                    GetUserName(userNames, header.CreatedByUserId),
+                    header.PostedAtUtc,
+                    header.PostedByUserId,
+                    GetUserName(userNames, header.PostedByUserId),
+                    header.CancelledAtUtc,
+                    header.CancelledByUserId,
+                    GetUserName(userNames, header.CancelledByUserId),
+                    lines));
+        }
+        catch (OperationCanceledException)
+        {
+            return InventoryResult<StockTransferDetailResult>.Cancelled();
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure(nameof(GetStockTransferAsync), exception);
+            return InventoryResult<StockTransferDetailResult>.Failure("InventoryPersistenceFailure");
+        }
+    }
+
+    public async Task<InventoryResult<Guid>> CreateStockTransferDraftAsync(
+        CreateStockTransferInput input,
+        string createdByUserId,
+        DateTimeOffset operationTimestampUtc,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        try
+        {
+            var warehouses = await _dbContext.Warehouses
+                .AsNoTracking()
+                .Where(w => w.Id == input.FromWarehouseId || w.Id == input.ToWarehouseId)
+                .Select(w => new { w.Id, w.IsActive })
+                .ToListAsync(cancellationToken);
+
+            var fromWh = warehouses.SingleOrDefault(w => w.Id == input.FromWarehouseId);
+            var toWh = warehouses.SingleOrDefault(w => w.Id == input.ToWarehouseId);
+            if (fromWh is null || toWh is null)
+            {
+                return InventoryResult<Guid>.NotFound("WarehouseNotFound");
+            }
+
+            if (!fromWh.IsActive || !toWh.IsActive)
+            {
+                return InventoryResult<Guid>.Validation(
+                    new InventoryError("WarehouseInactive", null, "Both source and destination warehouses must be active."));
+            }
+
+            var variantIds = input.Lines.Select(l => l.ProductVariantId).Distinct().ToList();
+            var variants = await _dbContext.ProductVariants
+                .AsNoTracking()
+                .Where(v => variantIds.Contains(v.Id))
+                .Select(v => new
+                {
+                    v.Id,
+                    ProductId = EF.Property<Guid>(v, CatalogModelConstants.ProductIdColumn),
+                    v.Sku
+                })
+                .ToDictionaryAsync(v => v.Id, cancellationToken);
+
+            if (variants.Count != variantIds.Count)
+            {
+                return InventoryResult<Guid>.Validation(
+                    new InventoryError("VariantNotFound", nameof(input.Lines), "One or more selected product variants were not found."));
+            }
+
+            var lines = input.Lines
+                .Select(line =>
+                {
+                    var meta = variants[line.ProductVariantId];
+                    return StockTransferLine.Create(
+                        meta.ProductId,
+                        meta.Id,
+                        meta.Sku,
+                        line.Quantity,
+                        line.Notes);
+                })
+                .ToList();
+
+            var transfer = StockTransfer.CreateDraft(
+                input.FromWarehouseId,
+                input.ToWarehouseId,
+                input.TransferDate,
+                input.Notes,
+                operationTimestampUtc,
+                createdByUserId,
+                lines);
+
+            _dbContext.StockTransfers.Add(transfer);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return InventoryResult<Guid>.Success(transfer.Id);
+        }
+        catch (OperationCanceledException)
+        {
+            _dbContext.ChangeTracker.Clear();
+            return InventoryResult<Guid>.Cancelled();
+        }
+        catch (Exception exception) when (exception is DbException or DbUpdateException or InvalidOperationException or ArgumentException)
+        {
+            _dbContext.ChangeTracker.Clear();
+            LogPersistenceFailure(nameof(CreateStockTransferDraftAsync), exception);
+            return InventoryResult<Guid>.Failure("InventoryPersistenceFailure");
+        }
+    }
+
+    public async Task<InventoryResult> ExecuteStockTransferPostingAsync(
+        Guid transferId,
+        string postedByUserId,
+        DateTimeOffset operationTimestampUtc,
+        CancellationToken cancellationToken)
+    {
+        var transaction = await TryBeginTransactionAsync(nameof(ExecuteStockTransferPostingAsync), cancellationToken);
+        if (transaction is null)
+        {
+            return InventoryResult.Failure("InventoryPersistenceFailure");
+        }
+
+        await using (transaction)
+        {
+            try
+            {
+                var transferLock = await AcquireTransferLockAsync(transaction, transferId, cancellationToken);
+                if (transferLock.Outcome != InventoryOutcome.Succeeded)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return transferLock;
+                }
+
+                var transfer = await _dbContext.StockTransfers
+                    .Include(t => t.Lines)
+                    .SingleOrDefaultAsync(t => t.Id == transferId, cancellationToken);
+
+                if (transfer is null)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return InventoryResult.NotFound("StockTransferNotFound");
+                }
+
+                if (transfer.Status != StockTransferStatus.Draft)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return InventoryResult.Conflict("StockTransferNotDraft");
+                }
+
+                var activeWarehouses = await _dbContext.Warehouses
+                    .AsNoTracking()
+                    .Where(w => w.Id == transfer.FromWarehouseId || w.Id == transfer.ToWarehouseId)
+                    .Select(w => new { w.Id, w.IsActive })
+                    .ToListAsync(cancellationToken);
+
+                if (activeWarehouses.Count != 2 || activeWarehouses.Any(w => !w.IsActive))
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return InventoryResult.Validation(
+                        new InventoryError("WarehouseInactive", null, "Both source and destination warehouses must be active to post a transfer."));
+                }
+
+                // Lock (WarehouseId, VariantId) pairs in strict global sorted order to prevent deadlocks on A->B / B->A transfers.
+                var variantIds = transfer.Lines.Select(l => l.ProductVariantId).Distinct().ToList();
+                var lockPairs = new[] { transfer.FromWarehouseId, transfer.ToWarehouseId }
+                    .OrderBy(id => id)
+                    .SelectMany(whId => OrderVariantLockIds(variantIds).Select(varId => (whId, varId)))
+                    .ToList();
+
+                foreach (var (whId, varId) in lockPairs)
+                {
+                    var lockResult = await AcquireVariantLocksAsync(transaction, whId, [varId], cancellationToken);
+                    if (lockResult.Outcome != InventoryOutcome.Succeeded)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return lockResult;
+                    }
+                }
+
+                var balances = await _dbContext.StockBalances
+                    .Where(b => (b.WarehouseId == transfer.FromWarehouseId || b.WarehouseId == transfer.ToWarehouseId)
+                        && variantIds.Contains(b.ProductVariantId))
+                    .ToListAsync(cancellationToken);
+
+                var balanceMap = balances.ToDictionary(b => (b.WarehouseId, b.ProductVariantId));
+                var orderedLines = transfer.Lines.OrderBy(l => l.ProductVariantId).ToList();
+
+                // Verify availability in source warehouse for all lines before mutating any balance.
+                foreach (var line in orderedLines)
+                {
+                    var available = balanceMap.TryGetValue((transfer.FromWarehouseId, line.ProductVariantId), out var src)
+                        ? src.QuantityOnHand
+                        : 0m;
+                    if (line.Quantity > available)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return InventoryResult.InsufficientStock(line.SkuSnapshot, line.Quantity, available);
+                    }
+                }
+
+                var transferReason = $"Transfer {transfer.TransferNumber}";
+                foreach (var line in orderedLines)
+                {
+                    var sourceBalance = balanceMap[(transfer.FromWarehouseId, line.ProductVariantId)];
+                    var outCost = sourceBalance.ApplyDecreaseAtCurrentMwac(line.Quantity, operationTimestampUtc);
+
+                    if (!balanceMap.TryGetValue((transfer.ToWarehouseId, line.ProductVariantId), out var destBalance))
+                    {
+                        destBalance = StockBalance.Create(
+                            transfer.ToWarehouseId,
+                            line.ProductId,
+                            line.ProductVariantId,
+                            operationTimestampUtc);
+                        _dbContext.StockBalances.Add(destBalance);
+                        balanceMap[(transfer.ToWarehouseId, line.ProductVariantId)] = destBalance;
+                    }
+
+                    var inCost = destBalance.ApplyIncreaseWithValue(line.Quantity, outCost.TotalCost, operationTimestampUtc);
+                    line.ApplyPostedCost(outCost.UnitCostSnapshot, outCost.TotalCost);
+
+                    _dbContext.StockMovements.Add(StockMovement.CreateTransferOut(
+                        transfer.FromWarehouseId,
+                        line.ProductId,
+                        line.ProductVariantId,
+                        line.SkuSnapshot,
+                        line.Quantity,
+                        outCost.BalanceAfter,
+                        transfer.Id,
+                        operationTimestampUtc,
+                        postedByUserId,
+                        transferReason,
+                        line.Notes ?? transfer.Notes,
+                        outCost));
+
+                    _dbContext.StockMovements.Add(StockMovement.CreateTransferIn(
+                        transfer.ToWarehouseId,
+                        line.ProductId,
+                        line.ProductVariantId,
+                        line.SkuSnapshot,
+                        line.Quantity,
+                        inCost.BalanceAfter,
+                        transfer.Id,
+                        operationTimestampUtc,
+                        postedByUserId,
+                        transferReason,
+                        line.Notes ?? transfer.Notes,
+                        inCost));
+                }
+
+                transfer.Post(operationTimestampUtc, postedByUserId);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return InventoryResult.Success();
+            }
+            catch (OperationCanceledException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return InventoryResult.Cancelled();
+            }
+            catch (InsufficientStockException ex)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return InventoryResult.InsufficientStock(string.Empty, ex.RequestedQuantity, ex.AvailableQuantity);
+            }
+            catch (Exception exception) when (exception is DbException or DbUpdateException or InvalidOperationException or ArgumentException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                LogPersistenceFailure(nameof(ExecuteStockTransferPostingAsync), exception);
+                return InventoryResult.Failure("InventoryPersistenceFailure");
+            }
+        }
+    }
+
+    public async Task<InventoryResult> CancelStockTransferAsync(
+        Guid transferId,
+        string cancelledByUserId,
+        DateTimeOffset operationTimestampUtc,
+        CancellationToken cancellationToken)
+    {
+        var transaction = await TryBeginTransactionAsync(nameof(CancelStockTransferAsync), cancellationToken);
+        if (transaction is null)
+        {
+            return InventoryResult.Failure("InventoryPersistenceFailure");
+        }
+
+        await using (transaction)
+        {
+            try
+            {
+                var transferLock = await AcquireTransferLockAsync(transaction, transferId, cancellationToken);
+                if (transferLock.Outcome != InventoryOutcome.Succeeded)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return transferLock;
+                }
+
+                var transfer = await _dbContext.StockTransfers
+                    .SingleOrDefaultAsync(t => t.Id == transferId, cancellationToken);
+
+                if (transfer is null)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return InventoryResult.NotFound("StockTransferNotFound");
+                }
+
+                if (transfer.Status != StockTransferStatus.Draft)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return InventoryResult.Conflict("StockTransferNotDraft");
+                }
+
+                transfer.Cancel(operationTimestampUtc, cancelledByUserId);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return InventoryResult.Success();
+            }
+            catch (OperationCanceledException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return InventoryResult.Cancelled();
+            }
+            catch (Exception exception) when (exception is DbException or DbUpdateException or InvalidOperationException or ArgumentException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                LogPersistenceFailure(nameof(CancelStockTransferAsync), exception);
+                return InventoryResult.Failure("InventoryPersistenceFailure");
+            }
+        }
+    }
+
+    private async Task<InventoryResult> AcquireTransferLockAsync(
+        IDbContextTransaction transaction,
+        Guid transferId,
+        CancellationToken cancellationToken)
+    {
+        if (_dbContext.Database.GetDbConnection() is not SqlConnection sqlConnection
+            || transaction.GetDbTransaction() is not SqlTransaction sqlTransaction)
+        {
+            return InventoryResult.Failure("LockFailed", "SQL Server transaction is required for stock transfer locking.");
+        }
+
+        await using var command = sqlConnection.CreateCommand();
+        command.Transaction = sqlTransaction;
+        command.CommandText = """
+            DECLARE @result int;
+            EXEC @result = sp_getapplock
+                @Resource = @resource,
+                @LockMode = 'Exclusive',
+                @LockOwner = 'Transaction',
+                @LockTimeout = @lockTimeout;
+            SELECT @result;
+            """;
+        command.Parameters.Add(new SqlParameter("@resource", $"ClothingStoreERP:Inventory:Transfer:{transferId:N}"));
+        command.Parameters.Add(new SqlParameter("@lockTimeout", AppLockTimeoutMs));
+
+        var rawResult = await command.ExecuteScalarAsync(cancellationToken);
+        return MapAppLockResult(rawResult);
     }
 
     internal static string BuildStocktakeSessionLockResource(Guid sessionId) =>

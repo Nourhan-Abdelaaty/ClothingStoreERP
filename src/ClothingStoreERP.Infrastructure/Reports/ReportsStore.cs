@@ -24,13 +24,27 @@ internal sealed class ReportsStore : IReportsStore
         {
             var fromDate = criteria.FromDate;
             var toDate = criteria.ToDate;
+            var warehouseFilter = criteria.WarehouseId is { } wid && wid != Guid.Empty ? (Guid?)wid : null;
 
-            // 1. Approved Sales Invoices Summary
-            var invoiceStats = await _dbContext.SalesInvoices
+            var warehouses = await _dbContext.Warehouses
+                .AsNoTracking()
+                .OrderByDescending(w => w.IsDefault)
+                .ThenBy(w => w.Code)
+                .Select(w => new ReportsWarehouseOption(w.Id, w.Code, w.Name))
+                .ToListAsync(cancellationToken);
+
+            var approvedInvoicesQuery = _dbContext.SalesInvoices
                 .AsNoTracking()
                 .Where(i => i.Status == SalesInvoiceStatus.Approved
                             && i.InvoiceDate >= fromDate
-                            && i.InvoiceDate <= toDate)
+                            && i.InvoiceDate <= toDate);
+            if (warehouseFilter.HasValue)
+            {
+                approvedInvoicesQuery = approvedInvoicesQuery.Where(i => i.WarehouseId == warehouseFilter.Value);
+            }
+
+            // 1. Approved Sales Invoices Summary
+            var invoiceStats = await approvedInvoicesQuery
                 .GroupBy(_ => 1)
                 .Select(g => new
                 {
@@ -46,12 +60,18 @@ internal sealed class ReportsStore : IReportsStore
             var salesDiscounts = MoneyValidation.Round2(invoiceStats?.Discounts ?? 0m);
             var netInvoices = MoneyValidation.Round2(invoiceStats?.NetInvoices ?? 0m);
 
-            // 2. Approved Sales Returns Summary
-            var returnStats = await _dbContext.SalesReturns
+            var approvedReturnsQuery = _dbContext.SalesReturns
                 .AsNoTracking()
                 .Where(r => r.Status == SalesReturnStatus.Approved
                             && r.ReturnDate >= fromDate
-                            && r.ReturnDate <= toDate)
+                            && r.ReturnDate <= toDate);
+            if (warehouseFilter.HasValue)
+            {
+                approvedReturnsQuery = approvedReturnsQuery.Where(r => r.WarehouseId == warehouseFilter.Value);
+            }
+
+            // 2. Approved Sales Returns Summary
+            var returnStats = await approvedReturnsQuery
                 .GroupBy(_ => 1)
                 .Select(g => new
                 {
@@ -67,14 +87,25 @@ internal sealed class ReportsStore : IReportsStore
                 ? MoneyValidation.Round2(netInvoices / invoiceCount)
                 : 0m;
 
+            var activePaymentsQuery = _dbContext.SalesPayments
+                .AsNoTracking()
+                .Where(p => p.Status == SalesPaymentStatus.Active
+                            && p.PaymentDate >= fromDate
+                            && p.PaymentDate <= toDate);
+            if (warehouseFilter.HasValue)
+            {
+                var whInvoiceIds = _dbContext.SalesInvoices
+                    .AsNoTracking()
+                    .Where(i => i.WarehouseId == warehouseFilter.Value)
+                    .Select(i => i.Id);
+                activePaymentsQuery = activePaymentsQuery.Where(p => whInvoiceIds.Contains(p.SalesInvoiceId));
+            }
+
             // 3. Payment Method Breakdown (Active Sales Payments)
             var paymentMethodRowsRaw = await _dbContext.SalesPaymentMethodLines
                 .AsNoTracking()
                 .Join(
-                    _dbContext.SalesPayments.AsNoTracking()
-                        .Where(p => p.Status == SalesPaymentStatus.Active
-                                    && p.PaymentDate >= fromDate
-                                    && p.PaymentDate <= toDate),
+                    activePaymentsQuery,
                     line => line.SalesPaymentId,
                     payment => payment.Id,
                     (line, _) => new { line.PaymentMethod, line.Amount, line.SalesPaymentId })
@@ -98,10 +129,7 @@ internal sealed class ReportsStore : IReportsStore
             var productRowsRaw = await _dbContext.SalesInvoiceLines
                 .AsNoTracking()
                 .Join(
-                    _dbContext.SalesInvoices.AsNoTracking()
-                        .Where(i => i.Status == SalesInvoiceStatus.Approved
-                                    && i.InvoiceDate >= fromDate
-                                    && i.InvoiceDate <= toDate),
+                    approvedInvoicesQuery,
                     line => line.SalesInvoiceId,
                     invoice => invoice.Id,
                     (line, _) => line)
@@ -131,10 +159,7 @@ internal sealed class ReportsStore : IReportsStore
             var reversedCogs = await _dbContext.SalesReturnLines
                 .AsNoTracking()
                 .Join(
-                    _dbContext.SalesReturns.AsNoTracking()
-                        .Where(r => r.Status == SalesReturnStatus.Approved
-                                    && r.ReturnDate >= fromDate
-                                    && r.ReturnDate <= toDate),
+                    approvedReturnsQuery,
                     line => line.SalesReturnId,
                     ret => ret.Id,
                     (line, _) => line.ReversedCogsAmount ?? 0m)
@@ -180,7 +205,9 @@ internal sealed class ReportsStore : IReportsStore
                 totalCogs,
                 estimatedGrossProfit,
                 paymentMethods,
-                topProducts);
+                topProducts,
+                warehouses,
+                warehouseFilter);
 
             return ReportsResult<SalesReportResult>.Success(result);
         }
@@ -237,8 +264,22 @@ internal sealed class ReportsStore : IReportsStore
                 .ThenBy(x => x.Sku)
                 .ToListAsync(cancellationToken);
 
-            var balances = await _dbContext.StockBalances
+            var warehouseFilter = criteria.WarehouseId is { } wid && wid != Guid.Empty ? (Guid?)wid : null;
+
+            var warehouses = await _dbContext.Warehouses
                 .AsNoTracking()
+                .OrderByDescending(w => w.IsDefault)
+                .ThenBy(w => w.Code)
+                .Select(w => new ReportsWarehouseOption(w.Id, w.Code, w.Name))
+                .ToListAsync(cancellationToken);
+
+            var balancesSource = _dbContext.StockBalances.AsNoTracking();
+            if (warehouseFilter.HasValue)
+            {
+                balancesSource = balancesSource.Where(b => b.WarehouseId == warehouseFilter.Value);
+            }
+
+            var balances = await balancesSource
                 .GroupBy(b => b.ProductVariantId)
                 .Select(g => new
                 {
@@ -301,7 +342,9 @@ internal sealed class ReportsStore : IReportsStore
                     outOfStockCount,
                     lowStockCount,
                     categories,
-                    filteredRows));
+                    filteredRows,
+                    warehouses,
+                    warehouseFilter));
         }
         catch (OperationCanceledException)
         {

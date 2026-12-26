@@ -12,9 +12,12 @@ internal static class InventoryModelConstants
     public const string OpeningBalanceBatchesTable = "OpeningBalanceBatches";
     public const string StocktakeSessionsTable = "StocktakeSessions";
     public const string StocktakeLinesTable = "StocktakeLines";
+    public const string StockTransfersTable = "StockTransfers";
+    public const string StockTransferLinesTable = "StockTransferLines";
 
     public const string WarehouseCodeUniqueIndex = "IX_Warehouses_NormalizedCode";
     public const string WarehouseIsDefaultUniqueIndex = "IX_Warehouses_IsDefault";
+    public const string WarehouseResponsibleUserIdIndex = "IX_Warehouses_ResponsibleUserId";
     public const string StockBalanceWarehouseVariantUniqueIndex = "UX_StockBalances_WarehouseId_ProductVariantId";
     public const string StockBalanceProductWarehouseIndex = "IX_StockBalances_ProductId_WarehouseId";
     public const string StockMovementOpeningBalanceUniqueIndex = "UX_StockMovements_OpeningBalance_Warehouse_Variant";
@@ -26,6 +29,12 @@ internal static class InventoryModelConstants
     public const string StockMovementPurchaseReturnUniqueIndex = "UX_StockMovements_PurchaseReturn_Warehouse_Variant";
     public const string StockMovementSalesInvoiceUniqueIndex = "UX_StockMovements_SalesInvoice_Warehouse_Variant";
     public const string StockMovementSalesReturnUniqueIndex = "UX_StockMovements_SalesReturn_Warehouse_Variant";
+    public const string StockMovementTransferOutUniqueIndex = "UX_StockMovements_TransferOut_Warehouse_Variant";
+    public const string StockMovementTransferInUniqueIndex = "UX_StockMovements_TransferIn_Warehouse_Variant";
+    public const string StockMovementTransferIndex = "IX_StockMovements_StockTransferId";
+    public const string StockTransferNumberUniqueIndex = "IX_StockTransfers_TransferNumber";
+    public const string StockTransferStatusDateIndex = "IX_StockTransfers_Status_TransferDate";
+    public const string StockTransferLineTransferVariantUniqueIndex = "UX_StockTransferLines_StockTransferId_ProductVariantId";
     public const string OpeningBalanceBatchNumberUniqueIndex = "IX_OpeningBalanceBatches_BatchNumber";
     public const string OpeningBalanceBatchPostedAtIndex = "IX_OpeningBalanceBatches_PostedAtUtc";
     public const string StocktakeReferenceNumberUniqueIndex = "IX_StocktakeSessions_ReferenceNumber";

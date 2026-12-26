@@ -169,7 +169,8 @@ public sealed record CreatePurchaseInvoiceInput(
     string? Notes = null,
     decimal InitialPaidAmount = 0m,
     PaymentMethod? InitialPaymentMethod = null,
-    string? InitialPaymentReferenceNumber = null);
+    string? InitialPaymentReferenceNumber = null,
+    Guid? WarehouseId = null);
 
 public sealed record UpdatePurchaseInvoiceInput(
     Guid InvoiceId,
@@ -182,7 +183,8 @@ public sealed record UpdatePurchaseInvoiceInput(
     string? Notes = null,
     decimal InitialPaidAmount = 0m,
     PaymentMethod? InitialPaymentMethod = null,
-    string? InitialPaymentReferenceNumber = null);
+    string? InitialPaymentReferenceNumber = null,
+    Guid? WarehouseId = null);
 
 public sealed record PurchaseInvoiceSearchCriteria(
     Guid? SupplierId = null,
@@ -192,7 +194,8 @@ public sealed record PurchaseInvoiceSearchCriteria(
     DateOnly? FromDate = null,
     DateOnly? ToDate = null,
     int PageNumber = 1,
-    int PageSize = PurchasingDefaults.DefaultPageSize);
+    int PageSize = PurchasingDefaults.DefaultPageSize,
+    Guid? WarehouseId = null);
 
 public sealed record PurchaseInvoiceLineResult(
     Guid Id,
@@ -232,7 +235,10 @@ public sealed record PurchaseInvoiceSummaryResult(
     string Currency,
     int LineCount,
     DateTimeOffset CreatedAtUtc,
-    DateTimeOffset? ApprovedAtUtc);
+    DateTimeOffset? ApprovedAtUtc,
+    Guid? WarehouseId = null,
+    string? WarehouseCode = null,
+    string? WarehouseName = null);
 
 public sealed record PurchaseInvoiceDetailResult(
     Guid Id,
@@ -269,7 +275,10 @@ public sealed record PurchaseInvoiceDetailResult(
     IReadOnlyList<PurchaseReturnSummaryResult> Returns,
     decimal InitialPaidAmount = 0m,
     PaymentMethod? InitialPaymentMethod = null,
-    string? InitialPaymentReferenceNumber = null);
+    string? InitialPaymentReferenceNumber = null,
+    Guid? WarehouseId = null,
+    string? WarehouseCode = null,
+    string? WarehouseName = null);
 
 // --- Supplier Payment Contracts ---
 
@@ -327,14 +336,16 @@ public sealed record CreatePurchaseReturnInput(
     DateOnly ReturnDate,
     string Reason,
     IReadOnlyList<PurchaseReturnLineInput> Lines,
-    string? Notes = null);
+    string? Notes = null,
+    Guid? WarehouseId = null);
 
 public sealed record UpdatePurchaseReturnInput(
     Guid ReturnId,
     DateOnly ReturnDate,
     string Reason,
     IReadOnlyList<PurchaseReturnLineInput> Lines,
-    string? Notes = null);
+    string? Notes = null,
+    Guid? WarehouseId = null);
 
 public sealed record PurchaseReturnSearchCriteria(
     Guid? PurchaseInvoiceId = null,
@@ -344,7 +355,8 @@ public sealed record PurchaseReturnSearchCriteria(
     DateOnly? FromDate = null,
     DateOnly? ToDate = null,
     int PageNumber = 1,
-    int PageSize = PurchasingDefaults.DefaultPageSize);
+    int PageSize = PurchasingDefaults.DefaultPageSize,
+    Guid? WarehouseId = null);
 
 public sealed record ReturnableInvoiceLineResult(
     Guid PurchaseInvoiceLineId,
@@ -387,7 +399,10 @@ public sealed record PurchaseReturnSummaryResult(
     decimal TotalReturnAmount,
     int LineCount,
     DateTimeOffset CreatedAtUtc,
-    DateTimeOffset? ApprovedAtUtc);
+    DateTimeOffset? ApprovedAtUtc,
+    Guid? WarehouseId = null,
+    string? WarehouseCode = null,
+    string? WarehouseName = null);
 
 public sealed record PurchaseReturnDetailResult(
     Guid Id,
@@ -409,7 +424,10 @@ public sealed record PurchaseReturnDetailResult(
     string? ApprovedByUserId,
     DateTimeOffset? CancelledAtUtc,
     string? CancelledByUserId,
-    IReadOnlyList<PurchaseReturnLineResult> Lines);
+    IReadOnlyList<PurchaseReturnLineResult> Lines,
+    Guid? WarehouseId = null,
+    string? WarehouseCode = null,
+    string? WarehouseName = null);
 
 // --- Store Port & Use Cases Interface ---
 

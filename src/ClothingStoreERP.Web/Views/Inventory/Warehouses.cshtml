@@ -1,0 +1,169 @@
+@model WarehouseListViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Inventory_WarehousesTitle"];
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Inventory" asp-action="Index">@Localizer["Inventory_Title"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Inventory_WarehousesTitle"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Inventory_WarehousesTitle"]</h1>
+            <p class="erp-page-subtitle">@Localizer["Inventory_WarehousesSubtitle"]</p>
+        </div>
+    </div>
+</header>
+
+<nav class="erp-module-tabs" aria-label="@Localizer["Inventory_Title"]">
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Index">@Localizer["Inventory_BalancesTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Movements">@Localizer["Inventory_MovementsTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Transfers">@Localizer["Inventory_TransfersTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="OpeningBalances">@Localizer["Inventory_OpeningBalancesTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Stocktakes">@Localizer["Inventory_StocktakesTitle"]</a>
+    <a class="erp-module-tab active" asp-controller="Inventory" asp-action="Warehouses" aria-current="true">@Localizer["Inventory_WarehousesTitle"]</a>
+</nav>
+
+<partial name="_InventoryAlerts" />
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert auth-validation-summary mb-4" role="alert"></div>
+
+<section class="card mb-4">
+    <div class="card-header fw-semibold">@Localizer["Inventory_Warehouses_AddHeader"]</div>
+    <div class="card-body">
+        <form asp-controller="Inventory" asp-action="CreateWarehouse" method="post" class="row g-3 align-items-end">
+            @Html.AntiForgeryToken()
+            <div class="col-md-3">
+                <label asp-for="NewCode" class="form-label">@Localizer["Inventory_Warehouse_Code"]</label>
+                <input asp-for="NewCode" class="form-control" dir="ltr" maxlength="50" placeholder="@Localizer["Inventory_Warehouse_CodePlaceholder"]" />
+                <span asp-validation-for="NewCode" class="text-danger small"></span>
+            </div>
+            <div class="col-md-4">
+                <label asp-for="NewName" class="form-label">@Localizer["Inventory_Warehouse_Name"]</label>
+                <input asp-for="NewName" class="form-control" maxlength="200" placeholder="@Localizer["Inventory_Warehouse_NamePlaceholder"]" />
+                <span asp-validation-for="NewName" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="NewResponsibleUserId" class="form-label">@Localizer["Inventory_Warehouse_ResponsibleUser"]</label>
+                <select asp-for="NewResponsibleUserId" class="form-select">
+                    <option value="">@Localizer["Inventory_Warehouse_NoResponsibleUser"]</option>
+                    @foreach (var user in Model.UserOptions)
+                    {
+                        <option value="@user.Id">@user.UserName</option>
+                    }
+                </select>
+                <span asp-validation-for="NewResponsibleUserId" class="text-danger small"></span>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">@Localizer["Inventory_Warehouse_AddButton"]</button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="erp-panel">
+    @if (Model.Warehouses.Count == 0)
+    {
+        <div class="erp-empty-state">
+            <p class="erp-empty-body mb-0">@Localizer["Inventory_Warehouses_Empty"]</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table erp-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>@Localizer["Inventory_Warehouse_Code"]</th>
+                        <th>@Localizer["Inventory_Warehouse_Name"]</th>
+                        <th>@Localizer["Inventory_Warehouse_ResponsibleUser"]</th>
+                        <th>@Localizer["Inventory_Warehouse_Default"]</th>
+                        <th>@Localizer["Inventory_Status"]</th>
+                        <th class="text-end">@Localizer["Inventory_Warehouse_Actions"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var warehouse in Model.Warehouses)
+                    {
+                        <tr>
+                            <td class="fw-medium" dir="ltr">@warehouse.Code</td>
+                            <td>@warehouse.Name</td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(warehouse.ResponsibleUserName))
+                                {
+                                    <span>@warehouse.ResponsibleUserName</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">@Localizer["Inventory_Warehouse_Unassigned"]</span>
+                                }
+                            </td>
+                            <td>
+                                @if (warehouse.IsDefault)
+                                {
+                                    <span class="badge bg-primary-subtle text-primary">@Localizer["Inventory_Warehouse_DefaultBadge"]</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">-</span>
+                                }
+                            </td>
+                            <td>
+                                @if (warehouse.IsActive)
+                                {
+                                    <span class="badge bg-success-subtle text-success">@Localizer["Common_Active"]</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary-subtle text-secondary">@Localizer["Common_Inactive"]</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                    <a asp-controller="Inventory"
+                                       asp-action="EditWarehouse"
+                                       asp-route-id="@warehouse.Id"
+                                       class="btn btn-sm btn-outline-secondary">
+                                        @Localizer["Inventory_Warehouse_EditButton"]
+                                    </a>
+
+                                    @if (!warehouse.IsDefault && warehouse.IsActive)
+                                    {
+                                        <form asp-controller="Inventory" asp-action="SetDefaultWarehouse" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@warehouse.Id" />
+                                            <button type="submit" class="btn btn-sm btn-outline-primary">
+                                                @Localizer["Inventory_Warehouse_SetDefaultButton"]
+                                            </button>
+                                        </form>
+                                    }
+
+                                    @if (!warehouse.IsDefault)
+                                    {
+                                        <form asp-controller="Inventory" asp-action="ToggleWarehouseStatus" method="post" class="d-inline">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="id" value="@warehouse.Id" />
+                                            <input type="hidden" name="activate" value="@((!warehouse.IsActive).ToString().ToLowerInvariant())" />
+                                            <button type="submit" class="btn btn-sm @(warehouse.IsActive ? "btn-outline-warning" : "btn-outline-success")">
+                                                @(warehouse.IsActive ? Localizer["Inventory_Warehouse_Deactivate"] : Localizer["Inventory_Warehouse_Activate"])
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

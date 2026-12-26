@@ -129,7 +129,8 @@ public sealed record ManualAdjustmentInput(
     string? Notes = null,
     Guid? ProductId = null,
     decimal? TotalValue = null,
-    AdjustmentCategory? AdjustmentCategory = null);
+    AdjustmentCategory? AdjustmentCategory = null,
+    Guid? WarehouseId = null);
 
 public sealed record OpeningBalanceLineInput(
     Guid ProductVariantId,
@@ -139,7 +140,8 @@ public sealed record OpeningBalanceLineInput(
 
 public sealed record CreateOpeningBalanceBatchInput(
     IReadOnlyList<OpeningBalanceLineInput> Lines,
-    string? Notes = null);
+    string? Notes = null,
+    Guid? WarehouseId = null);
 
 public sealed record CreateStocktakeInput(
     StocktakeScopeType ScopeType,
@@ -147,7 +149,77 @@ public sealed record CreateStocktakeInput(
     IReadOnlyList<Guid>? CategoryIds = null,
     IReadOnlyList<Guid>? BrandIds = null,
     IReadOnlyList<Guid>? ProductVariantIds = null,
+    string? Notes = null,
+    Guid? WarehouseId = null);
+
+public sealed record StockTransferLineInput(
+    Guid ProductVariantId,
+    decimal Quantity,
     string? Notes = null);
+
+public sealed record CreateStockTransferInput(
+    Guid FromWarehouseId,
+    Guid ToWarehouseId,
+    DateOnly TransferDate,
+    IReadOnlyList<StockTransferLineInput> Lines,
+    string? Notes = null,
+    bool PostImmediately = false);
+
+public sealed record StockTransferLineResult(
+    Guid Id,
+    Guid ProductId,
+    string ProductName,
+    Guid ProductVariantId,
+    string Sku,
+    string? Size,
+    string? Color,
+    decimal Quantity,
+    decimal? UnitCostSnapshot,
+    decimal? TotalCost,
+    string? Notes,
+    string? BaseUnitName = null);
+
+public sealed record StockTransferSummaryResult(
+    Guid Id,
+    string TransferNumber,
+    Guid FromWarehouseId,
+    string FromWarehouseCode,
+    string FromWarehouseName,
+    Guid ToWarehouseId,
+    string ToWarehouseCode,
+    string ToWarehouseName,
+    DateOnly TransferDate,
+    StockTransferStatus Status,
+    int LineCount,
+    decimal TotalQuantity,
+    decimal TotalCost,
+    DateTimeOffset CreatedAtUtc,
+    string? CreatedByUserName,
+    DateTimeOffset? PostedAtUtc,
+    string? PostedByUserName);
+
+public sealed record StockTransferDetailResult(
+    Guid Id,
+    string TransferNumber,
+    Guid FromWarehouseId,
+    string FromWarehouseCode,
+    string FromWarehouseName,
+    Guid ToWarehouseId,
+    string ToWarehouseCode,
+    string ToWarehouseName,
+    DateOnly TransferDate,
+    StockTransferStatus Status,
+    string? Notes,
+    DateTimeOffset CreatedAtUtc,
+    string CreatedByUserId,
+    string? CreatedByUserName,
+    DateTimeOffset? PostedAtUtc,
+    string? PostedByUserId,
+    string? PostedByUserName,
+    DateTimeOffset? CancelledAtUtc,
+    string? CancelledByUserId,
+    string? CancelledByUserName,
+    IReadOnlyList<StockTransferLineResult> Lines);
 
 public sealed record StocktakeCountLineInput(
     Guid ProductVariantId,
@@ -170,7 +242,8 @@ public sealed record StockBalanceSearchCriteria(
     StockFilterState StockState = StockFilterState.All,
     bool IncludeInactive = false,
     int PageNumber = 1,
-    int PageSize = InventoryDefaults.DefaultPageSize);
+    int PageSize = InventoryDefaults.DefaultPageSize,
+    Guid? WarehouseId = null);
 
 public sealed record StockMovementSearchCriteria(
     Guid? ProductId = null,
@@ -186,7 +259,17 @@ public sealed record StockMovementSearchCriteria(
     DateTimeOffset? ToUtc = null,
     string? PerformedByUserId = null,
     int PageNumber = 1,
-    int PageSize = InventoryDefaults.DefaultPageSize);
+    int PageSize = InventoryDefaults.DefaultPageSize,
+    Guid? WarehouseId = null,
+    Guid? StockTransferId = null);
+
+public sealed record VariantWarehouseStockResult(
+    Guid WarehouseId,
+    string WarehouseCode,
+    string WarehouseName,
+    decimal QuantityOnHand,
+    decimal RemainingValue,
+    DateTimeOffset? UpdatedAtUtc);
 
 public sealed record VariantStockResult(
     Guid ProductVariantId,
@@ -204,7 +287,10 @@ public sealed record VariantStockResult(
     DateTimeOffset? UpdatedAtUtc,
     decimal RemainingValue = 0m,
     decimal? AverageUnitCost = null,
-    string? BaseUnitName = null);
+    string? BaseUnitName = null,
+    Guid? WarehouseId = null,
+    string? WarehouseCode = null,
+    string? WarehouseName = null);
 
 public sealed record ProductStockResult(
     Guid ProductId,
@@ -213,7 +299,8 @@ public sealed record ProductStockResult(
     string? BrandName,
     bool ProductIsActive,
     decimal TotalQuantityOnHand,
-    IReadOnlyList<VariantStockResult> Variants);
+    IReadOnlyList<VariantStockResult> Variants,
+    IReadOnlyList<VariantWarehouseStockResult>? WarehouseTotals = null);
 
 public sealed record StockMovementResult(
     Guid Id,
@@ -244,7 +331,10 @@ public sealed record StockMovementResult(
     AdjustmentCategory? AdjustmentCategory = null,
     string? BaseUnitName = null,
     Guid? SalesInvoiceId = null,
-    Guid? SalesReturnId = null);
+    Guid? SalesReturnId = null,
+    Guid? StockTransferId = null,
+    string? WarehouseCode = null,
+    string? WarehouseName = null);
 
 public sealed record OpeningBalanceBatchSummaryResult(
     Guid Id,
@@ -254,7 +344,10 @@ public sealed record OpeningBalanceBatchSummaryResult(
     decimal TotalUnits,
     DateTimeOffset PostedAtUtc,
     string PerformedByUserId,
-    string? PerformedByUserName);
+    string? PerformedByUserName,
+    Guid? WarehouseId = null,
+    string? WarehouseCode = null,
+    string? WarehouseName = null);
 
 public sealed record OpeningBalanceBatchDetailResult(
     Guid Id,
@@ -265,7 +358,10 @@ public sealed record OpeningBalanceBatchDetailResult(
     DateTimeOffset PostedAtUtc,
     string PerformedByUserId,
     string? PerformedByUserName,
-    IReadOnlyList<StockMovementResult> Movements);
+    IReadOnlyList<StockMovementResult> Movements,
+    Guid? WarehouseId = null,
+    string? WarehouseCode = null,
+    string? WarehouseName = null);
 
 public sealed record StocktakeSessionSummaryResult(
     Guid Id,
@@ -282,7 +378,10 @@ public sealed record StocktakeSessionSummaryResult(
     string? PostedByUserName,
     DateTimeOffset? CancelledAtUtc,
     string? CancelledByUserId,
-    string? CancelledByUserName);
+    string? CancelledByUserName,
+    Guid? WarehouseId = null,
+    string? WarehouseCode = null,
+    string? WarehouseName = null);
 
 public sealed record StocktakeLineResult(
     Guid Id,
@@ -327,7 +426,10 @@ public sealed record StocktakeSessionDetailResult(
     string? CancelledByUserId,
     string? CancelledByUserName,
     IReadOnlyList<StocktakeLineResult> Lines,
-    IReadOnlyList<StocktakeProductTotalResult> ProductTotals);
+    IReadOnlyList<StocktakeProductTotalResult> ProductTotals,
+    Guid? WarehouseId = null,
+    string? WarehouseCode = null,
+    string? WarehouseName = null);
 
 public sealed record StocktakeDriftItem(
     Guid ProductVariantId,
@@ -341,9 +443,91 @@ public sealed record WarehouseOptionResult(
     string Name,
     bool IsActive);
 
+public sealed record WarehouseSummaryResult(
+    Guid Id,
+    string Code,
+    string Name,
+    bool IsDefault,
+    bool IsActive,
+    string? ResponsibleUserId,
+    string? ResponsibleUserName);
+
+public sealed record WarehouseUserOptionResult(
+    string Id,
+    string UserName,
+    bool IsActive);
+
+public sealed record CreateWarehouseInput(
+    string Code,
+    string Name,
+    string? ResponsibleUserId = null);
+
+public sealed record UpdateWarehouseInput(
+    Guid Id,
+    string Code,
+    string Name,
+    string? ResponsibleUserId = null);
+
 public interface IInventoryStore
 {
     Task<InventoryResult<WarehouseOptionResult?>> GetDefaultWarehouseAsync(
+        CancellationToken cancellationToken);
+
+    Task<InventoryResult<IReadOnlyList<WarehouseSummaryResult>>> ListWarehousesAsync(
+        CancellationToken cancellationToken);
+
+    Task<InventoryResult<WarehouseSummaryResult>> GetWarehouseAsync(
+        Guid warehouseId,
+        CancellationToken cancellationToken);
+
+    Task<InventoryResult<IReadOnlyList<WarehouseUserOptionResult>>> ListWarehouseResponsibleUserOptionsAsync(
+        string? includeUserId,
+        CancellationToken cancellationToken);
+
+    Task<InventoryResult<Guid>> CreateWarehouseAsync(
+        CreateWarehouseInput input,
+        CancellationToken cancellationToken);
+
+    Task<InventoryResult> UpdateWarehouseAsync(
+        UpdateWarehouseInput input,
+        CancellationToken cancellationToken);
+
+    Task<InventoryResult> SetWarehouseActiveAsync(
+        Guid warehouseId,
+        bool isActive,
+        CancellationToken cancellationToken);
+
+    Task<InventoryResult> SetDefaultWarehouseAsync(
+        Guid warehouseId,
+        CancellationToken cancellationToken);
+
+    Task<InventoryResult<PagedResult<StockTransferSummaryResult>>> ListStockTransfersAsync(
+        StockTransferStatus? status,
+        Guid? warehouseId,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken);
+
+    Task<InventoryResult<StockTransferDetailResult>> GetStockTransferAsync(
+        Guid transferId,
+        CancellationToken cancellationToken);
+
+    Task<InventoryResult<Guid>> CreateStockTransferDraftAsync(
+        CreateStockTransferInput input,
+        string createdByUserId,
+        DateTimeOffset operationTimestampUtc,
+        CancellationToken cancellationToken);
+
+    Task<InventoryResult> ExecuteStockTransferPostingAsync(
+        Guid transferId,
+        string postedByUserId,
+        DateTimeOffset operationTimestampUtc,
+        CancellationToken cancellationToken);
+
+    Task<InventoryResult> CancelStockTransferAsync(
+        Guid transferId,
+        string cancelledByUserId,
+        DateTimeOffset operationTimestampUtc,
         CancellationToken cancellationToken);
     Task<InventoryResult<PagedResult<VariantStockResult>>> SearchBalancesAsync(
         StockBalanceSearchCriteria criteria,
@@ -364,7 +548,8 @@ public interface IInventoryStore
     Task<InventoryResult<PagedResult<OpeningBalanceBatchSummaryResult>>> ListOpeningBalanceBatchesAsync(
         int pageNumber,
         int pageSize,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        Guid? warehouseId = null);
 
     Task<InventoryResult<OpeningBalanceBatchDetailResult>> GetOpeningBalanceBatchAsync(
         Guid batchId,
@@ -442,7 +627,8 @@ public interface IInventoryUseCases
     Task<InventoryResult<PagedResult<OpeningBalanceBatchSummaryResult>>> ListOpeningBalanceBatchesAsync(
         int pageNumber = 1,
         int pageSize = InventoryDefaults.DefaultPageSize,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        Guid? warehouseId = null);
 
     Task<InventoryResult<OpeningBalanceBatchDetailResult>> GetOpeningBalanceBatchAsync(
         Guid batchId,
@@ -488,6 +674,60 @@ public interface IInventoryUseCases
 
     Task<InventoryResult> CancelStocktakeAsync(
         Guid sessionId,
+        string cancelledByUserId,
+        CancellationToken cancellationToken = default);
+
+    Task<InventoryResult<IReadOnlyList<WarehouseSummaryResult>>> ListWarehousesAsync(
+        CancellationToken cancellationToken = default);
+
+    Task<InventoryResult<WarehouseSummaryResult>> GetWarehouseAsync(
+        Guid warehouseId,
+        CancellationToken cancellationToken = default);
+
+    Task<InventoryResult<IReadOnlyList<WarehouseUserOptionResult>>> ListWarehouseResponsibleUserOptionsAsync(
+        string? includeUserId = null,
+        CancellationToken cancellationToken = default);
+
+    Task<InventoryResult<Guid>> CreateWarehouseAsync(
+        CreateWarehouseInput input,
+        CancellationToken cancellationToken = default);
+
+    Task<InventoryResult> UpdateWarehouseAsync(
+        UpdateWarehouseInput input,
+        CancellationToken cancellationToken = default);
+
+    Task<InventoryResult> SetWarehouseActiveAsync(
+        Guid warehouseId,
+        bool isActive,
+        CancellationToken cancellationToken = default);
+
+    Task<InventoryResult> SetDefaultWarehouseAsync(
+        Guid warehouseId,
+        CancellationToken cancellationToken = default);
+
+    Task<InventoryResult<PagedResult<StockTransferSummaryResult>>> ListStockTransfersAsync(
+        StockTransferStatus? status = null,
+        Guid? warehouseId = null,
+        int pageNumber = 1,
+        int pageSize = InventoryDefaults.DefaultPageSize,
+        CancellationToken cancellationToken = default);
+
+    Task<InventoryResult<StockTransferDetailResult>> GetStockTransferAsync(
+        Guid transferId,
+        CancellationToken cancellationToken = default);
+
+    Task<InventoryResult<Guid>> CreateStockTransferAsync(
+        CreateStockTransferInput input,
+        string performedByUserId,
+        CancellationToken cancellationToken = default);
+
+    Task<InventoryResult> PostStockTransferAsync(
+        Guid transferId,
+        string postedByUserId,
+        CancellationToken cancellationToken = default);
+
+    Task<InventoryResult> CancelStockTransferAsync(
+        Guid transferId,
         string cancelledByUserId,
         CancellationToken cancellationToken = default);
 }

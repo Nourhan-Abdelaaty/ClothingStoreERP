@@ -53,6 +53,8 @@ public sealed class PurchaseInvoiceSearchViewModel
     public DateOnly? ToDate { get; set; }
     public int PageNumber { get; set; } = 1;
     public int PageSize { get; set; } = PurchasingDefaults.DefaultPageSize;
+    public Guid? WarehouseId { get; set; }
+    public IReadOnlyList<ClothingStoreERP.Application.Inventory.WarehouseSummaryResult> Warehouses { get; set; } = [];
     public IReadOnlyList<SupplierResult> Suppliers { get; set; } = [];
     public PagedResult<PurchaseInvoiceSummaryResult> Results { get; set; } = new([], 1, PurchasingDefaults.DefaultPageSize, 0);
 }
@@ -81,6 +83,9 @@ public sealed class PurchaseInvoiceFormViewModel
 
     [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Purchasing_Error_SupplierRequired))]
     public Guid SupplierId { get; set; }
+
+    public Guid? WarehouseId { get; set; }
+    public IReadOnlyList<ClothingStoreERP.Application.Inventory.WarehouseSummaryResult> Warehouses { get; set; } = [];
 
     [StringLength(PurchaseInvoice.SupplierInvoiceNumberMaxLength, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Purchasing_Error_MaxLength100))]
     public string? SupplierInvoiceNumber { get; set; }
@@ -126,6 +131,8 @@ public sealed class SupplierPaymentSearchViewModel
     public DateOnly? ToDate { get; set; }
     public int PageNumber { get; set; } = 1;
     public int PageSize { get; set; } = PurchasingDefaults.DefaultPageSize;
+    public Guid? WarehouseId { get; set; }
+    public IReadOnlyList<ClothingStoreERP.Application.Inventory.WarehouseSummaryResult> Warehouses { get; set; } = [];
     public IReadOnlyList<SupplierResult> Suppliers { get; set; } = [];
     public PagedResult<SupplierPaymentResult> Results { get; set; } = new([], 1, PurchasingDefaults.DefaultPageSize, 0);
 }
@@ -202,6 +209,8 @@ public sealed class PurchaseReturnSearchViewModel
     public DateOnly? ToDate { get; set; }
     public int PageNumber { get; set; } = 1;
     public int PageSize { get; set; } = PurchasingDefaults.DefaultPageSize;
+    public Guid? WarehouseId { get; set; }
+    public IReadOnlyList<ClothingStoreERP.Application.Inventory.WarehouseSummaryResult> Warehouses { get; set; } = [];
     public IReadOnlyList<SupplierResult> Suppliers { get; set; } = [];
     public PagedResult<PurchaseReturnSummaryResult> Results { get; set; } = new([], 1, PurchasingDefaults.DefaultPageSize, 0);
 }
@@ -230,6 +239,8 @@ public sealed class PurchaseReturnFormViewModel
     public Guid PurchaseInvoiceId { get; set; }
     public string? InvoiceNumber { get; set; }
     public string? SupplierName { get; set; }
+    public Guid? WarehouseId { get; set; }
+    public IReadOnlyList<ClothingStoreERP.Application.Inventory.WarehouseSummaryResult> Warehouses { get; set; } = [];
 
     [Required]
     public DateOnly ReturnDate { get; set; } = DateOnly.FromDateTime(DateTime.Today);

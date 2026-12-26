@@ -34,7 +34,17 @@
 <form asp-controller="Purchasing" asp-action="Invoices" method="get" class="erp-filter-panel mb-4">
     <div class="erp-filter-primary">
         <div class="row g-3 align-items-end">
-            <div class="col-md-3">
+            <div class="col-md-2">
+                <label asp-for="WarehouseId" class="form-label">@Localizer["Inventory_Warehouse"]</label>
+                <select asp-for="WarehouseId" class="form-select">
+                    <option value="">@Localizer["Inventory_AllWarehouses"]</option>
+                    @foreach (var wh in Model.Warehouses)
+                    {
+                        <option value="@wh.Id">@wh.Name (@wh.Code)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
                 <label asp-for="SupplierId" class="form-label">@Localizer["Purchasing_Supplier"]</label>
                 <select asp-for="SupplierId" class="form-select">
                     <option value="">@Localizer["Common_All"]</option>
@@ -77,6 +87,7 @@
                     <th scope="col" class="erp-col-code">@Localizer["Purchasing_SystemInvoiceNumber"]</th>
                     <th scope="col" class="erp-col-code">@Localizer["Purchasing_SupplierInvoiceNumber"]</th>
                     <th scope="col">@Localizer["Purchasing_Supplier"]</th>
+                    <th scope="col">@Localizer["Inventory_Warehouse"]</th>
                     <th scope="col" class="erp-col-date">@Localizer["Purchasing_InvoiceDate"]</th>
                     <th scope="col" class="erp-col-status">@Localizer["Purchasing_Status"]</th>
                     <th scope="col" class="erp-col-num">@Localizer["Purchasing_FinalTotal"]</th>
@@ -88,7 +99,7 @@
                 @if (Model.Results.Items.Count == 0)
                 {
                     <tr>
-                        <td colspan="8" class="text-center text-muted py-4">@Localizer["Purchasing_NoInvoices"]</td>
+                        <td colspan="9" class="text-center text-muted py-4">@Localizer["Purchasing_NoInvoices"]</td>
                     </tr>
                 }
                 else
@@ -105,6 +116,7 @@
                             <td class="erp-col-code fw-semibold" dir="ltr">@invoice.InvoiceNumber</td>
                             <td class="erp-col-code" dir="ltr">@(invoice.SupplierInvoiceNumber ?? "-")</td>
                             <td>@invoice.SupplierName</td>
+                            <td>@(invoice.WarehouseName ?? invoice.WarehouseCode ?? "-")</td>
                             <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(invoice.InvoiceDate)</td>
                             <td class="erp-col-status"><span class="badge @statusBadge">@Localizer[$"Purchasing_Status_{invoice.Status}"]</span></td>
                             <td class="erp-col-num" dir="ltr">@invoice.FinalTotal.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>

@@ -88,6 +88,9 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
         builder.Property(movement => movement.SalesReturnId)
             .IsRequired(false);
 
+        builder.Property(movement => movement.StockTransferId)
+            .IsRequired(false);
+
         builder.Property(movement => movement.OccurredAtUtc)
             .IsRequired();
 
@@ -154,6 +157,22 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
             .HasFilter("[SalesReturnId] IS NOT NULL AND [MovementType] = 6")
             .HasDatabaseName(InventoryModelConstants.StockMovementSalesReturnUniqueIndex);
 
+        builder.HasIndex(
+                movement => new { movement.WarehouseId, movement.StockTransferId, movement.ProductVariantId },
+                InventoryModelConstants.StockMovementTransferOutUniqueIndex)
+            .IsUnique()
+            .HasFilter("[StockTransferId] IS NOT NULL AND [MovementType] = 7");
+
+        builder.HasIndex(
+                movement => new { movement.WarehouseId, movement.StockTransferId, movement.ProductVariantId },
+                InventoryModelConstants.StockMovementTransferInUniqueIndex)
+            .IsUnique()
+            .HasFilter("[StockTransferId] IS NOT NULL AND [MovementType] = 8");
+
+        builder.HasIndex(movement => movement.StockTransferId)
+            .HasFilter("[StockTransferId] IS NOT NULL")
+            .HasDatabaseName(InventoryModelConstants.StockMovementTransferIndex);
+
         builder.HasOne<Warehouse>()
             .WithMany()
             .HasForeignKey(movement => movement.WarehouseId)
@@ -205,6 +224,12 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
         builder.HasOne<SalesReturn>()
             .WithMany()
             .HasForeignKey(movement => movement.SalesReturnId)
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<StockTransfer>()
+            .WithMany()
+            .HasForeignKey(movement => movement.StockTransferId)
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
 

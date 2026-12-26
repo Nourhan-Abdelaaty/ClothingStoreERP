@@ -42,14 +42,15 @@ internal sealed class SalesStore : ISalesStore
 
     public async Task<SalesResult<VariantLookupResult>> LookupVariantAsync(
         string query,
-        CancellationToken cancellationToken)
+        Guid? requestedWarehouseId = null,
+        CancellationToken cancellationToken = default)
     {
         try
         {
-            var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
+            var (warehouseId, whError) = await ResolveActiveWarehouseIdAsync(requestedWarehouseId, cancellationToken);
             if (!warehouseId.HasValue)
             {
-                return SalesResult<VariantLookupResult>.Failure("DefaultWarehouseMissing");
+                return SalesResult<VariantLookupResult>.Failure(whError!);
             }
 
             var trimmed = query.Trim();
@@ -531,6 +532,12 @@ internal sealed class SalesStore : ISalesStore
                 query = query.Where(i => i.Status == criteria.Status.Value);
             }
 
+            if (criteria.WarehouseId.HasValue && criteria.WarehouseId.Value != Guid.Empty)
+            {
+                var filterWhId = criteria.WarehouseId.Value;
+                query = query.Where(i => i.WarehouseId == filterWhId);
+            }
+
             var totalCount = await query.CountAsync(cancellationToken);
             var skip = (criteria.PageNumber - 1) * criteria.PageSize;
 
@@ -544,10 +551,15 @@ internal sealed class SalesStore : ISalesStore
 
             var invoiceIds = invoices.Select(i => i.Id).ToList();
             var customerIds = invoices.Where(i => i.CustomerId.HasValue).Select(i => i.CustomerId!.Value).Distinct().ToList();
+            var warehouseIds = invoices.Select(i => i.WarehouseId).Distinct().ToList();
 
             var customerNames = await _dbContext.Customers.AsNoTracking()
                 .Where(c => customerIds.Contains(c.Id))
                 .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+
+            var warehouseMap = await _dbContext.Warehouses.AsNoTracking()
+                .Where(w => warehouseIds.Contains(w.Id))
+                .ToDictionaryAsync(w => w.Id, w => (w.Code, w.Name), cancellationToken);
 
             var paidByInvoice = await _dbContext.SalesPayments.AsNoTracking()
                 .Where(p => invoiceIds.Contains(p.SalesInvoiceId) && p.Status == SalesPaymentStatus.Active)
@@ -592,7 +604,10 @@ internal sealed class SalesStore : ISalesStore
                     i.Currency,
                     i.Lines.Count,
                     i.CreatedAtUtc,
-                    i.ApprovedAtUtc);
+                    i.ApprovedAtUtc,
+                    i.WarehouseId,
+                    warehouseMap.TryGetValue(i.WarehouseId, out var wh) ? wh.Code : null,
+                    warehouseMap.TryGetValue(i.WarehouseId, out var wh2) ? wh2.Name : null);
             }).ToList();
 
             return SalesResult<PagedResult<SalesInvoiceSummaryResult>>.Success(
@@ -631,6 +646,11 @@ internal sealed class SalesStore : ISalesStore
                     .Select(c => c.Name)
                     .SingleOrDefaultAsync(cancellationToken);
             }
+
+            var invoiceWarehouse = await _dbContext.Warehouses.AsNoTracking()
+                .Where(w => w.Id == invoice.WarehouseId)
+                .Select(w => new { w.Code, w.Name })
+                .SingleOrDefaultAsync(cancellationToken);
 
             var payments = await _dbContext.SalesPayments.AsNoTracking()
                 .Include(p => p.MethodLines)
@@ -759,7 +779,10 @@ internal sealed class SalesStore : ISalesStore
                 invoice.CancelledByUserId,
                 lineResults,
                 paymentResults,
-                returnResults));
+                returnResults,
+                invoice.WarehouseId,
+                invoiceWarehouse?.Code,
+                invoiceWarehouse?.Name));
         }
         catch (OperationCanceledException)
         {
@@ -797,6 +820,12 @@ internal sealed class SalesStore : ISalesStore
                 return SalesResult<Guid>.Validation(buildResult.Errors?.ToArray() ?? []);
             }
 
+            var (resolvedWarehouseId, whError) = await ResolveActiveWarehouseIdAsync(input.WarehouseId, cancellationToken);
+            if (!resolvedWarehouseId.HasValue)
+            {
+                return SalesResult<Guid>.Failure(whError!);
+            }
+
             var invoice = SalesInvoice.CreateDraft(
                 invoiceId,
                 SalesInvoice.GenerateInvoiceNumber(invoiceId, timestampUtc),
@@ -809,6 +838,7 @@ internal sealed class SalesStore : ISalesStore
                 performedByUserId,
                 buildResult.Value,
                 input.Notes);
+            invoice.SetWarehouse(resolvedWarehouseId.Value);
 
             _dbContext.SalesInvoices.Add(invoice);
             await _dbContext.SaveChangesAsync(cancellationToken);
@@ -898,6 +928,18 @@ internal sealed class SalesStore : ISalesStore
                     return SalesResult.Validation(buildResult.Errors?.ToArray() ?? []);
                 }
 
+                if (input.WarehouseId.HasValue && input.WarehouseId.Value != Guid.Empty)
+                {
+                    var (resolvedWhId, whErr) = await ResolveActiveWarehouseIdAsync(input.WarehouseId, cancellationToken);
+                    if (!resolvedWhId.HasValue)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        return SalesResult.Failure(whErr!);
+                    }
+
+                    invoice.SetWarehouse(resolvedWhId.Value);
+                }
+
                 // Replace old lines explicitly so EF tracks deletions cleanly.
                 _dbContext.SalesInvoiceLines.RemoveRange(invoice.Lines);
                 invoice.UpdateDraft(
@@ -965,13 +1007,6 @@ internal sealed class SalesStore : ISalesStore
         {
             try
             {
-                var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
-                if (!warehouseId.HasValue)
-                {
-                    await RollbackSafelyAsync(transaction);
-                    return SalesResult.Failure("DefaultWarehouseMissing");
-                }
-
                 // Preliminary unlocked lookup to preserve strict Customer -> Invoice -> Inventory lock order.
                 var preliminary = await _dbContext.SalesInvoices.AsNoTracking()
                     .Where(i => i.Id == input.InvoiceId)
@@ -1007,6 +1042,17 @@ internal sealed class SalesStore : ISalesStore
                 {
                     await RollbackSafelyAsync(transaction);
                     return SalesResult.NotFound("InvoiceNotFound");
+                }
+
+                var warehouseId = (Guid?)invoice.WarehouseId;
+                if (!warehouseId.HasValue || warehouseId.Value == Guid.Empty)
+                {
+                    warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
+                    if (!warehouseId.HasValue)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        return SalesResult.Failure("DefaultWarehouseMissing");
+                    }
                 }
 
                 // Re-verify preliminary lookup under lock.
@@ -1256,11 +1302,11 @@ internal sealed class SalesStore : ISalesStore
         {
             try
             {
-                var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
+                var (warehouseId, whError) = await ResolveActiveWarehouseIdAsync(input.WarehouseId, cancellationToken);
                 if (!warehouseId.HasValue)
                 {
                     await RollbackSafelyAsync(transaction);
-                    return SalesResult<Guid>.Failure("DefaultWarehouseMissing");
+                    return SalesResult<Guid>.Failure(whError!);
                 }
 
                 // Strict lock order: Customer -> sorted Inventory:Balance
@@ -1302,6 +1348,7 @@ internal sealed class SalesStore : ISalesStore
                     performedByUserId,
                     buildResult.Value,
                     input.Notes);
+                invoice.SetWarehouse(warehouseId.Value);
 
                 var totalPaid = MoneyValidation.Round2(input.Payments.Sum(p => p.Amount));
                 var creditPaymentAmount = MoneyValidation.Round2(input.Payments
@@ -1912,6 +1959,12 @@ internal sealed class SalesStore : ISalesStore
                 query = query.Where(r => r.ReturnType == criteria.ReturnType.Value);
             }
 
+            if (criteria.WarehouseId.HasValue && criteria.WarehouseId.Value != Guid.Empty)
+            {
+                var filterWhId = criteria.WarehouseId.Value;
+                query = query.Where(r => r.WarehouseId == filterWhId);
+            }
+
             if (criteria.FromDate.HasValue)
             {
                 query = query.Where(r => r.ReturnDate >= criteria.FromDate.Value);
@@ -1934,6 +1987,7 @@ internal sealed class SalesStore : ISalesStore
 
             var invoiceIds = returns.Select(r => r.SalesInvoiceId).Distinct().ToList();
             var customerIds = returns.Where(r => r.CustomerId.HasValue).Select(r => r.CustomerId!.Value).Distinct().ToList();
+            var warehouseIds = returns.Select(r => r.WarehouseId).Distinct().ToList();
 
             var invoiceNumbers = await _dbContext.SalesInvoices.AsNoTracking()
                 .Where(i => invoiceIds.Contains(i.Id))
@@ -1942,6 +1996,10 @@ internal sealed class SalesStore : ISalesStore
             var customerNames = await _dbContext.Customers.AsNoTracking()
                 .Where(c => customerIds.Contains(c.Id))
                 .ToDictionaryAsync(c => c.Id, c => c.Name, cancellationToken);
+
+            var warehouseMap = await _dbContext.Warehouses.AsNoTracking()
+                .Where(w => warehouseIds.Contains(w.Id))
+                .ToDictionaryAsync(w => w.Id, w => (w.Code, w.Name), cancellationToken);
 
             var items = returns.Select(r => new SalesReturnSummaryResult(
                 r.Id,
@@ -1959,7 +2017,10 @@ internal sealed class SalesStore : ISalesStore
                 r.CustomerCreditAmount,
                 r.BalanceReductionAmount,
                 r.CreatedAtUtc,
-                r.ApprovedAtUtc)).ToList();
+                r.ApprovedAtUtc,
+                r.WarehouseId,
+                warehouseMap.TryGetValue(r.WarehouseId, out var wh) ? wh.Code : null,
+                warehouseMap.TryGetValue(r.WarehouseId, out var wh2) ? wh2.Name : null)).ToList();
 
             return SalesResult<PagedResult<SalesReturnSummaryResult>>.Success(
                 new PagedResult<SalesReturnSummaryResult>(items, criteria.PageNumber, criteria.PageSize, totalCount));
@@ -2012,6 +2073,11 @@ internal sealed class SalesStore : ISalesStore
                     .SingleOrDefaultAsync(cancellationToken);
             }
 
+            var returnWarehouse = await _dbContext.Warehouses.AsNoTracking()
+                .Where(w => w.Id == salesReturn.WarehouseId)
+                .Select(w => new { w.Code, w.Name })
+                .SingleOrDefaultAsync(cancellationToken);
+
             return SalesResult<SalesReturnDetailResult>.Success(new SalesReturnDetailResult(
                 salesReturn.Id,
                 salesReturn.ReturnNumber,
@@ -2046,7 +2112,10 @@ internal sealed class SalesStore : ISalesStore
                     l.Notes,
                     l.UnitNameSnapshot,
                     l.ConversionFactorSnapshot,
-                    l.BaseQuantity)).ToList()));
+                    l.BaseQuantity)).ToList(),
+                salesReturn.WarehouseId,
+                returnWarehouse?.Code,
+                returnWarehouse?.Name));
         }
         catch (OperationCanceledException)
         {
@@ -2075,22 +2144,25 @@ internal sealed class SalesStore : ISalesStore
         {
             try
             {
-                var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
-                if (!warehouseId.HasValue)
-                {
-                    await RollbackSafelyAsync(transaction);
-                    return SalesResult<Guid>.Failure("DefaultWarehouseMissing");
-                }
-
                 // Preliminary unlocked lookup to preserve strict Customer -> Invoice -> sorted Inventory lock order.
                 var preliminary = await _dbContext.SalesInvoices.AsNoTracking()
                     .Where(i => i.Id == input.SalesInvoiceId)
-                    .Select(i => new { i.CustomerId })
+                    .Select(i => new { i.CustomerId, i.WarehouseId })
                     .SingleOrDefaultAsync(cancellationToken);
                 if (preliminary is null)
                 {
                     await RollbackSafelyAsync(transaction);
                     return SalesResult<Guid>.NotFound("InvoiceNotFound");
+                }
+
+                var targetWarehouseId = input.WarehouseId.HasValue && input.WarehouseId.Value != Guid.Empty
+                    ? input.WarehouseId.Value
+                    : preliminary.WarehouseId;
+                var (warehouseId, whError) = await ResolveActiveWarehouseIdAsync(targetWarehouseId, cancellationToken);
+                if (!warehouseId.HasValue)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return SalesResult<Guid>.Failure(whError!);
                 }
 
                 if (preliminary.CustomerId.HasValue)
@@ -2312,9 +2384,11 @@ internal sealed class SalesStore : ISalesStore
                     input.Notes);
 
                 // Step 1: Insert SalesReturn (and replacement SalesInvoice if Exchange) to satisfy circular FK ordering.
+                salesReturn.SetWarehouse(warehouseId.Value);
                 _dbContext.SalesReturns.Add(salesReturn);
                 if (replacementInvoice is not null)
                 {
+                    replacementInvoice.SetWarehouse(warehouseId.Value);
                     _dbContext.SalesInvoices.Add(replacementInvoice);
                 }
                 await _dbContext.SaveChangesAsync(cancellationToken);
@@ -3270,6 +3344,36 @@ internal sealed class SalesStore : ISalesStore
             .Where(w => w.IsDefault && w.IsActive)
             .Select(w => (Guid?)w.Id)
             .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    private async Task<(Guid? WarehouseId, string? ErrorCode)> ResolveActiveWarehouseIdAsync(
+        Guid? requestedWarehouseId,
+        CancellationToken cancellationToken)
+    {
+        if (!requestedWarehouseId.HasValue || requestedWarehouseId.Value == Guid.Empty)
+        {
+            var defaultId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
+            return defaultId.HasValue
+                ? (defaultId.Value, null)
+                : (null, "DefaultWarehouseMissing");
+        }
+
+        var warehouse = await _dbContext.Warehouses.AsNoTracking()
+            .Where(w => w.Id == requestedWarehouseId.Value)
+            .Select(w => new { w.Id, w.IsActive })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (warehouse is null)
+        {
+            return (null, "WarehouseNotFound");
+        }
+
+        if (!warehouse.IsActive)
+        {
+            return (null, "WarehouseInactive");
+        }
+
+        return (warehouse.Id, null);
     }
 
     private Task<SalesResult> AcquireCustomerLockAsync(IDbContextTransaction transaction, Guid customerId, CancellationToken cancellationToken)

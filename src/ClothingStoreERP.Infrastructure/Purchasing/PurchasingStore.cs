@@ -303,7 +303,16 @@ internal sealed class PurchasingStore : IPurchasingStore
                 from invoice in _dbContext.PurchaseInvoices.AsNoTracking()
                 join supplier in _dbContext.Suppliers.AsNoTracking()
                     on invoice.SupplierId equals supplier.Id
-                select new { invoice, supplier };
+                join warehouse in _dbContext.Warehouses.AsNoTracking()
+                    on invoice.WarehouseId equals warehouse.Id into warehouses
+                from warehouse in warehouses.DefaultIfEmpty()
+                select new { invoice, supplier, WarehouseCode = warehouse != null ? warehouse.Code : null, WarehouseName = warehouse != null ? warehouse.Name : null };
+
+            if (criteria.WarehouseId.HasValue && criteria.WarehouseId.Value != Guid.Empty)
+            {
+                var filterWhId = criteria.WarehouseId.Value;
+                query = query.Where(x => x.invoice.WarehouseId == filterWhId);
+            }
 
             if (criteria.SupplierId.HasValue)
             {
@@ -362,7 +371,10 @@ internal sealed class PurchasingStore : IPurchasingStore
                     x.invoice.Currency,
                     LineCount = x.invoice.Lines.Count,
                     x.invoice.CreatedAtUtc,
-                    x.invoice.ApprovedAtUtc
+                    x.invoice.ApprovedAtUtc,
+                    x.invoice.WarehouseId,
+                    x.WarehouseCode,
+                    x.WarehouseName
                 })
                 .ToListAsync(cancellationToken);
 
@@ -449,7 +461,10 @@ internal sealed class PurchasingStore : IPurchasingStore
                     r.Currency,
                     r.LineCount,
                     r.CreatedAtUtc,
-                    r.ApprovedAtUtc);
+                    r.ApprovedAtUtc,
+                    r.WarehouseId,
+                    r.WarehouseCode,
+                    r.WarehouseName);
             }).ToList();
 
             return PurchasingResult<PagedResult<PurchaseInvoiceSummaryResult>>.Success(
@@ -475,8 +490,17 @@ internal sealed class PurchasingStore : IPurchasingStore
             var header = await (
                 from i in _dbContext.PurchaseInvoices.AsNoTracking()
                 join sup in _dbContext.Suppliers.AsNoTracking() on i.SupplierId equals sup.Id
+                join wh in _dbContext.Warehouses.AsNoTracking() on i.WarehouseId equals wh.Id into whs
+                from wh in whs.DefaultIfEmpty()
                 where i.Id == invoiceId
-                select new { Invoice = i, SupplierName = sup.Name, SupplierIsActive = sup.IsActive })
+                select new
+                {
+                    Invoice = i,
+                    SupplierName = sup.Name,
+                    SupplierIsActive = sup.IsActive,
+                    WarehouseCode = wh != null ? wh.Code : null,
+                    WarehouseName = wh != null ? wh.Name : null
+                })
                 .SingleOrDefaultAsync(cancellationToken);
 
             if (header is null)
@@ -621,7 +645,10 @@ internal sealed class PurchasingStore : IPurchasingStore
                 returns,
                 inv.InitialPaidAmount,
                 inv.InitialPaymentMethod,
-                inv.InitialPaymentReferenceNumber);
+                inv.InitialPaymentReferenceNumber,
+                inv.WarehouseId,
+                header.WarehouseCode,
+                header.WarehouseName);
 
             return PurchasingResult<PurchaseInvoiceDetailResult>.Success(detail);
         }
@@ -736,6 +763,12 @@ internal sealed class PurchasingStore : IPurchasingStore
                     conversionFactor));
             }
 
+            var (resolvedWarehouseId, whError) = await ResolveActiveWarehouseIdAsync(input.WarehouseId, cancellationToken);
+            if (!resolvedWarehouseId.HasValue)
+            {
+                return PurchasingResult<Guid>.Failure(whError!);
+            }
+
             var invoiceNumber = PurchaseInvoice.GenerateInvoiceNumber(invoiceId, timestampUtc);
             var invoice = PurchaseInvoice.CreateDraft(
                 invoiceId,
@@ -752,6 +785,7 @@ internal sealed class PurchasingStore : IPurchasingStore
                 input.InitialPaidAmount,
                 input.InitialPaymentMethod,
                 input.InitialPaymentReferenceNumber);
+            invoice.SetWarehouse(resolvedWarehouseId.Value);
 
             _dbContext.PurchaseInvoices.Add(invoice);
             await _dbContext.SaveChangesAsync(cancellationToken);
@@ -907,6 +941,18 @@ internal sealed class PurchasingStore : IPurchasingStore
                         conversionFactor));
                 }
 
+                if (input.WarehouseId.HasValue && input.WarehouseId.Value != Guid.Empty)
+                {
+                    var (resolvedWhId, whError) = await ResolveActiveWarehouseIdAsync(input.WarehouseId, cancellationToken);
+                    if (!resolvedWhId.HasValue)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        return PurchasingResult.Failure(whError!);
+                    }
+
+                    invoice.SetWarehouse(resolvedWhId.Value);
+                }
+
                 _dbContext.PurchaseInvoiceLines.RemoveRange(invoice.Lines);
                 invoice.UpdateDraft(
                     input.SupplierId,
@@ -971,13 +1017,6 @@ internal sealed class PurchasingStore : IPurchasingStore
         {
             try
             {
-                var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
-                if (!warehouseId.HasValue)
-                {
-                    await RollbackSafelyAsync(transaction);
-                    return PurchasingResult.Failure("DefaultWarehouseMissing");
-                }
-
                 var invoiceLock = await AcquireAppLockAsync(
                     transaction,
                     $"ClothingStoreERP:Purchasing:Invoice:{invoiceId:N}",
@@ -1002,6 +1041,17 @@ internal sealed class PurchasingStore : IPurchasingStore
                 {
                     await RollbackSafelyAsync(transaction);
                     return PurchasingResult.Conflict("InvalidInvoiceStatus", null, "Only Draft invoices can be approved.");
+                }
+
+                var warehouseId = (Guid?)invoice.WarehouseId;
+                if (!warehouseId.HasValue || warehouseId.Value == Guid.Empty)
+                {
+                    warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
+                    if (!warehouseId.HasValue)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        return PurchasingResult.Failure("DefaultWarehouseMissing");
+                    }
                 }
 
                 var alreadyPosted = await _dbContext.StockMovements
@@ -1694,7 +1744,22 @@ internal sealed class PurchasingStore : IPurchasingStore
                 from r in _dbContext.PurchaseReturns.AsNoTracking()
                 join inv in _dbContext.PurchaseInvoices.AsNoTracking() on r.PurchaseInvoiceId equals inv.Id
                 join sup in _dbContext.Suppliers.AsNoTracking() on r.SupplierId equals sup.Id
-                select new { r, inv.InvoiceNumber, SupplierName = sup.Name };
+                join wh in _dbContext.Warehouses.AsNoTracking() on r.WarehouseId equals wh.Id into whs
+                from wh in whs.DefaultIfEmpty()
+                select new
+                {
+                    r,
+                    inv.InvoiceNumber,
+                    SupplierName = sup.Name,
+                    WarehouseCode = wh != null ? wh.Code : null,
+                    WarehouseName = wh != null ? wh.Name : null
+                };
+
+            if (criteria.WarehouseId.HasValue && criteria.WarehouseId.Value != Guid.Empty)
+            {
+                var filterWhId = criteria.WarehouseId.Value;
+                query = query.Where(x => x.r.WarehouseId == filterWhId);
+            }
 
             if (criteria.PurchaseInvoiceId.HasValue)
             {
@@ -1753,7 +1818,10 @@ internal sealed class PurchasingStore : IPurchasingStore
                     x.r.TotalReturnAmount,
                     x.r.Lines.Count,
                     x.r.CreatedAtUtc,
-                    x.r.ApprovedAtUtc))
+                    x.r.ApprovedAtUtc,
+                    x.r.WarehouseId,
+                    x.WarehouseCode,
+                    x.WarehouseName))
                 .ToListAsync(cancellationToken);
 
             return PurchasingResult<PagedResult<PurchaseReturnSummaryResult>>.Success(
@@ -1780,8 +1848,17 @@ internal sealed class PurchasingStore : IPurchasingStore
                 from r in _dbContext.PurchaseReturns.AsNoTracking()
                 join inv in _dbContext.PurchaseInvoices.AsNoTracking() on r.PurchaseInvoiceId equals inv.Id
                 join sup in _dbContext.Suppliers.AsNoTracking() on r.SupplierId equals sup.Id
+                join wh in _dbContext.Warehouses.AsNoTracking() on r.WarehouseId equals wh.Id into whs
+                from wh in whs.DefaultIfEmpty()
                 where r.Id == returnId
-                select new { Return = r, inv.InvoiceNumber, SupplierName = sup.Name })
+                select new
+                {
+                    Return = r,
+                    inv.InvoiceNumber,
+                    SupplierName = sup.Name,
+                    WarehouseCode = wh != null ? wh.Code : null,
+                    WarehouseName = wh != null ? wh.Name : null
+                })
                 .SingleOrDefaultAsync(cancellationToken);
 
             if (header is null)
@@ -1833,7 +1910,10 @@ internal sealed class PurchasingStore : IPurchasingStore
                 rDoc.ApprovedByUserId,
                 rDoc.CancelledAtUtc,
                 rDoc.CancelledByUserId,
-                lines));
+                lines,
+                rDoc.WarehouseId,
+                header.WarehouseCode,
+                header.WarehouseName));
         }
         catch (OperationCanceledException)
         {
@@ -1852,12 +1932,6 @@ internal sealed class PurchasingStore : IPurchasingStore
     {
         try
         {
-            var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
-            if (!warehouseId.HasValue)
-            {
-                return PurchasingResult<IReadOnlyList<ReturnableInvoiceLineResult>>.Failure("DefaultWarehouseMissing");
-            }
-
             var invoice = await _dbContext.PurchaseInvoices
                 .AsNoTracking()
                 .SingleOrDefaultAsync(i => i.Id == invoiceId, cancellationToken);
@@ -1871,6 +1945,14 @@ internal sealed class PurchasingStore : IPurchasingStore
             {
                 return PurchasingResult<IReadOnlyList<ReturnableInvoiceLineResult>>.Validation(
                     new PurchasingError("InvoiceNotApproved", nameof(invoiceId)));
+            }
+
+            var warehouseId = invoice.WarehouseId != Guid.Empty
+                ? (Guid?)invoice.WarehouseId
+                : await ResolveDefaultWarehouseIdAsync(cancellationToken);
+            if (!warehouseId.HasValue)
+            {
+                return PurchasingResult<IReadOnlyList<ReturnableInvoiceLineResult>>.Failure("DefaultWarehouseMissing");
             }
 
             var activeWarehouseId = warehouseId.Value;
@@ -1996,6 +2078,15 @@ internal sealed class PurchasingStore : IPurchasingStore
                     origLine.ConversionFactorSnapshot));
             }
 
+            var targetWarehouseId = input.WarehouseId.HasValue && input.WarehouseId.Value != Guid.Empty
+                ? input.WarehouseId.Value
+                : invoice.WarehouseId;
+            var (resolvedReturnWhId, returnWhErr) = await ResolveActiveWarehouseIdAsync(targetWarehouseId, cancellationToken);
+            if (!resolvedReturnWhId.HasValue)
+            {
+                return PurchasingResult<Guid>.Failure(returnWhErr!);
+            }
+
             var returnNumber = PurchaseReturn.GenerateReturnNumber(returnId, timestampUtc);
             var purchaseReturn = PurchaseReturn.CreateDraft(
                 returnId,
@@ -2008,6 +2099,7 @@ internal sealed class PurchasingStore : IPurchasingStore
                 performedByUserId,
                 lines,
                 input.Notes);
+            purchaseReturn.SetWarehouse(resolvedReturnWhId.Value);
 
             _dbContext.PurchaseReturns.Add(purchaseReturn);
             await _dbContext.SaveChangesAsync(cancellationToken);
@@ -2114,6 +2206,18 @@ internal sealed class PurchasingStore : IPurchasingStore
                         origLine.ConversionFactorSnapshot));
                 }
 
+                if (input.WarehouseId.HasValue && input.WarehouseId.Value != Guid.Empty)
+                {
+                    var (resolvedWhId, whErr) = await ResolveActiveWarehouseIdAsync(input.WarehouseId, cancellationToken);
+                    if (!resolvedWhId.HasValue)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        return PurchasingResult.Failure(whErr!);
+                    }
+
+                    purchaseReturn.SetWarehouse(resolvedWhId.Value);
+                }
+
                 _dbContext.PurchaseReturnLines.RemoveRange(purchaseReturn.Lines);
                 purchaseReturn.UpdateDraft(
                     input.ReturnDate,
@@ -2172,13 +2276,6 @@ internal sealed class PurchasingStore : IPurchasingStore
         {
             try
             {
-                var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
-                if (!warehouseId.HasValue)
-                {
-                    await RollbackSafelyAsync(transaction);
-                    return PurchasingResult.Failure("DefaultWarehouseMissing");
-                }
-
                 var purchaseReturnHeader = await _dbContext.PurchaseReturns
                     .AsNoTracking()
                     .Where(r => r.Id == returnId)
@@ -2209,6 +2306,17 @@ internal sealed class PurchasingStore : IPurchasingStore
                 {
                     await RollbackSafelyAsync(transaction);
                     return PurchasingResult.NotFound("ReturnNotFound");
+                }
+
+                var warehouseId = (Guid?)purchaseReturn.WarehouseId;
+                if (!warehouseId.HasValue || warehouseId.Value == Guid.Empty)
+                {
+                    warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
+                    if (!warehouseId.HasValue)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        return PurchasingResult.Failure("DefaultWarehouseMissing");
+                    }
                 }
 
                 if (purchaseReturn.Status != PurchaseReturnStatus.Draft)
@@ -2603,6 +2711,37 @@ internal sealed class PurchasingStore : IPurchasingStore
             .Where(w => w.IsDefault && w.IsActive)
             .Select(w => (Guid?)w.Id)
             .SingleOrDefaultAsync(cancellationToken);
+    }
+
+    private async Task<(Guid? WarehouseId, string? ErrorCode)> ResolveActiveWarehouseIdAsync(
+        Guid? requestedWarehouseId,
+        CancellationToken cancellationToken)
+    {
+        if (!requestedWarehouseId.HasValue || requestedWarehouseId.Value == Guid.Empty)
+        {
+            var defaultId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
+            return defaultId.HasValue
+                ? (defaultId.Value, null)
+                : (null, "DefaultWarehouseMissing");
+        }
+
+        var warehouse = await _dbContext.Warehouses
+            .AsNoTracking()
+            .Where(w => w.Id == requestedWarehouseId.Value)
+            .Select(w => new { w.Id, w.IsActive })
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (warehouse is null)
+        {
+            return (null, "WarehouseNotFound");
+        }
+
+        if (!warehouse.IsActive)
+        {
+            return (null, "WarehouseInactive");
+        }
+
+        return (warehouse.Id, null);
     }
 
     private async Task<Dictionary<Guid, VariantMetadata>> LoadVariantsMetadataAsync(

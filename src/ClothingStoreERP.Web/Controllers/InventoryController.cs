@@ -45,6 +45,7 @@ public sealed class InventoryController : Controller
         var lookups = await LoadCatalogLookupsAsync(cancellationToken);
         model.Categories = lookups.Categories;
         model.Brands = lookups.Brands;
+        model.Warehouses = await LoadActiveWarehousesAsync(cancellationToken);
 
         var pageNumber = model.PageNumber < 1 ? 1 : model.PageNumber;
         var pageSize = model.PageSize <= 0 ? InventoryDefaults.DefaultPageSize : model.PageSize;
@@ -61,7 +62,8 @@ public sealed class InventoryController : Controller
                 model.StockState,
                 model.IncludeInactive,
                 pageNumber,
-                pageSize),
+                pageSize,
+                model.WarehouseId),
             cancellationToken);
 
         if (result.Outcome == InventoryOutcome.Succeeded && result.Value is not null)
@@ -109,6 +111,7 @@ public sealed class InventoryController : Controller
     public async Task<IActionResult> Movements(StockMovementSearchViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
+        model.Warehouses = await LoadActiveWarehousesAsync(cancellationToken);
         var pageNumber = model.PageNumber < 1 ? 1 : model.PageNumber;
         var pageSize = model.PageSize <= 0 ? InventoryDefaults.DefaultPageSize : model.PageSize;
 
@@ -127,7 +130,9 @@ public sealed class InventoryController : Controller
                 model.ToUtc,
                 model.PerformedByUserId,
                 pageNumber,
-                pageSize),
+                pageSize,
+                model.WarehouseId,
+                model.StockTransferId),
             cancellationToken);
 
         if (result.Outcome == InventoryOutcome.Succeeded && result.Value is not null)
@@ -182,7 +187,8 @@ public sealed class InventoryController : Controller
                 NormalizeOptional(model.Notes),
                 model.ProductId,
                 isIncrease ? model.TotalValue : null,
-                isIncrease ? null : model.AdjustmentCategory),
+                isIncrease ? null : model.AdjustmentCategory,
+                model.WarehouseId),
             userId,
             cancellationToken);
 
@@ -204,15 +210,17 @@ public sealed class InventoryController : Controller
 
     [HttpGet]
     [HasScreenPermission(ScreenPermissions.InventoryOpeningBalances)]
-    public async Task<IActionResult> OpeningBalances(int pageNumber = 1, int pageSize = InventoryDefaults.DefaultPageSize, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> OpeningBalances(Guid? warehouseId = null, int pageNumber = 1, int pageSize = InventoryDefaults.DefaultPageSize, CancellationToken cancellationToken = default)
     {
         var model = new OpeningBalanceBatchListViewModel
         {
+            WarehouseId = warehouseId,
             PageNumber = pageNumber < 1 ? 1 : pageNumber,
-            PageSize = pageSize <= 0 ? InventoryDefaults.DefaultPageSize : pageSize
+            PageSize = pageSize <= 0 ? InventoryDefaults.DefaultPageSize : pageSize,
+            Warehouses = await LoadActiveWarehousesAsync(cancellationToken)
         };
 
-        var result = await _inventory.ListOpeningBalanceBatchesAsync(model.PageNumber, model.PageSize, cancellationToken);
+        var result = await _inventory.ListOpeningBalanceBatchesAsync(model.PageNumber, model.PageSize, cancellationToken, warehouseId);
         if (result.Outcome == InventoryOutcome.Succeeded && result.Value is not null)
         {
             model.Results = result.Value;
@@ -295,7 +303,7 @@ public sealed class InventoryController : Controller
         }
 
         var result = await _inventory.PostOpeningBalanceBatchAsync(
-            new CreateOpeningBalanceBatchInput(lines, NormalizeOptional(model.Notes)),
+            new CreateOpeningBalanceBatchInput(lines, NormalizeOptional(model.Notes), model.WarehouseId),
             GetCurrentUserId(),
             cancellationToken);
 
@@ -398,7 +406,8 @@ public sealed class InventoryController : Controller
             model.ScopeType == StocktakeScopeType.Subset ? model.CategoryIds.Where(id => id != Guid.Empty).ToList() : null,
             model.ScopeType == StocktakeScopeType.Subset ? model.BrandIds.Where(id => id != Guid.Empty).ToList() : null,
             model.ScopeType == StocktakeScopeType.Subset ? model.GetCombinedVariantIds() : null,
-            NormalizeOptional(model.Notes));
+            NormalizeOptional(model.Notes),
+            model.WarehouseId);
 
         var result = await _inventory.CreateStocktakeDraftAsync(input, GetCurrentUserId(), cancellationToken);
         if (result.Outcome == InventoryOutcome.Succeeded)
@@ -558,8 +567,22 @@ public sealed class InventoryController : Controller
             brandsResult.Outcome == CatalogOutcome.Succeeded ? brandsResult.Value ?? [] : []);
     }
 
+    private async Task<IReadOnlyList<WarehouseSummaryResult>> LoadActiveWarehousesAsync(CancellationToken cancellationToken)
+    {
+        var result = await _inventory.ListWarehousesAsync(cancellationToken);
+        return result.Outcome == InventoryOutcome.Succeeded && result.Value is not null
+            ? result.Value.Where(w => w.IsActive).ToList()
+            : [];
+    }
+
     private async Task PopulateAdjustmentLookupsAsync(ManualAdjustmentViewModel model, CancellationToken cancellationToken)
     {
+        model.Warehouses = await LoadActiveWarehousesAsync(cancellationToken);
+        if (!model.WarehouseId.HasValue)
+        {
+            model.WarehouseId = model.Warehouses.FirstOrDefault(w => w.IsDefault)?.Id ?? model.Warehouses.FirstOrDefault()?.Id;
+        }
+
         var balances = await _inventory.SearchBalancesAsync(
             new StockBalanceSearchCriteria(IncludeInactive: true, PageNumber: 1, PageSize: InventoryDefaults.MaxPageSize),
             cancellationToken);
@@ -571,6 +594,10 @@ public sealed class InventoryController : Controller
         else if (IsDefaultWarehouseMissing(balances.Errors))
         {
             model.DefaultWarehouseMissing = true;
+        }
+        else
+        {
+            AddInventoryErrors(balances.Errors);
         }
 
         if (model.ProductVariantId.HasValue && model.ProductVariantId.Value != Guid.Empty)
@@ -590,6 +617,12 @@ public sealed class InventoryController : Controller
 
     private async Task PopulateActiveVariantsAsync(CreateOpeningBalanceViewModel model, CancellationToken cancellationToken)
     {
+        model.Warehouses = await LoadActiveWarehousesAsync(cancellationToken);
+        if (!model.WarehouseId.HasValue)
+        {
+            model.WarehouseId = model.Warehouses.FirstOrDefault(w => w.IsDefault)?.Id ?? model.Warehouses.FirstOrDefault()?.Id;
+        }
+
         var balances = await _inventory.SearchBalancesAsync(
             new StockBalanceSearchCriteria(IncludeInactive: false, PageNumber: 1, PageSize: InventoryDefaults.MaxPageSize),
             cancellationToken);
@@ -612,6 +645,10 @@ public sealed class InventoryController : Controller
         {
             model.DefaultWarehouseMissing = true;
         }
+        else
+        {
+            AddInventoryErrors(balances.Errors);
+        }
 
         if (model.Lines.Count == 0)
         {
@@ -621,6 +658,12 @@ public sealed class InventoryController : Controller
 
     private async Task PopulateStocktakeLookupsAsync(CreateStocktakeViewModel model, CancellationToken cancellationToken)
     {
+        model.Warehouses = await LoadActiveWarehousesAsync(cancellationToken);
+        if (!model.WarehouseId.HasValue)
+        {
+            model.WarehouseId = model.Warehouses.FirstOrDefault(w => w.IsDefault)?.Id ?? model.Warehouses.FirstOrDefault()?.Id;
+        }
+
         var lookups = await LoadCatalogLookupsAsync(cancellationToken);
         model.Categories = lookups.Categories;
         model.Brands = lookups.Brands;
@@ -644,6 +687,10 @@ public sealed class InventoryController : Controller
         else if (IsDefaultWarehouseMissing(balances.Errors))
         {
             model.DefaultWarehouseMissing = true;
+        }
+        else
+        {
+            AddInventoryErrors(balances.Errors);
         }
     }
 
@@ -722,6 +769,22 @@ public sealed class InventoryController : Controller
             "InvalidInventoryCostState" => _localizer["Inventory_Error_InvalidInventoryCostState"].Value,
             "InventoryValueWouldBecomeNegative" => _localizer["Inventory_Error_InventoryValueWouldBecomeNegative"].Value,
             "OriginalCostUnavailable" => _localizer["Inventory_Error_OriginalCostUnavailable"].Value,
+            "WarehouseNotFound" => _localizer["Inventory_Error_WarehouseNotFound"].Value,
+            "WarehouseCodeRequired" => _localizer["Inventory_Error_WarehouseCodeRequired"].Value,
+            "WarehouseCodeTooLong" => _localizer["Inventory_Error_WarehouseCodeTooLong"].Value,
+            "WarehouseNameRequired" => _localizer["Inventory_Error_WarehouseNameRequired"].Value,
+            "WarehouseNameTooLong" => _localizer["Inventory_Error_WarehouseNameTooLong"].Value,
+            "WarehouseCodeExists" => _localizer["Inventory_Error_WarehouseCodeExists"].Value,
+            "ResponsibleUserNotFound" => _localizer["Inventory_Error_ResponsibleUserNotFound"].Value,
+            "ResponsibleUserIdTooLong" => _localizer["Inventory_Error_ResponsibleUserIdTooLong"].Value,
+            "CannotDeactivateDefaultWarehouse" => _localizer["Inventory_Error_CannotDeactivateDefaultWarehouse"].Value,
+            "CannotSetInactiveWarehouseAsDefault" => _localizer["Inventory_Error_CannotSetInactiveWarehouseAsDefault"].Value,
+            "WarehouseInactive" => _localizer["Inventory_Error_WarehouseInactive"].Value,
+            "WarehouseRequired" => _localizer["Inventory_Error_WarehouseRequired"].Value,
+            "SameSourceAndDestinationWarehouse" => _localizer["Inventory_Error_SameSourceAndDestinationWarehouse"].Value,
+            "StockTransferNotFound" => _localizer["Inventory_Error_StockTransferNotFound"].Value,
+            "StockTransferNotDraft" => _localizer["Inventory_Error_StockTransferNotDraft"].Value,
+            "InvalidTransferStatus" => _localizer["Inventory_Error_InvalidTransferStatus"].Value,
             "Cancelled" => _localizer["Inventory_Error_Cancelled"].Value,
             _ => !string.IsNullOrWhiteSpace(error.Message)
                 ? error.Message
@@ -749,6 +812,362 @@ public sealed class InventoryController : Controller
                 error.CapturedQuantity ?? 0m,
                 error.AvailableQuantity ?? 0m))
             .ToList();
+    }
+
+    [HttpGet]
+    [HasScreenPermission(ScreenPermissions.InventoryWarehouses)]
+    public async Task<IActionResult> Warehouses(CancellationToken cancellationToken)
+    {
+        var model = new WarehouseListViewModel();
+        await PopulateWarehouseListModelAsync(model, cancellationToken);
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.InventoryWarehouses)]
+    public async Task<IActionResult> CreateWarehouse(WarehouseListViewModel model, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        if (!ModelState.IsValid)
+        {
+            await PopulateWarehouseListModelAsync(model, cancellationToken);
+            return View(nameof(Warehouses), model);
+        }
+
+        var result = await _inventory.CreateWarehouseAsync(
+            new CreateWarehouseInput(
+                model.NewCode,
+                model.NewName,
+                NormalizeOptional(model.NewResponsibleUserId)),
+            cancellationToken);
+
+        if (result.Outcome == InventoryOutcome.Succeeded)
+        {
+            TempData["Success"] = _localizer["Inventory_WarehouseCreated"].Value;
+            return RedirectToAction(nameof(Warehouses));
+        }
+
+        AddInventoryErrors(result.Errors);
+        await PopulateWarehouseListModelAsync(model, cancellationToken);
+        return View(nameof(Warehouses), model);
+    }
+
+    [HttpGet]
+    [HasScreenPermission(ScreenPermissions.InventoryWarehouses)]
+    public async Task<IActionResult> EditWarehouse(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _inventory.GetWarehouseAsync(id, cancellationToken);
+        if (result.Outcome == InventoryOutcome.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Outcome != InventoryOutcome.Succeeded || result.Value is null)
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+            return RedirectToAction(nameof(Warehouses));
+        }
+
+        var warehouse = result.Value;
+        var usersResult = await _inventory.ListWarehouseResponsibleUserOptionsAsync(warehouse.ResponsibleUserId, cancellationToken);
+
+        var model = new EditWarehouseViewModel
+        {
+            Id = warehouse.Id,
+            Code = warehouse.Code,
+            Name = warehouse.Name,
+            ResponsibleUserId = warehouse.ResponsibleUserId,
+            IsDefault = warehouse.IsDefault,
+            IsActive = warehouse.IsActive,
+            UserOptions = usersResult.Outcome == InventoryOutcome.Succeeded && usersResult.Value is not null
+                ? usersResult.Value
+                : []
+        };
+
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.InventoryWarehouses)]
+    public async Task<IActionResult> EditWarehouse(EditWarehouseViewModel model, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        if (!ModelState.IsValid)
+        {
+            await PopulateEditWarehouseMetadataAsync(model, cancellationToken);
+            return View(model);
+        }
+
+        var result = await _inventory.UpdateWarehouseAsync(
+            new UpdateWarehouseInput(
+                model.Id,
+                model.Code,
+                model.Name,
+                NormalizeOptional(model.ResponsibleUserId)),
+            cancellationToken);
+
+        if (result.Outcome == InventoryOutcome.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Outcome == InventoryOutcome.Succeeded)
+        {
+            TempData["Success"] = _localizer["Inventory_WarehouseUpdated"].Value;
+            return RedirectToAction(nameof(Warehouses));
+        }
+
+        AddInventoryErrors(result.Errors);
+        await PopulateEditWarehouseMetadataAsync(model, cancellationToken);
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.InventoryWarehouses)]
+    public async Task<IActionResult> ToggleWarehouseStatus(Guid id, bool activate, CancellationToken cancellationToken)
+    {
+        var result = await _inventory.SetWarehouseActiveAsync(id, activate, cancellationToken);
+        if (result.Outcome == InventoryOutcome.Succeeded)
+        {
+            TempData["Success"] = activate
+                ? _localizer["Inventory_WarehouseActivated"].Value
+                : _localizer["Inventory_WarehouseDeactivated"].Value;
+        }
+        else
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+        }
+
+        return RedirectToAction(nameof(Warehouses));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.InventoryWarehouses)]
+    public async Task<IActionResult> SetDefaultWarehouse(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _inventory.SetDefaultWarehouseAsync(id, cancellationToken);
+        if (result.Outcome == InventoryOutcome.Succeeded)
+        {
+            TempData["Success"] = _localizer["Inventory_WarehouseSetDefaultSuccess"].Value;
+        }
+        else
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+        }
+
+        return RedirectToAction(nameof(Warehouses));
+    }
+
+    private async Task PopulateWarehouseListModelAsync(WarehouseListViewModel model, CancellationToken cancellationToken)
+    {
+        var warehousesResult = await _inventory.ListWarehousesAsync(cancellationToken);
+        if (warehousesResult.Outcome == InventoryOutcome.Succeeded && warehousesResult.Value is not null)
+        {
+            model.Warehouses = warehousesResult.Value;
+        }
+        else
+        {
+            AddInventoryErrors(warehousesResult.Errors);
+        }
+
+        var usersResult = await _inventory.ListWarehouseResponsibleUserOptionsAsync(null, cancellationToken);
+        if (usersResult.Outcome == InventoryOutcome.Succeeded && usersResult.Value is not null)
+        {
+            model.UserOptions = usersResult.Value;
+        }
+    }
+
+    private async Task PopulateEditWarehouseMetadataAsync(EditWarehouseViewModel model, CancellationToken cancellationToken)
+    {
+        var existingResult = await _inventory.GetWarehouseAsync(model.Id, cancellationToken);
+        string? includeUserId = model.ResponsibleUserId;
+        if (existingResult.Outcome == InventoryOutcome.Succeeded && existingResult.Value is not null)
+        {
+            model.IsDefault = existingResult.Value.IsDefault;
+            model.IsActive = existingResult.Value.IsActive;
+            includeUserId = existingResult.Value.ResponsibleUserId;
+        }
+
+        var usersResult = await _inventory.ListWarehouseResponsibleUserOptionsAsync(includeUserId, cancellationToken);
+        model.UserOptions = usersResult.Outcome == InventoryOutcome.Succeeded && usersResult.Value is not null
+            ? usersResult.Value
+            : [];
+    }
+
+    [HttpGet]
+    [HasScreenPermission(ScreenPermissions.InventoryTransfers)]
+    public async Task<IActionResult> Transfers(
+        StockTransferStatus? status = null,
+        Guid? warehouseId = null,
+        int pageNumber = 1,
+        int pageSize = InventoryDefaults.DefaultPageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var model = new StockTransferListViewModel
+        {
+            Status = status,
+            WarehouseId = warehouseId,
+            PageNumber = pageNumber < 1 ? 1 : pageNumber,
+            PageSize = pageSize <= 0 ? InventoryDefaults.DefaultPageSize : pageSize,
+            Warehouses = await LoadActiveWarehousesAsync(cancellationToken)
+        };
+
+        var result = await _inventory.ListStockTransfersAsync(status, warehouseId, model.PageNumber, model.PageSize, cancellationToken);
+        if (result.Outcome == InventoryOutcome.Succeeded && result.Value is not null)
+        {
+            model.Results = result.Value;
+        }
+        else
+        {
+            AddInventoryErrors(result.Errors);
+        }
+
+        return View(model);
+    }
+
+    [HttpGet]
+    [HasScreenPermission(ScreenPermissions.InventoryTransfers)]
+    public async Task<IActionResult> CreateTransfer(CancellationToken cancellationToken)
+    {
+        var model = new CreateStockTransferViewModel();
+        await PopulateTransferLookupsAsync(model, cancellationToken);
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.InventoryTransfers)]
+    public async Task<IActionResult> CreateTransfer(CreateStockTransferViewModel model, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        if (!ModelState.IsValid)
+        {
+            await PopulateTransferLookupsAsync(model, cancellationToken);
+            return View(model);
+        }
+
+        var lines = model.Lines
+            .Where(l => l is not null && l.ProductVariantId.HasValue && l.Quantity.HasValue)
+            .Select(l => new StockTransferLineInput(
+                l.ProductVariantId!.Value,
+                l.Quantity!.Value,
+                NormalizeOptional(l.Notes)))
+            .ToList();
+
+        var input = new CreateStockTransferInput(
+            model.FromWarehouseId!.Value,
+            model.ToWarehouseId!.Value,
+            model.TransferDate,
+            lines,
+            NormalizeOptional(model.Notes),
+            model.PostImmediately);
+
+        var result = await _inventory.CreateStockTransferAsync(input, GetCurrentUserId(), cancellationToken);
+        if (result.Outcome == InventoryOutcome.Succeeded)
+        {
+            TempData["Success"] = model.PostImmediately
+                ? _localizer["Inventory_TransferPosted"].Value
+                : _localizer["Inventory_TransferDraftCreated"].Value;
+            return RedirectToAction(nameof(TransferDetails), new { id = result.Value });
+        }
+
+        if (result.Value != Guid.Empty)
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+            return RedirectToAction(nameof(TransferDetails), new { id = result.Value });
+        }
+
+        AddInventoryErrors(result.Errors);
+        await PopulateTransferLookupsAsync(model, cancellationToken);
+        return View(model);
+    }
+
+    [HttpGet]
+    [HasScreenPermission(ScreenPermissions.InventoryTransfers)]
+    public async Task<IActionResult> TransferDetails(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _inventory.GetStockTransferAsync(id, cancellationToken);
+        if (result.Outcome == InventoryOutcome.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (result.Outcome != InventoryOutcome.Succeeded || result.Value is null)
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+            return RedirectToAction(nameof(Transfers));
+        }
+
+        return View(new StockTransferDetailsViewModel { Transfer = result.Value });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.InventoryTransfers)]
+    public async Task<IActionResult> PostTransfer(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _inventory.PostStockTransferAsync(id, GetCurrentUserId(), cancellationToken);
+        if (result.Outcome == InventoryOutcome.Succeeded)
+        {
+            TempData["Success"] = _localizer["Inventory_TransferPosted"].Value;
+        }
+        else
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+        }
+
+        return RedirectToAction(nameof(TransferDetails), new { id });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.InventoryTransfers)]
+    public async Task<IActionResult> CancelTransfer(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await _inventory.CancelStockTransferAsync(id, GetCurrentUserId(), cancellationToken);
+        if (result.Outcome == InventoryOutcome.Succeeded)
+        {
+            TempData["Success"] = _localizer["Inventory_TransferCancelled"].Value;
+        }
+        else
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+        }
+
+        return RedirectToAction(nameof(TransferDetails), new { id });
+    }
+
+    private async Task PopulateTransferLookupsAsync(CreateStockTransferViewModel model, CancellationToken cancellationToken)
+    {
+        model.Warehouses = await LoadActiveWarehousesAsync(cancellationToken);
+        if (!model.FromWarehouseId.HasValue)
+        {
+            model.FromWarehouseId = model.Warehouses.FirstOrDefault(w => w.IsDefault)?.Id ?? model.Warehouses.FirstOrDefault()?.Id;
+        }
+
+        if (!model.ToWarehouseId.HasValue)
+        {
+            model.ToWarehouseId = model.Warehouses.FirstOrDefault(w => w.Id != model.FromWarehouseId)?.Id;
+        }
+
+        var balances = await _inventory.SearchBalancesAsync(
+            new StockBalanceSearchCriteria(IncludeInactive: false, PageNumber: 1, PageSize: InventoryDefaults.MaxPageSize, WarehouseId: model.FromWarehouseId),
+            cancellationToken);
+        model.ActiveVariants = balances.Outcome == InventoryOutcome.Succeeded && balances.Value is not null
+            ? balances.Value.Items
+            : [];
+
+        if (model.Lines.Count == 0)
+        {
+            model.Lines.Add(new StockTransferLineViewModel());
+        }
     }
 
     private static string? NormalizeOptional(string? value)

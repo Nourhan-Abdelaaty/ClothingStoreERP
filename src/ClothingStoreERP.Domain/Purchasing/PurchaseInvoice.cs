@@ -74,6 +74,8 @@ public sealed class PurchaseInvoice
 
     public Guid SupplierId { get; private set; }
 
+    public Guid WarehouseId { get; private set; }
+
     /// <summary>
     /// Optional, manually entered supplier invoice reference number.
     /// </summary>
@@ -257,6 +259,18 @@ public sealed class PurchaseInvoice
         ApprovedByUserId = NormalizeRequired(approvedByUserId, UserIdMaxLength, nameof(approvedByUserId));
         ApprovedAtUtc = approvedAtUtc;
         Status = PurchaseInvoiceStatus.Approved;
+    }
+
+    public void SetWarehouse(Guid warehouseId)
+    {
+        EnsureDraft();
+
+        if (warehouseId == Guid.Empty)
+        {
+            throw new ArgumentException("Warehouse ID cannot be empty.", nameof(warehouseId));
+        }
+
+        WarehouseId = warehouseId;
     }
 
     public void Cancel(DateTimeOffset cancelledAtUtc, string cancelledByUserId)

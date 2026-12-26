@@ -7,7 +7,9 @@ public enum StockMovementType
     PurchaseReceipt = 3,
     PurchaseReturn = 4,
     SalesIssue = 5,
-    SalesReturn = 6
+    SalesReturn = 6,
+    TransferOut = 7,
+    TransferIn = 8
 }
 
 public enum StockMovementDirection
@@ -24,10 +26,18 @@ public enum StockMovementSource
     PurchaseInvoice = 4,
     PurchaseReturn = 5,
     SalesInvoice = 6,
-    SalesReturn = 7
+    SalesReturn = 7,
+    StockTransfer = 8
 }
 
 public enum StocktakeStatus
+{
+    Draft = 1,
+    Posted = 2,
+    Cancelled = 3
+}
+
+public enum StockTransferStatus
 {
     Draft = 1,
     Posted = 2,

@@ -29,6 +29,8 @@ public sealed class PurchasingSupplierCreditControllerTests
     private static PurchasingController CreateController(IPurchasingUseCases purchasing)
     {
         var catalog = Proxy.Create<ICatalogUseCases>((_, _) => throw new NotSupportedException());
+        var inventory = Proxy.Create<ClothingStoreERP.Application.Inventory.IInventoryUseCases>((_, _) =>
+            Task.FromResult(ClothingStoreERP.Application.Inventory.InventoryResult<IReadOnlyList<ClothingStoreERP.Application.Inventory.WarehouseSummaryResult>>.Success([])));
         var httpContext = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity(
@@ -39,7 +41,7 @@ public sealed class PurchasingSupplierCreditControllerTests
                 "Test"))
         };
 
-        return new PurchasingController(purchasing, catalog, CreateLocalizer())
+        return new PurchasingController(purchasing, catalog, inventory, CreateLocalizer())
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext },
             TempData = new TempDataDictionary(httpContext, new TestTempDataProvider())

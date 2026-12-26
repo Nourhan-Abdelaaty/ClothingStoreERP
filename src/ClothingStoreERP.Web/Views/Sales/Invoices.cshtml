@@ -19,11 +19,21 @@
 <div class="card erp-card mb-4">
     <div class="card-body">
         <form method="get" asp-action="Invoices" class="row g-3 align-items-end">
-            <div class="col-md-3">
+            <div class="col-md-2">
+                <label asp-for="WarehouseId" class="form-label">@Localizer["Inventory_Warehouse"]</label>
+                <select asp-for="WarehouseId" class="form-select">
+                    <option value="">@Localizer["Inventory_AllWarehouses"]</option>
+                    @foreach (var wh in Model.Warehouses)
+                    {
+                        <option value="@wh.Id">@wh.Name (@wh.Code)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
                 <label asp-for="InvoiceNumber" class="form-label">@Localizer["Sales_InvoiceNumber"]</label>
                 <input asp-for="InvoiceNumber" class="form-control" dir="ltr" />
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label asp-for="CustomerName" class="form-label">@Localizer["Sales_CustomerName"]</label>
                 <input asp-for="CustomerName" class="form-control" />
             </div>
@@ -50,6 +60,7 @@
                 <tr>
                     <th>@Localizer["Sales_InvoiceNumber"]</th>
                     <th>@Localizer["Sales_InvoiceDate"]</th>
+                    <th>@Localizer["Inventory_Warehouse"]</th>
                     <th>@Localizer["Sales_Customer"]</th>
                     <th>@Localizer["Sales_SaleType"]</th>
                     <th>@Localizer["Common_Status"]</th>
@@ -62,7 +73,7 @@
             <tbody>
                 @if (Model.Results is null || Model.Results.Items.Count == 0)
                 {
-                    <tr><td colspan="9" class="text-center text-muted py-4">@Localizer["Sales_NoInvoices"]</td></tr>
+                    <tr><td colspan="10" class="text-center text-muted py-4">@Localizer["Sales_NoInvoices"]</td></tr>
                 }
                 else
                 {
@@ -77,6 +88,7 @@
                         <tr>
                             <td dir="ltr" class="fw-semibold">@inv.InvoiceNumber</td>
                             <td dir="ltr">@inv.InvoiceDate.ToString("yyyy-MM-dd")</td>
+                            <td>@(inv.WarehouseName ?? inv.WarehouseCode ?? "-")</td>
                             <td>@(inv.CustomerName ?? Localizer["Sales_WalkInCustomer"].Value)</td>
                             <td>@Localizer[$"Sales_SaleType_{inv.SaleType}"]</td>
                             <td><span class="badge @badge">@Localizer[$"Sales_Status_{inv.Status}"]</span></td>

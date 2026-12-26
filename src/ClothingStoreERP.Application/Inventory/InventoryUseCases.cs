@@ -155,10 +155,374 @@ public sealed class InventoryUseCases : IInventoryUseCases
         }
     }
 
-    public async Task<InventoryResult<PagedResult<OpeningBalanceBatchSummaryResult>>> ListOpeningBalanceBatchesAsync(
+    public async Task<InventoryResult<IReadOnlyList<WarehouseSummaryResult>>> ListWarehousesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var result = await _store.ListWarehousesAsync(cancellationToken);
+            return EnsureSucceededHasValue(result);
+        }
+        catch (OperationCanceledException)
+        {
+            return InventoryResult<IReadOnlyList<WarehouseSummaryResult>>.Cancelled();
+        }
+    }
+
+    public async Task<InventoryResult<WarehouseSummaryResult>> GetWarehouseAsync(
+        Guid warehouseId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (warehouseId == Guid.Empty)
+            {
+                return InventoryResult<WarehouseSummaryResult>.NotFound("WarehouseNotFound");
+            }
+
+            var result = await _store.GetWarehouseAsync(warehouseId, cancellationToken);
+            return EnsureSucceededHasValue(result);
+        }
+        catch (OperationCanceledException)
+        {
+            return InventoryResult<WarehouseSummaryResult>.Cancelled();
+        }
+    }
+
+    public async Task<InventoryResult<IReadOnlyList<WarehouseUserOptionResult>>> ListWarehouseResponsibleUserOptionsAsync(
+        string? includeUserId = null,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var normalizedUserId = string.IsNullOrWhiteSpace(includeUserId) ? null : includeUserId.Trim();
+            var result = await _store.ListWarehouseResponsibleUserOptionsAsync(normalizedUserId, cancellationToken);
+            return EnsureSucceededHasValue(result);
+        }
+        catch (OperationCanceledException)
+        {
+            return InventoryResult<IReadOnlyList<WarehouseUserOptionResult>>.Cancelled();
+        }
+    }
+
+    public async Task<InventoryResult<Guid>> CreateWarehouseAsync(
+        CreateWarehouseInput input,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        try
+        {
+            var errors = new List<InventoryError>();
+            var normalizedCode = ValidateWarehouseCode(input.Code, errors);
+            var normalizedName = ValidateWarehouseName(input.Name, errors);
+            var normalizedUserId = ValidateOptionalResponsibleUserId(input.ResponsibleUserId, errors);
+
+            if (errors.Count > 0)
+            {
+                return InventoryResult<Guid>.Validation(errors.ToArray());
+            }
+
+            var result = await _store.CreateWarehouseAsync(
+                new CreateWarehouseInput(normalizedCode, normalizedName, normalizedUserId),
+                cancellationToken);
+            return EnsureSucceededHasValue(result);
+        }
+        catch (OperationCanceledException)
+        {
+            return InventoryResult<Guid>.Cancelled();
+        }
+    }
+
+    public async Task<InventoryResult> UpdateWarehouseAsync(
+        UpdateWarehouseInput input,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        try
+        {
+            var errors = new List<InventoryError>();
+            if (input.Id == Guid.Empty)
+            {
+                return InventoryResult.NotFound("WarehouseNotFound");
+            }
+
+            var normalizedCode = ValidateWarehouseCode(input.Code, errors);
+            var normalizedName = ValidateWarehouseName(input.Name, errors);
+            var normalizedUserId = ValidateOptionalResponsibleUserId(input.ResponsibleUserId, errors);
+
+            if (errors.Count > 0)
+            {
+                return InventoryResult.Validation(errors.ToArray());
+            }
+
+            return await _store.UpdateWarehouseAsync(
+                new UpdateWarehouseInput(input.Id, normalizedCode, normalizedName, normalizedUserId),
+                cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return InventoryResult.Cancelled();
+        }
+    }
+
+    public async Task<InventoryResult> SetWarehouseActiveAsync(
+        Guid warehouseId,
+        bool isActive,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (warehouseId == Guid.Empty)
+            {
+                return InventoryResult.NotFound("WarehouseNotFound");
+            }
+
+            return await _store.SetWarehouseActiveAsync(warehouseId, isActive, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return InventoryResult.Cancelled();
+        }
+    }
+
+    public async Task<InventoryResult> SetDefaultWarehouseAsync(
+        Guid warehouseId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (warehouseId == Guid.Empty)
+            {
+                return InventoryResult.NotFound("WarehouseNotFound");
+            }
+
+            return await _store.SetDefaultWarehouseAsync(warehouseId, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return InventoryResult.Cancelled();
+        }
+    }
+
+    public async Task<InventoryResult<PagedResult<StockTransferSummaryResult>>> ListStockTransfersAsync(
+        StockTransferStatus? status = null,
+        Guid? warehouseId = null,
         int pageNumber = 1,
         int pageSize = InventoryDefaults.DefaultPageSize,
         CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var errors = new List<InventoryError>();
+            ValidatePagination(pageNumber, pageSize, errors);
+
+            if (status.HasValue && !Enum.IsDefined(status.Value))
+            {
+                errors.Add(new InventoryError("InvalidTransferStatus", nameof(status), "Invalid stock transfer status."));
+            }
+
+            if (errors.Count > 0)
+            {
+                return InventoryResult<PagedResult<StockTransferSummaryResult>>.Validation(errors.ToArray());
+            }
+
+            var result = await _store.ListStockTransfersAsync(status, warehouseId, pageNumber, pageSize, cancellationToken);
+            return EnsureSucceededHasValue(result);
+        }
+        catch (OperationCanceledException)
+        {
+            return InventoryResult<PagedResult<StockTransferSummaryResult>>.Cancelled();
+        }
+    }
+
+    public async Task<InventoryResult<StockTransferDetailResult>> GetStockTransferAsync(
+        Guid transferId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (transferId == Guid.Empty)
+            {
+                return InventoryResult<StockTransferDetailResult>.NotFound("StockTransferNotFound");
+            }
+
+            var result = await _store.GetStockTransferAsync(transferId, cancellationToken);
+            return EnsureSucceededHasValue(result);
+        }
+        catch (OperationCanceledException)
+        {
+            return InventoryResult<StockTransferDetailResult>.Cancelled();
+        }
+    }
+
+    public async Task<InventoryResult<Guid>> CreateStockTransferAsync(
+        CreateStockTransferInput input,
+        string performedByUserId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        try
+        {
+            var errors = new List<InventoryError>();
+            var normalizedUserId = ValidateUserId(performedByUserId, nameof(performedByUserId), errors);
+            var normalizedNotes = ValidateOptionalNotes(input.Notes, StockTransfer.NotesMaxLength, nameof(input.Notes), errors);
+
+            if (input.FromWarehouseId == Guid.Empty)
+            {
+                errors.Add(new InventoryError("WarehouseRequired", nameof(input.FromWarehouseId), "Source warehouse is required."));
+            }
+
+            if (input.ToWarehouseId == Guid.Empty)
+            {
+                errors.Add(new InventoryError("WarehouseRequired", nameof(input.ToWarehouseId), "Destination warehouse is required."));
+            }
+
+            if (input.FromWarehouseId != Guid.Empty && input.FromWarehouseId == input.ToWarehouseId)
+            {
+                errors.Add(new InventoryError("SameSourceAndDestinationWarehouse", nameof(input.ToWarehouseId), "Source and destination warehouses must be different."));
+            }
+
+            List<StockTransferLineInput>? normalizedLines = null;
+            if (input.Lines is null || input.Lines.Count == 0)
+            {
+                errors.Add(new InventoryError("AtLeastOneLine", nameof(input.Lines), "At least one SKU line is required."));
+            }
+            else
+            {
+                normalizedLines = new List<StockTransferLineInput>(input.Lines.Count);
+                var seenVariantIds = new HashSet<Guid>();
+                for (var index = 0; index < input.Lines.Count; index++)
+                {
+                    var line = input.Lines[index];
+                    if (line is null)
+                    {
+                        errors.Add(new InventoryError("VariantNotFound", $"Lines[{index}].ProductVariantId", "Transfer line cannot be empty."));
+                        continue;
+                    }
+
+                    if (line.ProductVariantId == Guid.Empty)
+                    {
+                        errors.Add(new InventoryError("VariantNotFound", $"Lines[{index}].ProductVariantId", "A Product Variant is required."));
+                    }
+                    else if (!seenVariantIds.Add(line.ProductVariantId))
+                    {
+                        errors.Add(new InventoryError("DuplicateVariantLine", $"Lines[{index}].ProductVariantId", "Duplicate SKU lines are not allowed in the same transfer."));
+                    }
+
+                    ValidatePositiveQuantity(line.Quantity, $"Lines[{index}].Quantity", errors);
+                    var lineNotes = ValidateOptionalNotes(line.Notes, StockTransferLine.NotesMaxLength, $"Lines[{index}].Notes", errors);
+                    normalizedLines.Add(line with { Notes = lineNotes });
+                }
+            }
+
+            if (errors.Count > 0)
+            {
+                return InventoryResult<Guid>.Validation(errors.ToArray());
+            }
+
+            var operationTimestampUtc = _timeProvider.GetUtcNow();
+            var draftResult = await _store.CreateStockTransferDraftAsync(
+                input with { Notes = normalizedNotes, Lines = normalizedLines! },
+                normalizedUserId,
+                operationTimestampUtc,
+                cancellationToken);
+
+            draftResult = EnsureSucceededHasValue(draftResult);
+            if (draftResult.Outcome != InventoryOutcome.Succeeded || !input.PostImmediately)
+            {
+                return draftResult;
+            }
+
+            var postResult = await _store.ExecuteStockTransferPostingAsync(
+                draftResult.Value,
+                normalizedUserId,
+                operationTimestampUtc,
+                cancellationToken);
+
+            return postResult.Outcome == InventoryOutcome.Succeeded
+                ? draftResult
+                : new InventoryResult<Guid>(postResult.Outcome, draftResult.Value, postResult.Errors);
+        }
+        catch (OperationCanceledException)
+        {
+            return InventoryResult<Guid>.Cancelled();
+        }
+    }
+
+    public async Task<InventoryResult> PostStockTransferAsync(
+        Guid transferId,
+        string postedByUserId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var errors = new List<InventoryError>();
+            var normalizedUserId = ValidateUserId(postedByUserId, nameof(postedByUserId), errors);
+
+            if (transferId == Guid.Empty)
+            {
+                errors.Add(new InventoryError("StockTransferNotFound", nameof(transferId), "Stock transfer ID is required."));
+            }
+
+            if (errors.Count > 0)
+            {
+                return InventoryResult.Validation(errors.ToArray());
+            }
+
+            var operationTimestampUtc = _timeProvider.GetUtcNow();
+            return await _store.ExecuteStockTransferPostingAsync(
+                transferId,
+                normalizedUserId,
+                operationTimestampUtc,
+                cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return InventoryResult.Cancelled();
+        }
+    }
+
+    public async Task<InventoryResult> CancelStockTransferAsync(
+        Guid transferId,
+        string cancelledByUserId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var errors = new List<InventoryError>();
+            var normalizedUserId = ValidateUserId(cancelledByUserId, nameof(cancelledByUserId), errors);
+
+            if (transferId == Guid.Empty)
+            {
+                errors.Add(new InventoryError("StockTransferNotFound", nameof(transferId), "Stock transfer ID is required."));
+            }
+
+            if (errors.Count > 0)
+            {
+                return InventoryResult.Validation(errors.ToArray());
+            }
+
+            var operationTimestampUtc = _timeProvider.GetUtcNow();
+            return await _store.CancelStockTransferAsync(
+                transferId,
+                normalizedUserId,
+                operationTimestampUtc,
+                cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return InventoryResult.Cancelled();
+        }
+    }
+
+    public async Task<InventoryResult<PagedResult<OpeningBalanceBatchSummaryResult>>> ListOpeningBalanceBatchesAsync(
+        int pageNumber = 1,
+        int pageSize = InventoryDefaults.DefaultPageSize,
+        CancellationToken cancellationToken = default,
+        Guid? warehouseId = null)
     {
         try
         {
@@ -169,7 +533,7 @@ public sealed class InventoryUseCases : IInventoryUseCases
                 return InventoryResult<PagedResult<OpeningBalanceBatchSummaryResult>>.Validation(errors.ToArray());
             }
 
-            var result = await _store.ListOpeningBalanceBatchesAsync(pageNumber, pageSize, cancellationToken);
+            var result = await _store.ListOpeningBalanceBatchesAsync(pageNumber, pageSize, cancellationToken, warehouseId);
             return EnsureSucceededHasValue(result);
         }
         catch (OperationCanceledException)
@@ -686,6 +1050,56 @@ public sealed class InventoryUseCases : IInventoryUseCases
                 "UserIdTooLong",
                 field,
                 $"Acting user ID cannot exceed {StockMovement.PerformedByUserIdMaxLength} characters."));
+        }
+
+        return trimmed;
+    }
+
+    private static string ValidateWarehouseCode(string? code, List<InventoryError> errors)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+        {
+            errors.Add(new InventoryError("WarehouseCodeRequired", nameof(CreateWarehouseInput.Code), "Warehouse code is required."));
+            return string.Empty;
+        }
+
+        var trimmed = code.Trim();
+        if (trimmed.Length > Warehouse.CodeMaxLength)
+        {
+            errors.Add(new InventoryError("WarehouseCodeTooLong", nameof(CreateWarehouseInput.Code), $"Warehouse code cannot exceed {Warehouse.CodeMaxLength} characters."));
+        }
+
+        return trimmed;
+    }
+
+    private static string ValidateWarehouseName(string? name, List<InventoryError> errors)
+    {
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            errors.Add(new InventoryError("WarehouseNameRequired", nameof(CreateWarehouseInput.Name), "Warehouse name is required."));
+            return string.Empty;
+        }
+
+        var trimmed = name.Trim();
+        if (trimmed.Length > Warehouse.NameMaxLength)
+        {
+            errors.Add(new InventoryError("WarehouseNameTooLong", nameof(CreateWarehouseInput.Name), $"Warehouse name cannot exceed {Warehouse.NameMaxLength} characters."));
+        }
+
+        return trimmed;
+    }
+
+    private static string? ValidateOptionalResponsibleUserId(string? userId, List<InventoryError> errors)
+    {
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            return null;
+        }
+
+        var trimmed = userId.Trim();
+        if (trimmed.Length > Warehouse.UserIdMaxLength)
+        {
+            errors.Add(new InventoryError("ResponsibleUserIdTooLong", nameof(CreateWarehouseInput.ResponsibleUserId), $"Responsible user ID cannot exceed {Warehouse.UserIdMaxLength} characters."));
         }
 
         return trimmed;

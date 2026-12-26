@@ -1,3 +1,4 @@
+using ClothingStoreERP.Domain.Inventory;
 using ClothingStoreERP.Domain.Sales;
 using ClothingStoreERP.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -90,6 +91,15 @@ internal sealed class SalesReturnConfiguration : IEntityTypeConfiguration<SalesR
             .WithMany()
             .HasForeignKey(salesReturn => salesReturn.ExchangeSalesInvoiceId)
             .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Property(salesReturn => salesReturn.WarehouseId).IsRequired();
+        builder.HasIndex(salesReturn => salesReturn.WarehouseId)
+            .HasDatabaseName("IX_SalesReturns_WarehouseId");
+        builder.HasOne<Warehouse>()
+            .WithMany()
+            .HasForeignKey(salesReturn => salesReturn.WarehouseId)
+            .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne<ApplicationUser>()

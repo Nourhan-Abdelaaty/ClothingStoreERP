@@ -24,11 +24,35 @@
 <nav class="erp-module-tabs" aria-label="@Localizer["Inventory_Title"]">
     <a class="erp-module-tab" asp-controller="Inventory" asp-action="Index">@Localizer["Inventory_BalancesTitle"]</a>
     <a class="erp-module-tab" asp-controller="Inventory" asp-action="Movements">@Localizer["Inventory_MovementsTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Transfers">@Localizer["Inventory_TransfersTitle"]</a>
     <a class="erp-module-tab active" asp-controller="Inventory" asp-action="OpeningBalances" aria-current="true">@Localizer["Inventory_OpeningBalancesTitle"]</a>
     <a class="erp-module-tab" asp-controller="Inventory" asp-action="Stocktakes">@Localizer["Inventory_StocktakesTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Warehouses">@Localizer["Inventory_WarehousesTitle"]</a>
 </nav>
 
 <partial name="_InventoryAlerts" />
+
+<form asp-controller="Inventory" asp-action="OpeningBalances" method="get" class="erp-filter-panel mb-4">
+    <div class="erp-filter-primary">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label asp-for="WarehouseId" class="form-label">@Localizer["Inventory_Warehouse"]</label>
+                <select asp-for="WarehouseId" class="form-select">
+                    <option value="">@Localizer["Inventory_AllWarehouses"]</option>
+                    @foreach (var wh in Model.Warehouses)
+                    {
+                        <option value="@wh.Id">@wh.Name (@wh.Code)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4 d-flex gap-2">
+                <input type="hidden" name="pageSize" value="@Model.PageSize" />
+                <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
+                <a class="btn btn-outline-secondary" asp-controller="Inventory" asp-action="OpeningBalances">@Localizer["Common_Clear"]</a>
+            </div>
+        </div>
+    </div>
+</form>
 
 <section class="erp-panel">
     @if (Model.Results.Items.Count == 0)
@@ -45,6 +69,7 @@
                 <thead>
                     <tr>
                         <th scope="col">@Localizer["Inventory_BatchNumber"]</th>
+                        <th scope="col">@Localizer["Inventory_Warehouse"]</th>
                         <th scope="col">@Localizer["Inventory_LineCount"]</th>
                         <th scope="col">@Localizer["Inventory_TotalUnits"]</th>
                         <th scope="col">@Localizer["Inventory_OccurredAt"]</th>
@@ -58,6 +83,7 @@
                     {
                         <tr>
                             <td><a class="erp-product-link" asp-controller="Inventory" asp-action="OpeningBalanceDetails" asp-route-id="@batch.Id">@batch.BatchNumber</a></td>
+                            <td class="text-nowrap">@(batch.WarehouseName ?? batch.WarehouseCode ?? "-")</td>
                             <td>@batch.LineCount</td>
                             <td class="fw-semibold">@batch.TotalUnits.ToString("0.000")</td>
                             <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDateTime(batch.PostedAtUtc)</td>
@@ -79,11 +105,11 @@
                 <div class="d-flex gap-2">
                     @if (Model.Results.PageNumber > 1)
                     {
-                        <a class="btn btn-sm btn-outline-secondary" asp-controller="Inventory" asp-action="OpeningBalances" asp-route-pageNumber="@(Model.Results.PageNumber - 1)" asp-route-pageSize="@Model.PageSize">@Localizer["Inventory_PreviousPage"]</a>
+                        <a class="btn btn-sm btn-outline-secondary" asp-controller="Inventory" asp-action="OpeningBalances" asp-route-warehouseId="@Model.WarehouseId" asp-route-pageNumber="@(Model.Results.PageNumber - 1)" asp-route-pageSize="@Model.PageSize">@Localizer["Inventory_PreviousPage"]</a>
                     }
                     @if (Model.Results.PageNumber < Model.TotalPages)
                     {
-                        <a class="btn btn-sm btn-outline-secondary" asp-controller="Inventory" asp-action="OpeningBalances" asp-route-pageNumber="@(Model.Results.PageNumber + 1)" asp-route-pageSize="@Model.PageSize">@Localizer["Inventory_NextPage"]</a>
+                        <a class="btn btn-sm btn-outline-secondary" asp-controller="Inventory" asp-action="OpeningBalances" asp-route-warehouseId="@Model.WarehouseId" asp-route-pageNumber="@(Model.Results.PageNumber + 1)" asp-route-pageSize="@Model.PageSize">@Localizer["Inventory_NextPage"]</a>
                     }
                 </div>
             </div>

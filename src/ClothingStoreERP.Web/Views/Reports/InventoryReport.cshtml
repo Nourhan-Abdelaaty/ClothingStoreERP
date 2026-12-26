@@ -34,6 +34,19 @@
                 <input asp-for="SearchQuery" class="form-control" placeholder="@Localizer["Reports_SearchPlaceholder"]" />
             </div>
             <div class="col-md-2">
+                <label asp-for="WarehouseId" class="form-label">@Localizer["Inventory_Warehouse"]</label>
+                <select asp-for="WarehouseId" class="form-select">
+                    <option value="">@Localizer["Inventory_AllWarehouses"]</option>
+                    @if (Model.Result?.Warehouses is not null)
+                    {
+                        foreach (var wh in Model.Result.Warehouses)
+                        {
+                            <option value="@wh.Id">@wh.Name (@wh.Code)</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
                 <label asp-for="CategoryId" class="form-label">@Localizer["Reports_Category"]</label>
                 <select asp-for="CategoryId" class="form-select">
                     <option value="">@Localizer["Common_All"]</option>
@@ -55,11 +68,11 @@
                     <option value="InStock">@Localizer["Reports_Status_InStock"]</option>
                 </select>
             </div>
-            <div class="col-md-2">
+            <div class="col-md-1">
                 <label asp-for="LowStockThreshold" class="form-label">@Localizer["Reports_LowStockThreshold"]</label>
                 <input asp-for="LowStockThreshold" type="number" min="0" step="1" class="form-control" dir="ltr" />
             </div>
-            <div class="col-md-3 d-flex gap-2">
+            <div class="col-md-2 d-flex gap-2">
                 <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
                 <a class="btn btn-outline-secondary" asp-controller="Reports" asp-action="InventoryReport">@Localizer["Common_Clear"]</a>
             </div>

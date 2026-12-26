@@ -1756,7 +1756,7 @@
     <value>تمت تهيئة المخزن الافتراضي وهو نشط بالفعل.</value>
   </data>
   <data name="InitialSetup_DefaultWarehouseCreated" xml:space="preserve">
-    <value>تم إنشاء المخزن الافتراضي (MAIN) بنجاح.</value>
+    <value>تم إنشاء المخزن الافتراضي «المخزن الرئيسي» (MAIN) بنجاح.</value>
   </data>
   <data name="InitialSetup_DefaultWarehouseStatusFailure" xml:space="preserve">
     <value>تعذر التحقق من حالة المخزن الافتراضي.</value>
@@ -5780,5 +5780,221 @@
   </data>
   <data name="Backups_Error_SettingsSaveFailed" xml:space="preserve">
     <value>تعذر حفظ إعدادات النسخ الاحتياطي على القرص.</value>
+  </data>
+  <data name="Inventory_WarehousesTitle" xml:space="preserve">
+    <value>المخازن</value>
+  </data>
+  <data name="Inventory_WarehousesSubtitle" xml:space="preserve">
+    <value>إدارة المخازن وتحديد المسئول (اختياري) واختيار المخزن الافتراضي النشط.</value>
+  </data>
+  <data name="Inventory_Warehouses_AddHeader" xml:space="preserve">
+    <value>إضافة مخزن جديد</value>
+  </data>
+  <data name="Inventory_Warehouses_Empty" xml:space="preserve">
+    <value>لا توجد مخازن حتى الآن. أضف مخزنًا جديدًا من النموذج أعلاه.</value>
+  </data>
+  <data name="Inventory_Warehouse_Code" xml:space="preserve">
+    <value>الكود</value>
+  </data>
+  <data name="Inventory_Warehouse_CodePlaceholder" xml:space="preserve">
+    <value>مثال: MAIN أو STORE-2</value>
+  </data>
+  <data name="Inventory_Warehouse_Name" xml:space="preserve">
+    <value>اسم المخزن</value>
+  </data>
+  <data name="Inventory_Warehouse_NamePlaceholder" xml:space="preserve">
+    <value>أدخل اسم المخزن</value>
+  </data>
+  <data name="Inventory_Warehouse_ResponsibleUser" xml:space="preserve">
+    <value>المسئول (اختياري)</value>
+  </data>
+  <data name="Inventory_Warehouse_NoResponsibleUser" xml:space="preserve">
+    <value>— بدون مسئول —</value>
+  </data>
+  <data name="Inventory_Warehouse_Unassigned" xml:space="preserve">
+    <value>غير محدد</value>
+  </data>
+  <data name="Inventory_Warehouse_Default" xml:space="preserve">
+    <value>افتراضي</value>
+  </data>
+  <data name="Inventory_Warehouse_DefaultBadge" xml:space="preserve">
+    <value>المخزن الافتراضي</value>
+  </data>
+  <data name="Inventory_Warehouse_Actions" xml:space="preserve">
+    <value>الإجراءات</value>
+  </data>
+  <data name="Inventory_Warehouse_AddButton" xml:space="preserve">
+    <value>إضافة</value>
+  </data>
+  <data name="Inventory_Warehouse_EditTitle" xml:space="preserve">
+    <value>تعديل المخزن</value>
+  </data>
+  <data name="Inventory_Warehouse_EditButton" xml:space="preserve">
+    <value>تعديل</value>
+  </data>
+  <data name="Inventory_Warehouse_SaveButton" xml:space="preserve">
+    <value>حفظ</value>
+  </data>
+  <data name="Inventory_Warehouse_BackToList" xml:space="preserve">
+    <value>العودة للمخازن</value>
+  </data>
+  <data name="Inventory_Warehouse_SetDefaultButton" xml:space="preserve">
+    <value>تعيين كافتراضي</value>
+  </data>
+  <data name="Inventory_Warehouse_Activate" xml:space="preserve">
+    <value>تفعيل</value>
+  </data>
+  <data name="Inventory_Warehouse_Deactivate" xml:space="preserve">
+    <value>تعطيل</value>
+  </data>
+  <data name="Inventory_WarehouseCreated" xml:space="preserve">
+    <value>تم إنشاء المخزن بنجاح.</value>
+  </data>
+  <data name="Inventory_WarehouseUpdated" xml:space="preserve">
+    <value>تم تحديث بيانات المخزن بنجاح.</value>
+  </data>
+  <data name="Inventory_WarehouseActivated" xml:space="preserve">
+    <value>تم تفعيل المخزن بنجاح.</value>
+  </data>
+  <data name="Inventory_WarehouseDeactivated" xml:space="preserve">
+    <value>تم تعطيل المخزن بنجاح.</value>
+  </data>
+  <data name="Inventory_WarehouseSetDefaultSuccess" xml:space="preserve">
+    <value>تم تحديث المخزن الافتراضي بنجاح.</value>
+  </data>
+  <data name="Inventory_Error_WarehouseNotFound" xml:space="preserve">
+    <value>المخزن المطلوب غير موجود.</value>
+  </data>
+  <data name="Inventory_Error_WarehouseCodeRequired" xml:space="preserve">
+    <value>كود المخزن مطلوب.</value>
+  </data>
+  <data name="Inventory_Error_WarehouseCodeTooLong" xml:space="preserve">
+    <value>كود المخزن لا يجب أن يتجاوز 50 حرفًا.</value>
+  </data>
+  <data name="Inventory_Error_WarehouseNameRequired" xml:space="preserve">
+    <value>اسم المخزن مطلوب.</value>
+  </data>
+  <data name="Inventory_Error_WarehouseNameTooLong" xml:space="preserve">
+    <value>اسم المخزن لا يجب أن يتجاوز 200 حرف.</value>
+  </data>
+  <data name="Inventory_Error_WarehouseCodeExists" xml:space="preserve">
+    <value>يوجد مخزن آخر بنفس الكود بالفعل.</value>
+  </data>
+  <data name="Inventory_Error_ResponsibleUserNotFound" xml:space="preserve">
+    <value>المستخدم المسئول المحدد غير موجود أو غير نشط.</value>
+  </data>
+  <data name="Inventory_Error_ResponsibleUserIdTooLong" xml:space="preserve">
+    <value>معرف المستخدم المسئول المحدد غير صالح.</value>
+  </data>
+  <data name="Inventory_Error_CannotDeactivateDefaultWarehouse" xml:space="preserve">
+    <value>لا يمكن تعطيل المخزن الافتراضي. قم بتعيين مخزن نشط آخر كافتراضي أولاً.</value>
+  </data>
+  <data name="Inventory_Error_CannotSetInactiveWarehouseAsDefault" xml:space="preserve">
+    <value>لا يمكن تعيين مخزن غير نشط كمخزن افتراضي. قم بتفعيله أولاً.</value>
+  </data>
+  <data name="Inventory_Warehouse" xml:space="preserve">
+    <value>المخزن</value>
+  </data>
+  <data name="Inventory_AllWarehouses" xml:space="preserve">
+    <value>كل المخازن</value>
+  </data>
+  <data name="Inventory_TransfersTitle" xml:space="preserve">
+    <value>التحويلات المخزنية</value>
+  </data>
+  <data name="Inventory_TransfersSubtitle" xml:space="preserve">
+    <value>نقل البضائع بين المخازن مع حفظ متوسط التكلفة المرجح وتسجيل حركات مخزنية غير قابلة للتعديل.</value>
+  </data>
+  <data name="Inventory_NewTransfer" xml:space="preserve">
+    <value>تحويل مخزني جديد</value>
+  </data>
+  <data name="Inventory_NoTransfers" xml:space="preserve">
+    <value>لا توجد تحويلات مخزنية.</value>
+  </data>
+  <data name="Inventory_Transfer_Number" xml:space="preserve">
+    <value>رقم التحويل</value>
+  </data>
+  <data name="Inventory_Transfer_Date" xml:space="preserve">
+    <value>التاريخ</value>
+  </data>
+  <data name="Inventory_Transfer_FromWarehouse" xml:space="preserve">
+    <value>من مخزن</value>
+  </data>
+  <data name="Inventory_Transfer_ToWarehouse" xml:space="preserve">
+    <value>إلى مخزن</value>
+  </data>
+  <data name="Inventory_Transfer_LineCount" xml:space="preserve">
+    <value>عدد البنود</value>
+  </data>
+  <data name="Inventory_Transfer_TotalQty" xml:space="preserve">
+    <value>إجمالي الكمية</value>
+  </data>
+  <data name="Inventory_Transfer_LinesHeader" xml:space="preserve">
+    <value>الأصناف المحولة</value>
+  </data>
+  <data name="Inventory_Transfer_AddLine" xml:space="preserve">
+    <value>إضافة صنف</value>
+  </data>
+  <data name="Inventory_Transfer_PostImmediately" xml:space="preserve">
+    <value>ترحيل التحويل فوراً</value>
+  </data>
+  <data name="Inventory_Transfer_SaveButton" xml:space="preserve">
+    <value>حفظ التحويل</value>
+  </data>
+  <data name="Inventory_Transfer_PostButton" xml:space="preserve">
+    <value>ترحيل التحويل</value>
+  </data>
+  <data name="Inventory_Transfer_CancelButton" xml:space="preserve">
+    <value>إلغاء التحويل</value>
+  </data>
+  <data name="Inventory_Transfer_BackToList" xml:space="preserve">
+    <value>العودة للتحويلات</value>
+  </data>
+  <data name="Inventory_Transfer_NeedTwoWarehouses" xml:space="preserve">
+    <value>يجب وجود مخزنين نشطين على الأقل لإجراء تحويل مخزني.</value>
+  </data>
+  <data name="Inventory_TransferStatus_Draft" xml:space="preserve">
+    <value>مسودة</value>
+  </data>
+  <data name="Inventory_TransferStatus_Posted" xml:space="preserve">
+    <value>مرحّل</value>
+  </data>
+  <data name="Inventory_TransferStatus_Cancelled" xml:space="preserve">
+    <value>ملغي</value>
+  </data>
+  <data name="Inventory_TransferDraftCreated" xml:space="preserve">
+    <value>تم حفظ مسودة التحويل المخزني بنجاح.</value>
+  </data>
+  <data name="Inventory_TransferPosted" xml:space="preserve">
+    <value>تم ترحيل التحويل المخزني بنجاح.</value>
+  </data>
+  <data name="Inventory_TransferCancelled" xml:space="preserve">
+    <value>تم إلغاء التحويل المخزني.</value>
+  </data>
+  <data name="Inventory_Error_WarehouseInactive" xml:space="preserve">
+    <value>المخزن المحدد غير نشط.</value>
+  </data>
+  <data name="Inventory_Error_WarehouseRequired" xml:space="preserve">
+    <value>يجب اختيار المخزن.</value>
+  </data>
+  <data name="Inventory_Error_SameSourceAndDestinationWarehouse" xml:space="preserve">
+    <value>يجب أن يكون المخزن المحوّل منه مختلفاً عن المخزن المحوّل إليه.</value>
+  </data>
+  <data name="Inventory_Error_StockTransferNotFound" xml:space="preserve">
+    <value>التحويل المخزني المطلوب غير موجود.</value>
+  </data>
+  <data name="Inventory_Error_StockTransferNotDraft" xml:space="preserve">
+    <value>يمكن تعديل أو إلغاء مسودات التحويل فقط.</value>
+  </data>
+  <data name="Inventory_Error_InvalidTransferStatus" xml:space="preserve">
+    <value>حالة فلتر التحويل غير صالحة.</value>
+  </data>
+  <data name="Inventory_MovementType_TransferOut" xml:space="preserve">
+    <value>تحويل صادر</value>
+  </data>
+  <data name="Inventory_MovementType_TransferIn" xml:space="preserve">
+    <value>تحويل وارد</value>
+  </data>
+  <data name="Inventory_Source_StockTransfer" xml:space="preserve">
+    <value>تحويل مخزني</value>
   </data>
 </root>

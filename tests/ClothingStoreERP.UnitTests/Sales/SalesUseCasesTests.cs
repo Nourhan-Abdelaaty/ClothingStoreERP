@@ -26,7 +26,7 @@ public sealed class SalesUseCasesTests
         public SalesResult<Guid> GuidResult { get; set; } = SalesResult<Guid>.Success(Guid.NewGuid());
         public bool ReturnNullValueOnSuccess { get; set; }
 
-        public Task<SalesResult<VariantLookupResult>> LookupVariantAsync(string query, CancellationToken ct)
+        public Task<SalesResult<VariantLookupResult>> LookupVariantAsync(string query, Guid? warehouseId = null, CancellationToken ct = default)
         {
             Calls++;
             LastInput = query;

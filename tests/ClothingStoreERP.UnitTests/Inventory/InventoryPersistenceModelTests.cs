@@ -73,6 +73,14 @@ public sealed class InventoryPersistenceModelTests
             i.IsUnique
             && i.GetDatabaseName() == InventoryModelConstants.WarehouseIsDefaultUniqueIndex
             && i.GetFilter() == "[IsDefault] = 1");
+        var responsibleUserProp = warehouse.FindProperty(nameof(Warehouse.ResponsibleUserId))!;
+        Assert.True(responsibleUserProp.IsNullable);
+        Assert.Equal(Warehouse.UserIdMaxLength, responsibleUserProp.GetMaxLength());
+        Assert.Contains(warehouse.GetIndexes(), i =>
+            !i.IsUnique && i.GetDatabaseName() == InventoryModelConstants.WarehouseResponsibleUserIdIndex);
+        Assert.Contains(warehouse.GetForeignKeys(), fk =>
+            fk.PrincipalEntityType.ClrType == typeof(ApplicationUser)
+            && fk.DeleteBehavior == DeleteBehavior.Restrict);
 
         // StockBalance
         var balance = model.FindEntityType(typeof(StockBalance))!;
@@ -100,6 +108,14 @@ public sealed class InventoryPersistenceModelTests
             i.IsUnique
             && i.GetDatabaseName() == InventoryModelConstants.StockMovementOpeningBalanceUniqueIndex
             && i.GetFilter() == "[MovementType] = 1");
+        Assert.Contains(movement.GetIndexes(), i =>
+            i.IsUnique
+            && i.GetDatabaseName() == InventoryModelConstants.StockMovementTransferOutUniqueIndex
+            && i.GetFilter() == "[StockTransferId] IS NOT NULL AND [MovementType] = 7");
+        Assert.Contains(movement.GetIndexes(), i =>
+            i.IsUnique
+            && i.GetDatabaseName() == InventoryModelConstants.StockMovementTransferInUniqueIndex
+            && i.GetFilter() == "[StockTransferId] IS NOT NULL AND [MovementType] = 8");
         Assert.Contains(movement.GetCheckConstraints(), c =>
             c.Name == InventoryModelConstants.StockMovementQuantityPositiveCheckConstraint
             && c.Sql == "[Quantity] > 0");

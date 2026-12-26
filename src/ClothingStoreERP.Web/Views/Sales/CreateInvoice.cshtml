@@ -45,7 +45,16 @@
 
     <div class="card erp-card mb-4">
         <div class="card-body row g-3">
-            <div class="col-md-4">
+            <div class="col-md-3">
+                <label asp-for="WarehouseId" class="form-label">@Localizer["Inventory_Warehouse"]</label>
+                <select asp-for="WarehouseId" class="form-select" required>
+                    @foreach (var wh in Model.Warehouses)
+                    {
+                        <option value="@wh.Id">@wh.Name (@wh.Code)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
                 <label asp-for="CustomerId" class="form-label">@Localizer["Sales_Customer"]</label>
                 <select asp-for="CustomerId" class="form-select">
                     <option value="">@Localizer["Sales_WalkInCustomer"]</option>
@@ -74,14 +83,14 @@
                     <option value="@((int)DiscountType.Percentage)">@Localizer["Sales_DiscountType_Percentage"]</option>
                 </select>
             </div>
-            <div class="col-md-2">
+            <div class="col-md-3">
                 <label asp-for="DiscountValue" class="form-label">@Localizer["Sales_InvoiceDiscountValue"]</label>
                 <div class="input-group">
                     <input asp-for="DiscountValue" id="DiscountValue" type="number" step="0.01" min="0" class="form-control" dir="ltr" />
                     <span class="input-group-text" id="invDiscountUnit">—</span>
                 </div>
             </div>
-            <div class="col-12">
+            <div class="col-md-9">
                 <label asp-for="Notes" class="form-label">@Localizer["Sales_Notes"]</label>
                 <input asp-for="Notes" class="form-control" />
             </div>

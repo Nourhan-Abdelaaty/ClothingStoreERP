@@ -1,3 +1,4 @@
+using ClothingStoreERP.Domain.Inventory;
 using ClothingStoreERP.Domain.Sales;
 using ClothingStoreERP.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -93,6 +94,15 @@ internal sealed class SalesInvoiceConfiguration : IEntityTypeConfiguration<Sales
             .WithMany()
             .HasForeignKey(invoice => invoice.ExchangeForReturnId)
             .IsRequired(false)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Property(invoice => invoice.WarehouseId).IsRequired();
+        builder.HasIndex(invoice => invoice.WarehouseId)
+            .HasDatabaseName("IX_SalesInvoices_WarehouseId");
+        builder.HasOne<Warehouse>()
+            .WithMany()
+            .HasForeignKey(invoice => invoice.WarehouseId)
+            .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne<ApplicationUser>()

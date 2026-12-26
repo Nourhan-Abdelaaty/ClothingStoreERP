@@ -445,7 +445,7 @@ public sealed class InitialSetupWebWorkflowTests
     }
 
     [Theory]
-    [InlineData(DefaultWarehouseProvisioningOutcome.Created, "تم إنشاء المخزن الافتراضي (MAIN) بنجاح.", false)]
+    [InlineData(DefaultWarehouseProvisioningOutcome.Created, "تم إنشاء المخزن الافتراضي «المخزن الرئيسي» (MAIN) بنجاح.", false)]
     [InlineData(DefaultWarehouseProvisioningOutcome.NoOp, "تمت تهيئة المخزن الافتراضي وهو نشط بالفعل.", false)]
     [InlineData(DefaultWarehouseProvisioningOutcome.Failure, "تعذر تهيئة المخزن الافتراضي. يرجى المحاولة مرة أخرى.", true)]
     public async Task PostSeedWarehouseHandlesProvisioningOutcomes(

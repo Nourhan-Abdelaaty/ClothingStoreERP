@@ -29,6 +29,11 @@
             </h1>
             <p class="erp-page-subtitle mb-0">
                 @Localizer["Sales_Customer"]: <strong>@(inv.CustomerName ?? Localizer["Sales_WalkInCustomer"].Value)</strong>
+                @if (!string.IsNullOrWhiteSpace(inv.WarehouseName))
+                {
+                    <span class="mx-2">|</span>
+                    @Localizer["Inventory_Warehouse"]<text>: </text><strong>@inv.WarehouseName <span class="text-muted small" dir="ltr">(@inv.WarehouseCode)</span></strong>
+                }
                 <span class="mx-2">|</span>
                 @Localizer["Sales_InvoiceDate"]: <strong dir="ltr">@inv.InvoiceDate.ToString("yyyy-MM-dd")</strong>
                 <span class="mx-2">|</span>

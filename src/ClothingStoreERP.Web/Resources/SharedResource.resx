@@ -1750,13 +1750,13 @@
     <value>Inventory Default Warehouse</value>
   </data>
   <data name="InitialSetup_DefaultWarehouseAvailable" xml:space="preserve">
-    <value>No active default warehouse exists yet. Provision the MAIN warehouse to enable Inventory operations.</value>
+    <value>No active default warehouse exists yet. Provision the default warehouse (المخزن الرئيسي - MAIN) to enable Inventory operations.</value>
   </data>
   <data name="InitialSetup_DefaultWarehouseExists" xml:space="preserve">
     <value>The default warehouse is already provisioned and active.</value>
   </data>
   <data name="InitialSetup_DefaultWarehouseCreated" xml:space="preserve">
-    <value>The default warehouse (MAIN) was created successfully.</value>
+    <value>The default warehouse (المخزن الرئيسي - MAIN) was created successfully.</value>
   </data>
   <data name="InitialSetup_DefaultWarehouseStatusFailure" xml:space="preserve">
     <value>Unable to verify the default warehouse status.</value>
@@ -5780,5 +5780,221 @@
   </data>
   <data name="Backups_Error_SettingsSaveFailed" xml:space="preserve">
     <value>Failed to save backup settings to disk.</value>
+  </data>
+  <data name="Inventory_WarehousesTitle" xml:space="preserve">
+    <value>Warehouses</value>
+  </data>
+  <data name="Inventory_WarehousesSubtitle" xml:space="preserve">
+    <value>Manage warehouses, assign optional responsible users, and choose the active default warehouse.</value>
+  </data>
+  <data name="Inventory_Warehouses_AddHeader" xml:space="preserve">
+    <value>Add New Warehouse</value>
+  </data>
+  <data name="Inventory_Warehouses_Empty" xml:space="preserve">
+    <value>No warehouses exist yet. Add a warehouse above to get started.</value>
+  </data>
+  <data name="Inventory_Warehouse_Code" xml:space="preserve">
+    <value>Code</value>
+  </data>
+  <data name="Inventory_Warehouse_CodePlaceholder" xml:space="preserve">
+    <value>e.g. MAIN or STORE-2</value>
+  </data>
+  <data name="Inventory_Warehouse_Name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="Inventory_Warehouse_NamePlaceholder" xml:space="preserve">
+    <value>Warehouse name</value>
+  </data>
+  <data name="Inventory_Warehouse_ResponsibleUser" xml:space="preserve">
+    <value>Responsible User (Optional)</value>
+  </data>
+  <data name="Inventory_Warehouse_NoResponsibleUser" xml:space="preserve">
+    <value>— None —</value>
+  </data>
+  <data name="Inventory_Warehouse_Unassigned" xml:space="preserve">
+    <value>Unassigned</value>
+  </data>
+  <data name="Inventory_Warehouse_Default" xml:space="preserve">
+    <value>Default</value>
+  </data>
+  <data name="Inventory_Warehouse_DefaultBadge" xml:space="preserve">
+    <value>Default Warehouse</value>
+  </data>
+  <data name="Inventory_Warehouse_Actions" xml:space="preserve">
+    <value>Actions</value>
+  </data>
+  <data name="Inventory_Warehouse_AddButton" xml:space="preserve">
+    <value>Add</value>
+  </data>
+  <data name="Inventory_Warehouse_EditTitle" xml:space="preserve">
+    <value>Edit Warehouse</value>
+  </data>
+  <data name="Inventory_Warehouse_EditButton" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Inventory_Warehouse_SaveButton" xml:space="preserve">
+    <value>Save</value>
+  </data>
+  <data name="Inventory_Warehouse_BackToList" xml:space="preserve">
+    <value>Back to Warehouses</value>
+  </data>
+  <data name="Inventory_Warehouse_SetDefaultButton" xml:space="preserve">
+    <value>Set as Default</value>
+  </data>
+  <data name="Inventory_Warehouse_Activate" xml:space="preserve">
+    <value>Activate</value>
+  </data>
+  <data name="Inventory_Warehouse_Deactivate" xml:space="preserve">
+    <value>Deactivate</value>
+  </data>
+  <data name="Inventory_WarehouseCreated" xml:space="preserve">
+    <value>Warehouse created successfully.</value>
+  </data>
+  <data name="Inventory_WarehouseUpdated" xml:space="preserve">
+    <value>Warehouse updated successfully.</value>
+  </data>
+  <data name="Inventory_WarehouseActivated" xml:space="preserve">
+    <value>Warehouse activated successfully.</value>
+  </data>
+  <data name="Inventory_WarehouseDeactivated" xml:space="preserve">
+    <value>Warehouse deactivated successfully.</value>
+  </data>
+  <data name="Inventory_WarehouseSetDefaultSuccess" xml:space="preserve">
+    <value>Default warehouse updated successfully.</value>
+  </data>
+  <data name="Inventory_Error_WarehouseNotFound" xml:space="preserve">
+    <value>The requested warehouse was not found.</value>
+  </data>
+  <data name="Inventory_Error_WarehouseCodeRequired" xml:space="preserve">
+    <value>Warehouse code is required.</value>
+  </data>
+  <data name="Inventory_Error_WarehouseCodeTooLong" xml:space="preserve">
+    <value>Warehouse code cannot exceed 50 characters.</value>
+  </data>
+  <data name="Inventory_Error_WarehouseNameRequired" xml:space="preserve">
+    <value>Warehouse name is required.</value>
+  </data>
+  <data name="Inventory_Error_WarehouseNameTooLong" xml:space="preserve">
+    <value>Warehouse name cannot exceed 200 characters.</value>
+  </data>
+  <data name="Inventory_Error_WarehouseCodeExists" xml:space="preserve">
+    <value>A warehouse with this code already exists.</value>
+  </data>
+  <data name="Inventory_Error_ResponsibleUserNotFound" xml:space="preserve">
+    <value>The selected responsible user was not found or is inactive.</value>
+  </data>
+  <data name="Inventory_Error_ResponsibleUserIdTooLong" xml:space="preserve">
+    <value>The selected responsible user identifier is invalid.</value>
+  </data>
+  <data name="Inventory_Error_CannotDeactivateDefaultWarehouse" xml:space="preserve">
+    <value>The default warehouse cannot be deactivated. Assign another active warehouse as default first.</value>
+  </data>
+  <data name="Inventory_Error_CannotSetInactiveWarehouseAsDefault" xml:space="preserve">
+    <value>An inactive warehouse cannot be set as the default warehouse. Activate it first.</value>
+  </data>
+  <data name="Inventory_Warehouse" xml:space="preserve">
+    <value>Warehouse</value>
+  </data>
+  <data name="Inventory_AllWarehouses" xml:space="preserve">
+    <value>All Warehouses</value>
+  </data>
+  <data name="Inventory_TransfersTitle" xml:space="preserve">
+    <value>Stock Transfers</value>
+  </data>
+  <data name="Inventory_TransfersSubtitle" xml:space="preserve">
+    <value>Transfer stock between warehouses with full MWAC cost tracking and immutable ledger entries.</value>
+  </data>
+  <data name="Inventory_NewTransfer" xml:space="preserve">
+    <value>New Transfer</value>
+  </data>
+  <data name="Inventory_NoTransfers" xml:space="preserve">
+    <value>No stock transfers found.</value>
+  </data>
+  <data name="Inventory_Transfer_Number" xml:space="preserve">
+    <value>Transfer #</value>
+  </data>
+  <data name="Inventory_Transfer_Date" xml:space="preserve">
+    <value>Date</value>
+  </data>
+  <data name="Inventory_Transfer_FromWarehouse" xml:space="preserve">
+    <value>From Warehouse</value>
+  </data>
+  <data name="Inventory_Transfer_ToWarehouse" xml:space="preserve">
+    <value>To Warehouse</value>
+  </data>
+  <data name="Inventory_Transfer_LineCount" xml:space="preserve">
+    <value>Lines</value>
+  </data>
+  <data name="Inventory_Transfer_TotalQty" xml:space="preserve">
+    <value>Total Qty</value>
+  </data>
+  <data name="Inventory_Transfer_LinesHeader" xml:space="preserve">
+    <value>Transfer Lines</value>
+  </data>
+  <data name="Inventory_Transfer_AddLine" xml:space="preserve">
+    <value>Add Line</value>
+  </data>
+  <data name="Inventory_Transfer_PostImmediately" xml:space="preserve">
+    <value>Post transfer immediately</value>
+  </data>
+  <data name="Inventory_Transfer_SaveButton" xml:space="preserve">
+    <value>Save Transfer</value>
+  </data>
+  <data name="Inventory_Transfer_PostButton" xml:space="preserve">
+    <value>Post Transfer</value>
+  </data>
+  <data name="Inventory_Transfer_CancelButton" xml:space="preserve">
+    <value>Cancel Transfer</value>
+  </data>
+  <data name="Inventory_Transfer_BackToList" xml:space="preserve">
+    <value>Back to Transfers</value>
+  </data>
+  <data name="Inventory_Transfer_NeedTwoWarehouses" xml:space="preserve">
+    <value>At least two active warehouses are required to create a stock transfer.</value>
+  </data>
+  <data name="Inventory_TransferStatus_Draft" xml:space="preserve">
+    <value>Draft</value>
+  </data>
+  <data name="Inventory_TransferStatus_Posted" xml:space="preserve">
+    <value>Posted</value>
+  </data>
+  <data name="Inventory_TransferStatus_Cancelled" xml:space="preserve">
+    <value>Cancelled</value>
+  </data>
+  <data name="Inventory_TransferDraftCreated" xml:space="preserve">
+    <value>Stock transfer draft saved successfully.</value>
+  </data>
+  <data name="Inventory_TransferPosted" xml:space="preserve">
+    <value>Stock transfer posted successfully.</value>
+  </data>
+  <data name="Inventory_TransferCancelled" xml:space="preserve">
+    <value>Stock transfer cancelled.</value>
+  </data>
+  <data name="Inventory_Error_WarehouseInactive" xml:space="preserve">
+    <value>The selected warehouse is inactive.</value>
+  </data>
+  <data name="Inventory_Error_WarehouseRequired" xml:space="preserve">
+    <value>Warehouse selection is required.</value>
+  </data>
+  <data name="Inventory_Error_SameSourceAndDestinationWarehouse" xml:space="preserve">
+    <value>Source and destination warehouses must be different.</value>
+  </data>
+  <data name="Inventory_Error_StockTransferNotFound" xml:space="preserve">
+    <value>The requested stock transfer was not found.</value>
+  </data>
+  <data name="Inventory_Error_StockTransferNotDraft" xml:space="preserve">
+    <value>Only draft stock transfers can be modified or cancelled.</value>
+  </data>
+  <data name="Inventory_Error_InvalidTransferStatus" xml:space="preserve">
+    <value>Invalid stock transfer status filter.</value>
+  </data>
+  <data name="Inventory_MovementType_TransferOut" xml:space="preserve">
+    <value>Transfer Out</value>
+  </data>
+  <data name="Inventory_MovementType_TransferIn" xml:space="preserve">
+    <value>Transfer In</value>
+  </data>
+  <data name="Inventory_Source_StockTransfer" xml:space="preserve">
+    <value>Stock Transfer</value>
   </data>
 </root>

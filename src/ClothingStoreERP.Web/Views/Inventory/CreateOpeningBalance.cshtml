@@ -29,10 +29,22 @@
 <section class="erp-panel">
     <div class="erp-panel-body p-4">
         <form asp-controller="Inventory" asp-action="CreateOpeningBalance" method="post">
-            <div class="mb-4">
-                <label asp-for="Notes" class="form-label">@Localizer["Inventory_Notes"]</label>
-                <textarea asp-for="Notes" class="form-control" rows="2" maxlength="1000" placeholder="@Localizer["Inventory_NotesPlaceholder"]"></textarea>
-                <span asp-validation-for="Notes" class="field-validation-error small"></span>
+            <div class="row g-3 mb-4">
+                <div class="col-md-4">
+                    <label asp-for="WarehouseId" class="form-label">@Localizer["Inventory_Warehouse"]</label>
+                    <select asp-for="WarehouseId" class="form-select" required>
+                        @foreach (var wh in Model.Warehouses)
+                        {
+                            <option value="@wh.Id">@wh.Name (@wh.Code)</option>
+                        }
+                    </select>
+                    <span asp-validation-for="WarehouseId" class="field-validation-error small"></span>
+                </div>
+                <div class="col-md-8">
+                    <label asp-for="Notes" class="form-label">@Localizer["Inventory_Notes"]</label>
+                    <textarea asp-for="Notes" class="form-control" rows="2" maxlength="1000" placeholder="@Localizer["Inventory_NotesPlaceholder"]"></textarea>
+                    <span asp-validation-for="Notes" class="field-validation-error small"></span>
+                </div>
             </div>
 
             <div class="table-responsive mb-3">

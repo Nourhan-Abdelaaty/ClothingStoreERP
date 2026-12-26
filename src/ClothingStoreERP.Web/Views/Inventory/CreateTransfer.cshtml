@@ -1,0 +1,173 @@
+@model CreateStockTransferViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Inventory_NewTransfer"];
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Inventory" asp-action="Index">@Localizer["Inventory_Title"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Inventory" asp-action="Transfers">@Localizer["Inventory_TransfersTitle"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Inventory_NewTransfer"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Inventory_NewTransfer"]</h1>
+            <p class="erp-page-subtitle">@Localizer["Inventory_TransfersSubtitle"]</p>
+        </div>
+        <a asp-controller="Inventory" asp-action="Transfers" class="btn btn-outline-secondary">@Localizer["Inventory_Transfer_BackToList"]</a>
+    </div>
+</header>
+
+<partial name="_InventoryAlerts" />
+
+<div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert auth-validation-summary mb-4" role="alert"></div>
+
+@if (Model.Warehouses.Count < 2)
+{
+    <div class="alert alert-warning erp-alert d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4" role="alert">
+        <span>@Localizer["Inventory_Transfer_NeedTwoWarehouses"]</span>
+        <a asp-controller="Inventory" asp-action="Warehouses" class="btn btn-sm btn-warning">@Localizer["Inventory_WarehousesTitle"]</a>
+    </div>
+}
+
+<form asp-controller="Inventory" asp-action="CreateTransfer" method="post" id="transfer-form">
+    @Html.AntiForgeryToken()
+
+    <section class="card mb-4">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <label asp-for="FromWarehouseId" class="form-label">@Localizer["Inventory_Transfer_FromWarehouse"]</label>
+                    <select asp-for="FromWarehouseId" class="form-select" required>
+                        @foreach (var wh in Model.Warehouses)
+                        {
+                            <option value="@wh.Id">@wh.Name (@wh.Code)</option>
+                        }
+                    </select>
+                    <span asp-validation-for="FromWarehouseId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-3">
+                    <label asp-for="ToWarehouseId" class="form-label">@Localizer["Inventory_Transfer_ToWarehouse"]</label>
+                    <select asp-for="ToWarehouseId" class="form-select" required>
+                        @foreach (var wh in Model.Warehouses)
+                        {
+                            <option value="@wh.Id">@wh.Name (@wh.Code)</option>
+                        }
+                    </select>
+                    <span asp-validation-for="ToWarehouseId" class="text-danger small"></span>
+                </div>
+                <div class="col-md-2">
+                    <label asp-for="TransferDate" class="form-label">@Localizer["Inventory_Transfer_Date"]</label>
+                    <input asp-for="TransferDate" type="date" class="form-control" dir="ltr" required />
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="Notes" class="form-label">@Localizer["Inventory_Notes"]</label>
+                    <input asp-for="Notes" class="form-control" maxlength="1000" />
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card mb-4">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span class="fw-semibold">@Localizer["Inventory_Transfer_LinesHeader"]</span>
+            <button type="button" id="add-transfer-line" class="btn btn-sm btn-outline-primary">@Localizer["Inventory_Transfer_AddLine"]</button>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0" id="transfer-lines-table">
+                    <thead>
+                        <tr>
+                            <th style="min-width: 280px;">@Localizer["Catalog_Sku"]</th>
+                            <th style="width: 160px;">@Localizer["Inventory_Quantity"]</th>
+                            <th>@Localizer["Inventory_Notes"]</th>
+                            <th style="width: 80px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="transfer-lines-body">
+                        @for (var i = 0; i < Model.Lines.Count; i++)
+                        {
+                            <tr>
+                                <td>
+                                    <select name="Lines[@i].ProductVariantId" class="form-select" required>
+                                        <option value="">@Localizer["Common_Select"]</option>
+                                        @foreach (var v in Model.ActiveVariants)
+                                        {
+                                            var label = $"{v.ProductName} - {v.Sku} ({v.QuantityOnHand:0.###})";
+                                            <option value="@v.ProductVariantId" selected="@(Model.Lines[i].ProductVariantId == v.ProductVariantId)">@label</option>
+                                        }
+                                    </select>
+                                </td>
+                                <td>
+                                    <input name="Lines[@i].Quantity" type="number" step="0.001" min="0.001" value="@(Model.Lines[i].Quantity?.ToString(System.Globalization.CultureInfo.InvariantCulture))" class="form-control" dir="ltr" required />
+                                </td>
+                                <td>
+                                    <input name="Lines[@i].Notes" type="text" maxlength="500" value="@Model.Lines[i].Notes" class="form-control" />
+                                </td>
+                                <td class="text-end">
+                                    <button type="button" class="btn btn-sm btn-outline-danger remove-transfer-line">&times;</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <div class="form-check">
+            <input asp-for="PostImmediately" class="form-check-input" />
+            <label asp-for="PostImmediately" class="form-check-label">@Localizer["Inventory_Transfer_PostImmediately"]</label>
+        </div>
+        <div class="d-flex gap-2">
+            <a asp-controller="Inventory" asp-action="Transfers" class="btn btn-outline-secondary">@Localizer["Common_Cancel"]</a>
+            <button type="submit" class="btn btn-primary" disabled="@(Model.Warehouses.Count < 2)">@Localizer["Inventory_Transfer_SaveButton"]</button>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const tbody = document.getElementById('transfer-lines-body');
+            const addBtn = document.getElementById('add-transfer-line');
+            const variantOptionsHtml = `@Html.Raw(string.Join("", Model.ActiveVariants.Select(v => $"<option value=\"{v.ProductVariantId}\">{System.Net.WebUtility.HtmlEncode($"{v.ProductName} - {v.Sku} ({v.QuantityOnHand:0.###})")}</option>")))`;
+
+            function reindex() {
+                const rows = tbody.querySelectorAll('tr');
+                rows.forEach((row, idx) => {
+                    const sel = row.querySelector('select');
+                    const qty = row.querySelector('input[type="number"]');
+                    const note = row.querySelector('input[type="text"]');
+                    if (sel) sel.name = `Lines[${idx}].ProductVariantId`;
+                    if (qty) qty.name = `Lines[${idx}].Quantity`;
+                    if (note) note.name = `Lines[${idx}].Notes`;
+                });
+            }
+
+            addBtn?.addEventListener('click', () => {
+                const idx = tbody.querySelectorAll('tr').length;
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><select name="Lines[${idx}].ProductVariantId" class="form-select" required><option value="">@Localizer["Common_Select"]</option>${variantOptionsHtml}</select></td>
+                    <td><input name="Lines[${idx}].Quantity" type="number" step="0.001" min="0.001" class="form-control" dir="ltr" required /></td>
+                    <td><input name="Lines[${idx}].Notes" type="text" maxlength="500" class="form-control" /></td>
+                    <td class="text-end"><button type="button" class="btn btn-sm btn-outline-danger remove-transfer-line">&times;</button></td>`;
+                tbody.appendChild(tr);
+            });
+
+            tbody?.addEventListener('click', (e) => {
+                if (e.target.closest('.remove-transfer-line') && tbody.querySelectorAll('tr').length > 1) {
+                    e.target.closest('tr').remove();
+                    reindex();
+                }
+            });
+        })();
+    </script>
+}

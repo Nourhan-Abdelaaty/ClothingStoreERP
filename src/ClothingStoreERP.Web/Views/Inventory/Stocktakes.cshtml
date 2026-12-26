@@ -24,8 +24,10 @@
 <nav class="erp-module-tabs" aria-label="@Localizer["Inventory_Title"]">
     <a class="erp-module-tab" asp-controller="Inventory" asp-action="Index">@Localizer["Inventory_BalancesTitle"]</a>
     <a class="erp-module-tab" asp-controller="Inventory" asp-action="Movements">@Localizer["Inventory_MovementsTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Transfers">@Localizer["Inventory_TransfersTitle"]</a>
     <a class="erp-module-tab" asp-controller="Inventory" asp-action="OpeningBalances">@Localizer["Inventory_OpeningBalancesTitle"]</a>
     <a class="erp-module-tab active" asp-controller="Inventory" asp-action="Stocktakes" aria-current="true">@Localizer["Inventory_StocktakesTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Warehouses">@Localizer["Inventory_WarehousesTitle"]</a>
 </nav>
 
 <partial name="_InventoryAlerts" />

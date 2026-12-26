@@ -61,6 +61,38 @@
         </div>
     </section>
 
+    @if (Model.Product.WarehouseTotals is { Count: > 0 })
+    {
+        <section class="erp-panel mb-4">
+            <div class="erp-panel-header">
+                <h2 class="erp-panel-title">@Localizer["Inventory_WarehousesTitle"]</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="table erp-table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">@Localizer["Inventory_Warehouse_Code"]</th>
+                            <th scope="col">@Localizer["Inventory_Warehouse_Name"]</th>
+                            <th scope="col" class="text-end">@Localizer["Inventory_QuantityOnHand"]</th>
+                            <th scope="col" class="text-end">@Localizer["Inventory_TotalValue"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var wt in Model.Product.WarehouseTotals)
+                        {
+                            <tr>
+                                <td class="fw-medium" dir="ltr">@wt.WarehouseCode</td>
+                                <td>@wt.WarehouseName</td>
+                                <td class="text-end" dir="ltr">@wt.QuantityOnHand.ToString("0.000")</td>
+                                <td class="text-end" dir="ltr">@wt.RemainingValue.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
+
     <section class="erp-panel">
         <div class="erp-panel-header">
             <h2 class="erp-panel-title">@Localizer["Catalog_Variants"]</h2>

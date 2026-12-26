@@ -227,9 +227,12 @@ public sealed class SalesController : Controller
     [HasScreenPermission(ScreenPermissions.SalesPos)]
     public async Task<IActionResult> Pos(CancellationToken cancellationToken)
     {
+        var warehouses = await LoadActiveWarehousesAsync(cancellationToken);
         var (variants, usesLiveSearch) = await LoadActiveVariantOptionsAsync(cancellationToken);
         var model = new PosViewModel
         {
+            Warehouses = warehouses,
+            WarehouseId = warehouses.FirstOrDefault(w => w.IsDefault)?.Id ?? warehouses.FirstOrDefault()?.Id,
             Customers = await LoadActiveCustomersAsync(cancellationToken),
             VariantOptions = variants,
             VariantUnitsByVariantId = await LoadVariantUnitsMapAsync(variants.Select(v => v.ProductVariantId), cancellationToken),
@@ -240,9 +243,9 @@ public sealed class SalesController : Controller
 
     [HttpGet]
     [HasAnyScreenPermission(ScreenPermissions.SalesPos, ScreenPermissions.SalesInvoices, ScreenPermissions.SalesReturns)]
-    public async Task<IActionResult> LookupVariant(string query, CancellationToken cancellationToken)
+    public async Task<IActionResult> LookupVariant(string query, Guid? warehouseId, CancellationToken cancellationToken)
     {
-        var result = await _sales.LookupVariantAsync(query, cancellationToken);
+        var result = await _sales.LookupVariantAsync(query, warehouseId, cancellationToken);
         if (result.Outcome != SalesOutcome.Succeeded || result.Value is null)
         {
             return NotFound(new { message = ResolveErrorMessage(result.Errors) });
@@ -319,6 +322,7 @@ public sealed class SalesController : Controller
     public async Task<IActionResult> CompletePos(PosViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
+        model.Warehouses = await LoadActiveWarehousesAsync(cancellationToken);
         model.Customers = await LoadActiveCustomersAsync(cancellationToken);
         var (variants, usesLiveSearch) = await LoadActiveVariantOptionsAsync(cancellationToken);
         model.VariantOptions = variants;
@@ -347,7 +351,8 @@ public sealed class SalesController : Controller
                 model.DiscountValue,
                 lineInputs,
                 paymentInputs,
-                model.Notes),
+                model.Notes,
+                model.WarehouseId),
             GetCurrentUserId(),
             cancellationToken);
 
@@ -371,8 +376,9 @@ public sealed class SalesController : Controller
         var pageNumber = model.PageNumber < 1 ? 1 : model.PageNumber;
         var pageSize = model.PageSize <= 0 ? SalesDefaults.DefaultPageSize : model.PageSize;
 
+        model.Warehouses = await LoadActiveWarehousesAsync(cancellationToken);
         var result = await _sales.SearchInvoicesAsync(
-            new SalesInvoiceSearchCriteria(model.InvoiceNumber, model.CustomerName, model.FromDate, model.ToDate, model.Status, pageNumber, pageSize),
+            new SalesInvoiceSearchCriteria(model.InvoiceNumber, model.CustomerName, model.FromDate, model.ToDate, model.Status, pageNumber, pageSize, model.WarehouseId),
             cancellationToken);
 
         if (result.Outcome == SalesOutcome.Succeeded && result.Value is not null)
@@ -391,9 +397,12 @@ public sealed class SalesController : Controller
     [HasScreenPermission(ScreenPermissions.SalesInvoices)]
     public async Task<IActionResult> CreateInvoice(CancellationToken cancellationToken)
     {
+        var warehouses = await LoadActiveWarehousesAsync(cancellationToken);
         var (variants, usesLiveSearch) = await LoadActiveVariantOptionsAsync(cancellationToken);
         return View(new SalesInvoiceFormViewModel
         {
+            Warehouses = warehouses,
+            WarehouseId = warehouses.FirstOrDefault(w => w.IsDefault)?.Id ?? warehouses.FirstOrDefault()?.Id,
             Customers = await LoadActiveCustomersAsync(cancellationToken),
             VariantOptions = variants,
             VariantUnitsByVariantId = await LoadVariantUnitsMapAsync(variants.Select(v => v.ProductVariantId), cancellationToken),
@@ -406,6 +415,7 @@ public sealed class SalesController : Controller
     public async Task<IActionResult> CreateInvoice(SalesInvoiceFormViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
+        model.Warehouses = await LoadActiveWarehousesAsync(cancellationToken);
         model.Customers = await LoadActiveCustomersAsync(cancellationToken);
         var (variants, usesLiveSearch) = await LoadActiveVariantOptionsAsync(cancellationToken);
         model.VariantOptions = variants;
@@ -443,7 +453,8 @@ public sealed class SalesController : Controller
                     model.DiscountValue,
                     lineInputs,
                     initialPayments,
-                    model.Notes),
+                    model.Notes,
+                    model.WarehouseId),
                 GetCurrentUserId(),
                 cancellationToken);
 
@@ -465,7 +476,8 @@ public sealed class SalesController : Controller
                 model.DiscountType,
                 model.DiscountValue,
                 lineInputs,
-                model.Notes),
+                model.Notes,
+                model.WarehouseId),
             GetCurrentUserId(),
             cancellationToken);
 
@@ -502,6 +514,8 @@ public sealed class SalesController : Controller
         {
             Id = inv.Id,
             InvoiceNumber = inv.InvoiceNumber,
+            WarehouseId = inv.WarehouseId,
+            Warehouses = await LoadActiveWarehousesAsync(cancellationToken),
             CustomerId = inv.CustomerId,
             SaleType = inv.SaleType,
             InvoiceDate = inv.InvoiceDate,
@@ -531,6 +545,7 @@ public sealed class SalesController : Controller
     public async Task<IActionResult> EditInvoice(SalesInvoiceFormViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
+        model.Warehouses = await LoadActiveWarehousesAsync(cancellationToken);
         model.Customers = await LoadActiveCustomersAsync(cancellationToken);
         var (variants, usesLiveSearch) = await LoadActiveVariantOptionsAsync(cancellationToken);
         model.VariantOptions = variants;
@@ -554,7 +569,8 @@ public sealed class SalesController : Controller
                 model.DiscountType,
                 model.DiscountValue,
                 lineInputs,
-                model.Notes),
+                model.Notes,
+                model.WarehouseId),
             GetCurrentUserId(),
             cancellationToken);
 
@@ -824,6 +840,7 @@ public sealed class SalesController : Controller
         var pageNumber = model.PageNumber < 1 ? 1 : model.PageNumber;
         var pageSize = model.PageSize <= 0 ? SalesDefaults.DefaultPageSize : model.PageSize;
 
+        model.Warehouses = await LoadActiveWarehousesAsync(cancellationToken);
         model.Customers = await LoadAllCustomersForFilterAsync(cancellationToken);
 
         var result = await _sales.SearchReturnsAsync(
@@ -835,7 +852,8 @@ public sealed class SalesController : Controller
                 model.FromDate,
                 model.ToDate,
                 pageNumber,
-                pageSize),
+                pageSize,
+                model.WarehouseId),
             cancellationToken);
 
         if (result.Outcome == SalesOutcome.Succeeded && result.Value is not null)
@@ -939,7 +957,8 @@ public sealed class SalesController : Controller
             isExchange ? model.ReplacementDiscountType : ClothingStoreERP.Domain.Purchasing.DiscountType.None,
             isExchange ? model.ReplacementDiscountValue : 0m,
             replacementPayments,
-            model.Notes);
+            model.Notes,
+            model.WarehouseId);
 
         var result = await _sales.CreateAndApproveReturnAsync(input, GetCurrentUserId(), cancellationToken);
         if (result.Outcome == SalesOutcome.Succeeded)
@@ -1097,11 +1116,20 @@ public sealed class SalesController : Controller
         }
     }
 
+    private async Task<IReadOnlyList<WarehouseSummaryResult>> LoadActiveWarehousesAsync(CancellationToken cancellationToken)
+    {
+        var result = await _inventory.ListWarehousesAsync(cancellationToken);
+        return result.Outcome == InventoryOutcome.Succeeded && result.Value is not null
+            ? result.Value.Where(w => w.IsActive).ToList()
+            : [];
+    }
+
     private async Task PopulateCreateReturnModelAsync(
         CreateSalesReturnViewModel model,
         bool preserveSubmittedLines,
         CancellationToken cancellationToken)
     {
+        model.Warehouses = await LoadActiveWarehousesAsync(cancellationToken);
         if (model.SalesInvoiceId.HasValue && model.SalesInvoiceId.Value != Guid.Empty)
         {
             var invResult = await _sales.GetInvoiceAsync(model.SalesInvoiceId.Value, cancellationToken);
@@ -1109,6 +1137,10 @@ public sealed class SalesController : Controller
             {
                 var inv = invResult.Value;
                 model.Invoice = inv;
+                if (!model.WarehouseId.HasValue || model.WarehouseId.Value == Guid.Empty)
+                {
+                    model.WarehouseId = inv.WarehouseId;
+                }
 
                 if (inv.CustomerId.HasValue)
                 {

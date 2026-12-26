@@ -2,6 +2,7 @@ using ClothingStoreERP.Application.Authentication;
 using ClothingStoreERP.Web.Authentication;
 using System.Security.Claims;
 using ClothingStoreERP.Application.Catalog;
+using ClothingStoreERP.Application.Inventory;
 using ClothingStoreERP.Application.Purchasing;
 using ClothingStoreERP.Domain.Purchasing;
 using ClothingStoreERP.Web.Models;
@@ -19,19 +20,23 @@ public sealed class PurchasingController : Controller
 
     private readonly IPurchasingUseCases _purchasing;
     private readonly ICatalogUseCases _catalog;
+    private readonly IInventoryUseCases _inventory;
     private readonly IStringLocalizer<SharedResource> _localizer;
 
     public PurchasingController(
         IPurchasingUseCases purchasing,
         ICatalogUseCases catalog,
+        IInventoryUseCases inventory,
         IStringLocalizer<SharedResource> localizer)
     {
         ArgumentNullException.ThrowIfNull(purchasing);
         ArgumentNullException.ThrowIfNull(catalog);
+        ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(localizer);
 
         _purchasing = purchasing;
         _catalog = catalog;
+        _inventory = inventory;
         _localizer = localizer;
     }
 
@@ -189,6 +194,7 @@ public sealed class PurchasingController : Controller
     {
         ArgumentNullException.ThrowIfNull(model);
         model.Suppliers = await LoadAllSuppliersAsync(onlyActive: false, cancellationToken);
+        model.Warehouses = await LoadActiveWarehousesAsync(cancellationToken);
 
         var pageNumber = model.PageNumber < 1 ? 1 : model.PageNumber;
         var pageSize = model.PageSize <= 0 ? PurchasingDefaults.DefaultPageSize : model.PageSize;
@@ -202,7 +208,8 @@ public sealed class PurchasingController : Controller
                 model.FromDate,
                 model.ToDate,
                 pageNumber,
-                pageSize),
+                pageSize,
+                model.WarehouseId),
             cancellationToken);
 
         if (result.Outcome == PurchasingOutcome.Succeeded && result.Value is not null)
@@ -221,12 +228,8 @@ public sealed class PurchasingController : Controller
     [HasScreenPermission(ScreenPermissions.PurchasingInvoices)]
     public async Task<IActionResult> CreateInvoice(CancellationToken cancellationToken)
     {
-        var model = new PurchaseInvoiceFormViewModel
-        {
-            Suppliers = await LoadAllSuppliersAsync(onlyActive: true, cancellationToken),
-            Variants = await LoadVariantOptionsAsync(cancellationToken)
-        };
-        model.VariantUnitsByVariantId = await LoadVariantUnitsMapAsync(model.Variants.Select(v => v.VariantId), cancellationToken);
+        var model = new PurchaseInvoiceFormViewModel();
+        await PopulateInvoiceLookupsAsync(model, cancellationToken);
         return View(model);
     }
 
@@ -267,7 +270,8 @@ public sealed class PurchasingController : Controller
                 model.InitialPaidAmount > 0m ? model.InitialPaymentMethod : null,
                 model.InitialPaidAmount > 0m && model.InitialPaymentMethod != ClothingStoreERP.Domain.Purchasing.PaymentMethod.Cash
                     ? model.InitialPaymentReferenceNumber
-                    : null),
+                    : null,
+                model.WarehouseId),
             GetCurrentUserId(),
             cancellationToken);
 
@@ -304,6 +308,7 @@ public sealed class PurchasingController : Controller
             Id = invoice.Id,
             SystemInvoiceNumber = invoice.InvoiceNumber,
             SupplierId = invoice.SupplierId,
+            WarehouseId = invoice.WarehouseId,
             SupplierInvoiceNumber = invoice.SupplierInvoiceNumber,
             InvoiceDate = invoice.InvoiceDate,
             DiscountType = invoice.DiscountType,
@@ -371,7 +376,8 @@ public sealed class PurchasingController : Controller
                 model.InitialPaidAmount > 0m ? model.InitialPaymentMethod : null,
                 model.InitialPaidAmount > 0m && model.InitialPaymentMethod != ClothingStoreERP.Domain.Purchasing.PaymentMethod.Cash
                     ? model.InitialPaymentReferenceNumber
-                    : null),
+                    : null,
+                model.WarehouseId),
             GetCurrentUserId(),
             cancellationToken);
 
@@ -643,6 +649,7 @@ public sealed class PurchasingController : Controller
         var pageNumber = model.PageNumber < 1 ? 1 : model.PageNumber;
         var pageSize = model.PageSize <= 0 ? PurchasingDefaults.DefaultPageSize : model.PageSize;
 
+        model.Warehouses = await LoadActiveWarehousesAsync(cancellationToken);
         var result = await _purchasing.SearchReturnsAsync(
             new PurchaseReturnSearchCriteria(
                 model.PurchaseInvoiceId,
@@ -652,7 +659,8 @@ public sealed class PurchasingController : Controller
                 model.FromDate,
                 model.ToDate,
                 pageNumber,
-                pageSize),
+                pageSize,
+                model.WarehouseId),
             cancellationToken);
 
         if (result.Outcome == PurchasingOutcome.Succeeded && result.Value is not null)
@@ -683,6 +691,8 @@ public sealed class PurchasingController : Controller
             PurchaseInvoiceId = invoiceId,
             InvoiceNumber = invoiceResult.Value.InvoiceNumber,
             SupplierName = invoiceResult.Value.SupplierName,
+            WarehouseId = invoiceResult.Value.WarehouseId,
+            Warehouses = await LoadActiveWarehousesAsync(cancellationToken),
             DefaultWarehouseMissing = IsDefaultWarehouseMissing(returnableResult.Errors)
         };
 
@@ -729,7 +739,7 @@ public sealed class PurchasingController : Controller
         }
 
         var result = await _purchasing.CreatePurchaseReturnDraftAsync(
-            new CreatePurchaseReturnInput(model.PurchaseInvoiceId, model.ReturnDate, model.Reason, selectedLines, model.Notes),
+            new CreatePurchaseReturnInput(model.PurchaseInvoiceId, model.ReturnDate, model.Reason, selectedLines, model.Notes, model.WarehouseId),
             GetCurrentUserId(),
             cancellationToken);
 
@@ -771,6 +781,8 @@ public sealed class PurchasingController : Controller
             PurchaseInvoiceId = doc.PurchaseInvoiceId,
             InvoiceNumber = doc.InvoiceNumber,
             SupplierName = doc.SupplierName,
+            WarehouseId = doc.WarehouseId,
+            Warehouses = await LoadActiveWarehousesAsync(cancellationToken),
             ReturnDate = doc.ReturnDate,
             Reason = doc.Reason,
             Notes = doc.Notes,
@@ -823,7 +835,7 @@ public sealed class PurchasingController : Controller
         }
 
         var result = await _purchasing.UpdatePurchaseReturnDraftAsync(
-            new UpdatePurchaseReturnInput(model.Id.Value, model.ReturnDate, model.Reason, selectedLines, model.Notes),
+            new UpdatePurchaseReturnInput(model.Id.Value, model.ReturnDate, model.Reason, selectedLines, model.Notes, model.WarehouseId),
             GetCurrentUserId(),
             cancellationToken);
 
@@ -946,8 +958,22 @@ public sealed class PurchasingController : Controller
             .ToList();
     }
 
+    private async Task<IReadOnlyList<WarehouseSummaryResult>> LoadActiveWarehousesAsync(CancellationToken cancellationToken)
+    {
+        var result = await _inventory.ListWarehousesAsync(cancellationToken);
+        return result.Outcome == InventoryOutcome.Succeeded && result.Value is not null
+            ? result.Value.Where(w => w.IsActive).ToList()
+            : [];
+    }
+
     private async Task PopulateInvoiceLookupsAsync(PurchaseInvoiceFormViewModel model, CancellationToken cancellationToken)
     {
+        model.Warehouses = await LoadActiveWarehousesAsync(cancellationToken);
+        if (!model.WarehouseId.HasValue || model.WarehouseId.Value == Guid.Empty)
+        {
+            model.WarehouseId = model.Warehouses.FirstOrDefault(w => w.IsDefault)?.Id ?? model.Warehouses.FirstOrDefault()?.Id;
+        }
+
         model.Suppliers = await LoadAllSuppliersAsync(onlyActive: true, cancellationToken);
         model.Variants = await LoadVariantOptionsAsync(cancellationToken);
         model.VariantUnitsByVariantId = await LoadVariantUnitsMapAsync(model.Variants.Select(v => v.VariantId), cancellationToken);

@@ -27,6 +27,11 @@
             </h1>
             <p class="erp-page-subtitle mb-0">
                 @Localizer["Purchasing_Supplier"]: <strong><a asp-controller="Purchasing" asp-action="SupplierDetails" asp-route-id="@invoice.SupplierId" class="text-decoration-none">@invoice.SupplierName</a></strong>
+                @if (!string.IsNullOrWhiteSpace(invoice.WarehouseName))
+                {
+                    <span class="mx-2">|</span>
+                    @Localizer["Inventory_Warehouse"]<text>: </text><strong>@invoice.WarehouseName <span class="text-muted small" dir="ltr">(@invoice.WarehouseCode)</span></strong>
+                }
                 @if (!string.IsNullOrWhiteSpace(invoice.SupplierInvoiceNumber))
                 {
                     <span class="mx-2">|</span>

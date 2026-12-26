@@ -476,12 +476,6 @@ internal sealed class DashboardStore : IDashboardStore
             .AsNoTracking()
             .CountAsync(p => p.IsActive, cancellationToken);
 
-        var defaultWarehouseId = await _dbContext.Warehouses
-            .AsNoTracking()
-            .Where(w => w.IsDefault && w.IsActive)
-            .Select(w => (Guid?)w.Id)
-            .SingleOrDefaultAsync(cancellationToken);
-
         // Total carrying value matches AccountingStore.GetSubledgerReconciliationAsync (single-branch MWAC pool).
         var balanceTotals = await _dbContext.StockBalances
             .AsNoTracking()
@@ -498,32 +492,11 @@ internal sealed class DashboardStore : IDashboardStore
         var totalUnits = balanceTotals?.TotalUnits ?? 0m;
         var uncostedCount = balanceTotals?.UncostedCount ?? 0;
 
-        if (!defaultWarehouseId.HasValue)
-        {
-            var activeVariantsOnly = await _dbContext.ProductVariants
-                .AsNoTracking()
-                .CountAsync(v => v.IsActive && v.Product!.IsActive, cancellationToken);
-
-            return (
-                new DashboardInventorySummary(
-                    totalValue,
-                    totalUnits,
-                    activeProductCount,
-                    activeVariantsOnly,
-                    0,
-                    activeVariantsOnly,
-                    uncostedCount),
-                []);
-        }
-
-        var warehouseId = defaultWarehouseId.Value;
-
+        // Aggregate stock across all warehouses via correlated scalar subquery so EF Core translates
+        // InStock / OutOfStock predicates reliably across all SQL Server plans.
         var variantStockQuery =
             from variant in _dbContext.ProductVariants.AsNoTracking()
             where variant.IsActive && variant.Product!.IsActive
-            join balance in _dbContext.StockBalances.AsNoTracking().Where(b => b.WarehouseId == warehouseId)
-                on variant.Id equals balance.ProductVariantId into balances
-            from balance in balances.DefaultIfEmpty()
             select new
             {
                 ProductId = EF.Property<Guid>(variant, CatalogModelConstants.ProductIdColumn),
@@ -533,7 +506,10 @@ internal sealed class DashboardStore : IDashboardStore
                 variant.Size,
                 variant.Color,
                 variant.SellingPrice,
-                QuantityOnHand = balance != null ? balance.QuantityOnHand : 0m
+                QuantityOnHand = _dbContext.StockBalances
+                    .AsNoTracking()
+                    .Where(b => b.ProductVariantId == variant.Id)
+                    .Sum(b => (decimal?)b.QuantityOnHand) ?? 0m
             };
 
         var activeVariantCount = await variantStockQuery.CountAsync(cancellationToken);

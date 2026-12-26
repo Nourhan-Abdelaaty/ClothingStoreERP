@@ -8,6 +8,8 @@ public sealed class SalesReportViewModel
 
     public DateOnly ToDate { get; set; }
 
+    public Guid? WarehouseId { get; set; }
+
     public SalesReportResult? Result { get; set; }
 }
 
@@ -16,6 +18,8 @@ public sealed class InventoryReportViewModel
     public string? SearchQuery { get; set; }
 
     public Guid? CategoryId { get; set; }
+
+    public Guid? WarehouseId { get; set; }
 
     public InventoryStockFilter StockFilter { get; set; } = InventoryStockFilter.All;
 

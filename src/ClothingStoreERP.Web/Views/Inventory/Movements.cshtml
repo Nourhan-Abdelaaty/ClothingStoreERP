@@ -24,8 +24,10 @@
 <nav class="erp-module-tabs" aria-label="@Localizer["Inventory_Title"]">
     <a class="erp-module-tab" asp-controller="Inventory" asp-action="Index">@Localizer["Inventory_BalancesTitle"]</a>
     <a class="erp-module-tab active" asp-controller="Inventory" asp-action="Movements" aria-current="true">@Localizer["Inventory_MovementsTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Transfers">@Localizer["Inventory_TransfersTitle"]</a>
     <a class="erp-module-tab" asp-controller="Inventory" asp-action="OpeningBalances">@Localizer["Inventory_OpeningBalancesTitle"]</a>
     <a class="erp-module-tab" asp-controller="Inventory" asp-action="Stocktakes">@Localizer["Inventory_StocktakesTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Warehouses">@Localizer["Inventory_WarehousesTitle"]</a>
 </nav>
 
 <partial name="_InventoryAlerts" />
@@ -35,6 +37,16 @@
 <form asp-controller="Inventory" asp-action="Movements" method="get" class="erp-filter-panel mb-4">
     <div class="erp-filter-primary">
         <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label asp-for="WarehouseId" class="form-label">@Localizer["Inventory_Warehouse"]</label>
+                <select asp-for="WarehouseId" class="form-select">
+                    <option value="">@Localizer["Inventory_AllWarehouses"]</option>
+                    @foreach (var wh in Model.Warehouses)
+                    {
+                        <option value="@wh.Id">@wh.Name (@wh.Code)</option>
+                    }
+                </select>
+            </div>
             <div class="col-md-3">
                 <label asp-for="Sku" class="form-label">@Localizer["Catalog_Sku"]</label>
                 <input asp-for="Sku" class="form-control" />
@@ -51,6 +63,8 @@
                     <option value="@StockMovementType.ManualAdjustment">@Localizer["Inventory_MovementType_ManualAdjustment"]</option>
                     <option value="@StockMovementType.PurchaseReceipt">@Localizer["Inventory_MovementType_PurchaseReceipt"]</option>
                     <option value="@StockMovementType.PurchaseReturn">@Localizer["Inventory_MovementType_PurchaseReturn"]</option>
+                    <option value="@StockMovementType.TransferOut">@Localizer["Inventory_MovementType_TransferOut"]</option>
+                    <option value="@StockMovementType.TransferIn">@Localizer["Inventory_MovementType_TransferIn"]</option>
                 </select>
             </div>
             <div class="col-md-2">
@@ -72,6 +86,7 @@
                     <option value="@StockMovementSource.PurchaseReturn">@Localizer["Inventory_Source_PurchaseReturn"]</option>
                     <option value="@StockMovementSource.SalesInvoice">@Localizer["Inventory_Source_SalesInvoice"]</option>
                     <option value="@StockMovementSource.SalesReturn">@Localizer["Inventory_Source_SalesReturn"]</option>
+                    <option value="@StockMovementSource.StockTransfer">@Localizer["Inventory_Source_StockTransfer"]</option>
                 </select>
             </div>
             <div class="col-md-3">
@@ -109,6 +124,7 @@
                 <thead>
                     <tr>
                         <th scope="col" class="erp-col-date">@Localizer["Inventory_OccurredAt"]</th>
+                        <th scope="col">@Localizer["Inventory_Warehouse"]</th>
                         <th scope="col">@Localizer["Catalog_Product"]</th>
                         <th scope="col" class="erp-col-code">@Localizer["Inventory_SkuSnapshot"]</th>
                         <th scope="col">@Localizer["Inventory_MovementType"]</th>
@@ -126,6 +142,7 @@
                         var isIncrease = movement.Direction == StockMovementDirection.Increase;
                         <tr>
                             <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDateTime(movement.OccurredAtUtc)</td>
+                            <td class="text-nowrap">@(movement.WarehouseName ?? movement.WarehouseCode ?? "-")</td>
                             <td>
                                 <a class="erp-product-link" asp-controller="Inventory" asp-action="Product" asp-route-id="@movement.ProductId">@movement.ProductName</a>
                             </td>
@@ -180,6 +197,10 @@
                                 else if (movement.SalesReturnId.HasValue)
                                 {
                                     <a asp-controller="Sales" asp-action="ReturnDetails" asp-route-id="@movement.SalesReturnId">@Localizer[$"Inventory_Source_{movement.SourceType}"]</a>
+                                }
+                                else if (movement.StockTransferId.HasValue)
+                                {
+                                    <a asp-controller="Inventory" asp-action="TransferDetails" asp-route-id="@movement.StockTransferId">@Localizer[$"Inventory_Source_{movement.SourceType}"]</a>
                                 }
                                 else
                                 {

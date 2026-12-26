@@ -31,8 +31,10 @@
 <nav class="erp-module-tabs" aria-label="@Localizer["Inventory_Title"]">
     <a class="erp-module-tab active" asp-controller="Inventory" asp-action="Index" aria-current="true">@Localizer["Inventory_BalancesTitle"]</a>
     <a class="erp-module-tab" asp-controller="Inventory" asp-action="Movements">@Localizer["Inventory_MovementsTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Transfers">@Localizer["Inventory_TransfersTitle"]</a>
     <a class="erp-module-tab" asp-controller="Inventory" asp-action="OpeningBalances">@Localizer["Inventory_OpeningBalancesTitle"]</a>
     <a class="erp-module-tab" asp-controller="Inventory" asp-action="Stocktakes">@Localizer["Inventory_StocktakesTitle"]</a>
+    <a class="erp-module-tab" asp-controller="Inventory" asp-action="Warehouses">@Localizer["Inventory_WarehousesTitle"]</a>
 </nav>
 
 <partial name="_InventoryAlerts" />
@@ -42,6 +44,16 @@
 <form asp-controller="Inventory" asp-action="Index" method="get" class="erp-filter-panel mb-4">
     <div class="erp-filter-primary">
         <div class="row g-3 align-items-end">
+            <div class="col-md-4 col-xl-3">
+                <label asp-for="WarehouseId" class="form-label">@Localizer["Inventory_Warehouse"]</label>
+                <select asp-for="WarehouseId" class="form-select">
+                    <option value="">@Localizer["Inventory_AllWarehouses"]</option>
+                    @foreach (var wh in Model.Warehouses)
+                    {
+                        <option value="@wh.Id">@wh.Name (@wh.Code)</option>
+                    }
+                </select>
+            </div>
             <div class="col-md-4 col-xl-3">
                 <label asp-for="Name" class="form-label">@Localizer["Catalog_Product"]</label>
                 <input asp-for="Name" class="form-control" />
@@ -186,6 +198,7 @@
                         <a class="btn btn-sm btn-outline-secondary"
                            asp-controller="Inventory"
                            asp-action="Index"
+                           asp-route-WarehouseId="@Model.WarehouseId"
                            asp-route-Name="@Model.Name"
                            asp-route-Sku="@Model.Sku"
                            asp-route-Barcode="@Model.Barcode"
@@ -203,6 +216,7 @@
                         <a class="btn btn-sm btn-outline-secondary"
                            asp-controller="Inventory"
                            asp-action="Index"
+                           asp-route-WarehouseId="@Model.WarehouseId"
                            asp-route-Name="@Model.Name"
                            asp-route-Sku="@Model.Sku"
                            asp-route-Barcode="@Model.Barcode"

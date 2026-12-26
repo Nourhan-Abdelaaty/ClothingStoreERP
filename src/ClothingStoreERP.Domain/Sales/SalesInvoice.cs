@@ -80,6 +80,8 @@ public sealed class SalesInvoice
     /// </summary>
     public Guid? CustomerId { get; private set; }
 
+    public Guid WarehouseId { get; private set; }
+
     public SaleType SaleType { get; private set; }
 
     public DateOnly InvoiceDate { get; private set; }
@@ -247,6 +249,18 @@ public sealed class SalesInvoice
 
         _lines.Clear();
         _lines.AddRange(lineList);
+    }
+
+    public void SetWarehouse(Guid warehouseId)
+    {
+        EnsureDraft();
+
+        if (warehouseId == Guid.Empty)
+        {
+            throw new ArgumentException("Warehouse ID cannot be empty.", nameof(warehouseId));
+        }
+
+        WarehouseId = warehouseId;
     }
 
     public void Approve(DateTimeOffset approvedAtUtc, string approvedByUserId, decimal paymentAmountAtApproval = 0m)

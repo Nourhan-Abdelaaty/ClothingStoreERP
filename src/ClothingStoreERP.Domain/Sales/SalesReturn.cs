@@ -66,6 +66,8 @@ public sealed class SalesReturn
 
     public Guid SalesInvoiceId { get; private set; }
 
+    public Guid WarehouseId { get; private set; }
+
     /// <summary>
     /// Optional registered customer ID. Null represents a Walk-in customer (no Customer Credit allowed per EC-01).
     /// </summary>
@@ -213,6 +215,18 @@ public sealed class SalesReturn
         }
 
         ExchangeSalesInvoiceId = exchangeSalesInvoiceId;
+    }
+
+    public void SetWarehouse(Guid warehouseId)
+    {
+        EnsureDraft();
+
+        if (warehouseId == Guid.Empty)
+        {
+            throw new ArgumentException("Warehouse ID cannot be empty.", nameof(warehouseId));
+        }
+
+        WarehouseId = warehouseId;
     }
 
     public void Approve(DateTimeOffset approvedAtUtc, string approvedByUserId, decimal refundablePaidAmount)

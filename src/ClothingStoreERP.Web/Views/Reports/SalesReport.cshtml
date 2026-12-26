@@ -38,15 +38,28 @@
 <form asp-controller="Reports" asp-action="SalesReport" method="get" class="erp-filter-panel mb-4 d-print-none">
     <div class="erp-filter-primary">
         <div class="row g-3 align-items-end">
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <label asp-for="FromDate" class="form-label">@Localizer["Common_FromDate"]</label>
                 <input asp-for="FromDate" type="date" class="form-control" dir="ltr" />
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <label asp-for="ToDate" class="form-label">@Localizer["Common_ToDate"]</label>
                 <input asp-for="ToDate" type="date" class="form-control" dir="ltr" />
             </div>
-            <div class="col-md-4 d-flex gap-2">
+            <div class="col-md-3">
+                <label asp-for="WarehouseId" class="form-label">@Localizer["Inventory_Warehouse"]</label>
+                <select asp-for="WarehouseId" class="form-select">
+                    <option value="">@Localizer["Inventory_AllWarehouses"]</option>
+                    @if (Model.Result?.Warehouses is not null)
+                    {
+                        foreach (var wh in Model.Result.Warehouses)
+                        {
+                            <option value="@wh.Id">@wh.Name (@wh.Code)</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
                 <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
                 <a class="btn btn-outline-secondary" asp-controller="Reports" asp-action="SalesReport">@Localizer["Common_Clear"]</a>
             </div>

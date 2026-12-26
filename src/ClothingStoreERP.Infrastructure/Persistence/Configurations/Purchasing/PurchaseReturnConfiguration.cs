@@ -1,3 +1,4 @@
+using ClothingStoreERP.Domain.Inventory;
 using ClothingStoreERP.Domain.Purchasing;
 using ClothingStoreERP.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -85,6 +86,15 @@ internal sealed class PurchaseReturnConfiguration : IEntityTypeConfiguration<Pur
         builder.HasOne<Supplier>()
             .WithMany()
             .HasForeignKey(purchaseReturn => purchaseReturn.SupplierId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Property(purchaseReturn => purchaseReturn.WarehouseId).IsRequired();
+        builder.HasIndex(purchaseReturn => purchaseReturn.WarehouseId)
+            .HasDatabaseName("IX_PurchaseReturns_WarehouseId");
+        builder.HasOne<Warehouse>()
+            .WithMany()
+            .HasForeignKey(purchaseReturn => purchaseReturn.WarehouseId)
             .IsRequired()
             .OnDelete(DeleteBehavior.Restrict);
 

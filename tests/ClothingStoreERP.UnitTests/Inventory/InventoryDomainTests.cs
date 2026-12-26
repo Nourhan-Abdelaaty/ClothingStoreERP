@@ -20,7 +20,9 @@ public sealed class InventoryDomainTests
                 StockMovementType.PurchaseReceipt,
                 StockMovementType.PurchaseReturn,
                 StockMovementType.SalesIssue,
-                StockMovementType.SalesReturn
+                StockMovementType.SalesReturn,
+                StockMovementType.TransferOut,
+                StockMovementType.TransferIn
             ],
             Enum.GetValues<StockMovementType>());
         Assert.Equal([StockMovementDirection.Increase, StockMovementDirection.Decrease], Enum.GetValues<StockMovementDirection>());
@@ -32,10 +34,12 @@ public sealed class InventoryDomainTests
                 StockMovementSource.PurchaseInvoice,
                 StockMovementSource.PurchaseReturn,
                 StockMovementSource.SalesInvoice,
-                StockMovementSource.SalesReturn
+                StockMovementSource.SalesReturn,
+                StockMovementSource.StockTransfer
             ],
             Enum.GetValues<StockMovementSource>());
         Assert.Equal([StocktakeStatus.Draft, StocktakeStatus.Posted, StocktakeStatus.Cancelled], Enum.GetValues<StocktakeStatus>());
+        Assert.Equal([StockTransferStatus.Draft, StockTransferStatus.Posted, StockTransferStatus.Cancelled], Enum.GetValues<StockTransferStatus>());
     }
 
     [Theory]
@@ -93,6 +97,68 @@ public sealed class InventoryDomainTests
         Assert.Throws<ArgumentException>(() => Warehouse.Create(new string('A', Warehouse.CodeMaxLength + 1), "Main"));
         Assert.Throws<ArgumentException>(() => Warehouse.Create("MAIN", new string('B', Warehouse.NameMaxLength + 1)));
         Assert.Throws<ArgumentException>(() => Warehouse.Create("MAIN", "Main", isDefault: true, isActive: false));
+        Assert.Throws<ArgumentException>(() => Warehouse.Create("MAIN", "Main", responsibleUserId: new string('U', Warehouse.UserIdMaxLength + 1)));
+    }
+
+    [Fact]
+    public void WarehouseSupportsOptionalResponsibleUserUpdatesActivationAndDefaultTransitions()
+    {
+        var warehouse = Warehouse.Create("  wh-2  ", "  Secondary  ", isDefault: false, isActive: true, responsibleUserId: "  user-1  ");
+        Assert.Equal("user-1", warehouse.ResponsibleUserId);
+
+        warehouse.UpdateDetails("  WH-02  ", "  مخزن فرعي  ", "   ");
+        Assert.Equal("WH-02", warehouse.Code);
+        Assert.Equal("مخزن فرعي", warehouse.Name);
+        Assert.Null(warehouse.ResponsibleUserId);
+
+        warehouse.SetActive(false);
+        Assert.False(warehouse.IsActive);
+        Assert.Throws<InvalidOperationException>(() => warehouse.MarkAsDefault());
+
+        warehouse.SetActive(true);
+        warehouse.MarkAsDefault();
+        Assert.True(warehouse.IsDefault);
+        Assert.Throws<InvalidOperationException>(() => warehouse.SetActive(false));
+
+        warehouse.ClearDefault();
+        Assert.False(warehouse.IsDefault);
+        warehouse.SetActive(false);
+        Assert.False(warehouse.IsActive);
+    }
+
+    [Fact]
+    public void StockTransferValidatesWarehousesLinesAndLifecycleTransitions()
+    {
+        var fromWh = Guid.NewGuid();
+        var toWh = Guid.NewGuid();
+        var productId = Guid.NewGuid();
+        var variantId = Guid.NewGuid();
+        var line = StockTransferLine.Create(productId, variantId, "SKU-TRF", 5m, "Move");
+
+        Assert.Throws<ArgumentException>(() => StockTransfer.CreateDraft(
+            fromWh, fromWh, new DateOnly(2026, 12, 26), null, BaseTimestamp, "admin-1", [line]));
+
+        var transfer = StockTransfer.CreateDraft(
+            fromWh, toWh, new DateOnly(2026, 12, 26), "Restock branch", BaseTimestamp, "admin-1", [line]);
+
+        Assert.Equal(StockTransferStatus.Draft, transfer.Status);
+        Assert.StartsWith("TRF-", transfer.TransferNumber);
+        Assert.Single(transfer.Lines);
+
+        var outMovement = StockMovement.CreateTransferOut(
+            fromWh, productId, variantId, "SKU-TRF", 5m, 10m, transfer.Id, BaseTimestamp, "admin-1");
+        var inMovement = StockMovement.CreateTransferIn(
+            toWh, productId, variantId, "SKU-TRF", 5m, 5m, transfer.Id, BaseTimestamp, "admin-1");
+        Assert.Equal(StockMovementType.TransferOut, outMovement.MovementType);
+        Assert.Equal(StockMovementDirection.Decrease, outMovement.Direction);
+        Assert.Equal(StockMovementType.TransferIn, inMovement.MovementType);
+        Assert.Equal(StockMovementDirection.Increase, inMovement.Direction);
+        Assert.Equal(transfer.Id, outMovement.StockTransferId);
+        Assert.Equal(transfer.Id, inMovement.StockTransferId);
+
+        transfer.Post(BaseTimestamp.AddMinutes(5), "admin-1");
+        Assert.Equal(StockTransferStatus.Posted, transfer.Status);
+        Assert.Throws<InvalidOperationException>(() => transfer.Cancel(BaseTimestamp.AddMinutes(6), "admin-1"));
     }
 
     [Fact]

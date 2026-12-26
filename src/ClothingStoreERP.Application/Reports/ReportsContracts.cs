@@ -39,10 +39,16 @@ public sealed record ReportsResult<T>(
 
 // --- 1. Sales Summary & Top Products Report ---
 
+public sealed record ReportsWarehouseOption(
+    Guid Id,
+    string Code,
+    string Name);
+
 public sealed record SalesReportCriteria(
     DateOnly FromDate,
     DateOnly ToDate,
-    int TopProductsLimit = ReportsDefaults.DefaultTopProductsLimit);
+    int TopProductsLimit = ReportsDefaults.DefaultTopProductsLimit,
+    Guid? WarehouseId = null);
 
 public sealed record SalesReportPaymentMethodRow(
     SalesPaymentMethod PaymentMethod,
@@ -76,7 +82,9 @@ public sealed record SalesReportResult(
     decimal TotalCogs,
     decimal EstimatedGrossProfit,
     IReadOnlyList<SalesReportPaymentMethodRow> PaymentMethods,
-    IReadOnlyList<SalesReportProductRow> TopProducts);
+    IReadOnlyList<SalesReportProductRow> TopProducts,
+    IReadOnlyList<ReportsWarehouseOption>? Warehouses = null,
+    Guid? SelectedWarehouseId = null);
 
 // --- 2. Inventory Valuation & Low Stock Report ---
 
@@ -92,7 +100,8 @@ public sealed record InventoryReportCriteria(
     string? SearchQuery = null,
     Guid? CategoryId = null,
     InventoryStockFilter StockFilter = InventoryStockFilter.All,
-    decimal LowStockThreshold = ReportsDefaults.DefaultLowStockThreshold);
+    decimal LowStockThreshold = ReportsDefaults.DefaultLowStockThreshold,
+    Guid? WarehouseId = null);
 
 public sealed record InventoryReportCategoryOption(
     Guid Id,
@@ -122,7 +131,9 @@ public sealed record InventoryReportResult(
     int OutOfStockCount,
     int LowStockCount,
     IReadOnlyList<InventoryReportCategoryOption> Categories,
-    IReadOnlyList<InventoryReportRow> Rows);
+    IReadOnlyList<InventoryReportRow> Rows,
+    IReadOnlyList<ReportsWarehouseOption>? Warehouses = null,
+    Guid? SelectedWarehouseId = null);
 
 // --- 3. Customer & Supplier Balances Report ---
 

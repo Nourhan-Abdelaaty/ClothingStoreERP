@@ -53,7 +53,7 @@ public sealed class ReportsController : Controller
         }
 
         var result = await _reports.GetSalesReportAsync(
-            new SalesReportCriteria(model.FromDate, model.ToDate),
+            new SalesReportCriteria(model.FromDate, model.ToDate, WarehouseId: model.WarehouseId),
             cancellationToken);
 
         if (result.Succeeded && result.Value is not null)
@@ -83,7 +83,8 @@ public sealed class ReportsController : Controller
                 model.SearchQuery,
                 model.CategoryId,
                 model.StockFilter,
-                model.LowStockThreshold),
+                model.LowStockThreshold,
+                model.WarehouseId),
             cancellationToken);
 
         if (result.Succeeded && result.Value is not null)

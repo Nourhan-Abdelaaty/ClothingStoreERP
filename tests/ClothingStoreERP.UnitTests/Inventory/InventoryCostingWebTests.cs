@@ -516,7 +516,7 @@ public sealed class InventoryCostingWebTests
         public Task<InventoryResult<PagedResult<StockMovementResult>>> SearchMovementsAsync(StockMovementSearchCriteria criteria, CancellationToken cancellationToken = default)
             => throw new NotImplementedException();
 
-        public Task<InventoryResult<PagedResult<OpeningBalanceBatchSummaryResult>>> ListOpeningBalanceBatchesAsync(int pageNumber = 1, int pageSize = InventoryDefaults.DefaultPageSize, CancellationToken cancellationToken = default)
+        public Task<InventoryResult<PagedResult<OpeningBalanceBatchSummaryResult>>> ListOpeningBalanceBatchesAsync(int pageNumber = 1, int pageSize = InventoryDefaults.DefaultPageSize, CancellationToken cancellationToken = default, Guid? warehouseId = null)
             => throw new NotImplementedException();
 
         public Task<InventoryResult<OpeningBalanceBatchDetailResult>> GetOpeningBalanceBatchAsync(Guid batchId, CancellationToken cancellationToken = default)
@@ -556,6 +556,42 @@ public sealed class InventoryCostingWebTests
             => Task.FromResult(PostStocktakeResult);
 
         public Task<InventoryResult> CancelStocktakeAsync(Guid sessionId, string cancelledByUserId, CancellationToken cancellationToken = default)
+            => throw new NotImplementedException();
+
+        public Task<InventoryResult<IReadOnlyList<WarehouseSummaryResult>>> ListWarehousesAsync(CancellationToken cancellationToken = default)
+            => Task.FromResult(InventoryResult<IReadOnlyList<WarehouseSummaryResult>>.Success([]));
+
+        public Task<InventoryResult<WarehouseSummaryResult>> GetWarehouseAsync(Guid warehouseId, CancellationToken cancellationToken = default)
+            => throw new NotImplementedException();
+
+        public Task<InventoryResult<IReadOnlyList<WarehouseUserOptionResult>>> ListWarehouseResponsibleUserOptionsAsync(string? includeUserId = null, CancellationToken cancellationToken = default)
+            => Task.FromResult(InventoryResult<IReadOnlyList<WarehouseUserOptionResult>>.Success([]));
+
+        public Task<InventoryResult<Guid>> CreateWarehouseAsync(CreateWarehouseInput input, CancellationToken cancellationToken = default)
+            => throw new NotImplementedException();
+
+        public Task<InventoryResult> UpdateWarehouseAsync(UpdateWarehouseInput input, CancellationToken cancellationToken = default)
+            => throw new NotImplementedException();
+
+        public Task<InventoryResult> SetWarehouseActiveAsync(Guid warehouseId, bool isActive, CancellationToken cancellationToken = default)
+            => throw new NotImplementedException();
+
+        public Task<InventoryResult> SetDefaultWarehouseAsync(Guid warehouseId, CancellationToken cancellationToken = default)
+            => throw new NotImplementedException();
+
+        public Task<InventoryResult<PagedResult<StockTransferSummaryResult>>> ListStockTransfersAsync(StockTransferStatus? status = null, Guid? warehouseId = null, int pageNumber = 1, int pageSize = InventoryDefaults.DefaultPageSize, CancellationToken cancellationToken = default)
+            => throw new NotImplementedException();
+
+        public Task<InventoryResult<StockTransferDetailResult>> GetStockTransferAsync(Guid transferId, CancellationToken cancellationToken = default)
+            => throw new NotImplementedException();
+
+        public Task<InventoryResult<Guid>> CreateStockTransferAsync(CreateStockTransferInput input, string performedByUserId, CancellationToken cancellationToken = default)
+            => throw new NotImplementedException();
+
+        public Task<InventoryResult> PostStockTransferAsync(Guid transferId, string postedByUserId, CancellationToken cancellationToken = default)
+            => throw new NotImplementedException();
+
+        public Task<InventoryResult> CancelStockTransferAsync(Guid transferId, string cancelledByUserId, CancellationToken cancellationToken = default)
             => throw new NotImplementedException();
     }
 

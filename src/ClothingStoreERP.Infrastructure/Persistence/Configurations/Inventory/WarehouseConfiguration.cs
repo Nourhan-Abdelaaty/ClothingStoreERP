@@ -1,4 +1,5 @@
 using ClothingStoreERP.Domain.Inventory;
+using ClothingStoreERP.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -41,5 +42,17 @@ internal sealed class WarehouseConfiguration : IEntityTypeConfiguration<Warehous
 
         builder.Property(warehouse => warehouse.IsActive)
             .IsRequired();
+
+        builder.Property(warehouse => warehouse.ResponsibleUserId)
+            .IsRequired(false)
+            .HasMaxLength(Warehouse.UserIdMaxLength);
+
+        builder.HasIndex(warehouse => warehouse.ResponsibleUserId)
+            .HasDatabaseName(InventoryModelConstants.WarehouseResponsibleUserIdIndex);
+
+        builder.HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(warehouse => warehouse.ResponsibleUserId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

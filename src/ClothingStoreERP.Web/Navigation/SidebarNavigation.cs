@@ -91,6 +91,20 @@ public static class SidebarNavigation
         "StocktakeDetails"
     ];
 
+    private static readonly string[] InventoryWarehouseActions =
+    [
+        "Warehouses",
+        "CreateWarehouse",
+        "EditWarehouse"
+    ];
+
+    private static readonly string[] InventoryTransferActions =
+    [
+        "Transfers",
+        "CreateTransfer",
+        "TransferDetails"
+    ];
+
     private static readonly string[] PurchasingSupplierActions =
     [
         "Suppliers",
@@ -333,8 +347,12 @@ public static class SidebarNavigation
             inventoryItems.Add(new("Inventory_MovementsTitle", "Inventory", "Movements", IsInventoryAction(controllerName, actionName, InventoryMovementActions), "Sidebar_Section_Operations"));
         if (CanAccess(ScreenPermissions.InventoryStocktakes))
             inventoryItems.Add(new("Inventory_StocktakesTitle", "Inventory", "Stocktakes", IsInventoryAction(controllerName, actionName, InventoryStocktakeActions), "Sidebar_Section_Operations"));
+        if (CanAccess(ScreenPermissions.InventoryTransfers))
+            inventoryItems.Add(new("Inventory_TransfersTitle", "Inventory", "Transfers", IsInventoryAction(controllerName, actionName, InventoryTransferActions), "Sidebar_Section_Operations"));
         if (CanAccess(ScreenPermissions.InventoryOpeningBalances))
             inventoryItems.Add(new("Inventory_OpeningBalancesTitle", "Inventory", "OpeningBalances", IsInventoryAction(controllerName, actionName, InventoryOpeningBalanceActions), "Sidebar_Section_Setup"));
+        if (CanAccess(ScreenPermissions.InventoryWarehouses))
+            inventoryItems.Add(new("Inventory_WarehousesTitle", "Inventory", "Warehouses", IsInventoryAction(controllerName, actionName, InventoryWarehouseActions), "Sidebar_Section_Setup"));
         AddIfAny(groups, "inventory", "Inventory_Title", "module-inventory", inventoryItems);
 
         // 3. Purchasing
@@ -582,7 +600,9 @@ public static class SidebarNavigation
             ("Inventory", "Index") => "inventory-balances",
             ("Inventory", "Movements") => "inventory-movements",
             ("Inventory", "Stocktakes") => "inventory-stocktakes",
+            ("Inventory", "Transfers") => "inventory-transfers",
             ("Inventory", "OpeningBalances") => "inventory-opening",
+            ("Inventory", "Warehouses") => "inventory-warehouses",
             ("Purchasing", "Invoices") => "purchasing-invoices",
             ("Purchasing", "Returns") => "purchasing-returns",
             ("Purchasing", "Payments") => "purchasing-payments",

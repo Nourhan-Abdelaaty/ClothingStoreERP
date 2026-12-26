@@ -105,6 +105,7 @@ public sealed class SalesPaymentMethodLineFormItem
 
 public sealed class PosViewModel
 {
+    public Guid? WarehouseId { get; set; }
     public Guid? CustomerId { get; set; }
     public SaleType SaleType { get; set; } = SaleType.Cash;
     public DateOnly InvoiceDate { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -118,6 +119,7 @@ public sealed class PosViewModel
 
     public List<SalesInvoiceLineFormItem> Lines { get; set; } = [];
     public List<SalesPaymentMethodLineFormItem> Payments { get; set; } = [];
+    public IReadOnlyList<ClothingStoreERP.Application.Inventory.WarehouseSummaryResult> Warehouses { get; set; } = [];
     public IReadOnlyList<CustomerResult> Customers { get; set; } = [];
     public IReadOnlyList<SalesVariantOptionViewModel> VariantOptions { get; set; } = [];
     public Dictionary<Guid, IReadOnlyList<VariantUnitOptionResult>> VariantUnitsByVariantId { get; set; } = [];
@@ -130,11 +132,13 @@ public sealed class SalesInvoiceSearchViewModel
 {
     public string? InvoiceNumber { get; set; }
     public string? CustomerName { get; set; }
+    public Guid? WarehouseId { get; set; }
     public DateOnly? FromDate { get; set; }
     public DateOnly? ToDate { get; set; }
     public SalesInvoiceStatus? Status { get; set; }
     public int PageNumber { get; set; } = 1;
     public int PageSize { get; set; } = SalesDefaults.DefaultPageSize;
+    public IReadOnlyList<ClothingStoreERP.Application.Inventory.WarehouseSummaryResult> Warehouses { get; set; } = [];
     public PagedResult<SalesInvoiceSummaryResult>? Results { get; set; }
 }
 
@@ -153,6 +157,7 @@ public sealed class SalesInvoiceFormViewModel
 {
     public Guid? Id { get; set; }
     public string? InvoiceNumber { get; set; }
+    public Guid? WarehouseId { get; set; }
     public Guid? CustomerId { get; set; }
     public SaleType SaleType { get; set; } = SaleType.Cash;
     public DateOnly InvoiceDate { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
@@ -173,6 +178,7 @@ public sealed class SalesInvoiceFormViewModel
         new SalesInitialPaymentFormItem { PaymentMethod = SalesPaymentMethod.Cash, Amount = 0m }
     ];
     public IReadOnlyList<CustomerResult> Customers { get; set; } = [];
+    public IReadOnlyList<ClothingStoreERP.Application.Inventory.WarehouseSummaryResult> Warehouses { get; set; } = [];
     public IReadOnlyList<SalesVariantOptionViewModel> VariantOptions { get; set; } = [];
     public Dictionary<Guid, IReadOnlyList<VariantUnitOptionResult>> VariantUnitsByVariantId { get; set; } = [];
     public bool VariantPickerUsesLiveSearch { get; set; }
@@ -260,12 +266,14 @@ public sealed class SalesReturnSearchViewModel
 {
     public Guid? SalesInvoiceId { get; set; }
     public Guid? CustomerId { get; set; }
+    public Guid? WarehouseId { get; set; }
     public SalesReturnStatus? Status { get; set; }
     public SalesReturnType? ReturnType { get; set; }
     public DateOnly? FromDate { get; set; }
     public DateOnly? ToDate { get; set; }
     public int PageNumber { get; set; } = 1;
     public int PageSize { get; set; } = SalesDefaults.DefaultPageSize;
+    public IReadOnlyList<ClothingStoreERP.Application.Inventory.WarehouseSummaryResult> Warehouses { get; set; } = [];
     public IReadOnlyList<CustomerResult> Customers { get; set; } = [];
     public PagedResult<SalesReturnSummaryResult>? Results { get; set; }
 }
@@ -294,6 +302,9 @@ public sealed class CreateSalesReturnViewModel
 {
     [Required(ErrorMessage = "Sales_SelectReturnInvoice")]
     public Guid? SalesInvoiceId { get; set; }
+
+    public Guid? WarehouseId { get; set; }
+    public IReadOnlyList<ClothingStoreERP.Application.Inventory.WarehouseSummaryResult> Warehouses { get; set; } = [];
 
     public DateOnly ReturnDate { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
     public SalesReturnType ReturnType { get; set; } = SalesReturnType.RefundOnly;

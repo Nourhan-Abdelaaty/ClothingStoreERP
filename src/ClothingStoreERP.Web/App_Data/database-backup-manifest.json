@@ -43,5 +43,14 @@
     "databaseName": "ClothingStoreERP_Test5",
     "isCompressed": true,
     "copiedToSecondary": false
+  },
+  {
+    "fileName": "ClothingStoreERP_Test_backup_20261226_185501.bak",
+    "createdAtUtc": "2026-12-26T18:55:01.0956511+00:00",
+    "triggerType": 0,
+    "createdBy": "Admin",
+    "databaseName": "ClothingStoreERP_Test",
+    "isCompressed": true,
+    "copiedToSecondary": false
   }
 ]

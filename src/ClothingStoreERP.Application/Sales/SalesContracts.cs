@@ -288,7 +288,8 @@ public sealed record CreateSalesInvoiceDraftInput(
     DiscountType DiscountType,
     decimal DiscountValue,
     IReadOnlyList<SalesInvoiceLineInput> Lines,
-    string? Notes = null);
+    string? Notes = null,
+    Guid? WarehouseId = null);
 
 public sealed record UpdateSalesInvoiceDraftInput(
     Guid InvoiceId,
@@ -298,7 +299,8 @@ public sealed record UpdateSalesInvoiceDraftInput(
     DiscountType DiscountType,
     decimal DiscountValue,
     IReadOnlyList<SalesInvoiceLineInput> Lines,
-    string? Notes = null);
+    string? Notes = null,
+    Guid? WarehouseId = null);
 
 public sealed record ApproveSalesInvoiceInput(
     Guid InvoiceId,
@@ -313,7 +315,8 @@ public sealed record CompletePosSaleInput(
     decimal DiscountValue,
     IReadOnlyList<SalesInvoiceLineInput> Lines,
     IReadOnlyList<PaymentMethodAllocationInput> Payments,
-    string? Notes = null);
+    string? Notes = null,
+    Guid? WarehouseId = null);
 
 public sealed record SalesInvoiceSearchCriteria(
     string? InvoiceNumber = null,
@@ -322,7 +325,8 @@ public sealed record SalesInvoiceSearchCriteria(
     DateOnly? ToDate = null,
     SalesInvoiceStatus? Status = null,
     int PageNumber = 1,
-    int PageSize = SalesDefaults.DefaultPageSize);
+    int PageSize = SalesDefaults.DefaultPageSize,
+    Guid? WarehouseId = null);
 
 public sealed record SalesInvoiceLineResult(
     Guid Id,
@@ -363,7 +367,10 @@ public sealed record SalesInvoiceSummaryResult(
     string Currency,
     int LineCount,
     DateTimeOffset CreatedAtUtc,
-    DateTimeOffset? ApprovedAtUtc);
+    DateTimeOffset? ApprovedAtUtc,
+    Guid? WarehouseId = null,
+    string? WarehouseCode = null,
+    string? WarehouseName = null);
 
 public sealed record SalesInvoiceDetailResult(
     Guid Id,
@@ -400,7 +407,10 @@ public sealed record SalesInvoiceDetailResult(
     string? CancelledByUserId,
     IReadOnlyList<SalesInvoiceLineResult> Lines,
     IReadOnlyList<SalesPaymentResult> Payments,
-    IReadOnlyList<SalesReturnSummaryResult> Returns);
+    IReadOnlyList<SalesReturnSummaryResult> Returns,
+    Guid? WarehouseId = null,
+    string? WarehouseCode = null,
+    string? WarehouseName = null);
 
 // --- Sales Payment Contracts ---
 
@@ -468,7 +478,8 @@ public sealed record CreateSalesReturnInput(
     DiscountType ReplacementDiscountType = DiscountType.None,
     decimal ReplacementDiscountValue = 0m,
     IReadOnlyList<PaymentMethodAllocationInput>? ReplacementPayments = null,
-    string? Notes = null);
+    string? Notes = null,
+    Guid? WarehouseId = null);
 
 public sealed record SalesReturnSearchCriteria(
     Guid? SalesInvoiceId = null,
@@ -478,7 +489,8 @@ public sealed record SalesReturnSearchCriteria(
     DateOnly? FromDate = null,
     DateOnly? ToDate = null,
     int PageNumber = 1,
-    int PageSize = SalesDefaults.DefaultPageSize);
+    int PageSize = SalesDefaults.DefaultPageSize,
+    Guid? WarehouseId = null);
 
 public sealed record SalesReturnLineResult(
     Guid Id,
@@ -510,7 +522,10 @@ public sealed record SalesReturnSummaryResult(
     decimal CustomerCreditAmount,
     decimal BalanceReductionAmount,
     DateTimeOffset CreatedAtUtc,
-    DateTimeOffset? ApprovedAtUtc);
+    DateTimeOffset? ApprovedAtUtc,
+    Guid? WarehouseId = null,
+    string? WarehouseCode = null,
+    string? WarehouseName = null);
 
 public sealed record SalesReturnDetailResult(
     Guid Id,
@@ -534,7 +549,10 @@ public sealed record SalesReturnDetailResult(
     string CreatedByUserId,
     DateTimeOffset? ApprovedAtUtc,
     string? ApprovedByUserId,
-    IReadOnlyList<SalesReturnLineResult> Lines);
+    IReadOnlyList<SalesReturnLineResult> Lines,
+    Guid? WarehouseId = null,
+    string? WarehouseCode = null,
+    string? WarehouseName = null);
 
 // --- Customer Credit Ledger & Statement Contracts ---
 
@@ -593,7 +611,8 @@ public interface ISalesStore
 {
     Task<SalesResult<VariantLookupResult>> LookupVariantAsync(
         string query,
-        CancellationToken cancellationToken);
+        Guid? warehouseId = null,
+        CancellationToken cancellationToken = default);
 
     Task<SalesResult<PagedResult<CustomerResult>>> SearchCustomersAsync(
         CustomerSearchCriteria criteria,
@@ -705,6 +724,7 @@ public interface ISalesUseCases
 {
     Task<SalesResult<VariantLookupResult>> LookupVariantAsync(
         string query,
+        Guid? warehouseId = null,
         CancellationToken cancellationToken = default);
 
     Task<SalesResult<PagedResult<CustomerResult>>> SearchCustomersAsync(
