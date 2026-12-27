@@ -1,0 +1,14 @@
+@if (TempData["ExpensesSuccess"] is string successMessage && !string.IsNullOrWhiteSpace(successMessage))
+{
+    <div class="alert alert-success erp-alert alert-dismissible fade show" role="status">
+        <span>@successMessage</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+@if (TempData["ExpensesError"] is string errorMessage && !string.IsNullOrWhiteSpace(errorMessage))
+{
+    <div class="alert alert-danger erp-alert alert-dismissible fade show" role="alert">
+        <span>@errorMessage</span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}

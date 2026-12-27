@@ -96,7 +96,7 @@ public sealed class SidebarNavigationTests
 
         // Every implemented screen appears exactly once with no duplicate routes
         var allItems = groups.SelectMany(g => g.Items).ToList();
-        Assert.Equal(37, allItems.Count);
+        Assert.Equal(38, allItems.Count);
         var distinctRoutes = allItems
             .Select(i => $"{i.Controller}/{i.Action}".ToUpperInvariant())
             .Distinct(StringComparer.Ordinal)
@@ -118,6 +118,7 @@ public sealed class SidebarNavigationTests
             groups[4].Items.Select(i => i.Action));
         Assert.Equal(
             [
+                "Index",
                 "JournalEntries",
                 "Accounts",
                 "OpeningBalances",
@@ -302,6 +303,22 @@ public sealed class SidebarNavigationTests
     }
 
     [Theory]
+    [InlineData("Index")]
+    [InlineData("Create")]
+    [InlineData("Details")]
+    public void ExpensesPagesActivateExpensesEntryOnly(string action)
+    {
+        var groups = SidebarNavigation.Build(CreateUser(admin: true), "Expenses", action);
+
+        var accountingGroup = Assert.Single(groups, g => g.Key == "accounting");
+        Assert.True(accountingGroup.IsCurrent);
+        Assert.Single(groups, g => g.IsCurrent);
+        var active = Assert.Single(accountingGroup.Items, item => item.IsActive);
+        Assert.Equal("Expenses_Title", active.LabelResourceKey);
+        Assert.Single(groups.SelectMany(group => group.Items), item => item.IsActive);
+    }
+
+    [Theory]
     [InlineData("Reports", "Index", "Reports_SalesTitle")]
     [InlineData("Reports", "SalesReport", "Reports_SalesTitle")]
     [InlineData("Reports", "InventoryReport", "Reports_InventoryTitle")]
@@ -358,6 +375,7 @@ public sealed class SidebarNavigationTests
         var accountingIcons = groups.Single(g => g.Key == "accounting").Items.Select(SidebarNavigation.GetIconName).ToArray();
         Assert.Equal(
             [
+                "accounting-expenses",
                 "accounting-journals",
                 "accounting-accounts",
                 "accounting-opening",
@@ -467,8 +485,8 @@ public sealed class SidebarNavigationTests
         var en = CultureInfo.GetCultureInfo("en-US");
         var ar = CultureInfo.GetCultureInfo("ar-EG");
 
-        // 4 in Accounting + 3 in Reports ("Accounting Reports" section) = 7
-        Assert.Equal(7, SidebarNavigation.Search(admin, "Accounting", en).Count);
+        // 5 in Accounting + 3 in Reports ("Accounting Reports" section) = 8
+        Assert.Equal(8, SidebarNavigation.Search(admin, "Accounting", en).Count);
         Assert.Equal(9, SidebarNavigation.Search(admin, "Reports", en).Count);
         Assert.Equal(9, SidebarNavigation.Search(admin, "التقارير", ar).Count);
         // 5 in Sales + 1 Sales & Top Products report in Reports = 6

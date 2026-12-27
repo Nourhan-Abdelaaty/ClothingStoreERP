@@ -70,7 +70,23 @@ internal sealed class AccountingSeedProvisioner : IAccountingSeedProvisioner
         new("5200", "Inventory Adjustments & Write-Offs", "تسويات وهوالك المخزون", AccountType.Expense, NormalBalance.Debit, true, true, "5000", AccountingMappingKeys.InventoryAdjustment),
         new("5210", "Inventory Shrinkage / Shortage", "عجز المخزون", AccountType.Expense, NormalBalance.Debit, true, true, "5000", AccountingMappingKeys.InventoryShortage),
         new("5220", "Inventory Surplus / Gain", "زيادة المخزون", AccountType.Expense, NormalBalance.Credit, true, true, "5000", AccountingMappingKeys.InventorySurplus),
-        new("5300", "Operating Expenses", "المصروفات التشغيلية", AccountType.Expense, NormalBalance.Debit, false, false, "5000", null)
+        new("5300", "Operating Expenses", "المصروفات التشغيلية", AccountType.Expense, NormalBalance.Debit, false, false, "5000", null),
+        new("5310", "Rent", "الإيجار", AccountType.Expense, NormalBalance.Debit, true, false, "5300", null),
+        new("5320", "Electricity & Utilities", "الكهرباء والمياه", AccountType.Expense, NormalBalance.Debit, true, false, "5300", null),
+        new("5330", "Transport & Shipping", "النقل والشحن", AccountType.Expense, NormalBalance.Debit, true, false, "5300", null),
+        new("5340", "Maintenance & Repairs", "الصيانة والإصلاحات", AccountType.Expense, NormalBalance.Debit, true, false, "5300", null),
+        new("5350", "Salaries & Wages", "الرواتب والأجور", AccountType.Expense, NormalBalance.Debit, true, false, "5300", null),
+        new("5360", "Other Operating Expenses", "مصروفات تشغيلية أخرى", AccountType.Expense, NormalBalance.Debit, true, false, "5300", null)
+    ];
+
+    internal static readonly (string Code, string NameEn, string NameAr)[] DefaultOperatingExpenseAccounts =
+    [
+        ("5310", "Rent", "الإيجار"),
+        ("5320", "Electricity & Utilities", "الكهرباء والمياه"),
+        ("5330", "Transport & Shipping", "النقل والشحن"),
+        ("5340", "Maintenance & Repairs", "الصيانة والإصلاحات"),
+        ("5350", "Salaries & Wages", "الرواتب والأجور"),
+        ("5360", "Other Operating Expenses", "مصروفات تشغيلية أخرى")
     ];
 
     internal static AccountType? GetExpectedAccountTypeForMappingKey(string normalizedMappingKey)

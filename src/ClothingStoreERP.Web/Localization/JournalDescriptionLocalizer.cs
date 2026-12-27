@@ -27,6 +27,7 @@ public static partial class JournalDescriptionLocalizer
         ("Customer Payment ", "Accounting_HeaderDesc_CustomerPayment", false),
         ("Sales Invoice ", "Accounting_HeaderDesc_SalesInvoice", false),
         ("Sales Return ", "Accounting_HeaderDesc_SalesReturn", false),
+        ("Expense ", "Accounting_HeaderDesc_Expense", false),
     ];
 
     private static readonly (string Prefix, string Suffix, string ResourceKey)[] LinePrefixSuffixPatterns =
@@ -153,6 +154,20 @@ public static partial class JournalDescriptionLocalizer
                 match.Groups[1].Value, match.Groups[2].Value);
         }
 
+        match = ExpenseViaRegex().Match(description);
+        if (match.Success)
+        {
+            return FormatOrFallback(localizer, "Accounting_LineDesc_ExpenseVia", description,
+                match.Groups[1].Value, match.Groups[2].Value);
+        }
+
+        match = ExpenseCategoryRegex().Match(description);
+        if (match.Success)
+        {
+            return FormatOrFallback(localizer, "Accounting_LineDesc_ExpenseCategory", description,
+                match.Groups[1].Value, match.Groups[2].Value);
+        }
+
         foreach (var (prefix, suffix, resourceKey) in LinePrefixSuffixPatterns)
         {
             if (description.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
@@ -197,4 +212,10 @@ public static partial class JournalDescriptionLocalizer
 
     [GeneratedRegex(@"^Exchange offset from (.+) applied to (.+)$", RegexOptions.IgnoreCase)]
     private static partial Regex ExchangeOffsetAppliedToRegex();
+
+    [GeneratedRegex(@"^Expense (.+) via (.+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex ExpenseViaRegex();
+
+    [GeneratedRegex(@"^Expense (.+) - (.+)$", RegexOptions.IgnoreCase)]
+    private static partial Regex ExpenseCategoryRegex();
 }

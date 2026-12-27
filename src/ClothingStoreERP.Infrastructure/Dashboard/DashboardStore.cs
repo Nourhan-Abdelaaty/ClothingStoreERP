@@ -2,6 +2,7 @@ using System.Data.Common;
 using ClothingStoreERP.Application.Accounting;
 using ClothingStoreERP.Application.Dashboard;
 using ClothingStoreERP.Domain.Accounting;
+using ClothingStoreERP.Domain.Expenses;
 using ClothingStoreERP.Domain.Inventory;
 using ClothingStoreERP.Domain.Purchasing;
 using ClothingStoreERP.Domain.Sales;
@@ -49,6 +50,8 @@ internal sealed class DashboardStore : IDashboardStore
             var (purchasingSummary, purInvDaily, purRetDaily) =
                 await LoadPurchasingMetricsAsync(fromDate, toDate, cancellationToken);
 
+            var expensesSummary = await LoadExpensesSummaryAsync(fromDate, toDate, cancellationToken);
+
             var balancesSummary = await LoadBalancesAsync(cancellationToken);
 
             var (inventorySummary, outOfStockItems) =
@@ -88,7 +91,8 @@ internal sealed class DashboardStore : IDashboardStore
                 paymentMethods,
                 financialSnapshot,
                 recentActivity,
-                outOfStockItems);
+                outOfStockItems,
+                expensesSummary);
 
             return DashboardResult<DashboardSummaryResult>.Success(result);
         }
@@ -687,11 +691,37 @@ internal sealed class DashboardStore : IDashboardStore
             IsIncomeStatementAvailable: isIncomeStatementAvailable), false);
     }
 
+    private async Task<DashboardExpensesSummary> LoadExpensesSummaryAsync(
+        DateOnly fromDate,
+        DateOnly toDate,
+        CancellationToken cancellationToken)
+    {
+        var buckets = await _dbContext.Expenses
+            .AsNoTracking()
+            .Where(e => e.ExpenseDate >= fromDate && e.ExpenseDate <= toDate)
+            .GroupBy(e => e.Status)
+            .Select(g => new
+            {
+                Status = g.Key,
+                Count = g.Count(),
+                Total = g.Sum(x => x.Amount)
+            })
+            .ToListAsync(cancellationToken);
+
+        var posted = buckets.FirstOrDefault(b => b.Status == ExpenseStatus.Posted);
+        var voided = buckets.FirstOrDefault(b => b.Status == ExpenseStatus.Voided);
+
+        return new DashboardExpensesSummary(
+            MoneyValidation.Round2(posted?.Total ?? 0m),
+            posted?.Count ?? 0,
+            voided?.Count ?? 0);
+    }
+
     private async Task<IReadOnlyList<DashboardRecentActivityItem>> LoadRecentActivityAsync(
         CancellationToken cancellationToken)
     {
         const int take = DashboardDefaults.RecentActivityLimit;
-        var combined = new List<DashboardRecentActivityItem>(take * 7);
+        var combined = new List<DashboardRecentActivityItem>(take * 8);
 
         var recentSalesInvoices = await (
             from inv in _dbContext.SalesInvoices.AsNoTracking()
@@ -876,6 +906,31 @@ internal sealed class DashboardStore : IDashboardStore
             x.EntryDate,
             x.CreatedAtUtc,
             x.TotalDebit,
+            x.Status.ToString())));
+
+        var recentExpenses = await _dbContext.Expenses
+            .AsNoTracking()
+            .OrderByDescending(e => e.CreatedAtUtc)
+            .Take(take)
+            .Select(e => new
+            {
+                e.Id,
+                e.ExpenseNumber,
+                PartyName = e.Payee ?? e.Description,
+                e.ExpenseDate,
+                e.CreatedAtUtc,
+                e.Amount,
+                e.Status
+            })
+            .ToListAsync(cancellationToken);
+        combined.AddRange(recentExpenses.Select(x => new DashboardRecentActivityItem(
+            DashboardRecentActivityType.Expense,
+            x.Id,
+            x.ExpenseNumber,
+            x.PartyName,
+            x.ExpenseDate,
+            x.CreatedAtUtc,
+            x.Amount,
             x.Status.ToString())));
 
         return combined

@@ -43,7 +43,8 @@ public enum DashboardRecentActivityType
     PurchaseInvoice = 4,
     PurchaseReturn = 5,
     SupplierPayment = 6,
-    JournalEntry = 7
+    JournalEntry = 7,
+    Expense = 8
 }
 
 public sealed record DashboardResult<T>(
@@ -177,6 +178,11 @@ public sealed record DashboardOutOfStockItem(
     string? Color,
     decimal SellingPrice);
 
+public sealed record DashboardExpensesSummary(
+    decimal TotalPostedExpenses,
+    int PostedCount,
+    int VoidedCount);
+
 public sealed record DashboardSummaryResult(
     DateOnly FromDate,
     DateOnly ToDate,
@@ -190,7 +196,8 @@ public sealed record DashboardSummaryResult(
     IReadOnlyList<DashboardPaymentMethodItem> PaymentMethods,
     DashboardFinancialSnapshot Financial,
     IReadOnlyList<DashboardRecentActivityItem> RecentActivity,
-    IReadOnlyList<DashboardOutOfStockItem> OutOfStockItems);
+    IReadOnlyList<DashboardOutOfStockItem> OutOfStockItems,
+    DashboardExpensesSummary? Expenses = null);
 
 public interface IDashboardStore
 {

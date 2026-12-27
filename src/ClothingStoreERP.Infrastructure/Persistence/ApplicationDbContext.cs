@@ -1,5 +1,6 @@
 using ClothingStoreERP.Domain.Accounting;
 using ClothingStoreERP.Domain.Catalog;
+using ClothingStoreERP.Domain.Expenses;
 using ClothingStoreERP.Domain.Inventory;
 using ClothingStoreERP.Domain.Purchasing;
 using ClothingStoreERP.Domain.Sales;
@@ -101,6 +102,8 @@ public sealed class ApplicationDbContext : IdentityDbContext<ApplicationUser, Ap
     public DbSet<AccountingSettings> AccountingSettings => Set<AccountingSettings>();
 
     public DbSet<OpeningBalanceRecord> OpeningBalanceRecords => Set<OpeningBalanceRecord>();
+
+    public DbSet<Expense> Expenses => Set<Expense>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {

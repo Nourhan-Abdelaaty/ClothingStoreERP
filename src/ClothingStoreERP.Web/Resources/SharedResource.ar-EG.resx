@@ -5997,4 +5997,265 @@
   <data name="Inventory_Source_StockTransfer" xml:space="preserve">
     <value>تحويل مخزني</value>
   </data>
+  <data name="Expenses_Title" xml:space="preserve">
+    <value>المصروفات</value>
+  </data>
+  <data name="Expenses_Subtitle" xml:space="preserve">
+    <value>تسجيل ومتابعة مصروفات المحل اليومية مع الترحيل المحاسبي التلقائي.</value>
+  </data>
+  <data name="Expenses_CreateTitle" xml:space="preserve">
+    <value>تسجيل مصروف</value>
+  </data>
+  <data name="Expenses_CreateSubtitle" xml:space="preserve">
+    <value>إضافة مصروف تشغيلي يومي مدفوع فوراً نقدياً أو بتحويل بنكي أو فودافون كاش.</value>
+  </data>
+  <data name="Expenses_DetailsTitle" xml:space="preserve">
+    <value>تفاصيل المصروف</value>
+  </data>
+  <data name="Expenses_CreateButton" xml:space="preserve">
+    <value>تسجيل مصروف</value>
+  </data>
+  <data name="Expenses_SubmitCreate" xml:space="preserve">
+    <value>حفظ وترحيل المصروف</value>
+  </data>
+  <data name="Expenses_BackToList" xml:space="preserve">
+    <value>العودة إلى المصروفات</value>
+  </data>
+  <data name="Expenses_ManageCategories" xml:space="preserve">
+    <value>إدارة البنود (شجرة الحسابات)</value>
+  </data>
+  <data name="Expenses_Number" xml:space="preserve">
+    <value>رقم المصروف</value>
+  </data>
+  <data name="Expenses_Date" xml:space="preserve">
+    <value>تاريخ المصروف</value>
+  </data>
+  <data name="Expenses_Category" xml:space="preserve">
+    <value>البند</value>
+  </data>
+  <data name="Expenses_SelectCategory" xml:space="preserve">
+    <value>اختر بند المصروف...</value>
+  </data>
+  <data name="Expenses_Amount" xml:space="preserve">
+    <value>المبلغ</value>
+  </data>
+  <data name="Expenses_PaymentMethod" xml:space="preserve">
+    <value>طريقة الدفع</value>
+  </data>
+  <data name="Expenses_PaymentMethod_Cash" xml:space="preserve">
+    <value>نقدي</value>
+  </data>
+  <data name="Expenses_PaymentMethod_BankTransfer" xml:space="preserve">
+    <value>تحويل بنكي</value>
+  </data>
+  <data name="Expenses_PaymentMethod_VodafoneCash" xml:space="preserve">
+    <value>فودافون كاش</value>
+  </data>
+  <data name="Expenses_Status" xml:space="preserve">
+    <value>الحالة</value>
+  </data>
+  <data name="Expenses_Status_Posted" xml:space="preserve">
+    <value>مُرحّل</value>
+  </data>
+  <data name="Expenses_Status_Voided" xml:space="preserve">
+    <value>ملغى</value>
+  </data>
+  <data name="Expenses_Payee" xml:space="preserve">
+    <value>الجهة / المستفيد</value>
+  </data>
+  <data name="Expenses_PayeePlaceholder" xml:space="preserve">
+    <value>مثال: مالك المحل، شركة الكهرباء، سائق النقل</value>
+  </data>
+  <data name="Expenses_Description" xml:space="preserve">
+    <value>البيان</value>
+  </data>
+  <data name="Expenses_DescriptionPlaceholder" xml:space="preserve">
+    <value>مثال: إيجار المحل لشهر ديسمبر 2026</value>
+  </data>
+  <data name="Expenses_ReferenceNumber" xml:space="preserve">
+    <value>رقم الإيصال / المرجع</value>
+  </data>
+  <data name="Expenses_ReferencePlaceholder" xml:space="preserve">
+    <value>رقم إيصال أو فاتورة اختياري</value>
+  </data>
+  <data name="Expenses_Notes" xml:space="preserve">
+    <value>ملاحظات</value>
+  </data>
+  <data name="Expenses_NotesPlaceholder" xml:space="preserve">
+    <value>تفاصيل إضافية اختيارية</value>
+  </data>
+  <data name="Expenses_SearchPlaceholder" xml:space="preserve">
+    <value>رقم المصروف، المستفيد، البيان، المرجع...</value>
+  </data>
+  <data name="Expenses_Empty" xml:space="preserve">
+    <value>لا توجد مصروفات مطابقة للبحث الحالي.</value>
+  </data>
+  <data name="Expenses_PaginationAriaLabel" xml:space="preserve">
+    <value>التنقل بين صفحات المصروفات</value>
+  </data>
+  <data name="Expenses_Summary_TotalPosted" xml:space="preserve">
+    <value>إجمالي المصروفات المُرحّلة</value>
+  </data>
+  <data name="Expenses_Summary_PostedCountMeta" xml:space="preserve">
+    <value>{0} مصروف مُرحّل</value>
+  </data>
+  <data name="Expenses_Summary_TotalRecords" xml:space="preserve">
+    <value>عدد السجلات المطابقة</value>
+  </data>
+  <data name="Expenses_Summary_VoidedCountMeta" xml:space="preserve">
+    <value>{0} ملغى</value>
+  </data>
+  <data name="Expenses_Summary_TopCategories" xml:space="preserve">
+    <value>أعلى بنود المصروفات</value>
+  </data>
+  <data name="Expenses_Summary_NoBreakdown" xml:space="preserve">
+    <value>لا توجد مصروفات مُرحّلة في الفلتر المحدد.</value>
+  </data>
+  <data name="Expenses_NoCategoriesWarning" xml:space="preserve">
+    <value>لا توجد حسابات مصروفات تشغيلية فعالة تحت الحساب 5300. يرجى إضافة حساب فرعي واحد على الأقل تحت المصروفات التشغيلية (5300) أولاً.</value>
+  </data>
+  <data name="Expenses_AccountingImpactTitle" xml:space="preserve">
+    <value>الأثر المحاسبي</value>
+  </data>
+  <data name="Expenses_AccountingImpactBody" xml:space="preserve">
+    <value>حفظ هذا المصروف يقوم بإنشاء وترحيل قيد يومية متوازن فوراً داخل فترة محاسبية مفتوحة:</value>
+  </data>
+  <data name="Expenses_AccountingImpact_Debit" xml:space="preserve">
+    <value>مدين: حساب المصروف التشغيلي المختار (53xx)</value>
+  </data>
+  <data name="Expenses_AccountingImpact_Credit" xml:space="preserve">
+    <value>دائن: النقدية (1110) أو البنك (1111) أو فودافون كاش (1112)</value>
+  </data>
+  <data name="Expenses_AccountingImpact_Report" xml:space="preserve">
+    <value>ينعكس تلقائياً في قائمة الدخل والتدفقات النقدية.</value>
+  </data>
+  <data name="Expenses_AuditInfoTitle" xml:space="preserve">
+    <value>بيانات المراجعة ورابط القيد</value>
+  </data>
+  <data name="Expenses_CreatedBy" xml:space="preserve">
+    <value>سُجّل بواسطة</value>
+  </data>
+  <data name="Expenses_CreatedAt" xml:space="preserve">
+    <value>تاريخ التسجيل</value>
+  </data>
+  <data name="Expenses_JournalEntry" xml:space="preserve">
+    <value>القيد المحاسبي</value>
+  </data>
+  <data name="Expenses_ReversalJournalEntry" xml:space="preserve">
+    <value>قيد العكس</value>
+  </data>
+  <data name="Expenses_VoidButton" xml:space="preserve">
+    <value>إلغاء المصروف</value>
+  </data>
+  <data name="Expenses_VoidModalTitle" xml:space="preserve">
+    <value>إلغاء المصروف</value>
+  </data>
+  <data name="Expenses_VoidModalBody" xml:space="preserve">
+    <value>الإلغاء يحول حالة المصروف إلى ملغى وينشئ قيداً عكسياً تلقائياً بتاريخ اليوم في فترة محاسبية مفتوحة. يظل السجل محفوظاً لأغراض المراجعة.</value>
+  </data>
+  <data name="Expenses_VoidReason" xml:space="preserve">
+    <value>سبب الإلغاء</value>
+  </data>
+  <data name="Expenses_VoidReasonPlaceholder" xml:space="preserve">
+    <value>اكتب سبب إلغاء هذا المصروف...</value>
+  </data>
+  <data name="Expenses_ConfirmVoid" xml:space="preserve">
+    <value>تأكيد الإلغاء</value>
+  </data>
+  <data name="Expenses_VoidedBannerTitle" xml:space="preserve">
+    <value>تم إلغاء هذا المصروف وعكس قيده في الأستاذ العام.</value>
+  </data>
+  <data name="Expenses_CreatedSuccess" xml:space="preserve">
+    <value>تم تسجيل المصروف وترحيله محاسبياً بنجاح.</value>
+  </data>
+  <data name="Expenses_VoidedSuccess" xml:space="preserve">
+    <value>تم إلغاء المصروف وترحيل قيد العكس بنجاح.</value>
+  </data>
+  <data name="Expenses_Error_InvalidDate" xml:space="preserve">
+    <value>يرجى إدخال تاريخ مصروف صالح.</value>
+  </data>
+  <data name="Expenses_Error_ExpenseCategoryRequired" xml:space="preserve">
+    <value>يرجى اختيار بند المصروف.</value>
+  </data>
+  <data name="Expenses_Error_InvalidAmount" xml:space="preserve">
+    <value>يجب أن يكون المبلغ أكبر من صفر وبحد أقصى رقمين عشريين.</value>
+  </data>
+  <data name="Expenses_Error_InvalidPaymentMethod" xml:space="preserve">
+    <value>يرجى اختيار طريقة دفع صالحة.</value>
+  </data>
+  <data name="Expenses_Error_DescriptionRequired" xml:space="preserve">
+    <value>يرجى إدخال بيان المصروف.</value>
+  </data>
+  <data name="Expenses_Error_DescriptionTooLong" xml:space="preserve">
+    <value>البيان لا يمكن أن يتجاوز 500 حرف.</value>
+  </data>
+  <data name="Expenses_Error_PayeeTooLong" xml:space="preserve">
+    <value>اسم المستفيد لا يمكن أن يتجاوز 200 حرف.</value>
+  </data>
+  <data name="Expenses_Error_ReferenceNumberTooLong" xml:space="preserve">
+    <value>رقم المرجع لا يمكن أن يتجاوز 100 حرف.</value>
+  </data>
+  <data name="Expenses_Error_NotesTooLong" xml:space="preserve">
+    <value>الملاحظات لا يمكن أن تتجاوز 1000 حرف.</value>
+  </data>
+  <data name="Expenses_Error_VoidReasonRequired" xml:space="preserve">
+    <value>يرجى كتابة سبب إلغاء هذا المصروف.</value>
+  </data>
+  <data name="Expenses_Error_VoidReasonTooLong" xml:space="preserve">
+    <value>سبب الإلغاء لا يمكن أن يتجاوز 500 حرف.</value>
+  </data>
+  <data name="Expenses_Error_ExpenseNotFound" xml:space="preserve">
+    <value>لم يتم العثور على المصروف المطلوب.</value>
+  </data>
+  <data name="Expenses_Error_ExpenseAlreadyVoided" xml:space="preserve">
+    <value>تم إلغاء هذا المصروف بالفعل.</value>
+  </data>
+  <data name="Expenses_Error_DuplicateExpense" xml:space="preserve">
+    <value>تم رصد قيد مصروف مكرر. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Expenses_Error_OperatingExpensesGroupMissing" xml:space="preserve">
+    <value>حساب المصروفات التشغيلية الرئيسي (5300) غير موجود في شجرة الحسابات.</value>
+  </data>
+  <data name="Expenses_Error_ExpenseAccountInvalid" xml:space="preserve">
+    <value>يجب أن يكون الحساب المختار حساب مصروفات تشغيلية فعالاً وقابلاً للترحيل تحت 5300.</value>
+  </data>
+  <data name="Expenses_Error_PeriodClosed" xml:space="preserve">
+    <value>الفترة المحاسبية لهذا التاريخ مغلقة. يرجى فتح الفترة أو اختيار تاريخ داخل فترة مفتوحة.</value>
+  </data>
+  <data name="Expenses_Error_AnnualPeriodClosed" xml:space="preserve">
+    <value>الفترة المحاسبية السنوية لهذا العام مغلقة.</value>
+  </data>
+  <data name="Expenses_Error_PeriodNotFound" xml:space="preserve">
+    <value>لا توجد فترة محاسبية للتاريخ المحدد.</value>
+  </data>
+  <data name="Expenses_Error_BeforeCutoverDate" xml:space="preserve">
+    <value>التاريخ المحدد يسبق تاريخ القطع المحاسبي.</value>
+  </data>
+  <data name="Expenses_Error_CutoverDateNotConfigured" xml:space="preserve">
+    <value>لم يتم ضبط تاريخ القطع المحاسبي بعد. يرجى إكمال إعداد المحاسبة أولاً.</value>
+  </data>
+  <data name="Expenses_Error_AccountMappingMissing" xml:space="preserve">
+    <value>ربط حساب طريقة الدفع مفقود في إعدادات المحاسبة.</value>
+  </data>
+  <data name="Expenses_Error_ExpensePersistenceFailure" xml:space="preserve">
+    <value>حدث خطأ غير متوقع أثناء معالجة المصروف. يرجى المحاولة مرة أخرى.</value>
+  </data>
+  <data name="Dashboard_Kpi_Expenses" xml:space="preserve">
+    <value>المصروفات التشغيلية</value>
+  </data>
+  <data name="Dashboard_Kpi_ExpensesMeta" xml:space="preserve">
+    <value>{0} مصروف مُرحّل</value>
+  </data>
+  <data name="Dashboard_ActivityType_Expense" xml:space="preserve">
+    <value>مصروف</value>
+  </data>
+  <data name="Accounting_HeaderDesc_Expense" xml:space="preserve">
+    <value>مصروف {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_ExpenseVia" xml:space="preserve">
+    <value>مصروف {0} مدفوع عبر {1}</value>
+  </data>
+  <data name="Accounting_LineDesc_ExpenseCategory" xml:space="preserve">
+    <value>مصروف {0} - {1}</value>
+  </data>
 </root>

@@ -5997,4 +5997,265 @@
   <data name="Inventory_Source_StockTransfer" xml:space="preserve">
     <value>Stock Transfer</value>
   </data>
+  <data name="Expenses_Title" xml:space="preserve">
+    <value>Expenses</value>
+  </data>
+  <data name="Expenses_Subtitle" xml:space="preserve">
+    <value>Record and track daily store operating expenses with automatic accounting entries.</value>
+  </data>
+  <data name="Expenses_CreateTitle" xml:space="preserve">
+    <value>Record Expense</value>
+  </data>
+  <data name="Expenses_CreateSubtitle" xml:space="preserve">
+    <value>Add a daily operating expense paid immediately from cash, bank, or Vodafone Cash.</value>
+  </data>
+  <data name="Expenses_DetailsTitle" xml:space="preserve">
+    <value>Expense Details</value>
+  </data>
+  <data name="Expenses_CreateButton" xml:space="preserve">
+    <value>Record Expense</value>
+  </data>
+  <data name="Expenses_SubmitCreate" xml:space="preserve">
+    <value>Save &amp; Post Expense</value>
+  </data>
+  <data name="Expenses_BackToList" xml:space="preserve">
+    <value>Back to Expenses</value>
+  </data>
+  <data name="Expenses_ManageCategories" xml:space="preserve">
+    <value>Manage Categories (Chart of Accounts)</value>
+  </data>
+  <data name="Expenses_Number" xml:space="preserve">
+    <value>Expense #</value>
+  </data>
+  <data name="Expenses_Date" xml:space="preserve">
+    <value>Expense Date</value>
+  </data>
+  <data name="Expenses_Category" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="Expenses_SelectCategory" xml:space="preserve">
+    <value>Select expense category...</value>
+  </data>
+  <data name="Expenses_Amount" xml:space="preserve">
+    <value>Amount</value>
+  </data>
+  <data name="Expenses_PaymentMethod" xml:space="preserve">
+    <value>Payment Method</value>
+  </data>
+  <data name="Expenses_PaymentMethod_Cash" xml:space="preserve">
+    <value>Cash</value>
+  </data>
+  <data name="Expenses_PaymentMethod_BankTransfer" xml:space="preserve">
+    <value>Bank Transfer</value>
+  </data>
+  <data name="Expenses_PaymentMethod_VodafoneCash" xml:space="preserve">
+    <value>Vodafone Cash</value>
+  </data>
+  <data name="Expenses_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Expenses_Status_Posted" xml:space="preserve">
+    <value>Posted</value>
+  </data>
+  <data name="Expenses_Status_Voided" xml:space="preserve">
+    <value>Voided</value>
+  </data>
+  <data name="Expenses_Payee" xml:space="preserve">
+    <value>Payee</value>
+  </data>
+  <data name="Expenses_PayeePlaceholder" xml:space="preserve">
+    <value>e.g. Landlord, Electricity Company, Courier</value>
+  </data>
+  <data name="Expenses_Description" xml:space="preserve">
+    <value>Description</value>
+  </data>
+  <data name="Expenses_DescriptionPlaceholder" xml:space="preserve">
+    <value>e.g. Store rent for December 2026</value>
+  </data>
+  <data name="Expenses_ReferenceNumber" xml:space="preserve">
+    <value>Receipt / Ref #</value>
+  </data>
+  <data name="Expenses_ReferencePlaceholder" xml:space="preserve">
+    <value>Optional receipt or bill number</value>
+  </data>
+  <data name="Expenses_Notes" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="Expenses_NotesPlaceholder" xml:space="preserve">
+    <value>Optional additional details</value>
+  </data>
+  <data name="Expenses_SearchPlaceholder" xml:space="preserve">
+    <value>Expense #, payee, description, ref...</value>
+  </data>
+  <data name="Expenses_Empty" xml:space="preserve">
+    <value>No expenses found matching the current filters.</value>
+  </data>
+  <data name="Expenses_PaginationAriaLabel" xml:space="preserve">
+    <value>Expenses pagination</value>
+  </data>
+  <data name="Expenses_Summary_TotalPosted" xml:space="preserve">
+    <value>Total Posted Expenses</value>
+  </data>
+  <data name="Expenses_Summary_PostedCountMeta" xml:space="preserve">
+    <value>{0} posted expense(s)</value>
+  </data>
+  <data name="Expenses_Summary_TotalRecords" xml:space="preserve">
+    <value>Matching Records</value>
+  </data>
+  <data name="Expenses_Summary_VoidedCountMeta" xml:space="preserve">
+    <value>{0} voided</value>
+  </data>
+  <data name="Expenses_Summary_TopCategories" xml:space="preserve">
+    <value>Top Expense Categories</value>
+  </data>
+  <data name="Expenses_Summary_NoBreakdown" xml:space="preserve">
+    <value>No posted expenses in the selected filter.</value>
+  </data>
+  <data name="Expenses_NoCategoriesWarning" xml:space="preserve">
+    <value>No active operating expense accounts were found under account 5300. Please add at least one sub-account under Operating Expenses (5300) first.</value>
+  </data>
+  <data name="Expenses_AccountingImpactTitle" xml:space="preserve">
+    <value>Accounting Impact</value>
+  </data>
+  <data name="Expenses_AccountingImpactBody" xml:space="preserve">
+    <value>Saving this expense posts a balanced journal entry immediately inside an open accounting period:</value>
+  </data>
+  <data name="Expenses_AccountingImpact_Debit" xml:space="preserve">
+    <value>Debit: Selected Operating Expense account (53xx)</value>
+  </data>
+  <data name="Expenses_AccountingImpact_Credit" xml:space="preserve">
+    <value>Credit: Cash (1110), Bank (1111), or Vodafone Cash (1112)</value>
+  </data>
+  <data name="Expenses_AccountingImpact_Report" xml:space="preserve">
+    <value>Automatically reflected in Income Statement and Cash Flow reports.</value>
+  </data>
+  <data name="Expenses_AuditInfoTitle" xml:space="preserve">
+    <value>Audit &amp; Journal Link</value>
+  </data>
+  <data name="Expenses_CreatedBy" xml:space="preserve">
+    <value>Recorded By</value>
+  </data>
+  <data name="Expenses_CreatedAt" xml:space="preserve">
+    <value>Recorded At</value>
+  </data>
+  <data name="Expenses_JournalEntry" xml:space="preserve">
+    <value>Journal Entry</value>
+  </data>
+  <data name="Expenses_ReversalJournalEntry" xml:space="preserve">
+    <value>Reversal Entry</value>
+  </data>
+  <data name="Expenses_VoidButton" xml:space="preserve">
+    <value>Void Expense</value>
+  </data>
+  <data name="Expenses_VoidModalTitle" xml:space="preserve">
+    <value>Void Expense</value>
+  </data>
+  <data name="Expenses_VoidModalBody" xml:space="preserve">
+    <value>Voiding marks this expense as cancelled and posts an automatic reversing journal entry dated today in an open accounting period. The record will remain for audit history.</value>
+  </data>
+  <data name="Expenses_VoidReason" xml:space="preserve">
+    <value>Void Reason</value>
+  </data>
+  <data name="Expenses_VoidReasonPlaceholder" xml:space="preserve">
+    <value>Explain why this expense is being voided...</value>
+  </data>
+  <data name="Expenses_ConfirmVoid" xml:space="preserve">
+    <value>Confirm Void</value>
+  </data>
+  <data name="Expenses_VoidedBannerTitle" xml:space="preserve">
+    <value>This expense has been voided and reversed in the General Ledger.</value>
+  </data>
+  <data name="Expenses_CreatedSuccess" xml:space="preserve">
+    <value>Expense recorded and posted to accounting successfully.</value>
+  </data>
+  <data name="Expenses_VoidedSuccess" xml:space="preserve">
+    <value>Expense voided and reversing journal entry posted successfully.</value>
+  </data>
+  <data name="Expenses_Error_InvalidDate" xml:space="preserve">
+    <value>Please enter a valid expense date.</value>
+  </data>
+  <data name="Expenses_Error_ExpenseCategoryRequired" xml:space="preserve">
+    <value>Please select an expense category.</value>
+  </data>
+  <data name="Expenses_Error_InvalidAmount" xml:space="preserve">
+    <value>Amount must be greater than zero with at most 2 decimal places.</value>
+  </data>
+  <data name="Expenses_Error_InvalidPaymentMethod" xml:space="preserve">
+    <value>Please select a valid payment method.</value>
+  </data>
+  <data name="Expenses_Error_DescriptionRequired" xml:space="preserve">
+    <value>Please enter a description for the expense.</value>
+  </data>
+  <data name="Expenses_Error_DescriptionTooLong" xml:space="preserve">
+    <value>Description cannot exceed 500 characters.</value>
+  </data>
+  <data name="Expenses_Error_PayeeTooLong" xml:space="preserve">
+    <value>Payee cannot exceed 200 characters.</value>
+  </data>
+  <data name="Expenses_Error_ReferenceNumberTooLong" xml:space="preserve">
+    <value>Reference number cannot exceed 100 characters.</value>
+  </data>
+  <data name="Expenses_Error_NotesTooLong" xml:space="preserve">
+    <value>Notes cannot exceed 1000 characters.</value>
+  </data>
+  <data name="Expenses_Error_VoidReasonRequired" xml:space="preserve">
+    <value>Please provide a reason for voiding this expense.</value>
+  </data>
+  <data name="Expenses_Error_VoidReasonTooLong" xml:space="preserve">
+    <value>Void reason cannot exceed 500 characters.</value>
+  </data>
+  <data name="Expenses_Error_ExpenseNotFound" xml:space="preserve">
+    <value>The requested expense was not found.</value>
+  </data>
+  <data name="Expenses_Error_ExpenseAlreadyVoided" xml:space="preserve">
+    <value>This expense has already been voided.</value>
+  </data>
+  <data name="Expenses_Error_DuplicateExpense" xml:space="preserve">
+    <value>A duplicate expense entry was detected. Please try again.</value>
+  </data>
+  <data name="Expenses_Error_OperatingExpensesGroupMissing" xml:space="preserve">
+    <value>Operating Expenses parent account (5300) is missing in the Chart of Accounts.</value>
+  </data>
+  <data name="Expenses_Error_ExpenseAccountInvalid" xml:space="preserve">
+    <value>Selected account must be an active, postable Operating Expense account under 5300.</value>
+  </data>
+  <data name="Expenses_Error_PeriodClosed" xml:space="preserve">
+    <value>The accounting period for this date is closed. Please open the period or choose an open date.</value>
+  </data>
+  <data name="Expenses_Error_AnnualPeriodClosed" xml:space="preserve">
+    <value>The annual accounting period for this year is closed.</value>
+  </data>
+  <data name="Expenses_Error_PeriodNotFound" xml:space="preserve">
+    <value>No accounting period exists for the selected date.</value>
+  </data>
+  <data name="Expenses_Error_BeforeCutoverDate" xml:space="preserve">
+    <value>The selected date is before the accounting cutover date.</value>
+  </data>
+  <data name="Expenses_Error_CutoverDateNotConfigured" xml:space="preserve">
+    <value>Accounting cutover date is not configured yet. Please complete accounting setup first.</value>
+  </data>
+  <data name="Expenses_Error_AccountMappingMissing" xml:space="preserve">
+    <value>Required payment account mapping is missing in Accounting settings.</value>
+  </data>
+  <data name="Expenses_Error_ExpensePersistenceFailure" xml:space="preserve">
+    <value>An unexpected error occurred while processing the expense. Please try again.</value>
+  </data>
+  <data name="Dashboard_Kpi_Expenses" xml:space="preserve">
+    <value>Operating Expenses</value>
+  </data>
+  <data name="Dashboard_Kpi_ExpensesMeta" xml:space="preserve">
+    <value>{0} posted expense(s)</value>
+  </data>
+  <data name="Dashboard_ActivityType_Expense" xml:space="preserve">
+    <value>Expense</value>
+  </data>
+  <data name="Accounting_HeaderDesc_Expense" xml:space="preserve">
+    <value>Expense {0}</value>
+  </data>
+  <data name="Accounting_LineDesc_ExpenseVia" xml:space="preserve">
+    <value>Expense {0} paid via {1}</value>
+  </data>
+  <data name="Accounting_LineDesc_ExpenseCategory" xml:space="preserve">
+    <value>Expense {0} - {1}</value>
+  </data>
 </root>

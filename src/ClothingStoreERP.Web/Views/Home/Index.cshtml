@@ -129,9 +129,9 @@
     }
 
     <!-- Row 1: Primary Executive KPIs -->
-    <div class="row g-3 mb-4">
-        <div class="col-12 col-sm-6 col-xl-3">
-            <article class="dash-kpi dash-kpi-primary">
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xl-5 g-3 mb-4">
+        <div class="col">
+            <article class="dash-kpi dash-kpi-primary h-100">
                 <div class="dash-kpi-top">
                     <span class="dash-kpi-label">@Localizer["Dashboard_Kpi_NetSales"]</span>
                     <span class="dash-kpi-icon is-navy" aria-hidden="true">
@@ -154,8 +154,8 @@
             </article>
         </div>
 
-        <div class="col-12 col-sm-6 col-xl-3">
-            <article class="dash-kpi">
+        <div class="col">
+            <article class="dash-kpi h-100">
                 <div class="dash-kpi-top">
                     <span class="dash-kpi-label">@Localizer["Dashboard_Kpi_NetPurchases"]</span>
                     <span class="dash-kpi-icon is-terracotta" aria-hidden="true">
@@ -178,8 +178,38 @@
             </article>
         </div>
 
-        <div class="col-12 col-sm-6 col-xl-3">
-            <a class="dash-kpi dash-kpi-link" asp-controller="Sales" asp-action="Customers">
+        <div class="col">
+            @{
+                var expTotal = s.Expenses?.TotalPostedExpenses ?? 0m;
+                var expCount = s.Expenses?.PostedCount ?? 0;
+            }
+            <a class="dash-kpi dash-kpi-link h-100"
+               asp-controller="Expenses"
+               asp-action="Index"
+               asp-route-FromDate="@fromDateIso"
+               asp-route-ToDate="@toDateIso"
+               asp-route-Status="Posted">
+                <div class="dash-kpi-top">
+                    <span class="dash-kpi-label">@Localizer["Dashboard_Kpi_Expenses"]</span>
+                    <span class="dash-kpi-icon is-terracotta" aria-hidden="true">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                            <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1-2-1Z" />
+                            <path d="M14 8H8M16 12H8M13 16H8" />
+                        </svg>
+                    </span>
+                </div>
+                <div class="dash-kpi-value">
+                    <span dir="ltr">@expTotal.ToString("N2", numberFormat)</span>
+                    <span class="dash-kpi-unit">@currency</span>
+                </div>
+                <div class="dash-kpi-meta">
+                    <span>@string.Format(Localizer["Dashboard_Kpi_ExpensesMeta"].Value, expCount.ToString("N0", numberFormat))</span>
+                </div>
+            </a>
+        </div>
+
+        <div class="col">
+            <a class="dash-kpi dash-kpi-link h-100" asp-controller="Sales" asp-action="Customers">
                 <div class="dash-kpi-top">
                     <span class="dash-kpi-label">@Localizer["Dashboard_Kpi_Receivables"]</span>
                     <span class="dash-kpi-icon is-teal" aria-hidden="true">
@@ -199,8 +229,8 @@
             </a>
         </div>
 
-        <div class="col-12 col-sm-6 col-xl-3">
-            <a class="dash-kpi dash-kpi-link" asp-controller="Purchasing" asp-action="Suppliers">
+        <div class="col">
+            <a class="dash-kpi dash-kpi-link h-100" asp-controller="Purchasing" asp-action="Suppliers">
                 <div class="dash-kpi-top">
                     <span class="dash-kpi-label">@Localizer["Dashboard_Kpi_Payables"]</span>
                     <span class="dash-kpi-icon is-neutral" aria-hidden="true">
@@ -746,6 +776,7 @@
                                         DashboardRecentActivityType.SalesReturn => ("Sales", "ReturnDetails"),
                                         DashboardRecentActivityType.PurchaseInvoice or DashboardRecentActivityType.SupplierPayment => ("Purchasing", "InvoiceDetails"),
                                         DashboardRecentActivityType.PurchaseReturn => ("Purchasing", "ReturnDetails"),
+                                        DashboardRecentActivityType.Expense => ("Expenses", "Details"),
                                         _ => ("Accounting", "JournalEntryDetails")
                                     };
                                     var partyDisplay = string.IsNullOrWhiteSpace(item.PartyName)

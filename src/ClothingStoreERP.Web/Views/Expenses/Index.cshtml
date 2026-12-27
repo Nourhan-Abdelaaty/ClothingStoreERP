@@ -1,0 +1,266 @@
+@using System.Globalization
+@model ExpenseSearchViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Expenses_Title"];
+    var isArabic = CultureInfo.CurrentUICulture.Name == "ar-EG";
+    var numberFormat = CultureInfo.InvariantCulture;
+    var currency = Localizer["Common_CurrencyEGP"].Value;
+
+    var routeValues = new List<KeyValuePair<string, string?>>
+    {
+        new("SearchTerm", Model.SearchTerm),
+        new("ExpenseAccountId", Model.ExpenseAccountId?.ToString()),
+        new("PaymentMethod", Model.PaymentMethod?.ToString()),
+        new("Status", Model.Status?.ToString()),
+        new("FromDate", PaginationViewModel.FormatDate(Model.FromDate)),
+        new("ToDate", PaginationViewModel.FormatDate(Model.ToDate))
+    };
+
+    var pagination = PaginationViewModel.Create(
+        controller: "Expenses",
+        action: "Index",
+        pageNumber: Model.Results.PageNumber,
+        pageSize: Model.Results.PageSize,
+        totalCount: Model.Results.TotalCount,
+        routeValues: routeValues,
+        ariaLabel: Localizer["Expenses_PaginationAriaLabel"].Value);
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Expenses_Title"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Expenses_Title"]</h1>
+            <p class="erp-page-subtitle">@Localizer["Expenses_Subtitle"]</p>
+        </div>
+        <div class="erp-page-actions d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary" asp-controller="Accounting" asp-action="Accounts">@Localizer["Expenses_ManageCategories"]</a>
+            <a class="btn btn-primary d-inline-flex align-items-center gap-2" asp-controller="Expenses" asp-action="Create">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M12 5v14M5 12h14" />
+                </svg>
+                <span>@Localizer["Expenses_CreateButton"]</span>
+            </a>
+        </div>
+    </div>
+</header>
+
+<partial name="_ExpensesAlerts" />
+
+@if (!ViewData.ModelState.IsValid)
+{
+    <div class="alert alert-danger erp-alert" role="alert">
+        <div asp-validation-summary="All" class="mb-0"></div>
+    </div>
+}
+
+<!-- Summary KPIs -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-4">
+        <article class="dash-kpi dash-kpi-primary h-100">
+            <div class="dash-kpi-top">
+                <span class="dash-kpi-label">@Localizer["Expenses_Summary_TotalPosted"]</span>
+                <span class="dash-kpi-icon is-terracotta" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                        <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+                        <path d="M14 8H8M16 12H8M13 16H8" />
+                    </svg>
+                </span>
+            </div>
+            <div class="dash-kpi-value">
+                <span dir="ltr">@Model.Results.TotalPostedAmount.ToString("N2", numberFormat)</span>
+                <span class="dash-kpi-unit">@currency</span>
+            </div>
+            <div class="dash-kpi-meta">
+                <span>@string.Format(Localizer["Expenses_Summary_PostedCountMeta"].Value, Model.Results.PostedCount.ToString("N0", numberFormat))</span>
+            </div>
+        </article>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-4">
+        <article class="dash-kpi h-100">
+            <div class="dash-kpi-top">
+                <span class="dash-kpi-label">@Localizer["Expenses_Summary_TotalRecords"]</span>
+                <span class="dash-kpi-icon is-navy" aria-hidden="true">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                        <line x1="8" y1="6" x2="21" y2="6" /><line x1="8" y1="12" x2="21" y2="12" /><line x1="8" y1="18" x2="21" y2="18" />
+                        <line x1="3" y1="6" x2="3.01" y2="6" /><line x1="3" y1="12" x2="3.01" y2="12" /><line x1="3" y1="18" x2="3.01" y2="18" />
+                    </svg>
+                </span>
+            </div>
+            <div class="dash-kpi-value">
+                <span dir="ltr">@Model.Results.TotalCount.ToString("N0", numberFormat)</span>
+            </div>
+            <div class="dash-kpi-meta">
+                <span>@string.Format(Localizer["Expenses_Summary_VoidedCountMeta"].Value, Model.Results.VoidedCount.ToString("N0", numberFormat))</span>
+            </div>
+        </article>
+    </div>
+
+    <div class="col-12 col-xl-4">
+        <article class="dash-kpi h-100">
+            <div class="dash-kpi-top">
+                <span class="dash-kpi-label">@Localizer["Expenses_Summary_TopCategories"]</span>
+            </div>
+            @if (Model.Results.CategoryBreakdown.Count == 0)
+            {
+                <p class="small text-muted mb-0 mt-2">@Localizer["Expenses_Summary_NoBreakdown"]</p>
+            }
+            else
+            {
+                <div class="d-flex flex-column gap-1 mt-2">
+                    @foreach (var cat in Model.Results.CategoryBreakdown.Take(3))
+                    {
+                        var catName = isArabic ? cat.AccountNameAr : cat.AccountNameEn;
+                        <div class="d-flex justify-content-between align-items-center small">
+                            <span class="text-truncate" title="@($"{cat.AccountCode} - {catName}")">@catName</span>
+                            <strong class="text-nowrap ms-2" dir="ltr">@cat.TotalAmount.ToString("N2", numberFormat) @currency</strong>
+                        </div>
+                    }
+                </div>
+            }
+        </article>
+    </div>
+</div>
+
+<!-- Filter Panel -->
+<form asp-controller="Expenses" asp-action="Index" method="get" class="erp-filter-panel mb-4">
+    <div class="erp-filter-primary">
+        <div class="row g-3 align-items-end">
+            <div class="col-12 col-md-3">
+                <label asp-for="SearchTerm" class="form-label">@Localizer["Common_Search"]</label>
+                <input asp-for="SearchTerm" class="form-control" placeholder="@Localizer["Expenses_SearchPlaceholder"]" />
+            </div>
+            <div class="col-12 col-md-3">
+                <label asp-for="ExpenseAccountId" class="form-label">@Localizer["Expenses_Category"]</label>
+                <select asp-for="ExpenseAccountId" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    @foreach (var cat in Model.Categories)
+                    {
+                        var label = isArabic ? $"{cat.Code} - {cat.NameAr}" : $"{cat.Code} - {cat.NameEn}";
+                        <option value="@cat.Id">@label</option>
+                    }
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label asp-for="PaymentMethod" class="form-label">@Localizer["Expenses_PaymentMethod"]</label>
+                <select asp-for="PaymentMethod" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    <option value="@ExpensePaymentMethod.Cash">@Localizer["Expenses_PaymentMethod_Cash"]</option>
+                    <option value="@ExpensePaymentMethod.BankTransfer">@Localizer["Expenses_PaymentMethod_BankTransfer"]</option>
+                    <option value="@ExpensePaymentMethod.VodafoneCash">@Localizer["Expenses_PaymentMethod_VodafoneCash"]</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label asp-for="Status" class="form-label">@Localizer["Expenses_Status"]</label>
+                <select asp-for="Status" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    <option value="@ExpenseStatus.Posted">@Localizer["Expenses_Status_Posted"]</option>
+                    <option value="@ExpenseStatus.Voided">@Localizer["Expenses_Status_Voided"]</option>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label asp-for="FromDate" class="form-label">@Localizer["Common_FromDate"]</label>
+                <input asp-for="FromDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-6 col-md-2">
+                <label asp-for="ToDate" class="form-label">@Localizer["Common_ToDate"]</label>
+                <input asp-for="ToDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-12 col-md-4 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
+                <a class="btn btn-outline-secondary" asp-controller="Expenses" asp-action="Index">@Localizer["Common_Clear"]</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<!-- Results Table -->
+<div class="card erp-card">
+    <div class="table-responsive">
+        <table class="table erp-table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col" class="erp-col-code">@Localizer["Expenses_Number"]</th>
+                    <th scope="col" class="erp-col-date">@Localizer["Expenses_Date"]</th>
+                    <th scope="col">@Localizer["Expenses_Category"]</th>
+                    <th scope="col">@Localizer["Expenses_Description"]</th>
+                    <th scope="col">@Localizer["Expenses_Payee"]</th>
+                    <th scope="col">@Localizer["Expenses_PaymentMethod"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Expenses_Amount"]</th>
+                    <th scope="col" class="erp-col-status">@Localizer["Expenses_Status"]</th>
+                    <th scope="col" class="erp-col-actions">@Localizer["Common_Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Results.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="9" class="text-center text-muted py-5">
+                            <p class="mb-2">@Localizer["Expenses_Empty"]</p>
+                            <a class="btn btn-sm btn-primary" asp-controller="Expenses" asp-action="Create">@Localizer["Expenses_CreateButton"]</a>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var item in Model.Results.Items)
+                    {
+                        var categoryName = isArabic ? item.AccountNameAr : item.AccountNameEn;
+                        <tr>
+                            <td class="erp-col-code fw-semibold" dir="ltr">
+                                <a asp-controller="Expenses" asp-action="Details" asp-route-id="@item.Id">@item.ExpenseNumber</a>
+                            </td>
+                            <td class="erp-col-date" dir="ltr">@item.ExpenseDate.ToString("yyyy-MM-dd", numberFormat)</td>
+                            <td class="text-nowrap">
+                                <span class="badge bg-light text-dark border me-1" dir="ltr">@item.AccountCode</span>
+                                <span>@categoryName</span>
+                            </td>
+                            <td dir="auto">
+                                <div class="text-truncate" style="max-width: 240px;" title="@item.Description">@item.Description</div>
+                                @if (!string.IsNullOrWhiteSpace(item.ReferenceNumber))
+                                {
+                                    <div class="small text-muted" dir="ltr">#@item.ReferenceNumber</div>
+                                }
+                            </td>
+                            <td dir="auto">@(string.IsNullOrWhiteSpace(item.Payee) ? "—" : item.Payee)</td>
+                            <td class="text-nowrap">@Localizer[$"Expenses_PaymentMethod_{item.PaymentMethod}"]</td>
+                            <td class="erp-col-num fw-semibold @(item.Status == ExpenseStatus.Voided ? "text-decoration-line-through text-muted" : null)" dir="ltr">
+                                @item.Amount.ToString("N2", numberFormat) @currency
+                            </td>
+                            <td class="erp-col-status">
+                                @if (item.Status == ExpenseStatus.Posted)
+                                {
+                                    <span class="badge bg-success-subtle text-success">@Localizer["Expenses_Status_Posted"]</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger-subtle text-danger">@Localizer["Expenses_Status_Voided"]</span>
+                                }
+                            </td>
+                            <td class="erp-col-actions text-nowrap">
+                                <a class="btn btn-sm btn-outline-primary" asp-controller="Expenses" asp-action="Details" asp-route-id="@item.Id">@Localizer["Common_Details"]</a>
+                                @if (item.JournalEntryId.HasValue)
+                                {
+                                    <a class="btn btn-sm btn-outline-secondary"
+                                       asp-controller="Accounting"
+                                       asp-action="JournalEntryDetails"
+                                       asp-route-id="@item.JournalEntryId.Value"
+                                       title="@Localizer["Accounting_ViewJournalEntries"]"
+                                       dir="ltr">@(item.JournalEntryNumber ?? "JE")</a>
+                                }
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    <partial name="_Pagination" model="pagination" />
+</div>

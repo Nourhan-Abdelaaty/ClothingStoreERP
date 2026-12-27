@@ -36,6 +36,7 @@ public static class ScreenPermissions
     public const string CatalogUnits = "screen.catalog.units";
 
     // Accounting
+    public const string AccountingExpenses = "screen.accounting.expenses";
     public const string AccountingJournals = "screen.accounting.journals";
     public const string AccountingAccounts = "screen.accounting.accounts";
     public const string AccountingOpeningBalances = "screen.accounting.opening_balances";
@@ -110,6 +111,7 @@ public static class ScreenPermissionCatalog
         ]),
         new("accounting", "Accounting_Title",
         [
+            new(ScreenPermissions.AccountingExpenses, "accounting", "Expenses_Title"),
             new(ScreenPermissions.AccountingJournals, "accounting", "Accounting_JournalEntriesTitle"),
             new(ScreenPermissions.AccountingAccounts, "accounting", "Accounting_AccountsTitle"),
             new(ScreenPermissions.AccountingOpeningBalances, "accounting", "Accounting_OpeningBalancesTitle"),

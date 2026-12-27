@@ -1,0 +1,196 @@
+@using System.Globalization
+@model ExpenseDetailsViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    var exp = Model.Expense;
+    ViewData["Title"] = $"{Localizer["Expenses_DetailsTitle"]} - {exp.ExpenseNumber}";
+    var isArabic = CultureInfo.CurrentUICulture.Name == "ar-EG";
+    var numberFormat = CultureInfo.InvariantCulture;
+    var currency = Localizer["Common_CurrencyEGP"].Value;
+    var categoryName = isArabic ? exp.AccountNameAr : exp.AccountNameEn;
+    var showVoidModal = !ViewData.ModelState.IsValid;
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Expenses" asp-action="Index">@Localizer["Expenses_Title"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location" dir="ltr">@exp.ExpenseNumber</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <h1 class="erp-page-title mb-0" dir="ltr">@exp.ExpenseNumber</h1>
+                @if (exp.Status == ExpenseStatus.Posted)
+                {
+                    <span class="badge bg-success-subtle text-success fs-6">@Localizer["Expenses_Status_Posted"]</span>
+                }
+                else
+                {
+                    <span class="badge bg-danger-subtle text-danger fs-6">@Localizer["Expenses_Status_Voided"]</span>
+                }
+            </div>
+            <p class="erp-page-subtitle mb-0" dir="auto">@exp.Description</p>
+        </div>
+        <div class="erp-page-actions d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary" asp-controller="Expenses" asp-action="Index">@Localizer["Expenses_BackToList"]</a>
+            @if (exp.Status == ExpenseStatus.Posted)
+            {
+                <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#voidExpenseModal">
+                    @Localizer["Expenses_VoidButton"]
+                </button>
+            }
+        </div>
+    </div>
+</header>
+
+<partial name="_ExpensesAlerts" />
+
+@if (exp.Status == ExpenseStatus.Voided)
+{
+    <div class="alert alert-danger erp-alert mb-4" role="status">
+        <div class="fw-semibold mb-1">@Localizer["Expenses_VoidedBannerTitle"]</div>
+        <div class="small">
+            <strong>@Localizer["Expenses_VoidReason"]:</strong> <span dir="auto">@exp.VoidReason</span>
+            @if (!string.IsNullOrWhiteSpace(exp.VoidedByUserName) && exp.VoidedAtUtc.HasValue)
+            {
+                <span class="mx-2">&bull;</span>
+                <span>@exp.VoidedByUserName</span>
+                <span class="mx-1" dir="ltr">@exp.VoidedAtUtc.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm", numberFormat)</span>
+            }
+        </div>
+    </div>
+}
+
+<div class="row g-4">
+    <div class="col-12 col-lg-8">
+        <div class="card erp-card">
+            <div class="card-header bg-transparent py-3">
+                <h2 class="h6 mb-0 fw-semibold">@Localizer["Expenses_DetailsTitle"]</h2>
+            </div>
+            <div class="card-body">
+                <dl class="row g-3 mb-0">
+                    <dt class="col-sm-4 text-muted">@Localizer["Expenses_Amount"]</dt>
+                    <dd class="col-sm-8 fw-bold fs-5 @(exp.Status == ExpenseStatus.Voided ? "text-decoration-line-through text-muted" : null)" dir="ltr">
+                        @exp.Amount.ToString("N2", numberFormat) @currency
+                    </dd>
+
+                    <dt class="col-sm-4 text-muted">@Localizer["Expenses_Date"]</dt>
+                    <dd class="col-sm-8" dir="ltr">@exp.ExpenseDate.ToString("yyyy-MM-dd", numberFormat)</dd>
+
+                    <dt class="col-sm-4 text-muted">@Localizer["Expenses_Category"]</dt>
+                    <dd class="col-sm-8">
+                        <span class="badge bg-light text-dark border me-1" dir="ltr">@exp.AccountCode</span>
+                        <span>@categoryName</span>
+                    </dd>
+
+                    <dt class="col-sm-4 text-muted">@Localizer["Expenses_PaymentMethod"]</dt>
+                    <dd class="col-sm-8">@Localizer[$"Expenses_PaymentMethod_{exp.PaymentMethod}"]</dd>
+
+                    <dt class="col-sm-4 text-muted">@Localizer["Expenses_Payee"]</dt>
+                    <dd class="col-sm-8" dir="auto">@(string.IsNullOrWhiteSpace(exp.Payee) ? "—" : exp.Payee)</dd>
+
+                    <dt class="col-sm-4 text-muted">@Localizer["Expenses_ReferenceNumber"]</dt>
+                    <dd class="col-sm-8" dir="ltr">@(string.IsNullOrWhiteSpace(exp.ReferenceNumber) ? "—" : exp.ReferenceNumber)</dd>
+
+                    <dt class="col-sm-4 text-muted">@Localizer["Expenses_Description"]</dt>
+                    <dd class="col-sm-8" dir="auto">@exp.Description</dd>
+
+                    <dt class="col-sm-4 text-muted">@Localizer["Expenses_Notes"]</dt>
+                    <dd class="col-sm-8" dir="auto">@(string.IsNullOrWhiteSpace(exp.Notes) ? "—" : exp.Notes)</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <div class="card erp-card">
+            <div class="card-header bg-transparent py-3">
+                <h2 class="h6 mb-0 fw-semibold">@Localizer["Expenses_AuditInfoTitle"]</h2>
+            </div>
+            <div class="card-body">
+                <dl class="row g-2 small mb-0">
+                    <dt class="col-5 text-muted">@Localizer["Expenses_CreatedBy"]</dt>
+                    <dd class="col-7" dir="auto">@exp.CreatedByUserName</dd>
+
+                    <dt class="col-5 text-muted">@Localizer["Expenses_CreatedAt"]</dt>
+                    <dd class="col-7" dir="ltr">@exp.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm", numberFormat)</dd>
+
+                    <dt class="col-5 text-muted">@Localizer["Expenses_JournalEntry"]</dt>
+                    <dd class="col-7" dir="ltr">
+                        @if (exp.JournalEntryId.HasValue)
+                        {
+                            <a asp-controller="Accounting" asp-action="JournalEntryDetails" asp-route-id="@exp.JournalEntryId.Value">
+                                @(exp.JournalEntryNumber ?? exp.JournalEntryId.Value.ToString()[..8])
+                            </a>
+                        }
+                        else
+                        {
+                            <span>—</span>
+                        }
+                    </dd>
+
+                    @if (exp.ReversalJournalEntryId.HasValue)
+                    {
+                        <dt class="col-5 text-muted">@Localizer["Expenses_ReversalJournalEntry"]</dt>
+                        <dd class="col-7" dir="ltr">
+                            <a asp-controller="Accounting" asp-action="JournalEntryDetails" asp-route-id="@exp.ReversalJournalEntryId.Value">
+                                @(exp.ReversalJournalEntryNumber ?? exp.ReversalJournalEntryId.Value.ToString()[..8])
+                            </a>
+                        </dd>
+                    }
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (exp.Status == ExpenseStatus.Posted)
+{
+    <div class="modal fade" id="voidExpenseModal" tabindex="-1" aria-labelledby="voidExpenseModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form asp-controller="Expenses" asp-action="Void" method="post">
+                    <input type="hidden" name="ExpenseId" value="@exp.Id" />
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="voidExpenseModalLabel">@Localizer["Expenses_VoidModalTitle"]</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="small text-muted">@Localizer["Expenses_VoidModalBody"]</p>
+                        <label for="voidReasonInput" class="form-label required">@Localizer["Expenses_VoidReason"]</label>
+                        <textarea id="voidReasonInput"
+                                  name="Reason"
+                                  class="form-control"
+                                  rows="3"
+                                  maxlength="@Expense.VoidReasonMaxLength"
+                                  required
+                                  placeholder="@Localizer["Expenses_VoidReasonPlaceholder"]">@Model.VoidForm.Reason</textarea>
+                        <span asp-validation-for="VoidForm.Reason" class="text-danger small"></span>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@Localizer["Common_Cancel"]</button>
+                        <button type="submit" class="btn btn-danger">@Localizer["Expenses_ConfirmVoid"]</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    @if (showVoidModal)
+    {
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                var modalEl = document.getElementById('voidExpenseModal');
+                if (modalEl && window.bootstrap) {
+                    new bootstrap.Modal(modalEl).show();
+                }
+            });
+        </script>
+    }
+}

@@ -172,6 +172,13 @@ public static class SidebarNavigation
         "ReturnDetails"
     ];
 
+    private static readonly string[] ExpensesActions =
+    [
+        "Index",
+        "Create",
+        "Details"
+    ];
+
     private static readonly string[] AccountingAccountActions =
     [
         "Index",
@@ -381,6 +388,8 @@ public static class SidebarNavigation
 
         // 5. Accounting
         var accountingItems = new List<SidebarNavigationItem>();
+        if (CanAccess(ScreenPermissions.AccountingExpenses))
+            accountingItems.Add(new("Expenses_Title", "Expenses", "Index", IsExpensesAction(controllerName, actionName, ExpensesActions), "Sidebar_Section_Operations"));
         if (CanAccess(ScreenPermissions.AccountingJournals))
             accountingItems.Add(new("Accounting_JournalEntriesTitle", "Accounting", "JournalEntries", IsAccountingAction(controllerName, actionName, AccountingJournalActions), "Sidebar_Section_Operations"));
         if (CanAccess(ScreenPermissions.AccountingAccounts))
@@ -612,6 +621,7 @@ public static class SidebarNavigation
             ("Catalog", "Brands") => "brands",
             ("Catalog", "Units") => "units",
             ("Accounting", "JournalEntries") => "accounting-journals",
+            ("Expenses", "Index") => "accounting-expenses",
             ("Accounting", "AccountLedger") => "accounting-ledger",
             ("Accounting", "TrialBalance") => "accounting-trial-balance",
             ("Accounting", "Reconciliation") => "accounting-reconciliation",
@@ -657,6 +667,12 @@ public static class SidebarNavigation
     private static bool IsSalesAction(string controller, string action, string[] allowedActions)
     {
         return string.Equals(controller, "Sales", StringComparison.OrdinalIgnoreCase)
+            && allowedActions.Contains(action, StringComparer.OrdinalIgnoreCase);
+    }
+
+    private static bool IsExpensesAction(string controller, string action, string[] allowedActions)
+    {
+        return string.Equals(controller, "Expenses", StringComparison.OrdinalIgnoreCase)
             && allowedActions.Contains(action, StringComparer.OrdinalIgnoreCase);
     }
 
