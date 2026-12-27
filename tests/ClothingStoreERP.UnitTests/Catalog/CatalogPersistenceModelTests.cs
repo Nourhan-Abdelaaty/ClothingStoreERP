@@ -80,7 +80,8 @@ public sealed class CatalogPersistenceModelTests
             index.IsUnique
             && index.GetDatabaseName() == CatalogModelConstants.CategoryNameUniqueIndex
             && index.GetFilter() == "[IsDeleted] = 0"
-            && index.Properties.Single().Name == CatalogModelConstants.NormalizedNameColumn);
+            && index.Properties.Select(property => property.Name).SequenceEqual(
+                [CatalogModelConstants.ParentCategoryIdColumn, CatalogModelConstants.NormalizedNameColumn]));
         var parentFk = Assert.Single(categoryEntity.GetForeignKeys());
         Assert.True(!parentFk.IsRequired);
         Assert.Equal(DeleteBehavior.Restrict, parentFk.DeleteBehavior);

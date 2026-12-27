@@ -443,12 +443,17 @@ public sealed class CatalogUseCasesTests
         var child = store.Categories.Single(c => c.Id == childResult.Value);
         Assert.Equal(parentId, child.Parent?.Id);
 
-        var renameConflict = await useCases.UpdateCategoryNameAsync(child.Id, "clothing");
+        var siblingResult = await useCases.CreateCategoryAsync("  Jackets  ", parentId);
+        Assert.Equal(CatalogOutcome.Succeeded, siblingResult.Outcome);
+
+        var renameSameAsParent = await useCases.UpdateCategoryNameAsync(child.Id, "clothing");
+        var renameConflict = await useCases.UpdateCategoryNameAsync(child.Id, "jackets");
         var renameBlank = await useCases.UpdateCategoryNameAsync(child.Id, "  ");
         var renameMissing = await useCases.UpdateCategoryNameAsync(Guid.NewGuid(), "New Name");
-        var renameSameCase = await useCases.UpdateCategoryNameAsync(child.Id, "  SHIRTS  ");
+        var renameSameCase = await useCases.UpdateCategoryNameAsync(child.Id, "  CLOTHING  ");
         var renameSuccess = await useCases.UpdateCategoryNameAsync(child.Id, "  Dress   Shirts  ");
 
+        Assert.Equal(CatalogOutcome.Succeeded, renameSameAsParent.Outcome);
         Assert.Equal(CatalogOutcome.Conflict, renameConflict.Outcome);
         Assert.Equal(CatalogOutcome.ValidationFailed, renameBlank.Outcome);
         Assert.Equal(CatalogOutcome.NotFound, renameMissing.Outcome);
@@ -462,7 +467,7 @@ public sealed class CatalogUseCasesTests
         var brands = await useCases.ListBrandsAsync();
 
         Assert.Equal(CatalogOutcome.Succeeded, categories.Outcome);
-        Assert.Equal(2, categories.Value!.Count);
+        Assert.Equal(3, categories.Value!.Count);
         var listedChild = categories.Value.Single(c => c.Id == child.Id);
         Assert.Equal("Dress   Shirts", listedChild.Name);
         Assert.Equal(parentId, listedChild.ParentCategoryId);
@@ -681,10 +686,11 @@ public sealed class CatalogUseCasesTests
                     && string.Equals(variant.Barcode, barcode, StringComparison.Ordinal)));
         }
 
-        public Task<bool> CategoryNameExistsAsync(string name, Guid? excludingCategoryId, CancellationToken cancellationToken)
+        public Task<bool> CategoryNameExistsAsync(string name, Guid? parentCategoryId, Guid? excludingCategoryId, CancellationToken cancellationToken)
         {
             var key = name.Trim();
             return Task.FromResult(Categories.Any(category => !category.IsDeleted
+                && category.Parent?.Id == parentCategoryId
                 && category.Id != excludingCategoryId
                 && category.Name.Trim().Equals(key, StringComparison.OrdinalIgnoreCase)));
         }

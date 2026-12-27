@@ -2,6 +2,7 @@
 @inject IStringLocalizer<SharedResource> Localizer
 @{
     ViewData["Title"] = Localizer["Catalog_CreateCategory"];
+    var orderedCategories = ClothingStoreERP.Application.Catalog.CategoryHierarchy.WithPathsAndHierarchy(Model.Categories);
 }
 
 <header class="erp-page-header">
@@ -62,9 +63,9 @@
                 </label>
                 <select asp-for="NewParentCategoryId" class="form-select">
                     <option value="">@Localizer["Catalog_NoParentCategory"]</option>
-                    @foreach (var category in Model.Categories)
+                    @foreach (var category in orderedCategories)
                     {
-                        <option value="@category.Id">@category.Name@(string.IsNullOrWhiteSpace(category.ParentCategoryName) ? string.Empty : $" ({category.ParentCategoryName})")</option>
+                        <option value="@category.Id">@category.DisplayPath</option>
                     }
                 </select>
             </div>

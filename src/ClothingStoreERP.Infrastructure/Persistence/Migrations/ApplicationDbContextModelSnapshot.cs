@@ -732,12 +732,10 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("NormalizedName")
+                    b.HasIndex("ParentCategoryId", "NormalizedName")
                         .IsUnique()
-                        .HasDatabaseName("IX_Categories_NormalizedName")
+                        .HasDatabaseName("IX_Categories_ParentCategoryId_NormalizedName")
                         .HasFilter("[IsDeleted] = 0");
-
-                    b.HasIndex("ParentCategoryId");
 
                     b.ToTable("Categories", (string)null);
                 });

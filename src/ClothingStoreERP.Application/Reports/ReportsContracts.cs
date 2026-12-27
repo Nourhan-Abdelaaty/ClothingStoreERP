@@ -105,7 +105,12 @@ public sealed record InventoryReportCriteria(
 
 public sealed record InventoryReportCategoryOption(
     Guid Id,
-    string Name);
+    string Name,
+    Guid? ParentCategoryId = null,
+    string? FullPath = null)
+{
+    public string DisplayPath => string.IsNullOrWhiteSpace(FullPath) ? Name : FullPath;
+}
 
 public sealed record InventoryReportRow(
     Guid ProductId,
@@ -121,7 +126,11 @@ public sealed record InventoryReportRow(
     decimal SellingPrice,
     bool IsOutOfStock,
     bool IsLowStock,
-    string? BaseUnitName = null);
+    string? BaseUnitName = null,
+    string? CategoryPath = null)
+{
+    public string? CategoryDisplayPath => string.IsNullOrWhiteSpace(CategoryPath) ? CategoryName : CategoryPath;
+}
 
 public sealed record InventoryReportResult(
     decimal LowStockThreshold,

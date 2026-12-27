@@ -266,6 +266,26 @@ public sealed class BrandCategorySoftDeleteTests
     }
 
     [Fact]
+    public async Task CreateCategory_SameNameUnderDifferentParents_Succeeds_AndSameParent_ReturnsConflict()
+    {
+        var store = new InMemoryCatalogStore();
+        var useCases = new CatalogUseCases(store);
+        var men = Category.Create("Men");
+        var women = Category.Create("Women");
+        store.Categories.Add(men);
+        store.Categories.Add(women);
+
+        var menPants = await useCases.CreateCategoryAsync("Pants", men.Id);
+        var womenPants = await useCases.CreateCategoryAsync("Pants", women.Id);
+        var duplicateMenPants = await useCases.CreateCategoryAsync("pants", men.Id);
+
+        Assert.Equal(CatalogOutcome.Succeeded, menPants.Outcome);
+        Assert.Equal(CatalogOutcome.Succeeded, womenPants.Outcome);
+        Assert.Equal(CatalogOutcome.Conflict, duplicateMenPants.Outcome);
+        Assert.Equal("CategoryNameConflict", duplicateMenPants.Errors![0].Code);
+    }
+
+    [Fact]
     public void SoftDeleteActions_EnforceScreenPermissionPostAndAntiforgery()
     {
         var controllerType = typeof(CatalogController);
@@ -306,8 +326,11 @@ public sealed class BrandCategorySoftDeleteTests
         public Task<bool> BarcodeExistsAsync(string barcode, Guid? excludingVariantId, CancellationToken cancellationToken) =>
             Task.FromResult(false);
 
-        public Task<bool> CategoryNameExistsAsync(string name, Guid? excludingCategoryId, CancellationToken cancellationToken) =>
-            Task.FromResult(Categories.Any(c => !c.IsDeleted && c.Id != excludingCategoryId && c.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase)));
+        public Task<bool> CategoryNameExistsAsync(string name, Guid? parentCategoryId, Guid? excludingCategoryId, CancellationToken cancellationToken) =>
+            Task.FromResult(Categories.Any(c => !c.IsDeleted
+                && c.Parent?.Id == parentCategoryId
+                && c.Id != excludingCategoryId
+                && c.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase)));
 
         public Task<bool> BrandNameExistsAsync(string name, Guid? excludingBrandId, CancellationToken cancellationToken) =>
             Task.FromResult(Brands.Any(b => !b.IsDeleted && b.Id != excludingBrandId && b.Name.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase)));

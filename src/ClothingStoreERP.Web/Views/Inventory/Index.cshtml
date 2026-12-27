@@ -70,9 +70,9 @@
                 <label asp-for="CategoryId" class="form-label">@Localizer["Catalog_Category"]</label>
                 <select asp-for="CategoryId" class="form-select">
                     <option value="">@Localizer["Common_All"]</option>
-                    @foreach (var category in Model.Categories)
+                    @foreach (var category in ClothingStoreERP.Application.Catalog.CategoryHierarchy.WithPathsAndHierarchy(Model.Categories))
                     {
-                        <option value="@category.Id">@category.Name</option>
+                        <option value="@category.Id">@category.DisplayPath</option>
                     }
                 </select>
             </div>
@@ -153,7 +153,7 @@
                         <tr>
                             <td>
                                 <a class="erp-product-link" asp-controller="Inventory" asp-action="Product" asp-route-id="@item.ProductId">@item.ProductName</a>
-                                <div class="small text-muted">@item.CategoryName@(string.IsNullOrWhiteSpace(item.BrandName) ? string.Empty : $" · {item.BrandName}")</div>
+                                <div class="small text-muted">@item.CategoryDisplayPath@(string.IsNullOrWhiteSpace(item.BrandName) ? string.Empty : $" · {item.BrandName}")</div>
                             </td>
                             <td class="erp-col-code">
                                 <span class="erp-code">@item.Sku</span>

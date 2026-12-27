@@ -374,14 +374,15 @@ internal sealed class CatalogStore : ICatalogStore
         }
     }
 
-    public async Task<bool> CategoryNameExistsAsync(string name, Guid? excludingCategoryId, CancellationToken cancellationToken)
+    public async Task<bool> CategoryNameExistsAsync(string name, Guid? parentCategoryId, Guid? excludingCategoryId, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
         var normalizedKey = name.Trim().ToUpperInvariant();
         var query = _dbContext.Categories
             .AsNoTracking()
-            .Where(category => !category.IsDeleted);
+            .Where(category => !category.IsDeleted
+                && EF.Property<Guid?>(category, CatalogModelConstants.ParentCategoryIdColumn) == parentCategoryId);
         if (excludingCategoryId.HasValue)
         {
             var excludedId = excludingCategoryId.Value;
@@ -498,9 +499,19 @@ internal sealed class CatalogStore : ICatalogStore
                         .ToList()))
                 .SingleOrDefaultAsync(cancellationToken);
 
-            return product is null
-                ? CatalogResult<CatalogProductResult>.NotFound("ProductNotFound")
-                : CatalogResult<CatalogProductResult>.Success(product);
+            if (product is null)
+            {
+                return CatalogResult<CatalogProductResult>.NotFound("ProductNotFound");
+            }
+
+            var categoryNodes = await CategoryHierarchyQueries.LoadActiveNodesAsync(_dbContext, cancellationToken);
+            var pathLookup = CategoryHierarchy.BuildPathLookup(categoryNodes);
+            var enriched = product with
+            {
+                CategoryPath = pathLookup.GetValueOrDefault(product.CategoryId, product.CategoryName)
+            };
+
+            return CatalogResult<CatalogProductResult>.Success(enriched);
         }
         catch (OperationCanceledException)
         {
@@ -571,7 +582,8 @@ internal sealed class CatalogStore : ICatalogStore
                     category.Parent != null ? category.Parent.Name : null))
                 .ToListAsync(cancellationToken);
 
-            return CatalogResult<IReadOnlyList<CatalogCategoryResult>>.Success(categories);
+            var enriched = CategoryHierarchy.WithPathsAndHierarchy(categories);
+            return CatalogResult<IReadOnlyList<CatalogCategoryResult>>.Success(enriched);
         }
         catch (OperationCanceledException)
         {
@@ -810,10 +822,13 @@ internal sealed class CatalogStore : ICatalogStore
                 query = query.Where(product => product.Description != null && product.Description.Contains(descriptionFilter!));
             }
 
+            var categoryNodes = await CategoryHierarchyQueries.LoadActiveNodesAsync(_dbContext, cancellationToken);
+            var categoryPaths = CategoryHierarchy.BuildPathLookup(categoryNodes);
+
             if (criteria.CategoryId.HasValue)
             {
-                var categoryId = criteria.CategoryId.Value;
-                query = query.Where(product => EF.Property<Guid>(product, CatalogModelConstants.CategoryIdProperty) == categoryId);
+                var expandedCategoryIds = CategoryHierarchy.ExpandWithDescendants(categoryNodes, [criteria.CategoryId.Value]);
+                query = query.Where(product => expandedCategoryIds.Contains(EF.Property<Guid>(product, CatalogModelConstants.CategoryIdProperty)));
             }
 
             if (criteria.BrandId.HasValue)
@@ -863,7 +878,14 @@ internal sealed class CatalogStore : ICatalogStore
                         .ToList()))
                 .ToListAsync(cancellationToken);
 
-            return CatalogResult<IReadOnlyList<CatalogProductResult>>.Success(results);
+            var enrichedResults = results
+                .Select(product => product with
+                {
+                    CategoryPath = categoryPaths.GetValueOrDefault(product.CategoryId, product.CategoryName)
+                })
+                .ToList();
+
+            return CatalogResult<IReadOnlyList<CatalogProductResult>>.Success(enrichedResults);
         }
         catch (OperationCanceledException)
         {

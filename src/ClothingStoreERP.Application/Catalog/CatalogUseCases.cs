@@ -436,7 +436,7 @@ public sealed class CatalogUseCases : ICatalogUseCases
                 return CatalogResult<Guid>.Validation(new CatalogError("Required", nameof(name), "Category Name is required."));
             }
 
-            if (await _store.CategoryNameExistsAsync(name.Trim(), null, cancellationToken))
+            if (await _store.CategoryNameExistsAsync(name.Trim(), parentCategoryId, null, cancellationToken))
             {
                 return CatalogResult<Guid>.Conflict("CategoryNameConflict", nameof(name), "The Category Name is already used.");
             }
@@ -488,7 +488,7 @@ public sealed class CatalogUseCases : ICatalogUseCases
                 return CatalogResult.NotFound("CategoryNotFound");
             }
 
-            if (await _store.CategoryNameExistsAsync(name.Trim(), categoryId, cancellationToken))
+            if (await _store.CategoryNameExistsAsync(name.Trim(), category.Parent?.Id, categoryId, cancellationToken))
             {
                 return CatalogResult.Conflict("CategoryNameConflict", nameof(name), "The Category Name is already used.");
             }

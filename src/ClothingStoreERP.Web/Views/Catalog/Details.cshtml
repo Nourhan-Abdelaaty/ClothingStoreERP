@@ -30,7 +30,7 @@
                 </span>
             </div>
             <p class="erp-page-subtitle">
-                @Model.CategoryName
+                @Model.CategoryDisplayPath
                 @if (!string.IsNullOrWhiteSpace(Model.BrandName))
                 {
                     <span class="mx-1">&middot;</span>
@@ -96,7 +96,7 @@
                     <div class="erp-detail-item">
                         <span class="erp-detail-label">@Localizer["Catalog_Category"]</span>
                         <span class="erp-detail-value">
-                            <span class="erp-pill-meta">@Model.CategoryName</span>
+                            <span class="erp-pill-meta">@Model.CategoryDisplayPath</span>
                         </span>
                     </div>
                     <div class="erp-detail-item">

@@ -290,7 +290,11 @@ public sealed record VariantStockResult(
     string? BaseUnitName = null,
     Guid? WarehouseId = null,
     string? WarehouseCode = null,
-    string? WarehouseName = null);
+    string? WarehouseName = null,
+    string? CategoryPath = null)
+{
+    public string CategoryDisplayPath => string.IsNullOrWhiteSpace(CategoryPath) ? CategoryName : CategoryPath;
+}
 
 public sealed record ProductStockResult(
     Guid ProductId,
@@ -300,7 +304,11 @@ public sealed record ProductStockResult(
     bool ProductIsActive,
     decimal TotalQuantityOnHand,
     IReadOnlyList<VariantStockResult> Variants,
-    IReadOnlyList<VariantWarehouseStockResult>? WarehouseTotals = null);
+    IReadOnlyList<VariantWarehouseStockResult>? WarehouseTotals = null,
+    string? CategoryPath = null)
+{
+    public string CategoryDisplayPath => string.IsNullOrWhiteSpace(CategoryPath) ? CategoryName : CategoryPath;
+}
 
 public sealed record StockMovementResult(
     Guid Id,

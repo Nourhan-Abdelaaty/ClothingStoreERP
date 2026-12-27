@@ -114,7 +114,11 @@ public sealed record CatalogProductResult(
     Guid? BrandId,
     string? BrandName,
     bool IsActive,
-    IReadOnlyList<CatalogVariantResult> Variants);
+    IReadOnlyList<CatalogVariantResult> Variants,
+    string? CategoryPath = null)
+{
+    public string CategoryDisplayPath => string.IsNullOrWhiteSpace(CategoryPath) ? CategoryName : CategoryPath;
+}
 
 public sealed record CatalogVariantDetailResult(
     Guid Id,
@@ -132,7 +136,11 @@ public sealed record CatalogCategoryResult(
     Guid Id,
     string Name,
     Guid? ParentCategoryId,
-    string? ParentCategoryName);
+    string? ParentCategoryName,
+    string? FullPath = null)
+{
+    public string DisplayPath => string.IsNullOrWhiteSpace(FullPath) ? Name : FullPath;
+}
 
 public sealed record CatalogBrandResult(
     Guid Id,
@@ -198,7 +206,7 @@ public interface ICatalogStore
     Task<bool> ProductVariantUnitExistsAsync(Guid productVariantId, Guid unitOfMeasureId, CancellationToken cancellationToken);
     Task<bool> IsVariantUnitUsedInTransactionsAsync(Guid productVariantId, Guid unitOfMeasureId, CancellationToken cancellationToken);
     Task<bool> IsUnitOfMeasureUsedAsync(Guid unitOfMeasureId, CancellationToken cancellationToken);
-    Task<bool> CategoryNameExistsAsync(string name, Guid? excludingCategoryId, CancellationToken cancellationToken);
+    Task<bool> CategoryNameExistsAsync(string name, Guid? parentCategoryId, Guid? excludingCategoryId, CancellationToken cancellationToken);
     Task<bool> BrandNameExistsAsync(string name, Guid? excludingBrandId, CancellationToken cancellationToken);
     Task<bool> CategoryHasProductsAsync(Guid categoryId, CancellationToken cancellationToken);
     Task<bool> CategoryHasSubcategoriesAsync(Guid categoryId, CancellationToken cancellationToken);

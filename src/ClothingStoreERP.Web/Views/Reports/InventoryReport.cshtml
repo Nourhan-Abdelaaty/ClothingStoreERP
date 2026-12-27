@@ -54,7 +54,7 @@
                     {
                         foreach (var cat in Model.Result.Categories)
                         {
-                            <option value="@cat.Id">@cat.Name</option>
+                            <option value="@cat.Id">@cat.DisplayPath</option>
                         }
                     }
                 </select>
@@ -160,7 +160,7 @@
                                         }
                                     </div>
                                 </td>
-                                <td>@(row.CategoryName ?? "—")</td>
+                                <td>@(row.CategoryDisplayPath ?? "—")</td>
                                 <td class="erp-col-num fw-semibold" dir="ltr">
                                     @row.QuantityOnHand.ToString("0.###")
                                     @if (!string.IsNullOrWhiteSpace(row.BaseUnitName))

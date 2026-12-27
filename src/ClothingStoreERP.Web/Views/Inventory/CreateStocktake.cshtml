@@ -148,20 +148,20 @@
                                            data-ms-search />
                                 </div>
                                 <div class="erp-multiselect-list" role="group" aria-labelledby="CategoryIds_label" data-ms-list>
-                                    @foreach (var category in Model.Categories)
+                                    @foreach (var category in ClothingStoreERP.Application.Catalog.CategoryHierarchy.WithPathsAndHierarchy(Model.Categories))
                                     {
                                         var isSelected = selectedCategoryIds.Contains(category.Id);
                                         <label class="erp-multiselect-option @(isSelected ? "is-selected" : null)"
                                                data-ms-option
-                                               data-search-text="@category.Name">
+                                               data-search-text="@category.DisplayPath">
                                             <input type="checkbox"
                                                    class="form-check-input erp-multiselect-checkbox"
                                                    name="CategoryIds"
                                                    value="@category.Id"
                                                    checked="@isSelected"
                                                    data-ms-checkbox
-                                                   data-label="@category.Name" />
-                                            <span class="erp-multiselect-option-label">@category.Name</span>
+                                                   data-label="@category.DisplayPath" />
+                                            <span class="erp-multiselect-option-label">@category.DisplayPath</span>
                                         </label>
                                     }
                                     <div class="erp-multiselect-empty @(Model.Categories.Count == 0 ? null : "d-none")" data-ms-empty-options>@noOptionsText</div>

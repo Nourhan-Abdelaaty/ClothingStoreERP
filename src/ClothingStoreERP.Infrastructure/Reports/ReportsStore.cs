@@ -1,7 +1,9 @@
+using ClothingStoreERP.Application.Catalog;
 using ClothingStoreERP.Application.Reports;
 using ClothingStoreERP.Domain.Purchasing;
 using ClothingStoreERP.Domain.Sales;
 using ClothingStoreERP.Infrastructure.Accounting;
+using ClothingStoreERP.Infrastructure.Catalog;
 using ClothingStoreERP.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -223,11 +225,19 @@ internal sealed class ReportsStore : IReportsStore
     {
         try
         {
-            var categories = await _dbContext.Categories
-                .AsNoTracking()
-                .OrderBy(c => c.Name)
-                .Select(c => new InventoryReportCategoryOption(c.Id, c.Name))
-                .ToListAsync(cancellationToken);
+            var categoryNodes = await CategoryHierarchyQueries.LoadActiveNodesAsync(_dbContext, cancellationToken);
+            var categoryPaths = CategoryHierarchy.BuildPathLookup(categoryNodes);
+            var categories = CategoryHierarchy.OrderHierarchically(
+                    categoryNodes,
+                    c => c.Id,
+                    c => c.Name,
+                    c => c.ParentId)
+                .Select(c => new InventoryReportCategoryOption(
+                    c.Id,
+                    c.Name,
+                    c.ParentId,
+                    categoryPaths.GetValueOrDefault(c.Id, c.Name)))
+                .ToList();
 
             var variantsQuery = _dbContext.ProductVariants
                 .AsNoTracking()
@@ -235,8 +245,8 @@ internal sealed class ReportsStore : IReportsStore
 
             if (criteria.CategoryId.HasValue && criteria.CategoryId.Value != Guid.Empty)
             {
-                var categoryId = criteria.CategoryId.Value;
-                variantsQuery = variantsQuery.Where(v => v.Product!.Category.Id == categoryId);
+                var expandedCategoryIds = CategoryHierarchy.ExpandWithDescendants(categoryNodes, [criteria.CategoryId.Value]);
+                variantsQuery = variantsQuery.Where(v => expandedCategoryIds.Contains(v.Product!.Category.Id));
             }
 
             if (!string.IsNullOrWhiteSpace(criteria.SearchQuery))
@@ -254,6 +264,7 @@ internal sealed class ReportsStore : IReportsStore
                     ProductId = v.Product!.Id,
                     ProductVariantId = v.Id,
                     ProductName = v.Product.Name,
+                    CategoryId = v.Product.Category.Id,
                     CategoryName = v.Product.Category.Name,
                     v.Sku,
                     v.Size,
@@ -316,7 +327,8 @@ internal sealed class ReportsStore : IReportsStore
                     MoneyValidation.Round2(v.SellingPrice),
                     isOutOfStock,
                     isLowStock,
-                    baseUnitNames.GetValueOrDefault(v.ProductVariantId)));
+                    baseUnitNames.GetValueOrDefault(v.ProductVariantId),
+                    categoryPaths.GetValueOrDefault(v.CategoryId, v.CategoryName)));
             }
 
             var totalVariants = allRows.Count;

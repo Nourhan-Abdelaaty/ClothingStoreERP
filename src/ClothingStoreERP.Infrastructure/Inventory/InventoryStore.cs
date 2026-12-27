@@ -1,8 +1,10 @@
 using System.Data.Common;
 using ClothingStoreERP.Application.Accounting;
+using ClothingStoreERP.Application.Catalog;
 using ClothingStoreERP.Application.Inventory;
 using ClothingStoreERP.Domain.Accounting;
 using ClothingStoreERP.Domain.Inventory;
+using ClothingStoreERP.Infrastructure.Catalog;
 using ClothingStoreERP.Infrastructure.Persistence;
 using ClothingStoreERP.Infrastructure.Persistence.Configurations.Catalog;
 using ClothingStoreERP.Infrastructure.Persistence.Configurations.Inventory;
@@ -546,10 +548,13 @@ internal sealed class InventoryStore : IInventoryStore
                 query = query.Where(row => row.Variant.Barcode != null && row.Variant.Barcode == barcodeFilter);
             }
 
+            var categoryNodes = await CategoryHierarchyQueries.LoadActiveNodesAsync(_dbContext, cancellationToken);
+            var categoryPaths = CategoryHierarchy.BuildPathLookup(categoryNodes);
+
             if (criteria.CategoryId.HasValue)
             {
-                var categoryId = criteria.CategoryId.Value;
-                query = query.Where(row => row.CategoryId == categoryId);
+                var expandedCategoryIds = CategoryHierarchy.ExpandWithDescendants(categoryNodes, [criteria.CategoryId.Value]);
+                query = query.Where(row => expandedCategoryIds.Contains(row.CategoryId));
             }
 
             if (criteria.BrandId.HasValue)
@@ -592,6 +597,7 @@ internal sealed class InventoryStore : IInventoryStore
                     row.Variant.Id,
                     row.ProductId,
                     ProductName = row.Product.Name,
+                    row.CategoryId,
                     row.CategoryName,
                     row.BrandName,
                     row.Variant.Sku,
@@ -654,7 +660,8 @@ internal sealed class InventoryStore : IInventoryStore
                         baseUnitName,
                         filterWarehouseId,
                         filterWarehouseCode,
-                        filterWarehouseName);
+                        filterWarehouseName,
+                        categoryPaths.GetValueOrDefault(row.CategoryId, row.CategoryName));
                 })
                 .ToList();
 
@@ -685,6 +692,7 @@ internal sealed class InventoryStore : IInventoryStore
                 {
                     candidate.Id,
                     candidate.Name,
+                    CategoryId = EF.Property<Guid>(candidate, CatalogModelConstants.CategoryIdProperty),
                     CategoryName = candidate.Category.Name,
                     BrandName = candidate.Brand != null ? candidate.Brand.Name : null,
                     candidate.IsActive
@@ -695,6 +703,10 @@ internal sealed class InventoryStore : IInventoryStore
             {
                 return InventoryResult<ProductStockResult>.NotFound("ProductNotFound");
             }
+
+            var categoryNodes = await CategoryHierarchyQueries.LoadActiveNodesAsync(_dbContext, cancellationToken);
+            var categoryPath = CategoryHierarchy.BuildPathLookup(categoryNodes)
+                .GetValueOrDefault(product.CategoryId, product.CategoryName);
 
             var variantRows = await _dbContext.ProductVariants.AsNoTracking()
                 .Where(v => EF.Property<Guid>(v, CatalogModelConstants.ProductIdColumn) == productId)
@@ -752,7 +764,8 @@ internal sealed class InventoryStore : IInventoryStore
                         updatedAtUtc,
                         remainingValue,
                         avgUnitCost,
-                        baseUnitName);
+                        baseUnitName,
+                        CategoryPath: categoryPath);
                 })
                 .ToList();
 
@@ -798,7 +811,8 @@ internal sealed class InventoryStore : IInventoryStore
                 product.IsActive,
                 totalQuantity,
                 variants,
-                warehouseTotals));
+                warehouseTotals,
+                categoryPath));
         }
         catch (OperationCanceledException)
         {
@@ -1965,7 +1979,12 @@ internal sealed class InventoryStore : IInventoryStore
                 else
                 {
                     var productIds = input.ProductIds?.Where(id => id != Guid.Empty).Distinct().ToList() ?? [];
-                    var categoryIds = input.CategoryIds?.Where(id => id != Guid.Empty).Distinct().ToList() ?? [];
+                    var rawCategoryIds = input.CategoryIds?.Where(id => id != Guid.Empty).Distinct().ToList() ?? [];
+                    var categoryIds = rawCategoryIds.Count > 0
+                        ? CategoryHierarchy.ExpandWithDescendants(
+                            await CategoryHierarchyQueries.LoadActiveNodesAsync(_dbContext, cancellationToken),
+                            rawCategoryIds).ToList()
+                        : [];
                     var brandIds = input.BrandIds?.Where(id => id != Guid.Empty).Distinct().ToList() ?? [];
                     var variantIdsFilter = input.ProductVariantIds?.Where(id => id != Guid.Empty).Distinct().ToList() ?? [];
 

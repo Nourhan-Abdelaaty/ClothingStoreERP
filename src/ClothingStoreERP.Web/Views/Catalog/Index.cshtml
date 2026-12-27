@@ -10,8 +10,9 @@
         || !string.IsNullOrWhiteSpace(Model.Barcode)
         || !string.IsNullOrWhiteSpace(Model.Size)
         || !string.IsNullOrWhiteSpace(Model.Color);
+    var orderedCategories = ClothingStoreERP.Application.Catalog.CategoryHierarchy.WithPathsAndHierarchy(Model.Categories);
     var selectedCategoryName = Model.CategoryId.HasValue
-        ? Model.Categories.FirstOrDefault(c => c.Id == Model.CategoryId.Value)?.Name
+        ? orderedCategories.FirstOrDefault(c => c.Id == Model.CategoryId.Value)?.DisplayPath
         : null;
     var selectedBrandName = Model.BrandId.HasValue
         ? Model.Brands.FirstOrDefault(b => b.Id == Model.BrandId.Value)?.Name
@@ -183,9 +184,9 @@
                 <label asp-for="CategoryId" class="form-label">@Localizer["Catalog_CategoryFilter"]</label>
                 <select asp-for="CategoryId" class="form-select">
                     <option value="">@Localizer["Catalog_AllCategories"]</option>
-                    @foreach (var category in Model.Categories)
+                    @foreach (var category in orderedCategories)
                     {
-                        <option value="@category.Id">@category.Name</option>
+                        <option value="@category.Id">@category.DisplayPath</option>
                     }
                 </select>
             </div>
@@ -379,7 +380,7 @@
                             </td>
                             <td>
                                 <div class="d-flex flex-column gap-1">
-                                    <span class="fw-semibold small text-dark">@product.CategoryName</span>
+                                    <span class="fw-semibold small text-dark">@product.CategoryDisplayPath</span>
                                     <span class="small text-muted">
                                         @(string.IsNullOrWhiteSpace(product.BrandName) ? Localizer["Catalog_NoBrand"] : product.BrandName)
                                     </span>

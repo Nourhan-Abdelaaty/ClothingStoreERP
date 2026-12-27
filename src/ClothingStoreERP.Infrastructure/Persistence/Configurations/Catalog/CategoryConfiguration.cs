@@ -29,16 +29,16 @@ internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
             .HasMaxLength(200)
             .IsRequired();
 
-        builder.HasIndex(CatalogModelConstants.NormalizedNameColumn)
-            .IsUnique()
-            .HasDatabaseName(CatalogModelConstants.CategoryNameUniqueIndex)
-            .HasFilter("[IsDeleted] = 0");
-
         builder.HasOne(category => category.Parent)
             .WithMany(category => category.Children)
             .HasForeignKey(CatalogModelConstants.ParentCategoryIdColumn)
             .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasIndex(CatalogModelConstants.ParentCategoryIdColumn, CatalogModelConstants.NormalizedNameColumn)
+            .IsUnique()
+            .HasDatabaseName(CatalogModelConstants.CategoryNameUniqueIndex)
+            .HasFilter("[IsDeleted] = 0");
 
         builder.Navigation(category => category.Children)
             .UsePropertyAccessMode(PropertyAccessMode.Field);

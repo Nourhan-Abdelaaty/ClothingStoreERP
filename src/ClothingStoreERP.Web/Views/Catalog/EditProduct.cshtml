@@ -2,6 +2,7 @@
 @inject IStringLocalizer<SharedResource> Localizer
 @{
     ViewData["Title"] = Localizer["Catalog_EditProduct"];
+    var orderedCategories = ClothingStoreERP.Application.Catalog.CategoryHierarchy.WithPathsAndHierarchy(Model.Categories);
 }
 
 <header class="erp-page-header">
@@ -88,9 +89,9 @@
                         </div>
                         <select asp-for="CategoryId" class="form-select" aria-describedby="CategoryId-error">
                             <option value="">@Localizer["Catalog_SelectCategory"]</option>
-                            @foreach (var category in Model.Categories)
+                            @foreach (var category in orderedCategories)
                             {
-                                <option value="@category.Id">@category.Name</option>
+                                <option value="@category.Id">@category.DisplayPath</option>
                             }
                         </select>
                         <span asp-validation-for="CategoryId" id="CategoryId-error" class="field-validation-error small" aria-live="polite"></span>

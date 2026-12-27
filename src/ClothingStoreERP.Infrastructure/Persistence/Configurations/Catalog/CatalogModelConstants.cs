@@ -12,7 +12,7 @@ internal static class CatalogModelConstants
     public const string BrandIdProperty = "BrandFk";
     public const string ProductIdColumn = "ProductId";
 
-    public const string CategoryNameUniqueIndex = "IX_Categories_NormalizedName";
+    public const string CategoryNameUniqueIndex = "IX_Categories_ParentCategoryId_NormalizedName";
     public const string BrandNameUniqueIndex = "IX_Brands_NormalizedName";
     public const string VariantSkuUniqueIndex = "IX_ProductVariants_NormalizedSku";
     public const string VariantBarcodeUniqueIndex = "IX_ProductVariants_Barcode";
