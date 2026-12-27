@@ -5791,7 +5791,55 @@
     <value>Add New Warehouse</value>
   </data>
   <data name="Inventory_Warehouses_Empty" xml:space="preserve">
-    <value>No warehouses exist yet. Add a warehouse above to get started.</value>
+    <value>No warehouses exist yet. Create your first warehouse to organize inventory balances and movements.</value>
+  </data>
+  <data name="Inventory_Warehouse_EmptyTitle" xml:space="preserve">
+    <value>No warehouses found</value>
+  </data>
+  <data name="Inventory_Warehouse_CreateSubtitle" xml:space="preserve">
+    <value>Register a new storage location with a unique code and an optional responsible user.</value>
+  </data>
+  <data name="Inventory_Warehouse_EditSubtitle" xml:space="preserve">
+    <value>Update the warehouse code, name, or assigned responsible user.</value>
+  </data>
+  <data name="Inventory_Warehouse_DetailsSection" xml:space="preserve">
+    <value>Warehouse Details</value>
+  </data>
+  <data name="Inventory_Warehouse_DetailsSectionSubtitle" xml:space="preserve">
+    <value>Enter the core identification details and optional supervisor for this warehouse.</value>
+  </data>
+  <data name="Inventory_Warehouse_RequiredLegend" xml:space="preserve">
+    <value>* Required fields</value>
+  </data>
+  <data name="Inventory_Warehouse_CodeHint" xml:space="preserve">
+    <value>A short unique identifier used in stock reports and transfers (e.g. MAIN, STORE-2).</value>
+  </data>
+  <data name="Inventory_Warehouse_NameHint" xml:space="preserve">
+    <value>A clear display name shown across inventory screens and transfers.</value>
+  </data>
+  <data name="Inventory_Warehouse_ResponsibleUserHint" xml:space="preserve">
+    <value>Optional user account responsible for overseeing stock in this warehouse.</value>
+  </data>
+  <data name="Inventory_Warehouse_StatTotal" xml:space="preserve">
+    <value>Total Warehouses</value>
+  </data>
+  <data name="Inventory_Warehouse_StatActive" xml:space="preserve">
+    <value>Active Warehouses</value>
+  </data>
+  <data name="Inventory_Warehouse_StatDefault" xml:space="preserve">
+    <value>Default Warehouse</value>
+  </data>
+  <data name="Inventory_Warehouse_NoneSet" xml:space="preserve">
+    <value>Not set</value>
+  </data>
+  <data name="Inventory_Warehouse_RecordNote" xml:space="preserve">
+    <value>The default warehouse receives stock transactions when none is selected and cannot be deactivated.</value>
+  </data>
+  <data name="Inventory_Warehouse_FilterPlaceholder" xml:space="preserve">
+    <value>Filter by code, name, or responsible user...</value>
+  </data>
+  <data name="Inventory_Warehouse_NoFilterMatches" xml:space="preserve">
+    <value>No warehouses match your search.</value>
   </data>
   <data name="Inventory_Warehouse_Code" xml:space="preserve">
     <value>Code</value>

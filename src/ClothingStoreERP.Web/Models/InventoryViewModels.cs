@@ -464,18 +464,22 @@ public sealed class StocktakeDetailsViewModel
 public sealed class WarehouseListViewModel
 {
     public IReadOnlyList<WarehouseSummaryResult> Warehouses { get; set; } = [];
-    public IReadOnlyList<WarehouseUserOptionResult> UserOptions { get; set; } = [];
+}
 
+public sealed class CreateWarehouseViewModel
+{
     [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Validation_Required))]
     [StringLength(50, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Validation_StringLength))]
-    public string NewCode { get; set; } = string.Empty;
+    public string Code { get; set; } = string.Empty;
 
     [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Validation_Required))]
     [StringLength(200, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Validation_StringLength))]
-    public string NewName { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
 
     [StringLength(450)]
-    public string? NewResponsibleUserId { get; set; }
+    public string? ResponsibleUserId { get; set; }
+
+    public IReadOnlyList<WarehouseUserOptionResult> UserOptions { get; set; } = [];
 }
 
 public sealed class EditWarehouseViewModel

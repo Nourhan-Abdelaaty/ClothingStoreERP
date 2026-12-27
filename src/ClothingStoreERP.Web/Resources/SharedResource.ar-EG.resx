@@ -5791,7 +5791,55 @@
     <value>إضافة مخزن جديد</value>
   </data>
   <data name="Inventory_Warehouses_Empty" xml:space="preserve">
-    <value>لا توجد مخازن حتى الآن. أضف مخزنًا جديدًا من النموذج أعلاه.</value>
+    <value>لا توجد مخازن حتى الآن. أضف أول مخزن لتنظيم أرصدة وحركات المخزون.</value>
+  </data>
+  <data name="Inventory_Warehouse_EmptyTitle" xml:space="preserve">
+    <value>لا توجد مخازن</value>
+  </data>
+  <data name="Inventory_Warehouse_CreateSubtitle" xml:space="preserve">
+    <value>إضافة موقع تخزين جديد بكود فريد ومسئول اختياري.</value>
+  </data>
+  <data name="Inventory_Warehouse_EditSubtitle" xml:space="preserve">
+    <value>تحديث كود المخزن أو اسمه أو المسئول المعيّن له.</value>
+  </data>
+  <data name="Inventory_Warehouse_DetailsSection" xml:space="preserve">
+    <value>بيانات المخزن</value>
+  </data>
+  <data name="Inventory_Warehouse_DetailsSectionSubtitle" xml:space="preserve">
+    <value>أدخل البيانات الأساسية للمخزن والمستخدم المسئول (اختياري).</value>
+  </data>
+  <data name="Inventory_Warehouse_RequiredLegend" xml:space="preserve">
+    <value>* حقول مطلوبة</value>
+  </data>
+  <data name="Inventory_Warehouse_CodeHint" xml:space="preserve">
+    <value>معرّف قصير وفريد يظهر في تقارير المخزون والتحويلات (مثال: MAIN أو STORE-2).</value>
+  </data>
+  <data name="Inventory_Warehouse_NameHint" xml:space="preserve">
+    <value>اسم واضح للمخزن يظهر في شاشات الأرصدة والتحويلات والجرد.</value>
+  </data>
+  <data name="Inventory_Warehouse_ResponsibleUserHint" xml:space="preserve">
+    <value>حساب مستخدم اختياري مسئول عن متابعة المخزون داخل هذا المخزن.</value>
+  </data>
+  <data name="Inventory_Warehouse_StatTotal" xml:space="preserve">
+    <value>إجمالي المخازن</value>
+  </data>
+  <data name="Inventory_Warehouse_StatActive" xml:space="preserve">
+    <value>المخازن النشطة</value>
+  </data>
+  <data name="Inventory_Warehouse_StatDefault" xml:space="preserve">
+    <value>المخزن الافتراضي</value>
+  </data>
+  <data name="Inventory_Warehouse_NoneSet" xml:space="preserve">
+    <value>غير محدد</value>
+  </data>
+  <data name="Inventory_Warehouse_RecordNote" xml:space="preserve">
+    <value>المخزن الافتراضي هو المعتمد تلقائيًا في الحركات عند عدم التحديد ولا يمكن تعطيله.</value>
+  </data>
+  <data name="Inventory_Warehouse_FilterPlaceholder" xml:space="preserve">
+    <value>ابحث بالكود أو الاسم أو المسئول...</value>
+  </data>
+  <data name="Inventory_Warehouse_NoFilterMatches" xml:space="preserve">
+    <value>لا توجد مخازن مطابقة لبحثك.</value>
   </data>
   <data name="Inventory_Warehouse_Code" xml:space="preserve">
     <value>الكود</value>

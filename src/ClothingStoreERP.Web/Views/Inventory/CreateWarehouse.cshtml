@@ -1,0 +1,110 @@
+@model CreateWarehouseViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Inventory_Warehouses_AddHeader"];
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item">
+                <a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a>
+            </li>
+            <li class="erp-breadcrumb-item">
+                <a asp-controller="Inventory" asp-action="Index">@Localizer["Inventory_Title"]</a>
+            </li>
+            <li class="erp-breadcrumb-item">
+                <a asp-controller="Inventory" asp-action="Warehouses">@Localizer["Inventory_WarehousesTitle"]</a>
+            </li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Inventory_Warehouses_AddHeader"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Inventory_Warehouses_AddHeader"]</h1>
+            <p class="erp-page-subtitle">@Localizer["Inventory_Warehouse_CreateSubtitle"]</p>
+        </div>
+        <div class="erp-page-actions">
+            <a class="btn btn-outline-secondary" asp-controller="Inventory" asp-action="Warehouses">@Localizer["Inventory_Warehouse_BackToList"]</a>
+        </div>
+    </div>
+</header>
+
+<partial name="_InventoryAlerts" />
+
+<form asp-controller="Inventory" asp-action="CreateWarehouse" method="post" class="erp-form-layout-narrow erp-form-stack">
+    @Html.AntiForgeryToken()
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert auth-validation-summary" role="alert" aria-live="assertive"></div>
+
+    <section class="erp-panel" aria-labelledby="create-warehouse-section-heading">
+        <div class="erp-panel-header">
+            <div class="erp-panel-heading">
+                <span class="erp-step-badge is-accent" aria-hidden="true">1</span>
+                <div>
+                    <h2 id="create-warehouse-section-heading" class="erp-panel-title">@Localizer["Inventory_Warehouse_DetailsSection"]</h2>
+                    <p class="erp-panel-subtitle">@Localizer["Inventory_Warehouse_DetailsSectionSubtitle"]</p>
+                </div>
+            </div>
+            <span class="small text-muted">@Localizer["Inventory_Warehouse_RequiredLegend"]</span>
+        </div>
+        <div class="erp-panel-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label asp-for="Code" class="form-label">
+                        @Localizer["Inventory_Warehouse_Code"]
+                        <span class="erp-required-mark" aria-hidden="true">*</span>
+                    </label>
+                    <input asp-for="Code"
+                           class="form-control font-monospace"
+                           dir="ltr"
+                           maxlength="50"
+                           placeholder="@Localizer["Inventory_Warehouse_CodePlaceholder"]"
+                           aria-describedby="Code-help Code-error" />
+                    <span id="Code-help" class="erp-field-hint">@Localizer["Inventory_Warehouse_CodeHint"]</span>
+                    <span asp-validation-for="Code" id="Code-error" class="field-validation-error small" aria-live="polite"></span>
+                </div>
+                <div class="col-md-8">
+                    <label asp-for="Name" class="form-label">
+                        @Localizer["Inventory_Warehouse_Name"]
+                        <span class="erp-required-mark" aria-hidden="true">*</span>
+                    </label>
+                    <input asp-for="Name"
+                           class="form-control"
+                           maxlength="200"
+                           placeholder="@Localizer["Inventory_Warehouse_NamePlaceholder"]"
+                           aria-describedby="Name-help Name-error" />
+                    <span id="Name-help" class="erp-field-hint">@Localizer["Inventory_Warehouse_NameHint"]</span>
+                    <span asp-validation-for="Name" id="Name-error" class="field-validation-error small" aria-live="polite"></span>
+                </div>
+                <div class="col-12">
+                    <label asp-for="ResponsibleUserId" class="form-label">@Localizer["Inventory_Warehouse_ResponsibleUser"]</label>
+                    <select asp-for="ResponsibleUserId" class="form-select" aria-describedby="ResponsibleUserId-help ResponsibleUserId-error">
+                        <option value="">@Localizer["Inventory_Warehouse_NoResponsibleUser"]</option>
+                        @foreach (var user in Model.UserOptions)
+                        {
+                            <option value="@user.Id">@user.UserName</option>
+                        }
+                    </select>
+                    <span id="ResponsibleUserId-help" class="erp-field-hint">@Localizer["Inventory_Warehouse_ResponsibleUserHint"]</span>
+                    <span asp-validation-for="ResponsibleUserId" id="ResponsibleUserId-error" class="field-validation-error small" aria-live="polite"></span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="erp-form-actions">
+        <a class="btn btn-outline-secondary" asp-controller="Inventory" asp-action="Warehouses">@Localizer["Common_Cancel"]</a>
+        <button type="submit" class="btn btn-primary px-4 erp-btn-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                <polyline points="17 21 17 13 7 13 7 21" />
+                <polyline points="7 3 7 8 15 8" />
+            </svg>
+            <span>@Localizer["Inventory_Warehouse_SaveButton"]</span>
+        </button>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

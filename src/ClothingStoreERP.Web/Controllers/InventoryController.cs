@@ -823,24 +823,33 @@ public sealed class InventoryController : Controller
         return View(model);
     }
 
+    [HttpGet]
+    [HasScreenPermission(ScreenPermissions.InventoryWarehouses)]
+    public async Task<IActionResult> CreateWarehouse(CancellationToken cancellationToken)
+    {
+        var model = new CreateWarehouseViewModel();
+        await PopulateCreateWarehouseOptionsAsync(model, cancellationToken);
+        return View(model);
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     [HasScreenPermission(ScreenPermissions.InventoryWarehouses)]
-    public async Task<IActionResult> CreateWarehouse(WarehouseListViewModel model, CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateWarehouse(CreateWarehouseViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
 
         if (!ModelState.IsValid)
         {
-            await PopulateWarehouseListModelAsync(model, cancellationToken);
-            return View(nameof(Warehouses), model);
+            await PopulateCreateWarehouseOptionsAsync(model, cancellationToken);
+            return View(model);
         }
 
         var result = await _inventory.CreateWarehouseAsync(
             new CreateWarehouseInput(
-                model.NewCode,
-                model.NewName,
-                NormalizeOptional(model.NewResponsibleUserId)),
+                model.Code,
+                model.Name,
+                NormalizeOptional(model.ResponsibleUserId)),
             cancellationToken);
 
         if (result.Outcome == InventoryOutcome.Succeeded)
@@ -850,8 +859,8 @@ public sealed class InventoryController : Controller
         }
 
         AddInventoryErrors(result.Errors);
-        await PopulateWarehouseListModelAsync(model, cancellationToken);
-        return View(nameof(Warehouses), model);
+        await PopulateCreateWarehouseOptionsAsync(model, cancellationToken);
+        return View(model);
     }
 
     [HttpGet]
@@ -975,12 +984,14 @@ public sealed class InventoryController : Controller
         {
             AddInventoryErrors(warehousesResult.Errors);
         }
+    }
 
+    private async Task PopulateCreateWarehouseOptionsAsync(CreateWarehouseViewModel model, CancellationToken cancellationToken)
+    {
         var usersResult = await _inventory.ListWarehouseResponsibleUserOptionsAsync(null, cancellationToken);
-        if (usersResult.Outcome == InventoryOutcome.Succeeded && usersResult.Value is not null)
-        {
-            model.UserOptions = usersResult.Value;
-        }
+        model.UserOptions = usersResult.Outcome == InventoryOutcome.Succeeded && usersResult.Value is not null
+            ? usersResult.Value
+            : [];
     }
 
     private async Task PopulateEditWarehouseMetadataAsync(EditWarehouseViewModel model, CancellationToken cancellationToken)

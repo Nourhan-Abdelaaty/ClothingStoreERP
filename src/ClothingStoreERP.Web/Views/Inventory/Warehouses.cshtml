@@ -2,6 +2,9 @@
 @inject IStringLocalizer<SharedResource> Localizer
 @{
     ViewData["Title"] = Localizer["Inventory_WarehousesTitle"];
+    var totalCount = Model.Warehouses.Count;
+    var activeCount = Model.Warehouses.Count(w => w.IsActive);
+    var defaultWarehouse = Model.Warehouses.FirstOrDefault(w => w.IsDefault);
 }
 
 <header class="erp-page-header">
@@ -16,6 +19,14 @@
         <div>
             <h1 class="erp-page-title">@Localizer["Inventory_WarehousesTitle"]</h1>
             <p class="erp-page-subtitle">@Localizer["Inventory_WarehousesSubtitle"]</p>
+        </div>
+        <div class="erp-page-actions">
+            <a class="btn btn-primary erp-btn-icon" asp-controller="Inventory" asp-action="CreateWarehouse">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M12 5v14M5 12h14" />
+                </svg>
+                <span>@Localizer["Inventory_Warehouses_AddHeader"]</span>
+            </a>
         </div>
     </div>
 </header>
@@ -33,80 +44,171 @@
 
 <div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert auth-validation-summary mb-4" role="alert"></div>
 
-<section class="card mb-4">
-    <div class="card-header fw-semibold">@Localizer["Inventory_Warehouses_AddHeader"]</div>
-    <div class="card-body">
-        <form asp-controller="Inventory" asp-action="CreateWarehouse" method="post" class="row g-3 align-items-end">
-            @Html.AntiForgeryToken()
-            <div class="col-md-3">
-                <label asp-for="NewCode" class="form-label">@Localizer["Inventory_Warehouse_Code"]</label>
-                <input asp-for="NewCode" class="form-control" dir="ltr" maxlength="50" placeholder="@Localizer["Inventory_Warehouse_CodePlaceholder"]" />
-                <span asp-validation-for="NewCode" class="text-danger small"></span>
+<section class="row g-3 mb-4" aria-label="@Localizer["Inventory_WarehousesTitle"]">
+    <div class="col-sm-6 col-lg-3">
+        <div class="erp-kpi-card h-100">
+            <span class="erp-kpi-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <path d="M3 21h18" />
+                    <path d="M5 21V7l7-4 7 4v14" />
+                    <path d="M9 21v-6h6v6" />
+                </svg>
+            </span>
+            <div>
+                <span class="erp-kpi-label">@Localizer["Inventory_Warehouse_StatTotal"]</span>
+                <span class="erp-kpi-value">@totalCount</span>
             </div>
-            <div class="col-md-4">
-                <label asp-for="NewName" class="form-label">@Localizer["Inventory_Warehouse_Name"]</label>
-                <input asp-for="NewName" class="form-control" maxlength="200" placeholder="@Localizer["Inventory_Warehouse_NamePlaceholder"]" />
-                <span asp-validation-for="NewName" class="text-danger small"></span>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="erp-kpi-card h-100">
+            <span class="erp-kpi-icon is-success" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                    <polyline points="22 4 12 14.01 9 11.01" />
+                </svg>
+            </span>
+            <div>
+                <span class="erp-kpi-label">@Localizer["Inventory_Warehouse_StatActive"]</span>
+                <span class="erp-kpi-value">@activeCount</span>
             </div>
-            <div class="col-md-3">
-                <label asp-for="NewResponsibleUserId" class="form-label">@Localizer["Inventory_Warehouse_ResponsibleUser"]</label>
-                <select asp-for="NewResponsibleUserId" class="form-select">
-                    <option value="">@Localizer["Inventory_Warehouse_NoResponsibleUser"]</option>
-                    @foreach (var user in Model.UserOptions)
-                    {
-                        <option value="@user.Id">@user.UserName</option>
-                    }
-                </select>
-                <span asp-validation-for="NewResponsibleUserId" class="text-danger small"></span>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <div class="erp-kpi-card h-100">
+            <span class="erp-kpi-icon is-accent" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                </svg>
+            </span>
+            <div style="min-width: 0;">
+                <span class="erp-kpi-label">@Localizer["Inventory_Warehouse_StatDefault"]</span>
+                @if (defaultWarehouse is not null)
+                {
+                    <div class="d-flex flex-wrap align-items-baseline gap-2 mt-1">
+                        <span class="fw-bold fs-5 text-truncate" style="color: var(--erp-navy);">@defaultWarehouse.Name</span>
+                        <span class="badge bg-light text-secondary border font-monospace" dir="ltr">@defaultWarehouse.Code</span>
+                    </div>
+                }
+                else
+                {
+                    <span class="fw-semibold text-muted d-block mt-1">@Localizer["Inventory_Warehouse_NoneSet"]</span>
+                }
             </div>
-            <div class="col-md-2">
-                <button type="submit" class="btn btn-primary w-100">@Localizer["Inventory_Warehouse_AddButton"]</button>
-            </div>
-        </form>
+        </div>
     </div>
 </section>
 
-<section class="erp-panel">
-    @if (Model.Warehouses.Count == 0)
+<section class="erp-panel" aria-labelledby="warehouses-table-heading">
+    <div class="erp-panel-header">
+        <div class="erp-panel-heading">
+            <div>
+                <h2 id="warehouses-table-heading" class="erp-panel-title d-flex align-items-center gap-2">
+                    <span>@Localizer["Inventory_WarehousesTitle"]</span>
+                    <span class="badge rounded-pill text-bg-secondary" id="warehouses-visible-count">@totalCount</span>
+                </h2>
+                <p class="erp-panel-subtitle">@Localizer["Inventory_Warehouse_RecordNote"]</p>
+            </div>
+        </div>
+        @if (totalCount > 0)
+        {
+            <div class="erp-inline-search">
+                <span class="erp-inline-search-icon" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                        <circle cx="11" cy="11" r="8" />
+                        <path d="m21 21-4.3-4.3" />
+                    </svg>
+                </span>
+                <label for="warehouses-filter-input" class="visually-hidden">@Localizer["Common_Filter"]</label>
+                <input type="search"
+                       id="warehouses-filter-input"
+                       class="form-control form-control-sm"
+                       placeholder="@Localizer["Inventory_Warehouse_FilterPlaceholder"]"
+                       data-warehouse-filter-input="#warehouses-table"
+                       data-filter-counter="#warehouses-visible-count" />
+            </div>
+        }
+    </div>
+
+    @if (totalCount == 0)
     {
         <div class="erp-empty-state">
-            <p class="erp-empty-body mb-0">@Localizer["Inventory_Warehouses_Empty"]</p>
+            <span class="erp-empty-icon" aria-hidden="true">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                    <path d="M3 21h18" />
+                    <path d="M5 21V7l7-4 7 4v14" />
+                    <path d="M9 21v-6h6v6" />
+                </svg>
+            </span>
+            <h3 class="erp-empty-title">@Localizer["Inventory_Warehouse_EmptyTitle"]</h3>
+            <p class="erp-empty-body">@Localizer["Inventory_Warehouses_Empty"]</p>
+            <a class="btn btn-primary erp-btn-icon" asp-controller="Inventory" asp-action="CreateWarehouse">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M12 5v14M5 12h14" />
+                </svg>
+                <span>@Localizer["Inventory_Warehouses_AddHeader"]</span>
+            </a>
         </div>
     }
     else
     {
         <div class="table-responsive">
-            <table class="table erp-table align-middle mb-0">
+            <table class="table erp-table align-middle mb-0" id="warehouses-table">
                 <thead>
                     <tr>
-                        <th>@Localizer["Inventory_Warehouse_Code"]</th>
-                        <th>@Localizer["Inventory_Warehouse_Name"]</th>
-                        <th>@Localizer["Inventory_Warehouse_ResponsibleUser"]</th>
-                        <th>@Localizer["Inventory_Warehouse_Default"]</th>
-                        <th>@Localizer["Inventory_Status"]</th>
-                        <th class="text-end">@Localizer["Inventory_Warehouse_Actions"]</th>
+                        <th scope="col">@Localizer["Inventory_Warehouse_Code"]</th>
+                        <th scope="col">@Localizer["Inventory_Warehouse_Name"]</th>
+                        <th scope="col">@Localizer["Inventory_Warehouse_ResponsibleUser"]</th>
+                        <th scope="col">@Localizer["Inventory_Warehouse_Default"]</th>
+                        <th scope="col">@Localizer["Inventory_Status"]</th>
+                        <th scope="col" class="erp-col-actions">@Localizer["Inventory_Warehouse_Actions"]</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach (var warehouse in Model.Warehouses)
                     {
-                        <tr>
-                            <td class="fw-medium" dir="ltr">@warehouse.Code</td>
-                            <td>@warehouse.Name</td>
+                        var filterText = $"{warehouse.Code} {warehouse.Name} {warehouse.ResponsibleUserName}";
+                        <tr class="erp-product-row" data-filter-text="@filterText">
+                            <td>
+                                <span class="badge bg-light text-dark border font-monospace fw-semibold px-2 py-1" dir="ltr">@warehouse.Code</span>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    <span class="erp-entity-avatar @(warehouse.IsDefault ? "is-terracotta" : string.Empty)" style="width: 2.15rem; height: 2.15rem; flex-basis: 2.15rem;" aria-hidden="true">
+                                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                                            <path d="M3 21h18" />
+                                            <path d="M5 21V7l7-4 7 4v14" />
+                                            <path d="M9 21v-6h6v6" />
+                                        </svg>
+                                    </span>
+                                    <span class="fw-semibold" style="color: var(--erp-navy);">@warehouse.Name</span>
+                                </div>
+                            </td>
                             <td>
                                 @if (!string.IsNullOrWhiteSpace(warehouse.ResponsibleUserName))
                                 {
-                                    <span>@warehouse.ResponsibleUserName</span>
+                                    <span class="d-inline-flex align-items-center gap-2">
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted" aria-hidden="true" focusable="false">
+                                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                            <circle cx="12" cy="7" r="4" />
+                                        </svg>
+                                        <span>@warehouse.ResponsibleUserName</span>
+                                    </span>
                                 }
                                 else
                                 {
-                                    <span class="text-muted">@Localizer["Inventory_Warehouse_Unassigned"]</span>
+                                    <span class="text-muted small">@Localizer["Inventory_Warehouse_Unassigned"]</span>
                                 }
                             </td>
                             <td>
                                 @if (warehouse.IsDefault)
                                 {
-                                    <span class="badge bg-primary-subtle text-primary">@Localizer["Inventory_Warehouse_DefaultBadge"]</span>
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle d-inline-flex align-items-center gap-1">
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+                                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                                        </svg>
+                                        <span>@Localizer["Inventory_Warehouse_DefaultBadge"]</span>
+                                    </span>
                                 }
                                 else
                                 {
@@ -116,20 +218,24 @@
                             <td>
                                 @if (warehouse.IsActive)
                                 {
-                                    <span class="badge bg-success-subtle text-success">@Localizer["Common_Active"]</span>
+                                    <span class="badge text-bg-success">@Localizer["Common_Active"]</span>
                                 }
                                 else
                                 {
-                                    <span class="badge bg-secondary-subtle text-secondary">@Localizer["Common_Inactive"]</span>
+                                    <span class="badge text-bg-secondary">@Localizer["Common_Inactive"]</span>
                                 }
                             </td>
-                            <td class="text-end">
-                                <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                            <td class="erp-col-actions">
+                                <div class="erp-row-actions">
                                     <a asp-controller="Inventory"
                                        asp-action="EditWarehouse"
                                        asp-route-id="@warehouse.Id"
-                                       class="btn btn-sm btn-outline-secondary">
-                                        @Localizer["Inventory_Warehouse_EditButton"]
+                                       class="btn btn-sm btn-outline-secondary erp-btn-icon">
+                                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                        </svg>
+                                        <span>@Localizer["Inventory_Warehouse_EditButton"]</span>
                                     </a>
 
                                     @if (!warehouse.IsDefault && warehouse.IsActive)
@@ -137,8 +243,11 @@
                                         <form asp-controller="Inventory" asp-action="SetDefaultWarehouse" method="post" class="d-inline">
                                             @Html.AntiForgeryToken()
                                             <input type="hidden" name="id" value="@warehouse.Id" />
-                                            <button type="submit" class="btn btn-sm btn-outline-primary">
-                                                @Localizer["Inventory_Warehouse_SetDefaultButton"]
+                                            <button type="submit" class="btn btn-sm btn-outline-primary erp-btn-icon">
+                                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                                                </svg>
+                                                <span>@Localizer["Inventory_Warehouse_SetDefaultButton"]</span>
                                             </button>
                                         </form>
                                     }
@@ -158,6 +267,9 @@
                             </td>
                         </tr>
                     }
+                    <tr class="d-none" data-filter-empty>
+                        <td colspan="6" class="text-center text-muted py-4">@Localizer["Inventory_Warehouse_NoFilterMatches"]</td>
+                    </tr>
                 </tbody>
             </table>
         </div>
@@ -165,5 +277,28 @@
 </section>
 
 @section Scripts {
-    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            document.querySelectorAll("[data-warehouse-filter-input]").forEach((input) => {
+                const table = document.querySelector(input.dataset.warehouseFilterInput);
+                if (!table) return;
+                const rows = Array.from(table.querySelectorAll("tbody tr[data-filter-text]"));
+                const emptyRow = table.querySelector("[data-filter-empty]");
+                const counter = input.dataset.filterCounter ? document.querySelector(input.dataset.filterCounter) : null;
+
+                input.addEventListener("input", () => {
+                    const query = input.value.trim().toLowerCase();
+                    let visible = 0;
+                    rows.forEach((row) => {
+                        const text = (row.getAttribute("data-filter-text") || "").toLowerCase();
+                        const match = query.length === 0 || text.includes(query);
+                        row.classList.toggle("d-none", !match);
+                        if (match) visible += 1;
+                    });
+                    if (emptyRow) emptyRow.classList.toggle("d-none", visible > 0 || rows.length === 0);
+                    if (counter) counter.textContent = String(visible);
+                });
+            });
+        })();
+    </script>
 }
