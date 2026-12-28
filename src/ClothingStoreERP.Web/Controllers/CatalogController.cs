@@ -24,14 +24,16 @@ public sealed class CatalogController : Controller
     {
         ["Sku"] = nameof(CreateProductViewModel.InitialSku),
         ["Barcode"] = nameof(CreateProductViewModel.InitialBarcode),
-        ["SellingPrice"] = nameof(CreateProductViewModel.InitialSellingPrice)
+        ["SellingPrice"] = nameof(CreateProductViewModel.InitialSellingPrice),
+        ["BaseUnitId"] = nameof(CreateProductViewModel.InitialBaseUnitId)
     };
 
     private static readonly IReadOnlyDictionary<string, string> VariantFieldMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
     {
         ["Sku"] = nameof(EditVariantViewModel.Sku),
         ["Barcode"] = nameof(EditVariantViewModel.Barcode),
-        ["SellingPrice"] = nameof(EditVariantViewModel.SellingPrice)
+        ["SellingPrice"] = nameof(EditVariantViewModel.SellingPrice),
+        ["BaseUnitId"] = nameof(AddVariantViewModel.BaseUnitId)
     };
 
     private static readonly IReadOnlyDictionary<string, string> CategoryFieldMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -151,7 +153,8 @@ public sealed class CatalogController : Controller
                 model.InitialSellingPrice!.Value,
                 NormalizeOptional(model.InitialBarcode),
                 NormalizeOptional(model.InitialSize),
-                NormalizeOptional(model.InitialColor))
+                NormalizeOptional(model.InitialColor),
+                model.InitialBaseUnitId)
         };
 
         if (model.AdditionalVariants is { Count: > 0 })
@@ -168,16 +171,12 @@ public sealed class CatalogController : Controller
                     extra.SellingPrice!.Value,
                     NormalizeOptional(extra.Barcode),
                     NormalizeOptional(extra.Size),
-                    NormalizeOptional(extra.Color)));
+                    NormalizeOptional(extra.Color),
+                    extra.BaseUnitId));
             }
         }
 
         await PopulateProductLookupsAsync(model, cancellationToken);
-        if (model.Units.Count > 0 && !model.InitialBaseUnitId.HasValue)
-        {
-            ModelState.AddModelError(nameof(model.InitialBaseUnitId), _localizer["Catalog_BaseUnitRequired"].Value);
-            return View(model);
-        }
 
         var result = await _catalog.CreateProductAsync(new CreateProductInput(
             model.Name,
@@ -188,26 +187,6 @@ public sealed class CatalogController : Controller
 
         if (result.Outcome == CatalogOutcome.Succeeded)
         {
-            if (model.InitialBaseUnitId.HasValue)
-            {
-                var created = await _catalog.GetProductAsync(result.Value, cancellationToken);
-                if (created.Outcome == CatalogOutcome.Succeeded && created.Value is not null)
-                {
-                    foreach (var variant in created.Value.Variants)
-                    {
-                        await _catalog.AddVariantUnitAsync(new CreateProductVariantUnitInput(
-                            variant.Id,
-                            model.InitialBaseUnitId.Value,
-                            ConversionFactor: 1m,
-                            SellingPrice: variant.SellingPrice,
-                            Barcode: null,
-                            IsBaseUnit: true,
-                            IsDefaultSalesUnit: true,
-                            IsDefaultPurchaseUnit: true), cancellationToken);
-                    }
-                }
-            }
-
             TempData["Success"] = _localizer["Catalog_ProductCreated"].Value;
             return RedirectToAction(nameof(Details), new { id = result.Value });
         }
@@ -311,10 +290,12 @@ public sealed class CatalogController : Controller
             return RedirectToAction(nameof(Index));
         }
 
+        var unitsResult = await _catalog.ListUnitsOfMeasureAsync(includeInactive: false, cancellationToken);
         return View(new AddVariantViewModel
         {
             ProductId = product.Value.Id,
-            ProductName = product.Value.Name
+            ProductName = product.Value.Name,
+            Units = unitsResult.Outcome == CatalogOutcome.Succeeded ? (unitsResult.Value ?? []) : []
         });
     }
 
@@ -325,7 +306,7 @@ public sealed class CatalogController : Controller
         ArgumentNullException.ThrowIfNull(model);
         if (!ModelState.IsValid)
         {
-            await ReloadProductNameAsync(model, cancellationToken);
+            await ReloadAddVariantContextAsync(model, cancellationToken);
             return View(model);
         }
 
@@ -336,7 +317,8 @@ public sealed class CatalogController : Controller
                 model.SellingPrice!.Value,
                 NormalizeOptional(model.Barcode),
                 NormalizeOptional(model.Size),
-                NormalizeOptional(model.Color)),
+                NormalizeOptional(model.Color),
+                model.BaseUnitId),
             cancellationToken);
 
         if (result.Outcome == CatalogOutcome.Succeeded)
@@ -350,7 +332,7 @@ public sealed class CatalogController : Controller
             return NotFound();
         }
 
-        await ReloadProductNameAsync(model, cancellationToken);
+        await ReloadAddVariantContextAsync(model, cancellationToken);
         AddMappedErrors(result.Errors, string.Empty, VariantFieldMap);
         return View(model);
     }
@@ -777,13 +759,16 @@ public sealed class CatalogController : Controller
         return (categories, brands);
     }
 
-    private async Task ReloadProductNameAsync(AddVariantViewModel model, CancellationToken cancellationToken)
+    private async Task ReloadAddVariantContextAsync(AddVariantViewModel model, CancellationToken cancellationToken)
     {
         var product = await _catalog.GetProductAsync(model.ProductId, cancellationToken);
         if (product.Outcome == CatalogOutcome.Succeeded && product.Value is not null)
         {
             model.ProductName = product.Value.Name;
         }
+
+        var unitsResult = await _catalog.ListUnitsOfMeasureAsync(includeInactive: false, cancellationToken);
+        model.Units = unitsResult.Outcome == CatalogOutcome.Succeeded ? (unitsResult.Value ?? []) : [];
     }
 
     private async Task ReloadVariantContextAsync(EditVariantViewModel model, CancellationToken cancellationToken)
@@ -948,6 +933,7 @@ public sealed class CatalogController : Controller
             "CategoryId" => _localizer["Catalog_CategoryRequired"].Value,
             "Sku" => _localizer["Catalog_SkuRequired"].Value,
             "SellingPrice" => _localizer["Catalog_PriceRequired"].Value,
+            "BaseUnitId" => _localizer["Catalog_BaseUnitRequired"].Value,
             _ => _localizer["Catalog_Error_Required"].Value
         };
     }

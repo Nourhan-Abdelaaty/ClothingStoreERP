@@ -102,6 +102,7 @@ public sealed class SharedResource
     public static string Catalog_CategoryRequired => GetString(nameof(Catalog_CategoryRequired));
     public static string Catalog_SkuRequired => GetString(nameof(Catalog_SkuRequired));
     public static string Catalog_PriceRequired => GetString(nameof(Catalog_PriceRequired));
+    public static string Catalog_BaseUnitRequired => GetString(nameof(Catalog_BaseUnitRequired));
     public static string Catalog_CategoryNameRequired => GetString(nameof(Catalog_CategoryNameRequired));
     public static string Catalog_BrandNameRequired => GetString(nameof(Catalog_BrandNameRequired));
     public static string Catalog_MaxLength200 => GetString(nameof(Catalog_MaxLength200));

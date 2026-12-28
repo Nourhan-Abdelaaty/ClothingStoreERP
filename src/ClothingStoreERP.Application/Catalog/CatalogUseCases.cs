@@ -53,6 +53,8 @@ public sealed class CatalogUseCases : ICatalogUseCases
             var skuKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var barcodes = new HashSet<string>(StringComparer.Ordinal);
             var variants = new List<ProductVariant>();
+            var baseUnits = new List<ProductVariantUnit>();
+            var unitCache = new Dictionary<Guid, UnitOfMeasure?>();
 
             if (input.InitialVariants is not null)
             {
@@ -87,14 +89,55 @@ public sealed class CatalogUseCases : ICatalogUseCases
                         }
                     }
 
+                    Guid? validatedBaseUnitId = null;
+                    if (variantInput.BaseUnitId.HasValue)
+                    {
+                        var baseUnitId = variantInput.BaseUnitId.Value;
+                        if (baseUnitId == Guid.Empty)
+                        {
+                            errors.Add(new CatalogError("Required", nameof(variantInput.BaseUnitId), "A base unit of measure is required."));
+                        }
+                        else
+                        {
+                            if (!unitCache.TryGetValue(baseUnitId, out var unit))
+                            {
+                                unit = await _store.GetUnitOfMeasureAsync(baseUnitId, cancellationToken);
+                                unitCache[baseUnitId] = unit;
+                            }
+
+                            if (unit is null || !unit.IsActive)
+                            {
+                                errors.Add(new CatalogError("UnitNotFound", nameof(variantInput.BaseUnitId), "The selected unit of measure was not found."));
+                            }
+                            else
+                            {
+                                validatedBaseUnitId = baseUnitId;
+                            }
+                        }
+                    }
+
                     try
                     {
-                        variants.Add(ProductVariant.Create(
+                        var variant = ProductVariant.Create(
                             sku,
                             variantInput.SellingPrice,
                             variantInput.Barcode,
                             variantInput.Size,
-                            variantInput.Color));
+                            variantInput.Color);
+                        variants.Add(variant);
+
+                        if (validatedBaseUnitId.HasValue)
+                        {
+                            baseUnits.Add(ProductVariantUnit.Create(
+                                variant.Id,
+                                validatedBaseUnitId.Value,
+                                conversionFactor: 1m,
+                                sellingPrice: variant.SellingPrice,
+                                barcode: null,
+                                isBaseUnit: true,
+                                isDefaultSalesUnit: true,
+                                isDefaultPurchaseUnit: true));
+                        }
                     }
                     catch (Exception exception) when (exception is ArgumentException or ArgumentOutOfRangeException)
                     {
@@ -114,9 +157,11 @@ public sealed class CatalogUseCases : ICatalogUseCases
             }
 
             try
-{
+            {
                 var product = Product.Create(input.Name, category!, variants, input.Description, brand);
-                var persistenceResult = await _store.CreateProductAsync(product, cancellationToken);
+                var persistenceResult = baseUnits.Count > 0
+                    ? await _store.CreateProductAsync(product, baseUnits, cancellationToken)
+                    : await _store.CreateProductAsync(product, cancellationToken);
                 if (persistenceResult.Outcome != CatalogOutcome.Succeeded)
                 {
                     return MapNonSuccessResult<Guid>(persistenceResult);
@@ -272,11 +317,44 @@ public sealed class CatalogUseCases : ICatalogUseCases
                 }
             }
 
+            if (input.BaseUnitId.HasValue)
+            {
+                if (input.BaseUnitId.Value == Guid.Empty)
+                {
+                    return CatalogResult<Guid>.Validation(new CatalogError("Required", nameof(input.BaseUnitId), "A base unit of measure is required."));
+                }
+
+                var unit = await _store.GetUnitOfMeasureAsync(input.BaseUnitId.Value, cancellationToken);
+                if (unit is null || !unit.IsActive)
+                {
+                    return CatalogResult<Guid>.Validation(new CatalogError("UnitNotFound", nameof(input.BaseUnitId), "The selected unit of measure was not found."));
+                }
+            }
+
             try
             {
                 var variant = ProductVariant.Create(sku, input.SellingPrice, input.Barcode, input.Size, input.Color);
                 product.AddVariant(variant);
-                var persistenceResult = await _store.SaveProductAsync(product, cancellationToken);
+
+                CatalogResult persistenceResult;
+                if (input.BaseUnitId.HasValue)
+                {
+                    var baseUnit = ProductVariantUnit.Create(
+                        variant.Id,
+                        input.BaseUnitId.Value,
+                        conversionFactor: 1m,
+                        sellingPrice: variant.SellingPrice,
+                        barcode: null,
+                        isBaseUnit: true,
+                        isDefaultSalesUnit: true,
+                        isDefaultPurchaseUnit: true);
+                    persistenceResult = await _store.AddVariantWithBaseUnitAsync(product, baseUnit, cancellationToken);
+                }
+                else
+                {
+                    persistenceResult = await _store.SaveProductAsync(product, cancellationToken);
+                }
+
                 if (persistenceResult.Outcome != CatalogOutcome.Succeeded)
                 {
                     return MapNonSuccessResult<Guid>(persistenceResult);

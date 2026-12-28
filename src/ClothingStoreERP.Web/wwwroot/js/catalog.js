@@ -33,7 +33,7 @@
                     title.textContent = numberPattern.replace("{0}", String(displayNumber));
                 }
 
-                card.querySelectorAll("input, label, span[data-valmsg-for], span[id]").forEach((el) => {
+                card.querySelectorAll("input, select, label, span[data-valmsg-for], span[id]").forEach((el) => {
                     ["name", "id", "for", "data-valmsg-for", "aria-describedby", "value"].forEach((attr) => {
                         if (attr === "value" && el.getAttribute("name") !== "__Invariant") {
                             return;

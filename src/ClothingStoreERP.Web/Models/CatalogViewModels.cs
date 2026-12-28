@@ -63,6 +63,9 @@ public sealed class InitialVariantInputViewModel
     [StringLength(200, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength200))]
     public string? Barcode { get; set; }
 
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_BaseUnitRequired))]
+    public Guid? BaseUnitId { get; set; }
+
     [StringLength(100, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength100))]
     public string? Size { get; set; }
 
@@ -104,6 +107,7 @@ public sealed class CreateProductViewModel
 
     public IReadOnlyList<CatalogBrandResult> Brands { get; set; } = [];
 
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_BaseUnitRequired))]
     public Guid? InitialBaseUnitId { get; set; }
 
     public IReadOnlyList<UnitOfMeasureResult> Units { get; set; } = [];
@@ -145,6 +149,11 @@ public sealed class AddVariantViewModel
 
     [StringLength(200, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength200))]
     public string? Barcode { get; set; }
+
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_BaseUnitRequired))]
+    public Guid? BaseUnitId { get; set; }
+
+    public IReadOnlyList<UnitOfMeasureResult> Units { get; set; } = [];
 
     [StringLength(100, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength100))]
     public string? Size { get; set; }

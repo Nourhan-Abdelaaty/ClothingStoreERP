@@ -161,6 +161,9 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
         Assert.Contains("disabled", html);
         Assert.Contains("يتم توليد رمز المنتج (SKU) تلقائيًا بواسطة النظام ولا يمكن إدخاله يدويًا.", html);
         Assert.Contains("name=\"InitialSellingPrice\"", html);
+        Assert.Contains("name=\"InitialBaseUnitId\"", html);
+        Assert.Contains("name=\"AdditionalVariants[0].BaseUnitId\"", html);
+        Assert.Contains("أنشئ وحدة قياس مفعّلة واحدة على الأقل قبل إضافة متغير للمنتج.", html);
         Assert.Contains("name=\"InitialBarcode\"", html);
         Assert.Contains("name=\"InitialSize\"", html);
         Assert.Contains("name=\"InitialColor\"", html);
@@ -201,6 +204,7 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
         Assert.Contains("اسم المنتج مطلوب", html);
         Assert.Contains("اختر فئة", html);
         Assert.Contains("سعر البيع مطلوب", html);
+        Assert.Contains("برجاء اختيار وحدة قياس أساسية للمتغير.", html);
         Assert.Empty(_factory.Catalog.CreateProductCalls);
     }
 
@@ -208,7 +212,9 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
     public async Task CreateProductPostMapsSkuConflictToLocalizedFieldError()
     {
         var categoryId = Guid.NewGuid();
+        var unitId = Guid.NewGuid();
         _factory.Catalog.Categories.Add(new CatalogCategoryResult(categoryId, "Clothing", null, null));
+        _factory.Catalog.Units.Add(new UnitOfMeasureResult(unitId, "Piece", "pc", false, true));
         _factory.Catalog.NextCreateResult = CatalogResult<Guid>.Conflict("SkuConflict", "Sku", "conflict");
 
         using var client = CreateClient();
@@ -219,6 +225,7 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
             ["CategoryId"] = categoryId.ToString(),
             ["InitialSku"] = "SKU-DUP",
             ["InitialSellingPrice"] = "100",
+            ["InitialBaseUnitId"] = unitId.ToString(),
             ["__RequestVerificationToken"] = token
         }));
         var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
@@ -233,7 +240,9 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
     public async Task CreateProductPostSuccessRedirectsToDetailsAndMapsInput()
     {
         var categoryId = Guid.NewGuid();
+        var unitId = Guid.NewGuid();
         _factory.Catalog.Categories.Add(new CatalogCategoryResult(categoryId, "Clothing", null, null));
+        _factory.Catalog.Units.Add(new UnitOfMeasureResult(unitId, "Piece", "pc", false, true));
 
         using var client = CreateClient();
         var token = await GetAntiforgeryTokenAsync(client, "/Catalog/CreateProduct");
@@ -245,6 +254,7 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
             ["InitialSku"] = "SKU-1",
             ["InitialSellingPrice"] = "100.50",
             ["__Invariant"] = "InitialSellingPrice",
+            ["InitialBaseUnitId"] = unitId.ToString(),
             ["InitialBarcode"] = " ",
             ["InitialSize"] = "M",
             ["InitialColor"] = "Blue",
@@ -260,6 +270,7 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
         var variant = Assert.Single(created.InitialVariants);
         Assert.Null(variant.Sku);
         Assert.Equal(100.50m, variant.SellingPrice);
+        Assert.Equal(unitId, variant.BaseUnitId);
         Assert.Null(variant.Barcode);
         Assert.Equal("M", variant.Size);
         Assert.Equal("Blue", variant.Color);
@@ -436,10 +447,32 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
     public async Task CreateProductPostSupportsMultipleInitialVariants()
     {
         var categoryId = Guid.NewGuid();
+        var pieceUnitId = Guid.NewGuid();
+        var boxUnitId = Guid.NewGuid();
         _factory.Catalog.Categories.Add(new CatalogCategoryResult(categoryId, "Clothing", null, null));
+        _factory.Catalog.Units.Add(new UnitOfMeasureResult(pieceUnitId, "Piece", "pc", false, true));
+        _factory.Catalog.Units.Add(new UnitOfMeasureResult(boxUnitId, "Box", "bx", false, true));
 
         using var client = CreateClient();
         var token = await GetAntiforgeryTokenAsync(client, "/Catalog/CreateProduct");
+
+        using var missingAdditionalUnit = await client.PostAsync("/Catalog/CreateProduct", new FormUrlEncodedContent(new List<KeyValuePair<string, string>>
+        {
+            new("Name", "Oxford Shirt"),
+            new("CategoryId", categoryId.ToString()),
+            new("InitialSellingPrice", "250.00"),
+            new("__Invariant", "InitialSellingPrice"),
+            new("InitialBaseUnitId", pieceUnitId.ToString()),
+            new("AdditionalVariants[0].SellingPrice", "265.00"),
+            new("__Invariant", "AdditionalVariants[0].SellingPrice"),
+            new("__RequestVerificationToken", token)
+        }));
+        var missingUnitHtml = WebUtility.HtmlDecode(await missingAdditionalUnit.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, missingAdditionalUnit.StatusCode);
+        Assert.Contains("برجاء اختيار وحدة قياس أساسية للمتغير.", missingUnitHtml);
+        Assert.Contains("name=\"AdditionalVariants[0].BaseUnitId\"", missingUnitHtml);
+        Assert.Empty(_factory.Catalog.CreateProductCalls);
+
         using var response = await client.PostAsync("/Catalog/CreateProduct", new FormUrlEncodedContent(new List<KeyValuePair<string, string>>
         {
             new("Name", "Oxford Shirt"),
@@ -447,11 +480,13 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
             new("InitialSku", "OX-M-WHT"),
             new("InitialSellingPrice", "250.00"),
             new("__Invariant", "InitialSellingPrice"),
+            new("InitialBaseUnitId", pieceUnitId.ToString()),
             new("InitialSize", "M"),
             new("InitialColor", "White"),
             new("AdditionalVariants[0].Sku", "OX-L-BLU"),
             new("AdditionalVariants[0].SellingPrice", "265.00"),
             new("__Invariant", "AdditionalVariants[0].SellingPrice"),
+            new("AdditionalVariants[0].BaseUnitId", boxUnitId.ToString()),
             new("AdditionalVariants[0].Size", "L"),
             new("AdditionalVariants[0].Color", "Blue"),
             new("__RequestVerificationToken", token)
@@ -462,10 +497,75 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
         Assert.Equal(2, created.InitialVariants.Count);
         Assert.Null(created.InitialVariants[0].Sku);
         Assert.Equal(250.00m, created.InitialVariants[0].SellingPrice);
+        Assert.Equal(pieceUnitId, created.InitialVariants[0].BaseUnitId);
         Assert.Null(created.InitialVariants[1].Sku);
         Assert.Equal(265.00m, created.InitialVariants[1].SellingPrice);
+        Assert.Equal(boxUnitId, created.InitialVariants[1].BaseUnitId);
         Assert.Equal("L", created.InitialVariants[1].Size);
         Assert.Equal("Blue", created.InitialVariants[1].Color);
+    }
+
+    [Fact]
+    public async Task AddVariantPageRequiresBaseUnitAndMapsSelectedUnit()
+    {
+        var productId = Guid.NewGuid();
+        var variantId = Guid.NewGuid();
+        var pieceUnitId = Guid.NewGuid();
+        _factory.Catalog.Products.Add(new CatalogProductResult(
+            productId,
+            "Polo",
+            null,
+            Guid.NewGuid(),
+            "Clothing",
+            null,
+            null,
+            true,
+            [new CatalogVariantResult(variantId, "SKU-POLO", 180m, null, "L", "Navy", true)]));
+
+        using var client = CreateClient();
+
+        using var getEmptyUnits = await client.GetAsync($"/Catalog/AddVariant?productId={productId}");
+        var emptyUnitsHtml = WebUtility.HtmlDecode(await getEmptyUnits.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, getEmptyUnits.StatusCode);
+        Assert.Contains("name=\"BaseUnitId\"", emptyUnitsHtml);
+        Assert.Contains("أنشئ وحدة قياس مفعّلة واحدة على الأقل قبل إضافة متغير للمنتج.", emptyUnitsHtml);
+
+        _factory.Catalog.Units.Add(new UnitOfMeasureResult(pieceUnitId, "Piece", "pc", false, true));
+
+        var token = await GetAntiforgeryTokenAsync(client, $"/Catalog/AddVariant?productId={productId}");
+        using var missingUnitPost = await client.PostAsync("/Catalog/AddVariant", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["ProductId"] = productId.ToString(),
+            ["ProductName"] = "Polo",
+            ["SellingPrice"] = "210.00",
+            ["__Invariant"] = "SellingPrice",
+            ["__RequestVerificationToken"] = token
+        }));
+        var missingUnitHtml = WebUtility.HtmlDecode(await missingUnitPost.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, missingUnitPost.StatusCode);
+        Assert.Contains("برجاء اختيار وحدة قياس أساسية للمتغير.", missingUnitHtml);
+        Assert.Contains("Piece (pc)", missingUnitHtml);
+        Assert.Empty(_factory.Catalog.AddVariantCalls);
+
+        using var validPost = await client.PostAsync("/Catalog/AddVariant", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["ProductId"] = productId.ToString(),
+            ["ProductName"] = "Polo",
+            ["SellingPrice"] = "210.00",
+            ["__Invariant"] = "SellingPrice",
+            ["BaseUnitId"] = pieceUnitId.ToString(),
+            ["Size"] = "XL",
+            ["Color"] = "Black",
+            ["__RequestVerificationToken"] = token
+        }));
+        Assert.Equal(HttpStatusCode.Redirect, validPost.StatusCode);
+        Assert.Equal($"/Catalog/Details/{productId}", validPost.Headers.Location!.OriginalString);
+        var call = Assert.Single(_factory.Catalog.AddVariantCalls);
+        Assert.Equal(productId, call.ProductId);
+        Assert.Equal(pieceUnitId, call.Input.BaseUnitId);
+        Assert.Equal(210.00m, call.Input.SellingPrice);
+        Assert.Equal("XL", call.Input.Size);
+        Assert.Equal("Black", call.Input.Color);
     }
 
     [Fact]
@@ -693,6 +793,7 @@ public sealed class RecordingCatalogUseCases : ICatalogUseCases
     public List<CatalogProductResult> Products { get; } = [];
     public List<CatalogCategoryResult> Categories { get; } = [];
     public List<CatalogBrandResult> Brands { get; } = [];
+    public List<UnitOfMeasureResult> Units { get; } = [];
     public List<CreateProductInput> CreateProductCalls { get; } = [];
     public List<UpdateProductInput> UpdateProductCalls { get; } = [];
     public List<(Guid ProductId, CreateVariantInput Input)> AddVariantCalls { get; } = [];
@@ -715,6 +816,7 @@ public sealed class RecordingCatalogUseCases : ICatalogUseCases
         Products.Clear();
         Categories.Clear();
         Brands.Clear();
+        Units.Clear();
         CreateProductCalls.Clear();
         UpdateProductCalls.Clear();
         AddVariantCalls.Clear();
@@ -1056,7 +1158,9 @@ public sealed class RecordingCatalogUseCases : ICatalogUseCases
     public Task<CatalogResult> DeleteUnitOfMeasureAsync(Guid unitOfMeasureId, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     public Task<CatalogResult> ActivateUnitOfMeasureAsync(Guid unitOfMeasureId, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     public Task<CatalogResult> DeactivateUnitOfMeasureAsync(Guid unitOfMeasureId, CancellationToken cancellationToken = default) => throw new NotImplementedException();
-    public Task<CatalogResult<IReadOnlyList<UnitOfMeasureResult>>> ListUnitsOfMeasureAsync(bool includeInactive = false, CancellationToken cancellationToken = default) => Task.FromResult(CatalogResult<IReadOnlyList<UnitOfMeasureResult>>.Success([]));
+    public Task<CatalogResult<IReadOnlyList<UnitOfMeasureResult>>> ListUnitsOfMeasureAsync(bool includeInactive = false, CancellationToken cancellationToken = default) =>
+        Task.FromResult(CatalogResult<IReadOnlyList<UnitOfMeasureResult>>.Success(
+            includeInactive ? Units.ToList() : Units.Where(unit => unit.IsActive).ToList()));
     public Task<CatalogResult<Guid>> AddVariantUnitAsync(CreateProductVariantUnitInput input, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     public Task<CatalogResult> UpdateVariantUnitAsync(UpdateProductVariantUnitInput input, CancellationToken cancellationToken = default) => throw new NotImplementedException();
     public Task<CatalogResult> ActivateVariantUnitAsync(Guid variantUnitId, CancellationToken cancellationToken = default) => throw new NotImplementedException();

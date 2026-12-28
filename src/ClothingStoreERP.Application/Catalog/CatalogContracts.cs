@@ -53,7 +53,8 @@ public sealed record CreateVariantInput(
     decimal SellingPrice,
     string? Barcode = null,
     string? Size = null,
-    string? Color = null);
+    string? Color = null,
+    Guid? BaseUnitId = null);
 
 public sealed record CreateProductInput(
     string Name,
@@ -229,7 +230,9 @@ public interface ICatalogStore
     Task<CatalogResult<IReadOnlyList<ProductVariantUnitResult>>> ListVariantUnitsAsync(Guid productVariantId, bool includeInactive, CancellationToken cancellationToken);
 
     Task<CatalogResult> CreateProductAsync(Product product, CancellationToken cancellationToken);
+    Task<CatalogResult> CreateProductAsync(Product product, IReadOnlyList<ProductVariantUnit> baseUnits, CancellationToken cancellationToken);
     Task<CatalogResult> SaveProductAsync(Product product, CancellationToken cancellationToken);
+    Task<CatalogResult> AddVariantWithBaseUnitAsync(Product product, ProductVariantUnit baseUnit, CancellationToken cancellationToken);
     Task<CatalogResult> SaveCategoryAsync(Category category, CancellationToken cancellationToken);
     Task<CatalogResult> SaveBrandAsync(Brand brand, CancellationToken cancellationToken);
     Task<CatalogResult> SaveUnitOfMeasureAsync(UnitOfMeasure unitOfMeasure, CancellationToken cancellationToken);

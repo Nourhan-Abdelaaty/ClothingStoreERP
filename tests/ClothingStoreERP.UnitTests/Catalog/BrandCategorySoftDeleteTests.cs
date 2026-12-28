@@ -386,7 +386,16 @@ public sealed class BrandCategorySoftDeleteTests
             return Task.FromResult(CatalogResult.Success());
         }
 
+        public Task<CatalogResult> CreateProductAsync(Product product, IReadOnlyList<ProductVariantUnit> baseUnits, CancellationToken cancellationToken)
+        {
+            Products.Add(product);
+            return Task.FromResult(CatalogResult.Success());
+        }
+
         public Task<CatalogResult> SaveProductAsync(Product product, CancellationToken cancellationToken) =>
+            Task.FromResult(CatalogResult.Success());
+
+        public Task<CatalogResult> AddVariantWithBaseUnitAsync(Product product, ProductVariantUnit baseUnit, CancellationToken cancellationToken) =>
             Task.FromResult(CatalogResult.Success());
 
         public Task<CatalogResult> SaveCategoryAsync(Category category, CancellationToken cancellationToken)

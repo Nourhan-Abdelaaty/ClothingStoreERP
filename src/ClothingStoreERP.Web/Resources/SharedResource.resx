@@ -532,10 +532,22 @@
     <value>Base Unit of Measure</value>
   </data>
   <data name="Catalog_BaseUnitRequired" xml:space="preserve">
-    <value>Please select a base unit of measure for this product.</value>
+    <value>Please select a base unit of measure for this variant.</value>
   </data>
   <data name="Catalog_BaseUnitHint" xml:space="preserve">
     <value>This unit will be set as the default base unit (factor 1) for every initial variant.</value>
+  </data>
+  <data name="Catalog_VariantBaseUnitLabel" xml:space="preserve">
+    <value>Base Unit of Measure</value>
+  </data>
+  <data name="Catalog_VariantBaseUnitHint" xml:space="preserve">
+    <value>This unit will be set as the default base unit (factor 1) for this variant.</value>
+  </data>
+  <data name="Catalog_RequiredUnitMissing" xml:space="preserve">
+    <value>Create at least one active unit of measure before adding a product variant.</value>
+  </data>
+  <data name="Catalog_ManageUnitsLink" xml:space="preserve">
+    <value>Manage units</value>
   </data>
   <data name="Catalog_VariantUnits_DeletedSuccess" xml:space="preserve">
     <value>Unit removed from variant successfully.</value>

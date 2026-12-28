@@ -532,10 +532,22 @@
     <value>الوحدة الأساسية للمنتج</value>
   </data>
   <data name="Catalog_BaseUnitRequired" xml:space="preserve">
-    <value>برجاء اختيار وحدة قياس أساسية للمنتج.</value>
+    <value>برجاء اختيار وحدة قياس أساسية للمتغير.</value>
   </data>
   <data name="Catalog_BaseUnitHint" xml:space="preserve">
     <value>سيتم تعيين هذه الوحدة كوحدة أساسية وافتراضية (معامل تحويل 1) لكل متغير في المنتج.</value>
+  </data>
+  <data name="Catalog_VariantBaseUnitLabel" xml:space="preserve">
+    <value>الوحدة الأساسية للمتغير</value>
+  </data>
+  <data name="Catalog_VariantBaseUnitHint" xml:space="preserve">
+    <value>سيتم تعيين هذه الوحدة كوحدة أساسية وافتراضية (معامل تحويل 1) لهذا المتغير.</value>
+  </data>
+  <data name="Catalog_RequiredUnitMissing" xml:space="preserve">
+    <value>أنشئ وحدة قياس مفعّلة واحدة على الأقل قبل إضافة متغير للمنتج.</value>
+  </data>
+  <data name="Catalog_ManageUnitsLink" xml:space="preserve">
+    <value>إدارة الوحدات</value>
   </data>
   <data name="Catalog_VariantUnits_DeletedSuccess" xml:space="preserve">
     <value>تم حذف الوحدة من الصنف بنجاح.</value>

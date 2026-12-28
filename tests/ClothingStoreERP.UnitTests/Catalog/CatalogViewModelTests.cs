@@ -6,7 +6,7 @@ namespace ClothingStoreERP.UnitTests.Catalog;
 public sealed class CatalogViewModelTests
 {
     [Fact]
-    public void CreateProductRequiresNameCategoryAndInitialPrice()
+    public void CreateProductRequiresNameCategoryInitialPriceAndBaseUnit()
     {
         var model = new CreateProductViewModel();
         var results = Validate(model);
@@ -14,6 +14,7 @@ public sealed class CatalogViewModelTests
         Assert.Contains(results, result => result.MemberNames.Contains(nameof(CreateProductViewModel.Name)));
         Assert.Contains(results, result => result.MemberNames.Contains(nameof(CreateProductViewModel.CategoryId)));
         Assert.Contains(results, result => result.MemberNames.Contains(nameof(CreateProductViewModel.InitialSellingPrice)));
+        Assert.Contains(results, result => result.MemberNames.Contains(nameof(CreateProductViewModel.InitialBaseUnitId)));
     }
 
     [Fact]
@@ -46,6 +47,7 @@ public sealed class CatalogViewModelTests
             Name = "Simple Product",
             CategoryId = Guid.NewGuid(),
             InitialSellingPrice = 0m,
+            InitialBaseUnitId = Guid.NewGuid(),
             InitialSku = null,
             InitialBarcode = null,
             InitialSize = null,
@@ -53,6 +55,22 @@ public sealed class CatalogViewModelTests
         };
 
         Assert.Empty(Validate(model));
+    }
+
+    [Fact]
+    public void InitialAdditionalVariantAndAddVariantRequireBaseUnit()
+    {
+        var additionalMissing = Validate(new InitialVariantInputViewModel { SellingPrice = 50m });
+        Assert.Contains(additionalMissing, result => result.MemberNames.Contains(nameof(InitialVariantInputViewModel.BaseUnitId)));
+
+        var additionalValid = Validate(new InitialVariantInputViewModel { SellingPrice = 50m, BaseUnitId = Guid.NewGuid() });
+        Assert.Empty(additionalValid);
+
+        var addVariantMissing = Validate(new AddVariantViewModel { ProductId = Guid.NewGuid(), SellingPrice = 75m });
+        Assert.Contains(addVariantMissing, result => result.MemberNames.Contains(nameof(AddVariantViewModel.BaseUnitId)));
+
+        var addVariantValid = Validate(new AddVariantViewModel { ProductId = Guid.NewGuid(), SellingPrice = 75m, BaseUnitId = Guid.NewGuid() });
+        Assert.Empty(addVariantValid);
     }
 
     [Fact]

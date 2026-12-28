@@ -620,9 +620,16 @@ internal sealed class CatalogStore : ICatalogStore
         }
     }
 
-    public async Task<CatalogResult> CreateProductAsync(Product product, CancellationToken cancellationToken)
+    public Task<CatalogResult> CreateProductAsync(Product product, CancellationToken cancellationToken) =>
+        CreateProductAsync(product, [], cancellationToken);
+
+    public async Task<CatalogResult> CreateProductAsync(
+        Product product,
+        IReadOnlyList<ProductVariantUnit> baseUnits,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(product);
+        ArgumentNullException.ThrowIfNull(baseUnits);
 
         if (product.Variants.Count == 0)
         {
@@ -652,6 +659,11 @@ internal sealed class CatalogStore : ICatalogStore
             try
             {
                 _dbContext.Products.Add(product);
+                if (baseUnits.Count > 0)
+                {
+                    _dbContext.ProductVariantUnits.AddRange(baseUnits);
+                }
+
                 await _dbContext.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
                 return CatalogResult.Success();
@@ -675,6 +687,57 @@ internal sealed class CatalogStore : ICatalogStore
                 LogPersistenceFailure("CreateProduct", exception);
                 return CatalogResult.Failure("CatalogPersistenceFailure");
             }
+        }
+    }
+
+    public async Task<CatalogResult> AddVariantWithBaseUnitAsync(
+        Product product,
+        ProductVariantUnit baseUnit,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(product);
+        ArgumentNullException.ThrowIfNull(baseUnit);
+
+        try
+        {
+            if (_dbContext.Entry(product).State == EntityState.Detached)
+            {
+                _dbContext.Products.Add(product);
+            }
+            else
+            {
+                foreach (var variant in product.Variants)
+                {
+                    if (_dbContext.Entry(variant).State == EntityState.Detached)
+                    {
+                        _dbContext.ProductVariants.Add(variant);
+                    }
+                }
+            }
+
+            if (_dbContext.Entry(baseUnit).State == EntityState.Detached)
+            {
+                _dbContext.ProductVariantUnits.Add(baseUnit);
+            }
+
+            await _dbContext.SaveChangesAsync(cancellationToken);
+            return CatalogResult.Success();
+        }
+        catch (OperationCanceledException)
+        {
+            _dbContext.ChangeTracker.Clear();
+            return new CatalogResult(CatalogOutcome.Cancelled);
+        }
+        catch (DbUpdateException exception)
+        {
+            _dbContext.ChangeTracker.Clear();
+            return MapDbUpdateException("AddVariantWithBaseUnit", exception);
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            _dbContext.ChangeTracker.Clear();
+            LogPersistenceFailure("AddVariantWithBaseUnit", exception);
+            return CatalogResult.Failure("CatalogPersistenceFailure");
         }
     }
 
