@@ -583,13 +583,11 @@ public sealed class InventoryController : Controller
             model.WarehouseId = model.Warehouses.FirstOrDefault(w => w.IsDefault)?.Id ?? model.Warehouses.FirstOrDefault()?.Id;
         }
 
-        var balances = await _inventory.SearchBalancesAsync(
-            new StockBalanceSearchCriteria(IncludeInactive: true, PageNumber: 1, PageSize: InventoryDefaults.MaxPageSize, WarehouseId: model.WarehouseId),
-            cancellationToken);
+        var balances = await LoadAllStockBalancesAsync(includeInactive: true, model.WarehouseId, cancellationToken);
 
         if (balances.Outcome == InventoryOutcome.Succeeded && balances.Value is not null)
         {
-            model.AvailableVariants = balances.Value.Items;
+            model.AvailableVariants = balances.Value;
         }
         else if (IsDefaultWarehouseMissing(balances.Errors))
         {
@@ -602,7 +600,10 @@ public sealed class InventoryController : Controller
 
         if (model.ProductVariantId.HasValue && model.ProductVariantId.Value != Guid.Empty)
         {
-            var variantResult = await _inventory.GetVariantStockAsync(model.ProductVariantId.Value, cancellationToken);
+            var variantResult = await _inventory.GetVariantStockAsync(
+                model.ProductVariantId.Value,
+                cancellationToken,
+                model.WarehouseId);
             if (variantResult.Outcome == InventoryOutcome.Succeeded)
             {
                 model.SelectedVariant = variantResult.Value;
@@ -623,13 +624,11 @@ public sealed class InventoryController : Controller
             model.WarehouseId = model.Warehouses.FirstOrDefault(w => w.IsDefault)?.Id ?? model.Warehouses.FirstOrDefault()?.Id;
         }
 
-        var balances = await _inventory.SearchBalancesAsync(
-            new StockBalanceSearchCriteria(IncludeInactive: false, PageNumber: 1, PageSize: InventoryDefaults.MaxPageSize, WarehouseId: model.WarehouseId),
-            cancellationToken);
+        var balances = await LoadAllStockBalancesAsync(includeInactive: false, model.WarehouseId, cancellationToken);
 
         if (balances.Outcome == InventoryOutcome.Succeeded && balances.Value is not null)
         {
-            model.ActiveVariants = balances.Value.Items;
+            model.ActiveVariants = balances.Value;
             var unitsMap = new Dictionary<Guid, IReadOnlyList<ClothingStoreERP.Application.Catalog.ProductVariantUnitResult>>();
             foreach (var v in model.ActiveVariants)
             {
@@ -676,13 +675,11 @@ public sealed class InventoryController : Controller
             model.Products = productsResult.Value ?? [];
         }
 
-        var balances = await _inventory.SearchBalancesAsync(
-            new StockBalanceSearchCriteria(IncludeInactive: true, PageNumber: 1, PageSize: InventoryDefaults.MaxPageSize, WarehouseId: model.WarehouseId),
-            cancellationToken);
+        var balances = await LoadAllStockBalancesAsync(includeInactive: true, model.WarehouseId, cancellationToken);
 
         if (balances.Outcome == InventoryOutcome.Succeeded && balances.Value is not null)
         {
-            model.Variants = balances.Value.Items;
+            model.Variants = balances.Value;
         }
         else if (IsDefaultWarehouseMissing(balances.Errors))
         {
@@ -692,6 +689,42 @@ public sealed class InventoryController : Controller
         {
             AddInventoryErrors(balances.Errors);
         }
+    }
+
+    private async Task<InventoryResult<IReadOnlyList<VariantStockResult>>> LoadAllStockBalancesAsync(
+        bool includeInactive,
+        Guid? warehouseId,
+        CancellationToken cancellationToken)
+    {
+        const int maxPages = 50;
+        var allItems = new List<VariantStockResult>();
+        var pageNumber = 1;
+
+        while (pageNumber <= maxPages)
+        {
+            var pageResult = await _inventory.SearchBalancesAsync(
+                new StockBalanceSearchCriteria(
+                    IncludeInactive: includeInactive,
+                    PageNumber: pageNumber,
+                    PageSize: InventoryDefaults.MaxPageSize,
+                    WarehouseId: warehouseId),
+                cancellationToken);
+
+            if (pageResult.Outcome != InventoryOutcome.Succeeded || pageResult.Value is null)
+            {
+                return new InventoryResult<IReadOnlyList<VariantStockResult>>(pageResult.Outcome, null, pageResult.Errors);
+            }
+
+            allItems.AddRange(pageResult.Value.Items);
+            if (pageResult.Value.Items.Count < InventoryDefaults.MaxPageSize || allItems.Count >= pageResult.Value.TotalCount)
+            {
+                break;
+            }
+
+            pageNumber++;
+        }
+
+        return InventoryResult<IReadOnlyList<VariantStockResult>>.Success(allItems);
     }
 
     private void AddInventoryErrors(IReadOnlyList<InventoryError>? errors)
@@ -1168,11 +1201,9 @@ public sealed class InventoryController : Controller
             model.ToWarehouseId = model.Warehouses.FirstOrDefault(w => w.Id != model.FromWarehouseId)?.Id;
         }
 
-        var balances = await _inventory.SearchBalancesAsync(
-            new StockBalanceSearchCriteria(IncludeInactive: false, PageNumber: 1, PageSize: InventoryDefaults.MaxPageSize, WarehouseId: model.FromWarehouseId),
-            cancellationToken);
+        var balances = await LoadAllStockBalancesAsync(includeInactive: false, model.FromWarehouseId, cancellationToken);
         model.ActiveVariants = balances.Outcome == InventoryOutcome.Succeeded && balances.Value is not null
-            ? balances.Value.Items
+            ? balances.Value
             : [];
 
         if (model.Lines.Count == 0)

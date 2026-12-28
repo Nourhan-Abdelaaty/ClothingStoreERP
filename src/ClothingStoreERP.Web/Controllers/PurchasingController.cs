@@ -791,6 +791,11 @@ public sealed class PurchasingController : Controller
 
         if (returnableResult.Outcome == PurchasingOutcome.Succeeded && returnableResult.Value is not null)
         {
+            var invResult = await _purchasing.GetInvoiceAsync(doc.PurchaseInvoiceId, cancellationToken);
+            var unitByLineId = invResult.Outcome == PurchasingOutcome.Succeeded && invResult.Value is not null
+                ? invResult.Value.Lines.ToDictionary(il => il.Id, il => il.UnitNameSnapshot)
+                : new Dictionary<Guid, string?>();
+
             model.Lines = returnableResult.Value.Select(l =>
             {
                 existingByLine.TryGetValue(l.PurchaseInvoiceLineId, out var existing);
@@ -799,6 +804,7 @@ public sealed class PurchasingController : Controller
                     PurchaseInvoiceLineId = l.PurchaseInvoiceLineId,
                     Sku = l.Sku,
                     ProductName = l.ProductName,
+                    UnitNameSnapshot = unitByLineId.GetValueOrDefault(l.PurchaseInvoiceLineId),
                     AcceptedQuantity = l.AcceptedQuantity,
                     AlreadyReturnedQuantity = l.AlreadyReturnedQuantity,
                     RemainingReturnableQuantity = l.RemainingReturnableQuantity,
@@ -1071,7 +1077,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpGet]
-    [HasScreenPermission(ScreenPermissions.PurchasingSuppliers)]
+    [HasScreenPermission(ScreenPermissions.PurchasingPayments)]
     public async Task<IActionResult> SettleSupplierCredit(
         Guid supplierId,
         Guid? purchaseInvoiceId = null,
@@ -1107,7 +1113,7 @@ public sealed class PurchasingController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [HasScreenPermission(ScreenPermissions.PurchasingSuppliers)]
+    [HasScreenPermission(ScreenPermissions.PurchasingPayments)]
     public async Task<IActionResult> SettleSupplierCredit(
         SettleSupplierCreditFormViewModel model,
         CancellationToken cancellationToken = default)
@@ -1145,7 +1151,7 @@ public sealed class PurchasingController : Controller
     }
 
     [HttpGet]
-    [HasScreenPermission(ScreenPermissions.PurchasingSuppliers)]
+    [HasScreenPermission(ScreenPermissions.PurchasingPayments)]
     public async Task<IActionResult> RecordSupplierRefund(
         Guid supplierId,
         Guid? purchaseReturnId = null,
@@ -1172,7 +1178,7 @@ public sealed class PurchasingController : Controller
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    [HasScreenPermission(ScreenPermissions.PurchasingSuppliers)]
+    [HasScreenPermission(ScreenPermissions.PurchasingPayments)]
     public async Task<IActionResult> RecordSupplierRefund(
         RecordSupplierRefundFormViewModel model,
         CancellationToken cancellationToken = default)
@@ -1411,6 +1417,21 @@ public sealed class PurchasingController : Controller
                 error.RequestedQuantity?.ToString("0.###") ?? "0",
                 error.AvailableQuantity?.ToString("0.###") ?? "0"),
             DefaultWarehouseMissingCode => _localizer["Inventory_Error_DefaultWarehouseMissing"].Value,
+            "WarehouseNotFound" => _localizer["Inventory_Error_WarehouseNotFound"].Value,
+            "WarehouseInactive" => _localizer["Inventory_Error_WarehouseInactive"].Value,
+            "PeriodClosed" => _localizer["Accounting_Error_PeriodClosed"].Value,
+            "AnnualPeriodClosed" => _localizer["Expenses_Error_AnnualPeriodClosed"].Value,
+            "PeriodNotFound" => _localizer["Accounting_Error_PeriodClosed"].Value,
+            "BeforeCutoverDate" => _localizer["Accounting_Error_BeforeCutoverDate"].Value,
+            "CutoverDateNotConfigured" => _localizer["Inventory_Error_CutoverDateNotConfigured"].Value,
+            "AccountMappingMissing" => _localizer["Accounting_Error_AccountMappingMissing"].Value,
+            "AccountInactiveOrNonPostable" => _localizer["Accounting_Error_AccountInactiveOrNonPostable"].Value,
+            "InvalidInventoryCostState" => _localizer["Inventory_Error_InvalidInventoryCostState"].Value,
+            "InventoryValueWouldBecomeNegative" => _localizer["Inventory_Error_InventoryValueWouldBecomeNegative"].Value,
+            "InvalidVariantUnit" => _localizer["Purchasing_Error_InvalidVariantUnit"].Value,
+            "FractionalQuantityNotAllowed" => _localizer["Purchasing_Error_FractionalQuantityNotAllowed"].Value,
+            "ConcurrencyConflict" => _localizer["Accounting_Error_ConcurrencyConflict"].Value,
+            "LockTimeout" => _localizer["Users_Error_LockTimeout"].Value,
             _ => _localizer["Purchasing_Error_General"].Value
         };
     }

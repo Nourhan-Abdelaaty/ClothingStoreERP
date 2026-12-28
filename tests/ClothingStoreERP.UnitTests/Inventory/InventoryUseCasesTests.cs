@@ -435,7 +435,7 @@ public sealed class InventoryUseCasesTests
             return Task.FromResult(ProductStockResult);
         }
 
-        public Task<InventoryResult<VariantStockResult>> GetVariantStockAsync(Guid variantId, CancellationToken cancellationToken)
+        public Task<InventoryResult<VariantStockResult>> GetVariantStockAsync(Guid variantId, CancellationToken cancellationToken, Guid? warehouseId = null)
         {
             CallCount++;
             if (ThrowCancellation) throw new OperationCanceledException();

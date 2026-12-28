@@ -547,7 +547,8 @@ public interface IInventoryStore
 
     Task<InventoryResult<VariantStockResult>> GetVariantStockAsync(
         Guid variantId,
-        CancellationToken cancellationToken);
+        CancellationToken cancellationToken,
+        Guid? warehouseId = null);
 
     Task<InventoryResult<PagedResult<StockMovementResult>>> SearchMovementsAsync(
         StockMovementSearchCriteria criteria,
@@ -626,7 +627,8 @@ public interface IInventoryUseCases
 
     Task<InventoryResult<VariantStockResult>> GetVariantStockAsync(
         Guid variantId,
-        CancellationToken cancellationToken = default);
+        CancellationToken cancellationToken = default,
+        Guid? warehouseId = null);
 
     Task<InventoryResult<PagedResult<StockMovementResult>>> SearchMovementsAsync(
         StockMovementSearchCriteria criteria,

@@ -276,6 +276,93 @@ public sealed class PurchaseReturn
         TotalReturnAmount = CalculateTotalReturnAmount(_lines);
     }
 
+    /// <summary>
+    /// Prorates invoice-level discount strictly against each original invoice line's exact received
+    /// discount share (matching InventoryCosting.ProratePurchaseInvoiceNetCosts), absorbing rounding
+    /// residuals on the final return of each individual invoice line so partial returns never leave
+    /// ±0.01 drift or trigger NegativeInventoryValueException.
+    /// </summary>
+    public void ApplyPerLineDiscountProration(
+        IReadOnlyDictionary<Guid, decimal> receivedDiscountByInvoiceLineId,
+        IReadOnlyDictionary<Guid, decimal> acceptedQuantityByInvoiceLineId,
+        IReadOnlyDictionary<Guid, decimal> alreadyReturnedQuantityByInvoiceLineId,
+        IReadOnlyDictionary<Guid, decimal> previouslyReversedDiscountByInvoiceLineId)
+    {
+        EnsureDraft();
+        ArgumentNullException.ThrowIfNull(receivedDiscountByInvoiceLineId);
+        ArgumentNullException.ThrowIfNull(acceptedQuantityByInvoiceLineId);
+        ArgumentNullException.ThrowIfNull(alreadyReturnedQuantityByInvoiceLineId);
+        ArgumentNullException.ThrowIfNull(previouslyReversedDiscountByInvoiceLineId);
+
+        var allocatedQtyByLine = new Dictionary<Guid, decimal>();
+        var allocatedDiscountByLine = new Dictionary<Guid, decimal>();
+
+        foreach (var line in _lines.OrderBy(l => l.PurchaseInvoiceLineId).ThenBy(l => l.Id))
+        {
+            if (line.GrossReturnAmount <= 0m)
+            {
+                line.ApplyDiscountProration(0m);
+                continue;
+            }
+
+            if (!receivedDiscountByInvoiceLineId.TryGetValue(line.PurchaseInvoiceLineId, out var receivedDiscount)
+                || receivedDiscount <= 0m)
+            {
+                line.ApplyDiscountProration(0m);
+                continue;
+            }
+
+            if (!acceptedQuantityByInvoiceLineId.TryGetValue(line.PurchaseInvoiceLineId, out var acceptedQty)
+                || acceptedQty <= 0m)
+            {
+                line.ApplyDiscountProration(0m);
+                continue;
+            }
+
+            var priorQty = alreadyReturnedQuantityByInvoiceLineId.GetValueOrDefault(line.PurchaseInvoiceLineId)
+                           + allocatedQtyByLine.GetValueOrDefault(line.PurchaseInvoiceLineId);
+            var priorDiscount = previouslyReversedDiscountByInvoiceLineId.GetValueOrDefault(line.PurchaseInvoiceLineId)
+                                + allocatedDiscountByLine.GetValueOrDefault(line.PurchaseInvoiceLineId);
+            var remainingDiscount = MoneyValidation.Round2(receivedDiscount - priorDiscount);
+            if (remainingDiscount < 0m)
+            {
+                throw new InvalidOperationException(
+                    $"Previously reversed discount ({priorDiscount:F2}) exceeds the received discount share ({receivedDiscount:F2}) for invoice line '{line.PurchaseInvoiceLineId}'.");
+            }
+
+            var returnedAfter = priorQty + line.ReturnQuantity;
+            decimal share;
+            if (returnedAfter == acceptedQty)
+            {
+                // Final return of this invoice line absorbs any penny residual so exact received net cost is reversed.
+                share = remainingDiscount;
+            }
+            else
+            {
+                share = MoneyValidation.Round2(receivedDiscount * line.ReturnQuantity / acceptedQty);
+                if (share > remainingDiscount)
+                {
+                    share = remainingDiscount;
+                }
+            }
+
+            if (share < 0m)
+            {
+                share = 0m;
+            }
+            else if (share > line.GrossReturnAmount)
+            {
+                share = line.GrossReturnAmount;
+            }
+
+            line.ApplyDiscountProration(share);
+            allocatedQtyByLine[line.PurchaseInvoiceLineId] = allocatedQtyByLine.GetValueOrDefault(line.PurchaseInvoiceLineId) + line.ReturnQuantity;
+            allocatedDiscountByLine[line.PurchaseInvoiceLineId] = MoneyValidation.Round2(allocatedDiscountByLine.GetValueOrDefault(line.PurchaseInvoiceLineId) + share);
+        }
+
+        TotalReturnAmount = CalculateTotalReturnAmount(_lines);
+    }
+
     public decimal GrossTotalReturnAmount => MoneyValidation.Round2(_lines.Sum(line => line.GrossReturnAmount));
 
     public decimal TotalProratedDiscountAmount => MoneyValidation.Round2(_lines.Sum(line => line.ProratedDiscountAmount));

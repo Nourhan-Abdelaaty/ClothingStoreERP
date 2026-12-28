@@ -239,9 +239,41 @@ internal sealed class ReportsStore : IReportsStore
                     categoryPaths.GetValueOrDefault(c.Id, c.Name)))
                 .ToList();
 
+            var warehouseFilter = criteria.WarehouseId is { } wid && wid != Guid.Empty ? (Guid?)wid : null;
+
+            var warehouses = await _dbContext.Warehouses
+                .AsNoTracking()
+                .OrderByDescending(w => w.IsDefault)
+                .ThenBy(w => w.Code)
+                .Select(w => new ReportsWarehouseOption(w.Id, w.Code, w.Name))
+                .ToListAsync(cancellationToken);
+
+            var balancesSource = _dbContext.StockBalances.AsNoTracking();
+            if (warehouseFilter.HasValue)
+            {
+                balancesSource = balancesSource.Where(b => b.WarehouseId == warehouseFilter.Value);
+            }
+
+            var balances = await balancesSource
+                .GroupBy(b => b.ProductVariantId)
+                .Select(g => new
+                {
+                    ProductVariantId = g.Key,
+                    Qty = g.Sum(x => x.QuantityOnHand),
+                    Value = g.Sum(x => x.RemainingValue)
+                })
+                .ToDictionaryAsync(x => x.ProductVariantId, cancellationToken);
+
+            var nonZeroBalanceVariantIds = balances
+                .Where(kvp => kvp.Value.Qty > 0m || kvp.Value.Value > 0m)
+                .Select(kvp => kvp.Key)
+                .ToList();
+
             var variantsQuery = _dbContext.ProductVariants
                 .AsNoTracking()
-                .Where(v => v.IsActive && v.Product != null && v.Product.IsActive);
+                .Where(v => v.Product != null
+                            && ((v.IsActive && v.Product.IsActive)
+                                || nonZeroBalanceVariantIds.Contains(v.Id)));
 
             if (criteria.CategoryId.HasValue && criteria.CategoryId.Value != Guid.Empty)
             {
@@ -274,31 +306,6 @@ internal sealed class ReportsStore : IReportsStore
                 .OrderBy(x => x.ProductName)
                 .ThenBy(x => x.Sku)
                 .ToListAsync(cancellationToken);
-
-            var warehouseFilter = criteria.WarehouseId is { } wid && wid != Guid.Empty ? (Guid?)wid : null;
-
-            var warehouses = await _dbContext.Warehouses
-                .AsNoTracking()
-                .OrderByDescending(w => w.IsDefault)
-                .ThenBy(w => w.Code)
-                .Select(w => new ReportsWarehouseOption(w.Id, w.Code, w.Name))
-                .ToListAsync(cancellationToken);
-
-            var balancesSource = _dbContext.StockBalances.AsNoTracking();
-            if (warehouseFilter.HasValue)
-            {
-                balancesSource = balancesSource.Where(b => b.WarehouseId == warehouseFilter.Value);
-            }
-
-            var balances = await balancesSource
-                .GroupBy(b => b.ProductVariantId)
-                .Select(g => new
-                {
-                    ProductVariantId = g.Key,
-                    Qty = g.Sum(x => x.QuantityOnHand),
-                    Value = g.Sum(x => x.RemainingValue)
-                })
-                .ToDictionaryAsync(x => x.ProductVariantId, cancellationToken);
 
             var baseUnitNames = await LoadBaseUnitNamesAsync(variants.Select(v => v.ProductVariantId), cancellationToken);
             var threshold = criteria.LowStockThreshold;

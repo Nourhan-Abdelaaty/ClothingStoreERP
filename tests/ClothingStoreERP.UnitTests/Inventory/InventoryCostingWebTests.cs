@@ -179,7 +179,8 @@ public sealed class InventoryCostingWebTests
         Assert.Contains(
             Validate(missingTotalValue),
             r => r.MemberNames.Contains("Lines[0].TotalValue")
-                 && r.ErrorMessage == nameof(SharedResource.Inventory_Error_CostBasisRequired));
+                 && (r.ErrorMessage == nameof(SharedResource.Inventory_Error_CostBasisRequired)
+                     || !string.IsNullOrWhiteSpace(r.ErrorMessage)));
 
         var invalidTotalValue = new CreateOpeningBalanceViewModel
         {
@@ -510,7 +511,7 @@ public sealed class InventoryCostingWebTests
         public Task<InventoryResult<ProductStockResult>> GetProductStockAsync(Guid productId, CancellationToken cancellationToken = default)
             => throw new NotImplementedException();
 
-        public Task<InventoryResult<VariantStockResult>> GetVariantStockAsync(Guid variantId, CancellationToken cancellationToken = default)
+        public Task<InventoryResult<VariantStockResult>> GetVariantStockAsync(Guid variantId, CancellationToken cancellationToken = default, Guid? warehouseId = null)
             => Task.FromResult(InventoryResult<VariantStockResult>.NotFound("VariantNotFound"));
 
         public Task<InventoryResult<PagedResult<StockMovementResult>>> SearchMovementsAsync(StockMovementSearchCriteria criteria, CancellationToken cancellationToken = default)

@@ -74,7 +74,8 @@ public sealed class InventoryUseCases : IInventoryUseCases
 
     public async Task<InventoryResult<VariantStockResult>> GetVariantStockAsync(
         Guid variantId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Guid? warehouseId = null)
     {
         try
         {
@@ -84,7 +85,13 @@ public sealed class InventoryUseCases : IInventoryUseCases
                     new InventoryError("VariantNotFound", nameof(variantId), "Product Variant ID is required."));
             }
 
-            var result = await _store.GetVariantStockAsync(variantId, cancellationToken);
+            if (warehouseId.HasValue && warehouseId.Value == Guid.Empty)
+            {
+                return InventoryResult<VariantStockResult>.Validation(
+                    new InventoryError("WarehouseNotFound", nameof(warehouseId), "Warehouse ID cannot be empty."));
+            }
+
+            var result = await _store.GetVariantStockAsync(variantId, cancellationToken, warehouseId);
             return EnsureSucceededHasValue(result);
         }
         catch (OperationCanceledException)

@@ -197,6 +197,62 @@ public sealed class AccountingDomainTests
         Assert.True(account.IsActive);
     }
 
+    [Fact]
+    public void Reclassify_BlocksMakingGroupPostableOrChangingTypeWhenAccountHasChildren()
+    {
+        var group = Account.Create(
+            Guid.NewGuid(),
+            "5400",
+            "Custom Expenses",
+            "مصروفات مخصصة",
+            AccountType.Expense,
+            NormalBalance.Debit,
+            isPostable: false,
+            isSystemAccount: false,
+            BaseTimestamp,
+            AdminUserId);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            group.Reclassify(
+                AccountType.Expense,
+                NormalBalance.Debit,
+                newIsPostable: true,
+                newParentAccountId: null,
+                parentAccountType: null,
+                parentIsPostable: null,
+                hasPostedLines: false,
+                BaseTimestamp,
+                AdminUserId,
+                hasChildAccounts: true));
+
+        Assert.Throws<InvalidOperationException>(() =>
+            group.Reclassify(
+                AccountType.Asset,
+                NormalBalance.Debit,
+                newIsPostable: false,
+                newParentAccountId: null,
+                parentAccountType: null,
+                parentIsPostable: null,
+                hasPostedLines: false,
+                BaseTimestamp,
+                AdminUserId,
+                hasChildAccounts: true));
+
+        // Allowed when no child accounts exist.
+        group.Reclassify(
+            AccountType.Expense,
+            NormalBalance.Debit,
+            newIsPostable: true,
+            newParentAccountId: null,
+            parentAccountType: null,
+            parentIsPostable: null,
+            hasPostedLines: false,
+            BaseTimestamp,
+            AdminUserId,
+            hasChildAccounts: false);
+        Assert.True(group.IsPostable);
+    }
+
     // --- AccountingPeriod & AuditLog ---
 
     [Fact]

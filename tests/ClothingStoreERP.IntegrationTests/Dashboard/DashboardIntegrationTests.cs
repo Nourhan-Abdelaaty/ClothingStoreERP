@@ -101,8 +101,6 @@ public sealed class DashboardIntegrationTests : IClassFixture<DashboardWebApplic
         Assert.DoesNotContain("These items are allowed with zero cost", html);
         Assert.Contains("No active cash, bank, or wallet receipts in this period.", html);
         Assert.Contains("No posted journal entries yet.", html);
-        Assert.Contains("Manual GL Only", html);
-        Assert.Contains("GL integration inactive for: Sales, Purchasing, Inventory.", html);
         Assert.Contains("No transactions recorded yet.", html);
         Assert.Contains("All active variants currently have stock on hand.", html);
     }

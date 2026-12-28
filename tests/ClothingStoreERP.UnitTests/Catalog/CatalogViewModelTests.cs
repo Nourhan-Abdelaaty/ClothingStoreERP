@@ -74,11 +74,10 @@ public sealed class CatalogViewModelTests
     }
 
     [Fact]
-    public void EditVariantRequiresSkuAndPriceAndAcceptableLengths()
+    public void EditVariantRequiresPriceAndAcceptableLengths()
     {
         var missing = new EditVariantViewModel();
         var missingResults = Validate(missing);
-        Assert.Contains(missingResults, result => result.MemberNames.Contains(nameof(EditVariantViewModel.Sku)));
         Assert.Contains(missingResults, result => result.MemberNames.Contains(nameof(EditVariantViewModel.SellingPrice)));
 
         var valid = new EditVariantViewModel

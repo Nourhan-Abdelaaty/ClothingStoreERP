@@ -95,6 +95,10 @@
         <div class="card erp-card h-100"><div class="card-body">
             <div class="small text-muted">@Localizer["Purchasing_TotalPaid"]</div>
             <div class="h5 mb-0" dir="ltr">@invoice.TotalPaid.ToString("F2")</div>
+            @if (invoice.TotalCreditSettled > 0m)
+            {
+                <div class="small text-success mt-1">@Localizer["Purchasing_SettleCredit"]: <span dir="ltr">@invoice.TotalCreditSettled.ToString("F2")</span></div>
+            }
             @if (invoice.Status == PurchaseInvoiceStatus.Draft && invoice.InitialPaidAmount > 0m)
             {
                 <div class="small text-muted mt-1">@Localizer["Purchasing_PendingApprovalShort"]: <span dir="ltr">@invoice.InitialPaidAmount.ToString("F2")</span></div>

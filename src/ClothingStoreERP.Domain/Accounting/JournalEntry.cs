@@ -431,7 +431,7 @@ public sealed class JournalEntry
             originalEntry.SourceDocumentNumber,
             postingKey: originalEntry.PostingKey is null ? null : $"{originalEntry.PostingKey}:Reversal",
             referenceJournalEntryId: originalEntry.Id,
-            originalEntry.DiscountPostingRole == DiscountPostingRole.Recognition
+            originalEntry.DiscountPostingRole is DiscountPostingRole.Recognition or DiscountPostingRole.Reversal
                 ? DiscountPostingRole.Reversal
                 : DiscountPostingRole.None,
             isReversal: true,

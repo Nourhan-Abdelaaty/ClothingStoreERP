@@ -3,6 +3,7 @@ using System.Linq.Expressions;
 using ClothingStoreERP.Application.Accounting;
 using ClothingStoreERP.Application.Inventory;
 using ClothingStoreERP.Domain.Accounting;
+using ClothingStoreERP.Domain.Inventory;
 using ClothingStoreERP.Domain.Purchasing;
 using ClothingStoreERP.Domain.Sales;
 using ClothingStoreERP.Infrastructure.Persistence;
@@ -316,6 +317,9 @@ internal sealed class AccountingStore : IAccountingStore
             }
 
             var hasPostedLines = await HasPostedLinesAsync(account.Id, cancellationToken);
+            var hasChildAccounts = await _dbContext.Accounts
+                .AsNoTracking()
+                .AnyAsync(a => a.ParentAccountId == account.Id, cancellationToken);
             account.Reclassify(
                 input.NewAccountType,
                 input.NewNormalBalance,
@@ -325,7 +329,8 @@ internal sealed class AccountingStore : IAccountingStore
                 parent?.IsPostable,
                 hasPostedLines,
                 timestampUtc,
-                performedByUserId);
+                performedByUserId,
+                hasChildAccounts);
 
             await _dbContext.SaveChangesAsync(cancellationToken);
             return AccountingResult.Success();
@@ -564,6 +569,23 @@ internal sealed class AccountingStore : IAccountingStore
             if (period is null)
             {
                 return AccountingResult.NotFound("PeriodNotFound", nameof(input.PeriodId));
+            }
+
+            if (!period.IsAnnual)
+            {
+                var hasDraftEntries = await _dbContext.JournalEntries
+                    .AsNoTracking()
+                    .AnyAsync(
+                        e => e.AccountingPeriodId == period.Id && e.Status == JournalEntryStatus.Draft,
+                        cancellationToken);
+
+                if (hasDraftEntries)
+                {
+                    return AccountingResult.Conflict(
+                        "DraftJournalEntriesExist",
+                        nameof(input.PeriodId),
+                        "Cannot close a period that contains draft journal entries.");
+                }
             }
 
             var hasOpenMonths = period.IsAnnual
@@ -1245,6 +1267,59 @@ internal sealed class AccountingStore : IAccountingStore
                         "DuplicateOpeningBalanceSubledgerReference",
                         nameof(input.Lines),
                         $"Opening balance already exists for {line.SubledgerType} '{line.ReferenceEntityId}' on {input.CutoverDate:yyyy-MM-dd}.");
+                }
+            }
+
+            // Validate that referenced Customer and Supplier entities actually exist before posting.
+            var customerIds = input.Lines
+                .Where(l => l.SubledgerType == OpeningBalanceSubledgerType.Customer && l.ReferenceEntityId.HasValue)
+                .Select(l => l.ReferenceEntityId!.Value)
+                .Distinct()
+                .ToList();
+            if (customerIds.Count > 0)
+            {
+                var existingCustomerIds = (await _dbContext.Customers
+                    .AsNoTracking()
+                    .Where(c => customerIds.Contains(c.Id))
+                    .Select(c => c.Id)
+                    .ToListAsync(cancellationToken))
+                    .ToHashSet();
+
+                var missingCustomerId = customerIds.FirstOrDefault(id => !existingCustomerIds.Contains(id));
+                if (missingCustomerId != Guid.Empty)
+                {
+                    await AccountingPostingEngine.RollbackSafelyAsync(tx);
+                    _dbContext.ChangeTracker.Clear();
+                    return AccountingResult<Guid>.NotFound(
+                        "CustomerNotFound",
+                        nameof(input.Lines),
+                        $"Referenced customer '{missingCustomerId}' does not exist.");
+                }
+            }
+
+            var supplierIds = input.Lines
+                .Where(l => l.SubledgerType == OpeningBalanceSubledgerType.Supplier && l.ReferenceEntityId.HasValue)
+                .Select(l => l.ReferenceEntityId!.Value)
+                .Distinct()
+                .ToList();
+            if (supplierIds.Count > 0)
+            {
+                var existingSupplierIds = (await _dbContext.Suppliers
+                    .AsNoTracking()
+                    .Where(s => supplierIds.Contains(s.Id))
+                    .Select(s => s.Id)
+                    .ToListAsync(cancellationToken))
+                    .ToHashSet();
+
+                var missingSupplierId = supplierIds.FirstOrDefault(id => !existingSupplierIds.Contains(id));
+                if (missingSupplierId != Guid.Empty)
+                {
+                    await AccountingPostingEngine.RollbackSafelyAsync(tx);
+                    _dbContext.ChangeTracker.Clear();
+                    return AccountingResult<Guid>.NotFound(
+                        "SupplierNotFound",
+                        nameof(input.Lines),
+                        $"Referenced supplier '{missingSupplierId}' does not exist.");
                 }
             }
 
@@ -2289,16 +2364,51 @@ internal sealed class AccountingStore : IAccountingStore
                     AccountingMappingKeys.SupplierCreditReceivable, scAcc.Code, scAcc.NameEn, scAcc.NameAr, glBal, subBal, variance, variance == 0m, true, null));
             }
 
-            // Merchandise Inventory (Phase 7 MWAC RemainingValue subledger)
+            // Merchandise Inventory (Phase 7 MWAC RemainingValue subledger, cut off at asOfDate)
             if (mappings.TryGetValue(AccountingMappingKeys.Inventory, out var invAcc))
             {
                 var glBal = GetGlBalance(invAcc);
-                var subBal = MoneyValidation.Round2(
-                    await _dbContext.StockBalances.AsNoTracking()
-                        .SumAsync(b => (decimal?)b.RemainingValue, cancellationToken) ?? 0m);
-                var variance = MoneyValidation.Round2(glBal - subBal);
+                var hasLaterMovements = await _dbContext.StockMovements.AsNoTracking()
+                    .AnyAsync(m => m.OccurredAtUtc >= asOfEndExclusiveUtc, cancellationToken);
+
+                decimal subBal;
+                var isAvailable = true;
+                string? note = null;
+
+                if (!hasLaterMovements)
+                {
+                    subBal = MoneyValidation.Round2(
+                        await _dbContext.StockBalances.AsNoTracking()
+                            .SumAsync(b => (decimal?)b.RemainingValue, cancellationToken) ?? 0m);
+                }
+                else
+                {
+                    var hasUncostedMovements = await _dbContext.StockMovements.AsNoTracking()
+                        .AnyAsync(m => m.OccurredAtUtc < asOfEndExclusiveUtc && m.TotalCost == null, cancellationToken);
+
+                    if (hasUncostedMovements)
+                    {
+                        subBal = 0m;
+                        isAvailable = false;
+                        note = "Historical inventory reconciliation is unavailable because legacy stock movements lack TotalCost snapshots.";
+                    }
+                    else
+                    {
+                        var movementTotals = await _dbContext.StockMovements.AsNoTracking()
+                            .Where(m => m.OccurredAtUtc < asOfEndExclusiveUtc)
+                            .GroupBy(m => m.Direction)
+                            .Select(g => new { Direction = g.Key, Total = g.Sum(m => m.TotalCost ?? 0m) })
+                            .ToListAsync(cancellationToken);
+
+                        var increases = movementTotals.FirstOrDefault(x => x.Direction == StockMovementDirection.Increase)?.Total ?? 0m;
+                        var decreases = movementTotals.FirstOrDefault(x => x.Direction == StockMovementDirection.Decrease)?.Total ?? 0m;
+                        subBal = MoneyValidation.Round2(increases - decreases);
+                    }
+                }
+
+                var variance = isAvailable ? MoneyValidation.Round2(glBal - subBal) : 0m;
                 items.Add(new SubledgerReconciliationItemDto(
-                    AccountingMappingKeys.Inventory, invAcc.Code, invAcc.NameEn, invAcc.NameAr, glBal, subBal, variance, variance == 0m, true, null));
+                    AccountingMappingKeys.Inventory, invAcc.Code, invAcc.NameEn, invAcc.NameAr, glBal, subBal, variance, isAvailable && variance == 0m, isAvailable, note));
             }
 
             return AccountingResult<SubledgerReconciliationResult>.Success(new SubledgerReconciliationResult(asOfDate, items));

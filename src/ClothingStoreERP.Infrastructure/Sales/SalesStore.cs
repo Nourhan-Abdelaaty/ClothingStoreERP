@@ -1044,15 +1044,17 @@ internal sealed class SalesStore : ISalesStore
                     return SalesResult.NotFound("InvoiceNotFound");
                 }
 
-                var warehouseId = (Guid?)invoice.WarehouseId;
-                if (!warehouseId.HasValue || warehouseId.Value == Guid.Empty)
+                var requestedWarehouseId = invoice.WarehouseId != Guid.Empty ? (Guid?)invoice.WarehouseId : null;
+                var (warehouseId, warehouseError) = await ResolveActiveWarehouseIdAsync(requestedWarehouseId, cancellationToken);
+                if (!warehouseId.HasValue)
                 {
-                    warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
-                    if (!warehouseId.HasValue)
-                    {
-                        await RollbackSafelyAsync(transaction);
-                        return SalesResult.Failure("DefaultWarehouseMissing");
-                    }
+                    await RollbackSafelyAsync(transaction);
+                    return SalesResult.Failure(warehouseError ?? "DefaultWarehouseMissing");
+                }
+
+                if (invoice.WarehouseId != warehouseId.Value)
+                {
+                    invoice.SetWarehouse(warehouseId.Value);
                 }
 
                 // Re-verify preliminary lookup under lock.

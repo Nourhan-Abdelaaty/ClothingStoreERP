@@ -40,7 +40,7 @@ public sealed class IdentityFoundationTests : IClassFixture<IdentityWebApplicati
         using var scope = _factory.Services.CreateScope();
 
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>());
-        Assert.NotNull(scope.ServiceProvider.GetRequiredService<RoleManager<IdentityRole>>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<RoleManager<ClothingStoreERP.Infrastructure.Identity.ApplicationRole>>());
         Assert.NotNull(scope.ServiceProvider.GetRequiredService<ApplicationDbContext>());
     }
 
@@ -90,7 +90,7 @@ public sealed class IdentityFoundationTests : IClassFixture<IdentityWebApplicati
         Assert.Equal(TimeSpan.FromMinutes(15), identityOptions.Lockout.DefaultLockoutTimeSpan);
 
         var stampOptions = scope.ServiceProvider.GetRequiredService<IOptions<SecurityStampValidatorOptions>>().Value;
-        Assert.Equal(TimeSpan.FromMinutes(30), stampOptions.ValidationInterval);
+        Assert.Equal(TimeSpan.FromMinutes(5), stampOptions.ValidationInterval);
 
         var cookieOptions = scope.ServiceProvider
             .GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
@@ -138,7 +138,7 @@ public sealed class IdentityFoundationTests : IClassFixture<IdentityWebApplicati
         var firstRenewedCookie = GetCookiePair(firstRenewal);
         var firstRenewedTicket = UnprotectTicket(firstRenewedCookie, cookieOptions);
         Assert.Equal(startedAt.AddMinutes(29), firstRenewedTicket.Properties.IssuedUtc);
-        Assert.Equal(startedAt, GetStampValidationReference(firstRenewedTicket));
+        Assert.Equal(startedAt.AddMinutes(29), GetStampValidationReference(firstRenewedTicket));
 
         _factory.Clock.Advance(TimeSpan.FromHours(1) + TimeSpan.FromSeconds(1));
         using var expiredRequest = await SendCookieRequestAsync(client, "/__auth-tests/cookie-public", firstRenewedCookie);

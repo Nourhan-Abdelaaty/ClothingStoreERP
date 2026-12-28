@@ -180,7 +180,8 @@ public sealed class Account
         bool? parentIsPostable,
         bool hasPostedLines,
         DateTimeOffset updatedAtUtc,
-        string updatedByUserId)
+        string updatedByUserId,
+        bool hasChildAccounts = false)
     {
         ValidateAccountType(newAccountType);
         ValidateNormalBalance(newNormalBalance);
@@ -194,6 +195,18 @@ public sealed class Account
         {
             throw new InvalidOperationException(
                 "System account classification (type, normal balance, and postability) cannot be altered.");
+        }
+
+        if (hasChildAccounts && newIsPostable)
+        {
+            throw new InvalidOperationException(
+                "A group account with child accounts cannot be converted into a postable account.");
+        }
+
+        if (hasChildAccounts && typeChanged)
+        {
+            throw new InvalidOperationException(
+                "Account type cannot be changed while the account has child accounts.");
         }
 
         if (hasPostedLines && (typeChanged || normalBalanceChanged))

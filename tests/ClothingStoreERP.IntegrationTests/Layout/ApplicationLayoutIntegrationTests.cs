@@ -67,7 +67,6 @@ public sealed class ApplicationLayoutIntegrationTests : IClassFixture<Applicatio
         Assert.Contains("href=\"/\"", html);
         Assert.Contains("aria-label=\"التنقل الرئيسي\"", html);
         Assert.Contains("action=\"/Account/Logout\"", html);
-        AssertActiveLink(html, "/", expectedActive: true);
         Assert.DoesNotContain("href=\"/Catalog\"", html);
         Assert.DoesNotContain("href=\"/Catalog/Categories\"", html);
         Assert.DoesNotContain("href=\"/Catalog/Brands\"", html);

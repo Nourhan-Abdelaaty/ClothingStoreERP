@@ -921,7 +921,13 @@ public sealed class SalesController : Controller
         {
             replacementLines = model.ReplacementLines
                 .Where(l => l.ProductVariantId != Guid.Empty && l.Quantity > 0m)
-                .Select(l => new SalesInvoiceLineInput(l.ProductVariantId, l.Quantity, l.LineDiscountType, l.LineDiscountValue))
+                .Select(l => new SalesInvoiceLineInput(
+                    l.ProductVariantId,
+                    l.Quantity,
+                    l.LineDiscountType,
+                    l.LineDiscountValue,
+                    l.UnitPrice,
+                    l.UnitOfMeasureId))
                 .ToList();
 
             if (replacementLines.Count == 0)

@@ -306,34 +306,67 @@ internal sealed class InventoryStore : IInventoryStore
         bool isActive,
         CancellationToken cancellationToken)
     {
+        IDbContextTransaction transaction;
         try
         {
-            var warehouse = await _dbContext.Warehouses
-                .SingleOrDefaultAsync(w => w.Id == warehouseId, cancellationToken);
-            if (warehouse is null)
-            {
-                return InventoryResult.NotFound("WarehouseNotFound");
-            }
-
-            if (warehouse.IsDefault && !isActive)
-            {
-                return InventoryResult.Conflict("CannotDeactivateDefaultWarehouse");
-            }
-
-            warehouse.SetActive(isActive);
-            await _dbContext.SaveChangesAsync(cancellationToken);
-            return InventoryResult.Success();
+            transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
         }
         catch (OperationCanceledException)
         {
-            _dbContext.ChangeTracker.Clear();
             return InventoryResult.Cancelled();
         }
-        catch (Exception exception) when (exception is DbException or DbUpdateException or InvalidOperationException)
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
         {
-            _dbContext.ChangeTracker.Clear();
             LogPersistenceFailure(nameof(SetWarehouseActiveAsync), exception);
             return InventoryResult.Failure("InventoryPersistenceFailure");
+        }
+
+        await using (transaction)
+        {
+            try
+            {
+                // Serialize with SetDefaultWarehouseAsync so a warehouse cannot be deactivated
+                // concurrently while being promoted to default.
+                var lockResult = await AcquireDefaultWarehouseLockAsync(transaction, cancellationToken);
+                if (lockResult.Outcome != InventoryOutcome.Succeeded)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return lockResult;
+                }
+
+                var warehouse = await _dbContext.Warehouses
+                    .SingleOrDefaultAsync(w => w.Id == warehouseId, cancellationToken);
+                if (warehouse is null)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return InventoryResult.NotFound("WarehouseNotFound");
+                }
+
+                if (warehouse.IsDefault && !isActive)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return InventoryResult.Conflict("CannotDeactivateDefaultWarehouse");
+                }
+
+                warehouse.SetActive(isActive);
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return InventoryResult.Success();
+            }
+            catch (OperationCanceledException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return InventoryResult.Cancelled();
+            }
+            catch (Exception exception) when (exception is DbException or DbUpdateException or InvalidOperationException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                LogPersistenceFailure(nameof(SetWarehouseActiveAsync), exception);
+                return InventoryResult.Failure("InventoryPersistenceFailure");
+            }
         }
     }
 
@@ -827,17 +860,18 @@ internal sealed class InventoryStore : IInventoryStore
 
     public async Task<InventoryResult<VariantStockResult>> GetVariantStockAsync(
         Guid variantId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? warehouseId = null)
     {
         try
         {
-            var warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
-            if (!warehouseId.HasValue)
+            var (resolvedWarehouseId, warehouseError) = await ResolveActiveWarehouseIdAsync(warehouseId, cancellationToken);
+            if (!resolvedWarehouseId.HasValue)
             {
-                return InventoryResult<VariantStockResult>.Failure("DefaultWarehouseMissing");
+                return InventoryResult<VariantStockResult>.Failure(warehouseError ?? "DefaultWarehouseMissing");
             }
 
-            var activeWarehouseId = warehouseId.Value;
+            var activeWarehouseId = resolvedWarehouseId.Value;
             var result = await (
                 from variant in _dbContext.ProductVariants.AsNoTracking()
                     .Where(v => v.Id == variantId)
@@ -1029,10 +1063,10 @@ internal sealed class InventoryStore : IInventoryStore
                     row.UserName,
                     row.Movement.PurchaseInvoiceId,
                     row.Movement.PurchaseReturnId,
-                    null,
-                    null,
-                    null,
-                    null,
+                    row.Movement.UnitCostSnapshot,
+                    row.Movement.TotalCost,
+                    row.Movement.ValueBalanceAfter,
+                    row.Movement.AdjustmentCategory,
                     null,
                     row.Movement.SalesInvoiceId,
                     row.Movement.SalesReturnId,
@@ -1195,7 +1229,19 @@ internal sealed class InventoryStore : IInventoryStore
                     movement.StocktakeSessionId,
                     movement.OccurredAtUtc,
                     movement.PerformedByUserId,
-                    user != null ? user.UserName : null))
+                    user != null ? user.UserName : null,
+                    movement.PurchaseInvoiceId,
+                    movement.PurchaseReturnId,
+                    movement.UnitCostSnapshot,
+                    movement.TotalCost,
+                    movement.ValueBalanceAfter,
+                    movement.AdjustmentCategory,
+                    null,
+                    movement.SalesInvoiceId,
+                    movement.SalesReturnId,
+                    movement.StockTransferId,
+                    batch.WarehouseCode,
+                    batch.WarehouseName))
                 .ToListAsync(cancellationToken);
 
             var unitNames = await LoadBaseUnitNamesAsync(movements.Select(m => m.ProductVariantId), cancellationToken);
@@ -1381,7 +1427,8 @@ internal sealed class InventoryStore : IInventoryStore
                         ? line.PhysicalQuantity.Value - line.SystemQuantitySnapshot
                         : null,
                     line.AdjustmentMovementId,
-                    line.Notes))
+                    line.Notes,
+                    line.TotalValue))
                 .ToListAsync(cancellationToken);
 
             var unitNames = await LoadBaseUnitNamesAsync(lines.Select(l => l.ProductVariantId), cancellationToken);
@@ -1775,17 +1822,24 @@ internal sealed class InventoryStore : IInventoryStore
                 // and its GL journal entry (Dr INVENTORY / Cr OPENING_BALANCE_EQUITY) in one atomic transaction.
                 var accountingSettings = await GetInventoryAccountingSettingsAsync(cancellationToken);
                 var entryDate = DateOnly.FromDateTime(operationTimestampUtc.UtcDateTime);
-                if (accountingSettings is not null)
+                if (accountingSettings is null || !accountingSettings.CutoverDate.HasValue)
                 {
-                    var ownershipGuardError = ValidateInventoryOpeningBalanceOwnership(entryDate, accountingSettings);
-                    if (ownershipGuardError is not null)
-                    {
-                        await RollbackSafelyAsync(transaction);
-                        _dbContext.ChangeTracker.Clear();
-                        return MapNonSuccessResult<Guid>(ownershipGuardError);
-                    }
+                    await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return InventoryResult<Guid>.Conflict(
+                        "CutoverDateNotConfigured",
+                        message: "Accounting cutover date must be configured before posting opening balances.");
                 }
-                var isInventoryAccountingActive = accountingSettings?.CutoverDate.HasValue == true;
+
+                var ownershipGuardError = ValidateInventoryOpeningBalanceOwnership(entryDate, accountingSettings);
+                if (ownershipGuardError is not null)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return MapNonSuccessResult<Guid>(ownershipGuardError);
+                }
+
+                var isInventoryAccountingActive = true;
 
                 var existingBalances = await _dbContext.StockBalances
                     .Where(b => b.WarehouseId == warehouseId.Value && variantIds.Contains(b.ProductVariantId))

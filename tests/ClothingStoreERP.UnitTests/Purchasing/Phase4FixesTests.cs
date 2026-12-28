@@ -2,6 +2,7 @@ using ClothingStoreERP.Application.Accounting;
 using ClothingStoreERP.Application.Inventory;
 using ClothingStoreERP.Application.Purchasing;
 using ClothingStoreERP.Application.Sales;
+using ClothingStoreERP.Domain.Inventory;
 using ClothingStoreERP.Domain.Purchasing;
 using ClothingStoreERP.Infrastructure.Persistence;
 using ClothingStoreERP.Infrastructure.Purchasing;
@@ -161,6 +162,68 @@ public sealed class Phase4FixesTests
         Assert.Equal(0.00m, fullReturn.Lines.Single(l => l.PurchaseInvoiceLineId == bonusLineId).ReturnAmount);
         Assert.Equal(10.00m, fullReturn.TotalProratedDiscountAmount);
         Assert.Equal(290.00m, fullReturn.TotalReturnAmount);
+    }
+
+    [Theory]
+    [InlineData(1.00, 99.66)]
+    [InlineData(2.00, 99.34)]
+    public void ApplyPerLineDiscountProration_ResidualLineReturnedAlone_MatchesReceivedNetCostExactly(
+        decimal invoiceDiscount,
+        decimal expectedV3NetReturn)
+    {
+        var invoiceId = Guid.NewGuid();
+        var supplierId = Guid.NewGuid();
+        var productId = Guid.NewGuid();
+        var line1Id = Guid.Parse("00000000-0000-0000-0000-000000000001");
+        var line2Id = Guid.Parse("00000000-0000-0000-0000-000000000002");
+        var line3Id = Guid.Parse("00000000-0000-0000-0000-000000000003");
+        var variant3Id = Guid.NewGuid();
+        var warehouseId = Guid.NewGuid();
+
+        var acceptedLines = new List<(Guid LineId, decimal LineTotal)>
+        {
+            (line1Id, 100m),
+            (line2Id, 100m),
+            (line3Id, 100m)
+        };
+        var finalTotal = 300m - invoiceDiscount;
+        var netCosts = InventoryCosting.ProratePurchaseInvoiceNetCosts(
+            acceptedLines,
+            invoiceSubtotal: 300m,
+            invoiceDiscountAmount: invoiceDiscount,
+            invoiceFinalTotal: finalTotal);
+
+        var receivedDiscounts = acceptedLines.ToDictionary(
+            l => l.LineId,
+            l => MoneyValidation.Round2(l.LineTotal - netCosts[l.LineId]));
+        var acceptedQty = acceptedLines.ToDictionary(l => l.LineId, _ => 1m);
+
+        var balanceV3 = StockBalance.Create(warehouseId, productId, variant3Id, BaseTimestamp);
+        balanceV3.ApplyIncreaseWithValue(1m, netCosts[line3Id], BaseTimestamp);
+
+        var retV3Id = Guid.NewGuid();
+        var retV3 = PurchaseReturn.CreateDraft(
+            retV3Id,
+            PurchaseReturn.GenerateReturnNumber(retV3Id, BaseTimestamp),
+            invoiceId,
+            supplierId,
+            BaseDate,
+            "Return V3 alone",
+            BaseTimestamp,
+            AdminUserId,
+            [PurchaseReturnLine.Create(retV3Id, line3Id, productId, variant3Id, "SKU-3", 1m, 100m)]);
+
+        retV3.ApplyPerLineDiscountProration(
+            receivedDiscounts,
+            acceptedQty,
+            new Dictionary<Guid, decimal>(),
+            new Dictionary<Guid, decimal>());
+
+        Assert.Equal(expectedV3NetReturn, retV3.TotalReturnAmount);
+
+        var decreaseResult = balanceV3.ApplyDecreaseWithExactValue(1m, retV3.TotalReturnAmount, BaseTimestamp);
+        Assert.Equal(0m, decreaseResult.BalanceAfter);
+        Assert.Equal(0m, decreaseResult.ValueBalanceAfter);
     }
 
     [Fact]

@@ -278,7 +278,8 @@ public sealed record PurchaseInvoiceDetailResult(
     string? InitialPaymentReferenceNumber = null,
     Guid? WarehouseId = null,
     string? WarehouseCode = null,
-    string? WarehouseName = null);
+    string? WarehouseName = null,
+    decimal TotalCreditSettled = 0m);
 
 // --- Supplier Payment Contracts ---
 

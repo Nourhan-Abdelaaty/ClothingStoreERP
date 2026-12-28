@@ -648,7 +648,8 @@ internal sealed class PurchasingStore : IPurchasingStore
                 inv.InitialPaymentReferenceNumber,
                 inv.WarehouseId,
                 header.WarehouseCode,
-                header.WarehouseName);
+                header.WarehouseName,
+                totalCreditSettled);
 
             return PurchasingResult<PurchaseInvoiceDetailResult>.Success(detail);
         }
@@ -1043,15 +1044,17 @@ internal sealed class PurchasingStore : IPurchasingStore
                     return PurchasingResult.Conflict("InvalidInvoiceStatus", null, "Only Draft invoices can be approved.");
                 }
 
-                var warehouseId = (Guid?)invoice.WarehouseId;
-                if (!warehouseId.HasValue || warehouseId.Value == Guid.Empty)
+                var requestedWarehouseId = invoice.WarehouseId != Guid.Empty ? (Guid?)invoice.WarehouseId : null;
+                var (warehouseId, warehouseError) = await ResolveActiveWarehouseIdAsync(requestedWarehouseId, cancellationToken);
+                if (!warehouseId.HasValue)
                 {
-                    warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
-                    if (!warehouseId.HasValue)
-                    {
-                        await RollbackSafelyAsync(transaction);
-                        return PurchasingResult.Failure("DefaultWarehouseMissing");
-                    }
+                    await RollbackSafelyAsync(transaction);
+                    return PurchasingResult.Failure(warehouseError ?? "DefaultWarehouseMissing");
+                }
+
+                if (invoice.WarehouseId != warehouseId.Value)
+                {
+                    invoice.SetWarehouse(warehouseId.Value);
                 }
 
                 var alreadyPosted = await _dbContext.StockMovements
@@ -2308,15 +2311,17 @@ internal sealed class PurchasingStore : IPurchasingStore
                     return PurchasingResult.NotFound("ReturnNotFound");
                 }
 
-                var warehouseId = (Guid?)purchaseReturn.WarehouseId;
-                if (!warehouseId.HasValue || warehouseId.Value == Guid.Empty)
+                var requestedWarehouseId = purchaseReturn.WarehouseId != Guid.Empty ? (Guid?)purchaseReturn.WarehouseId : null;
+                var (warehouseId, warehouseError) = await ResolveActiveWarehouseIdAsync(requestedWarehouseId, cancellationToken);
+                if (!warehouseId.HasValue)
                 {
-                    warehouseId = await ResolveDefaultWarehouseIdAsync(cancellationToken);
-                    if (!warehouseId.HasValue)
-                    {
-                        await RollbackSafelyAsync(transaction);
-                        return PurchasingResult.Failure("DefaultWarehouseMissing");
-                    }
+                    await RollbackSafelyAsync(transaction);
+                    return PurchasingResult.Failure(warehouseError ?? "DefaultWarehouseMissing");
+                }
+
+                if (purchaseReturn.WarehouseId != warehouseId.Value)
+                {
+                    purchaseReturn.SetWarehouse(warehouseId.Value);
                 }
 
                 if (purchaseReturn.Status != PurchaseReturnStatus.Draft)
@@ -2380,32 +2385,34 @@ internal sealed class PurchasingStore : IPurchasingStore
                         "Original invoice subtotal must be positive when prorating an invoice-level discount."));
                 }
 
-                var positiveInvoiceLineIds = invoice.Lines
-                    .Where(l => l.AcceptedQuantity > 0m && l.LineTotal > 0m)
-                    .Select(l => l.Id)
-                    .ToHashSet();
-                var totalInvoicePositiveAcceptedQty = invoice.Lines
-                    .Where(l => positiveInvoiceLineIds.Contains(l.Id))
-                    .Sum(l => l.AcceptedQuantity);
-                var alreadyReturnedPositiveQty = returnedByLine
-                    .Where(kvp => positiveInvoiceLineIds.Contains(kvp.Key))
-                    .Sum(kvp => kvp.Value);
-                var previouslyReversedDiscount = await _dbContext.PurchaseReturnLines
+                var previouslyReversedDiscountByLine = await _dbContext.PurchaseReturnLines
                     .AsNoTracking()
                     .Join(
                         _dbContext.PurchaseReturns.AsNoTracking()
                             .Where(r => r.PurchaseInvoiceId == invoice.Id && r.Status == PurchaseReturnStatus.Approved),
                         rl => rl.PurchaseReturnId,
                         r => r.Id,
-                        (rl, _) => (decimal?)rl.ProratedDiscountAmount)
-                    .SumAsync(cancellationToken) ?? 0m;
+                        (rl, _) => new { rl.PurchaseInvoiceLineId, rl.ProratedDiscountAmount })
+                    .GroupBy(x => x.PurchaseInvoiceLineId)
+                    .Select(g => new { LineId = g.Key, Total = g.Sum(x => x.ProratedDiscountAmount) })
+                    .ToDictionaryAsync(x => x.LineId, x => x.Total, cancellationToken);
 
-                purchaseReturn.ApplyDiscountProration(
+                var acceptedInvoiceLines = invoice.Lines.Where(l => l.AcceptedQuantity > 0m).ToList();
+                var receivedNetCostsByLine = InventoryCosting.ProratePurchaseInvoiceNetCosts(
+                    acceptedInvoiceLines.Select(l => (l.Id, l.LineTotal)).ToList(),
                     invoice.Subtotal,
                     invoice.DiscountAmount,
-                    totalInvoicePositiveAcceptedQty,
-                    alreadyReturnedPositiveQty,
-                    previouslyReversedDiscount);
+                    invoice.FinalTotal);
+                var receivedDiscountByLine = acceptedInvoiceLines.ToDictionary(
+                    l => l.Id,
+                    l => MoneyValidation.Round2(l.LineTotal - receivedNetCostsByLine[l.Id]));
+                var acceptedQtyByLine = acceptedInvoiceLines.ToDictionary(l => l.Id, l => l.AcceptedQuantity);
+
+                purchaseReturn.ApplyPerLineDiscountProration(
+                    receivedDiscountByLine,
+                    acceptedQtyByLine,
+                    returnedByLine,
+                    previouslyReversedDiscountByLine);
 
                 foreach (var line in purchaseReturn.Lines)
                 {
