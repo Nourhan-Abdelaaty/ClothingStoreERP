@@ -29,6 +29,28 @@ builder.Services.AddControllersWithViews(options =>
     options.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
     options.ModelBinderProviders.Insert(0, new InvariantDecimalModelBinderProvider());
 });
+builder.Services.AddOptions<Microsoft.AspNetCore.Mvc.MvcOptions>()
+    .Configure<Microsoft.Extensions.Localization.IStringLocalizer<ClothingStoreERP.Web.Resources.SharedResource>>(
+        (options, localizer) =>
+        {
+            var messages = options.ModelBindingMessageProvider;
+            messages.SetValueMustNotBeNullAccessor(value =>
+                string.IsNullOrWhiteSpace(value)
+                    ? localizer["Validation_ValueRequired"].Value
+                    : localizer["Validation_ValueIsInvalid", value].Value);
+            messages.SetValueIsInvalidAccessor(value =>
+                localizer["Validation_ValueIsInvalid", value].Value);
+            messages.SetNonPropertyAttemptedValueIsInvalidAccessor(value =>
+                localizer["Validation_ValueIsInvalid", value].Value);
+            messages.SetAttemptedValueIsInvalidAccessor((value, fieldName) =>
+                localizer["Validation_AttemptedValueIsInvalid", value, fieldName].Value);
+            messages.SetMissingBindRequiredValueAccessor(fieldName =>
+                localizer["Validation_FieldRequired", fieldName].Value);
+            messages.SetValueMustBeANumberAccessor(fieldName =>
+                localizer["Validation_ValueMustBeNumber", fieldName].Value);
+            messages.SetNonPropertyValueMustBeANumberAccessor(() =>
+                localizer["Validation_NonPropertyValueMustBeNumber"].Value);
+        });
 builder.Services.AddLocalization();
 builder.Services.Configure<RequestLocalizationOptions>(options =>
 {

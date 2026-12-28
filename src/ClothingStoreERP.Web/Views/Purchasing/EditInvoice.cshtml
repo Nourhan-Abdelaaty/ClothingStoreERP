@@ -67,7 +67,7 @@
                 </div>
                 <div class="col-md-3">
                     <label asp-for="DiscountValue" class="form-label">@Localizer["Purchasing_DiscountValue"]</label>
-                    <input asp-for="DiscountValue" type="number" step="0.01" min="0" class="form-control" dir="ltr" id="DiscountValue" />
+                    <input asp-for="DiscountValue" value="@Model.DiscountValue.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" type="number" step="0.01" min="0" class="form-control" dir="ltr" id="DiscountValue" />
                 </div>
                 <div class="col-md-3">
                     <label asp-for="Notes" class="form-label">@Localizer["Purchasing_Notes"]</label>
@@ -116,13 +116,13 @@
                                 </div>
                             </td>
                             <td>
-                                <input name="Lines[@i].Quantity" value="@Model.Lines[i].Quantity" type="number" step="0.001" min="0" class="form-control form-control-sm js-qty" dir="ltr" />
+                                <input name="Lines[@i].Quantity" value="@Model.Lines[i].Quantity.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)" type="number" step="0.001" min="0" class="form-control form-control-sm js-qty" dir="ltr" />
                                 <div class="small text-muted mt-1 js-base-qty-preview" dir="ltr"></div>
                             </td>
-                            <td><input name="Lines[@i].AcceptedQuantity" value="@Model.Lines[i].AcceptedQuantity" type="number" step="0.001" min="0" class="form-control form-control-sm js-accepted-qty" dir="ltr" /></td>
-                            <td><input name="Lines[@i].RejectedQuantity" value="@Model.Lines[i].RejectedQuantity" type="number" step="0.001" min="0" class="form-control form-control-sm js-rejected-qty" dir="ltr" /></td>
+                            <td><input name="Lines[@i].AcceptedQuantity" value="@Model.Lines[i].AcceptedQuantity.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)" type="number" step="0.001" min="0" class="form-control form-control-sm js-accepted-qty" dir="ltr" /></td>
+                            <td><input name="Lines[@i].RejectedQuantity" value="@Model.Lines[i].RejectedQuantity.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)" type="number" step="0.001" min="0" class="form-control form-control-sm js-rejected-qty" dir="ltr" /></td>
                             <td>
-                                <input name="Lines[@i].UnitPurchasePrice" value="@Model.Lines[i].UnitPurchasePrice" type="number" step="0.01" min="0" class="form-control form-control-sm js-unit-price" dir="ltr" />
+                                <input name="Lines[@i].UnitPurchasePrice" value="@Model.Lines[i].UnitPurchasePrice.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" type="number" step="0.01" min="0" class="form-control form-control-sm js-unit-price" dir="ltr" />
                                 <div class="small text-muted mt-1 js-base-cost-preview"></div>
                             </td>
                             <td class="js-line-total fw-semibold" dir="ltr">0.00</td>
@@ -147,7 +147,7 @@
         </div>
         <div class="col-md-4">
             <label asp-for="InitialPaidAmount" class="form-label">@Localizer["Purchasing_PaidAmount"]</label>
-            <input asp-for="InitialPaidAmount" id="InitialPaidAmount" type="number" step="0.01" min="0" class="form-control" dir="ltr" />
+            <input asp-for="InitialPaidAmount" value="@Model.InitialPaidAmount.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)" id="InitialPaidAmount" type="number" step="0.01" min="0" class="form-control" dir="ltr" />
             <span asp-validation-for="InitialPaidAmount" class="text-danger small"></span>
         </div>
         <div class="col-md-4">

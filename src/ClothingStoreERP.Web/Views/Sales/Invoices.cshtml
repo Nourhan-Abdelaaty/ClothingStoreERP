@@ -116,6 +116,7 @@
             {
                 ["InvoiceNumber"] = Model.InvoiceNumber,
                 ["CustomerName"] = Model.CustomerName,
+                ["WarehouseId"] = Model.WarehouseId?.ToString(),
                 ["FromDate"] = PaginationViewModel.FormatDate(Model.FromDate),
                 ["ToDate"] = PaginationViewModel.FormatDate(Model.ToDate),
                 ["Status"] = Model.Status?.ToString()

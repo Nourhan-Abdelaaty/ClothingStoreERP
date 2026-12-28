@@ -95,6 +95,10 @@
         <div class="card erp-card h-100"><div class="card-body">
             <div class="small text-muted">@Localizer["Purchasing_TotalPaid"]</div>
             <div class="h5 mb-0" dir="ltr">@invoice.TotalPaid.ToString("F2")</div>
+            @if (invoice.Status == PurchaseInvoiceStatus.Draft && invoice.InitialPaidAmount > 0m)
+            {
+                <div class="small text-muted mt-1">@Localizer["Purchasing_PendingApprovalShort"]: <span dir="ltr">@invoice.InitialPaidAmount.ToString("F2")</span></div>
+            }
         </div></div>
     </div>
     <div class="col-md-3 col-6">
@@ -110,6 +114,83 @@
         </div></div>
     </div>
 </div>
+
+<div class="card erp-card mb-4">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3 col-6">
+                <div class="small text-muted">@Localizer["Purchasing_Supplier"]</div>
+                <div class="fw-semibold">
+                    <a asp-controller="Purchasing" asp-action="SupplierDetails" asp-route-id="@invoice.SupplierId" class="text-decoration-none">@invoice.SupplierName</a>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="small text-muted">@Localizer["Inventory_Warehouse"]</div>
+                <div class="fw-semibold">
+                    @if (!string.IsNullOrWhiteSpace(invoice.WarehouseName) || !string.IsNullOrWhiteSpace(invoice.WarehouseCode))
+                    {
+                        @invoice.WarehouseName
+                        @if (!string.IsNullOrWhiteSpace(invoice.WarehouseCode))
+                        {
+                            <span class="text-muted small" dir="ltr">(@invoice.WarehouseCode)</span>
+                        }
+                    }
+                    else
+                    {
+                        <text>-</text>
+                    }
+                </div>
+            </div>
+            <div class="col-md-2 col-6">
+                <div class="small text-muted">@Localizer["Purchasing_InvoiceDate"]</div>
+                <div><span dir="ltr" class="d-inline-block">@DateDisplayFormat.FormatDate(invoice.InvoiceDate)</span></div>
+            </div>
+            <div class="col-md-2 col-6">
+                <div class="small text-muted">@Localizer["Purchasing_SupplierInvoiceNumber"]</div>
+                <div dir="ltr">@(string.IsNullOrWhiteSpace(invoice.SupplierInvoiceNumber) ? "-" : invoice.SupplierInvoiceNumber)</div>
+            </div>
+            <div class="col-md-2 col-12">
+                <div class="small text-muted">@Localizer["Purchasing_Notes"]</div>
+                <div>@(string.IsNullOrWhiteSpace(invoice.Notes) ? "-" : invoice.Notes)</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (invoice.Status == PurchaseInvoiceStatus.Draft && invoice.InitialPaidAmount > 0m)
+{
+    var remainingAfterApproval = Math.Max(0m, invoice.FinalTotal - invoice.InitialPaidAmount);
+    <div class="alert alert-info erp-alert mb-4" role="status">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <strong>@Localizer["Purchasing_DraftInitialPaymentTitle"]</strong>
+            <div class="d-flex flex-wrap gap-3">
+                <span>
+                    @Localizer["Purchasing_PaidAmount"]:
+                    <strong dir="ltr">@invoice.InitialPaidAmount.ToString("F2") @Localizer["Common_CurrencyEGP"]</strong>
+                </span>
+                @if (invoice.InitialPaymentMethod.HasValue)
+                {
+                    <span>
+                        @Localizer["Purchasing_PaymentMethod"]:
+                        <strong>@Localizer[$"Purchasing_PaymentMethod_{invoice.InitialPaymentMethod.Value}"]</strong>
+                    </span>
+                }
+                @if (!string.IsNullOrWhiteSpace(invoice.InitialPaymentReferenceNumber))
+                {
+                    <span>
+                        @Localizer["Purchasing_ReferenceNumber"]:
+                        <strong dir="ltr">@invoice.InitialPaymentReferenceNumber</strong>
+                    </span>
+                }
+                <span>
+                    @Localizer["Purchasing_RemainingAmount"]:
+                    <strong dir="ltr">@remainingAfterApproval.ToString("F2") @Localizer["Common_CurrencyEGP"]</strong>
+                </span>
+            </div>
+        </div>
+        <div class="small mt-1">@Localizer["Purchasing_DraftInitialPaymentHint"]</div>
+    </div>
+}
 
 @if (invoice.CreditDueInformational > 0m)
 {

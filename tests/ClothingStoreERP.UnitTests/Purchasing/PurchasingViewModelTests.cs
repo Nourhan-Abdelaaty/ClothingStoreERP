@@ -88,4 +88,11 @@ public sealed class PurchasingViewModelTests
         };
         Assert.Empty(Validate(model));
     }
+
+    [Fact]
+    public void PurchaseInvoiceFormViewModel_DefaultsInitialPaymentMethodToCash()
+    {
+        var model = new PurchaseInvoiceFormViewModel();
+        Assert.Equal(PaymentMethod.Cash, model.InitialPaymentMethod);
+    }
 }

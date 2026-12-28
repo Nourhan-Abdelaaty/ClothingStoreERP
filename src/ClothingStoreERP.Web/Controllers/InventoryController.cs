@@ -584,7 +584,7 @@ public sealed class InventoryController : Controller
         }
 
         var balances = await _inventory.SearchBalancesAsync(
-            new StockBalanceSearchCriteria(IncludeInactive: true, PageNumber: 1, PageSize: InventoryDefaults.MaxPageSize),
+            new StockBalanceSearchCriteria(IncludeInactive: true, PageNumber: 1, PageSize: InventoryDefaults.MaxPageSize, WarehouseId: model.WarehouseId),
             cancellationToken);
 
         if (balances.Outcome == InventoryOutcome.Succeeded && balances.Value is not null)
@@ -624,7 +624,7 @@ public sealed class InventoryController : Controller
         }
 
         var balances = await _inventory.SearchBalancesAsync(
-            new StockBalanceSearchCriteria(IncludeInactive: false, PageNumber: 1, PageSize: InventoryDefaults.MaxPageSize),
+            new StockBalanceSearchCriteria(IncludeInactive: false, PageNumber: 1, PageSize: InventoryDefaults.MaxPageSize, WarehouseId: model.WarehouseId),
             cancellationToken);
 
         if (balances.Outcome == InventoryOutcome.Succeeded && balances.Value is not null)
@@ -677,7 +677,7 @@ public sealed class InventoryController : Controller
         }
 
         var balances = await _inventory.SearchBalancesAsync(
-            new StockBalanceSearchCriteria(IncludeInactive: true, PageNumber: 1, PageSize: InventoryDefaults.MaxPageSize),
+            new StockBalanceSearchCriteria(IncludeInactive: true, PageNumber: 1, PageSize: InventoryDefaults.MaxPageSize, WarehouseId: model.WarehouseId),
             cancellationToken);
 
         if (balances.Outcome == InventoryOutcome.Succeeded && balances.Value is not null)

@@ -60,6 +60,19 @@
             || methodValue === "3" || methodValue === "VodafoneCash";
     }
 
+    function setSelectValueIfPresent(selectEl, value) {
+        if (!selectEl || selectEl.value === value) return;
+        var hasOption = Array.from(selectEl.options).some(function (opt) {
+            return opt.value === value;
+        });
+        if (!hasOption) return;
+        if (selectEl.tomselect) {
+            selectEl.tomselect.setValue(value, true);
+        } else {
+            selectEl.value = value;
+        }
+    }
+
     function updateReferenceNumberField(container, parentVisible) {
         if (!container) return;
         var methodEl = container.querySelector(".js-payment-method");
@@ -150,8 +163,8 @@
             paymentMethodGroupEl.classList.toggle("d-none", !showMethod);
             if (paymentMethodSelectEl) {
                 paymentMethodSelectEl.required = showMethod;
-                if (!showMethod) {
-                    paymentMethodSelectEl.value = "";
+                if (!showMethod || !paymentMethodSelectEl.value) {
+                    setSelectValueIfPresent(paymentMethodSelectEl, "Cash");
                 }
             }
         }

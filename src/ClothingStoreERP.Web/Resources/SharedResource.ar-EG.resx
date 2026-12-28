@@ -2220,6 +2220,33 @@
   <data name="Purchasing_InitialPaymentDateHint" xml:space="preserve">
     <value>سيتم تسجيل تاريخ الدفعة الأولى تلقائياً بنفس تاريخ الفاتورة.</value>
   </data>
+  <data name="Purchasing_DraftInitialPaymentTitle" xml:space="preserve">
+    <value>الدفعة الأولى المسجلة (تُعتمد مع الفاتورة)</value>
+  </data>
+  <data name="Purchasing_DraftInitialPaymentHint" xml:space="preserve">
+    <value>لم يتم ترحيل هذه الدفعة بعد؛ سيتم تسجيلها فعلياً تلقائياً عند اعتماد الفاتورة بنفس تاريخ الفاتورة.</value>
+  </data>
+  <data name="Purchasing_PendingApprovalShort" xml:space="preserve">
+    <value>عند الاعتماد</value>
+  </data>
+  <data name="Validation_ValueIsInvalid" xml:space="preserve">
+    <value>القيمة '{0}' غير صالحة.</value>
+  </data>
+  <data name="Validation_ValueRequired" xml:space="preserve">
+    <value>هذا الحقل مطلوب ولا يمكن تركه فارغاً.</value>
+  </data>
+  <data name="Validation_AttemptedValueIsInvalid" xml:space="preserve">
+    <value>القيمة '{0}' غير صالحة للحقل {1}.</value>
+  </data>
+  <data name="Validation_FieldRequired" xml:space="preserve">
+    <value>يرجى إدخال قيمة للحقل {0}.</value>
+  </data>
+  <data name="Validation_ValueMustBeNumber" xml:space="preserve">
+    <value>يجب أن يكون الحقل {0} رقماً.</value>
+  </data>
+  <data name="Validation_NonPropertyValueMustBeNumber" xml:space="preserve">
+    <value>يجب إدخال قيمة رقمية صالحة.</value>
+  </data>
   <data name="Purchasing_CreatePayment" xml:space="preserve">
     <value>دفعة مورد جديدة</value>
   </data>

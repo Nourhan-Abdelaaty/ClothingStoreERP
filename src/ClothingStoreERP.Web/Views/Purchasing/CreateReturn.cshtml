@@ -96,7 +96,7 @@
                                 <td dir="ltr">@Model.Lines[i].AvailableStockQuantity.ToString("0.###")</td>
                                 <td dir="ltr">@Model.Lines[i].UnitPurchasePrice.ToString("F2")</td>
                                 <td>
-                                    <input name="Lines[@i].ReturnQuantity" value="@Model.Lines[i].ReturnQuantity" type="number" step="0.001" min="0" class="form-control form-control-sm" dir="ltr" />
+                                    <input name="Lines[@i].ReturnQuantity" value="@Model.Lines[i].ReturnQuantity.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)" type="number" step="0.001" min="0" class="form-control form-control-sm" dir="ltr" />
                                 </td>
                                 <td>
                                     <input name="Lines[@i].Notes" value="@Model.Lines[i].Notes" class="form-control form-control-sm" maxlength="1000" />

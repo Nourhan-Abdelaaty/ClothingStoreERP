@@ -38,6 +38,16 @@
                 </select>
             </div>
             <div class="col-md-2">
+                <label asp-for="WarehouseId" class="form-label">@Localizer["Inventory_Warehouse"]</label>
+                <select asp-for="WarehouseId" class="form-select">
+                    <option value="">@Localizer["Inventory_AllWarehouses"]</option>
+                    @foreach (var wh in Model.Warehouses)
+                    {
+                        <option value="@wh.Id">@wh.Name (@wh.Code)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
                 <label asp-for="Status" class="form-label">@Localizer["Purchasing_Status"]</label>
                 <select asp-for="Status" class="form-select">
                     <option value="">@Localizer["Common_All"]</option>
@@ -46,11 +56,11 @@
                     <option value="@PurchaseReturnStatus.Cancelled">@Localizer["Purchasing_Status_Cancelled"]</option>
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label asp-for="ReturnNumber" class="form-label">@Localizer["Purchasing_ReturnNumber"]</label>
                 <input asp-for="ReturnNumber" class="form-control" dir="ltr" />
             </div>
-            <div class="col-md-4 d-flex gap-2">
+            <div class="col-md-3 d-flex gap-2">
                 <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
                 <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="Returns">@Localizer["Common_Clear"]</a>
             </div>
@@ -66,6 +76,7 @@
                     <th scope="col" class="erp-col-code">@Localizer["Purchasing_ReturnNumber"]</th>
                     <th scope="col" class="erp-col-code">@Localizer["Purchasing_SystemInvoiceNumber"]</th>
                     <th scope="col">@Localizer["Purchasing_Supplier"]</th>
+                    <th scope="col">@Localizer["Inventory_Warehouse"]</th>
                     <th scope="col" class="erp-col-date">@Localizer["Purchasing_ReturnDate"]</th>
                     <th scope="col" class="erp-col-status">@Localizer["Purchasing_Status"]</th>
                     <th scope="col">@Localizer["Purchasing_ReturnReason"]</th>
@@ -76,7 +87,7 @@
             <tbody>
                 @if (Model.Results.Items.Count == 0)
                 {
-                    <tr><td colspan="8" class="text-center text-muted py-4">@Localizer["Purchasing_NoReturns"]</td></tr>
+                    <tr><td colspan="9" class="text-center text-muted py-4">@Localizer["Purchasing_NoReturns"]</td></tr>
                 }
                 else
                 {
@@ -94,6 +105,7 @@
                                 <a asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@ret.PurchaseInvoiceId">@ret.InvoiceNumber</a>
                             </td>
                             <td>@ret.SupplierName</td>
+                            <td>@(ret.WarehouseName ?? ret.WarehouseCode ?? "-")</td>
                             <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(ret.ReturnDate)</td>
                             <td class="erp-col-status"><span class="badge @statusBadge">@Localizer[$"Purchasing_Status_{ret.Status}"]</span></td>
                             <td>@ret.Reason</td>
@@ -120,6 +132,7 @@
             new Dictionary<string, string?>
             {
                 ["SupplierId"] = Model.SupplierId?.ToString(),
+                ["WarehouseId"] = Model.WarehouseId?.ToString(),
                 ["PurchaseInvoiceId"] = Model.PurchaseInvoiceId?.ToString(),
                 ["Status"] = Model.Status?.ToString(),
                 ["ReturnNumber"] = Model.ReturnNumber,

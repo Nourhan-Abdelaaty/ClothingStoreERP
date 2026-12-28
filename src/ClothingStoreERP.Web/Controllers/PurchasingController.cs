@@ -1295,6 +1295,7 @@ public sealed class PurchasingController : Controller
 
     private async Task RepopulateReturnFormMetadataAsync(PurchaseReturnFormViewModel model, CancellationToken cancellationToken)
     {
+        model.Warehouses = await LoadActiveWarehousesAsync(cancellationToken);
         var inv = await _purchasing.GetInvoiceAsync(model.PurchaseInvoiceId, cancellationToken);
         if (inv.Outcome == PurchasingOutcome.Succeeded && inv.Value is not null)
         {

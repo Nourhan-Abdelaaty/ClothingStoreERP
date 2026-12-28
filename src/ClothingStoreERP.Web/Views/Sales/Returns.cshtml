@@ -27,13 +27,23 @@
 <form asp-controller="Sales" asp-action="Returns" method="get" class="erp-filter-panel mb-4">
     <div class="erp-filter-primary">
         <div class="row g-3 align-items-end">
-            <div class="col-md-3">
+            <div class="col-md-2">
                 <label asp-for="CustomerId" class="form-label">@Localizer["Sales_Customer"]</label>
                 <select asp-for="CustomerId" class="form-select">
                     <option value="">@Localizer["Common_All"]</option>
                     @foreach (var customer in Model.Customers)
                     {
                         <option value="@customer.Id">@customer.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="WarehouseId" class="form-label">@Localizer["Inventory_Warehouse"]</label>
+                <select asp-for="WarehouseId" class="form-select">
+                    <option value="">@Localizer["Inventory_AllWarehouses"]</option>
+                    @foreach (var wh in Model.Warehouses)
+                    {
+                        <option value="@wh.Id">@wh.Name (@wh.Code)</option>
                     }
                 </select>
             </div>
@@ -53,7 +63,7 @@
                 <label asp-for="ToDate" class="form-label">@Localizer["Purchasing_ToDate"]</label>
                 <input asp-for="ToDate" type="date" class="form-control" dir="ltr" />
             </div>
-            <div class="col-md-3 d-flex gap-2">
+            <div class="col-md-2 d-flex gap-2">
                 <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
                 <a class="btn btn-outline-secondary" asp-controller="Sales" asp-action="Returns">@Localizer["Common_Clear"]</a>
             </div>
@@ -69,6 +79,7 @@
                     <th scope="col" class="erp-col-code">@Localizer["Sales_ReturnNumber"]</th>
                     <th scope="col" class="erp-col-code">@Localizer["Sales_OriginalInvoice"]</th>
                     <th scope="col">@Localizer["Sales_Customer"]</th>
+                    <th scope="col">@Localizer["Inventory_Warehouse"]</th>
                     <th scope="col" class="erp-col-date">@Localizer["Sales_ReturnDate"]</th>
                     <th scope="col">@Localizer["Sales_ReturnType"]</th>
                     <th scope="col" class="erp-col-num">@Localizer["Sales_TotalReturnAmount"]</th>
@@ -81,7 +92,7 @@
             <tbody>
                 @if (Model.Results is null || Model.Results.Items.Count == 0)
                 {
-                    <tr><td colspan="10" class="text-center text-muted py-4">@Localizer["Sales_NoReturns"]</td></tr>
+                    <tr><td colspan="11" class="text-center text-muted py-4">@Localizer["Sales_NoReturns"]</td></tr>
                 }
                 else
                 {
@@ -104,6 +115,7 @@
                                     <span class="text-muted">@Localizer["Sales_WalkInCustomer"]</span>
                                 }
                             </td>
+                            <td>@(item.WarehouseName ?? item.WarehouseCode ?? "-")</td>
                             <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(item.ReturnDate)</td>
                             <td>
                                 <span class="badge @(item.ReturnType == SalesReturnType.Exchange ? "bg-info-subtle text-info-emphasis" : "bg-secondary-subtle text-secondary")">
@@ -140,6 +152,7 @@
                         <a class="page-link"
                            asp-action="Returns"
                            asp-route-CustomerId="@Model.CustomerId"
+                           asp-route-WarehouseId="@Model.WarehouseId"
                            asp-route-SalesInvoiceId="@Model.SalesInvoiceId"
                            asp-route-Status="@Model.Status"
                            asp-route-ReturnType="@Model.ReturnType"

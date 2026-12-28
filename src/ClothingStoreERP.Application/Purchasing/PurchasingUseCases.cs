@@ -317,7 +317,8 @@ public sealed class PurchasingUseCases : IPurchasingUseCases
                 notes,
                 input.InitialPaidAmount,
                 input.InitialPaidAmount > 0m ? input.InitialPaymentMethod : null,
-                initialPaymentRef);
+                initialPaymentRef,
+                input.WarehouseId);
 
             var result = await _store.CreatePurchaseInvoiceDraftAsync(
                 normalizedInput,
@@ -398,7 +399,8 @@ public sealed class PurchasingUseCases : IPurchasingUseCases
                 notes,
                 input.InitialPaidAmount,
                 input.InitialPaidAmount > 0m ? input.InitialPaymentMethod : null,
-                initialPaymentRef);
+                initialPaymentRef,
+                input.WarehouseId);
 
             return await _store.UpdatePurchaseInvoiceDraftAsync(
                 normalizedInput,
@@ -770,7 +772,8 @@ public sealed class PurchasingUseCases : IPurchasingUseCases
                 input.ReturnDate,
                 reason!,
                 normalizedLines,
-                notes);
+                notes,
+                input.WarehouseId);
 
             var result = await _store.CreatePurchaseReturnDraftAsync(
                 normalizedInput,
@@ -829,7 +832,8 @@ public sealed class PurchasingUseCases : IPurchasingUseCases
                 input.ReturnDate,
                 reason!,
                 normalizedLines,
-                notes);
+                notes,
+                input.WarehouseId);
 
             return await _store.UpdatePurchaseReturnDraftAsync(
                 normalizedInput,

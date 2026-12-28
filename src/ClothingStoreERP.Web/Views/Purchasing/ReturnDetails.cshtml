@@ -26,7 +26,13 @@
                 <span class="badge @statusBadge fs-6 align-middle ms-2">@Localizer[$"Purchasing_Status_{ret.Status}"]</span>
             </h1>
             <p class="erp-page-subtitle mb-0">
-                @Localizer["Purchasing_Supplier"]: <strong><a asp-controller="Purchasing" asp-action="SupplierDetails" asp-route-id="@ret.SupplierId" class="text-decoration-none">@ret.SupplierName</a></strong> |
+                @Localizer["Purchasing_Supplier"]: <strong><a asp-controller="Purchasing" asp-action="SupplierDetails" asp-route-id="@ret.SupplierId" class="text-decoration-none">@ret.SupplierName</a></strong>
+                @if (!string.IsNullOrWhiteSpace(ret.WarehouseName))
+                {
+                    <span class="mx-2">|</span>
+                    @Localizer["Inventory_Warehouse"]<text>: </text><strong>@ret.WarehouseName <span class="text-muted small" dir="ltr">(@ret.WarehouseCode)</span></strong>
+                }
+                <span class="mx-2">|</span>
                 @Localizer["Purchasing_SystemInvoiceNumber"]:
                 <a asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@ret.PurchaseInvoiceId" dir="ltr">@ret.InvoiceNumber</a>
             </p>
@@ -72,21 +78,44 @@
 <div class="card erp-card mb-4">
     <div class="card-body">
         <div class="row g-3">
-            <div class="col-md-3">
+            <div class="col-md-3 col-6">
+                <div class="small text-muted">@Localizer["Purchasing_Supplier"]</div>
+                <div class="fw-semibold">
+                    <a asp-controller="Purchasing" asp-action="SupplierDetails" asp-route-id="@ret.SupplierId" class="text-decoration-none">@ret.SupplierName</a>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="small text-muted">@Localizer["Inventory_Warehouse"]</div>
+                <div class="fw-semibold">
+                    @if (!string.IsNullOrWhiteSpace(ret.WarehouseName) || !string.IsNullOrWhiteSpace(ret.WarehouseCode))
+                    {
+                        @ret.WarehouseName
+                        @if (!string.IsNullOrWhiteSpace(ret.WarehouseCode))
+                        {
+                            <span class="text-muted small" dir="ltr">(@ret.WarehouseCode)</span>
+                        }
+                    }
+                    else
+                    {
+                        <text>-</text>
+                    }
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
                 <div class="small text-muted">@Localizer["Purchasing_ReturnDate"]</div>
                 <div><span dir="ltr" class="d-inline-block">@DateDisplayFormat.FormatDate(ret.ReturnDate)</span></div>
             </div>
-            <div class="col-md-4">
-                <div class="small text-muted">@Localizer["Purchasing_ReturnReason"]</div>
-                <div>@ret.Reason</div>
-            </div>
-            <div class="col-md-3">
+            <div class="col-md-3 col-6">
                 <div class="small text-muted">@Localizer["Purchasing_ReturnAmount"]</div>
                 <div class="fw-semibold"><span dir="ltr">@ret.TotalReturnAmount.ToString("F2")</span> @Localizer["Common_CurrencyEGP"]</div>
             </div>
-            <div class="col-md-2">
+            <div class="col-md-6 col-12">
+                <div class="small text-muted">@Localizer["Purchasing_ReturnReason"]</div>
+                <div>@ret.Reason</div>
+            </div>
+            <div class="col-md-6 col-12">
                 <div class="small text-muted">@Localizer["Purchasing_Notes"]</div>
-                <div>@(ret.Notes ?? "-")</div>
+                <div>@(string.IsNullOrWhiteSpace(ret.Notes) ? "-" : ret.Notes)</div>
             </div>
         </div>
     </div>

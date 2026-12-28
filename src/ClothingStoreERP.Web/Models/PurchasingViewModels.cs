@@ -97,7 +97,7 @@ public sealed class PurchaseInvoiceFormViewModel
     public decimal DiscountValue { get; set; }
 
     public decimal InitialPaidAmount { get; set; }
-    public PaymentMethod? InitialPaymentMethod { get; set; }
+    public PaymentMethod? InitialPaymentMethod { get; set; } = PaymentMethod.Cash;
 
     [StringLength(SupplierPayment.ReferenceNumberMaxLength, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Purchasing_Error_MaxLength100))]
     public string? InitialPaymentReferenceNumber { get; set; }

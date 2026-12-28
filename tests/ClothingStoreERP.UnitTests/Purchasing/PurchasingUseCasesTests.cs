@@ -22,6 +22,9 @@ public sealed class PurchasingUseCasesTests
         public DateTimeOffset? LastTimestamp { get; private set; }
         public CreateSupplierInput? LastCreateSupplierInput { get; private set; }
         public CreatePurchaseInvoiceInput? LastCreateInvoiceInput { get; private set; }
+        public UpdatePurchaseInvoiceInput? LastUpdateInvoiceInput { get; private set; }
+        public CreatePurchaseReturnInput? LastCreateReturnInput { get; private set; }
+        public UpdatePurchaseReturnInput? LastUpdateReturnInput { get; private set; }
         public RecordSupplierPaymentInput? LastPaymentInput { get; private set; }
         public bool ThrowCanceled { get; set; }
 
@@ -236,8 +239,11 @@ public sealed class PurchasingUseCasesTests
             return Task.FromResult(PurchasingResult<Guid>.Success(invoice.Id));
         }
 
-        public Task<PurchasingResult> UpdatePurchaseInvoiceDraftAsync(UpdatePurchaseInvoiceInput input, DateTimeOffset timestampUtc, string performedByUserId, CancellationToken cancellationToken) =>
-            Task.FromResult(PurchasingResult.Success());
+        public Task<PurchasingResult> UpdatePurchaseInvoiceDraftAsync(UpdatePurchaseInvoiceInput input, DateTimeOffset timestampUtc, string performedByUserId, CancellationToken cancellationToken)
+        {
+            LastUpdateInvoiceInput = input;
+            return Task.FromResult(PurchasingResult.Success());
+        }
 
         public Task<PurchasingResult> ApprovePurchaseInvoiceAsync(Guid invoiceId, DateTimeOffset timestampUtc, string performedByUserId, CancellationToken cancellationToken)
         {
@@ -373,6 +379,7 @@ public sealed class PurchasingUseCasesTests
             string performedByUserId,
             CancellationToken cancellationToken)
         {
+            LastCreateReturnInput = input;
             if (!Invoices.TryGetValue(input.PurchaseInvoiceId, out var inv))
             {
                 return Task.FromResult(PurchasingResult<Guid>.NotFound("InvoiceNotFound"));
@@ -400,8 +407,11 @@ public sealed class PurchasingUseCasesTests
             return Task.FromResult(PurchasingResult<Guid>.Success(pr.Id));
         }
 
-        public Task<PurchasingResult> UpdatePurchaseReturnDraftAsync(UpdatePurchaseReturnInput input, DateTimeOffset timestampUtc, string performedByUserId, CancellationToken cancellationToken) =>
-            Task.FromResult(PurchasingResult.Success());
+        public Task<PurchasingResult> UpdatePurchaseReturnDraftAsync(UpdatePurchaseReturnInput input, DateTimeOffset timestampUtc, string performedByUserId, CancellationToken cancellationToken)
+        {
+            LastUpdateReturnInput = input;
+            return Task.FromResult(PurchasingResult.Success());
+        }
 
         public Task<PurchasingResult> ApprovePurchaseReturnAsync(Guid returnId, DateTimeOffset timestampUtc, string performedByUserId, CancellationToken cancellationToken)
         {
@@ -807,5 +817,61 @@ public sealed class PurchasingUseCasesTests
         Assert.Equal(PurchasingOutcome.Succeeded, (await sut.ApprovePurchaseInvoiceAsync(invoiceId, AdminUserId)).Outcome);
         var payment = Assert.Single(store.Payments.Values, p => p.PurchaseInvoiceId == invoiceId);
         Assert.Equal("VF  9988", payment.ReferenceNumber);
+    }
+
+    [Fact]
+    public async Task WarehouseId_IsForwardedForInvoiceAndReturnCreateAndUpdate()
+    {
+        var (sut, store) = CreateSut();
+        var supplierId = (await sut.CreateSupplierAsync(new CreateSupplierInput("Vendor"), AdminUserId)).Value;
+        var warehouseA = Guid.NewGuid();
+        var warehouseB = Guid.NewGuid();
+        var variantId = Guid.NewGuid();
+
+        var invoiceResult = await sut.CreatePurchaseInvoiceDraftAsync(
+            new CreatePurchaseInvoiceInput(
+                supplierId,
+                Today,
+                [new PurchaseInvoiceLineInput(variantId, 5m, 5m, 0m, 100m)],
+                WarehouseId: warehouseA),
+            AdminUserId);
+        Assert.Equal(PurchasingOutcome.Succeeded, invoiceResult.Outcome);
+        Assert.Equal(warehouseA, store.LastCreateInvoiceInput?.WarehouseId);
+
+        var updateInvoiceResult = await sut.UpdatePurchaseInvoiceDraftAsync(
+            new UpdatePurchaseInvoiceInput(
+                invoiceResult.Value,
+                supplierId,
+                Today,
+                [new PurchaseInvoiceLineInput(variantId, 5m, 5m, 0m, 100m)],
+                WarehouseId: warehouseB),
+            AdminUserId);
+        Assert.Equal(PurchasingOutcome.Succeeded, updateInvoiceResult.Outcome);
+        Assert.Equal(warehouseB, store.LastUpdateInvoiceInput?.WarehouseId);
+
+        Assert.Equal(PurchasingOutcome.Succeeded, (await sut.ApprovePurchaseInvoiceAsync(invoiceResult.Value, AdminUserId)).Outcome);
+        var lineId = store.Invoices[invoiceResult.Value].Lines.Single().Id;
+
+        var returnResult = await sut.CreatePurchaseReturnDraftAsync(
+            new CreatePurchaseReturnInput(
+                invoiceResult.Value,
+                Today,
+                "Damaged",
+                [new PurchaseReturnLineInput(lineId, 1m)],
+                WarehouseId: warehouseA),
+            AdminUserId);
+        Assert.Equal(PurchasingOutcome.Succeeded, returnResult.Outcome);
+        Assert.Equal(warehouseA, store.LastCreateReturnInput?.WarehouseId);
+
+        var updateReturnResult = await sut.UpdatePurchaseReturnDraftAsync(
+            new UpdatePurchaseReturnInput(
+                returnResult.Value,
+                Today,
+                "Damaged",
+                [new PurchaseReturnLineInput(lineId, 1m)],
+                WarehouseId: warehouseB),
+            AdminUserId);
+        Assert.Equal(PurchasingOutcome.Succeeded, updateReturnResult.Outcome);
+        Assert.Equal(warehouseB, store.LastUpdateReturnInput?.WarehouseId);
     }
 }

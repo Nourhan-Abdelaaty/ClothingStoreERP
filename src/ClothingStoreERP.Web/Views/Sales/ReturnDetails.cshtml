@@ -34,6 +34,11 @@
                 {
                     <strong>@Localizer["Sales_WalkInCustomer"]</strong>
                 }
+                @if (!string.IsNullOrWhiteSpace(r.WarehouseName) || !string.IsNullOrWhiteSpace(r.WarehouseCode))
+                {
+                    <span class="mx-2">|</span>
+                    @Localizer["Inventory_Warehouse"]<text>: </text><strong>@r.WarehouseName@if (!string.IsNullOrWhiteSpace(r.WarehouseCode)) { <text> </text><span class="text-muted small" dir="ltr">(@r.WarehouseCode)</span> }</strong>
+                }
                 <span class="mx-2">|</span>
                 @Localizer["Sales_ReturnDate"]: <strong dir="ltr">@DateDisplayFormat.FormatDate(r.ReturnDate)</strong>
             </p>
