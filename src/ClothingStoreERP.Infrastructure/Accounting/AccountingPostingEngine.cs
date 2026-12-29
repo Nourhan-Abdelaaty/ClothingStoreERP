@@ -378,6 +378,142 @@ internal sealed class AccountingPostingEngine : IAccountingPostingEngine
         return PostingResult.Success(reversal.Id, reversal.EntryNumber!);
     }
 
+    internal sealed record ClosingLineSpec(
+        Guid AccountId,
+        string AccountCode,
+        string AccountName,
+        decimal Debit,
+        decimal Credit,
+        string Description);
+
+    internal async Task<PostingResult> PostClosingEntryCoreAsync(
+        DateOnly closingDate,
+        Guid closingPeriodId,
+        string description,
+        Guid sourceDocumentId,
+        string sourceDocumentNumber,
+        string postingKey,
+        DateTimeOffset postedAtUtc,
+        string performedByUserId,
+        IReadOnlyList<ClosingLineSpec> lineSpecs,
+        IDbContextTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        if (lineSpecs.Count < 2)
+        {
+            return PostingResult.Validation(new PostingError("AtLeastTwoLinesRequired", nameof(lineSpecs)));
+        }
+
+        var totalDebit = MoneyValidation.Round2(lineSpecs.Sum(l => l.Debit));
+        var totalCredit = MoneyValidation.Round2(lineSpecs.Sum(l => l.Credit));
+        if (totalDebit <= 0m || totalDebit != totalCredit)
+        {
+            return PostingResult.Validation(new PostingError("UnbalancedJournalEntry", nameof(lineSpecs)));
+        }
+
+        var (entryNumber, lockError) = await AllocateNextEntryNumberAsync(
+            closingDate.Year,
+            postedAtUtc,
+            transaction,
+            cancellationToken);
+        if (lockError is not null)
+        {
+            return lockError;
+        }
+
+        var entryId = Guid.NewGuid();
+        var lines = lineSpecs
+            .Select((spec, index) => JournalEntryLine.Create(
+                entryId,
+                index + 1,
+                spec.AccountId,
+                spec.AccountCode,
+                spec.AccountName,
+                spec.Debit,
+                spec.Credit,
+                spec.Description))
+            .ToList();
+
+        var entry = JournalEntry.CreatePostedAutomatic(
+            entryId,
+            entryNumber!,
+            closingDate,
+            closingPeriodId,
+            JournalEntryType.Closing,
+            description,
+            sourceModule: "Accounting",
+            sourceDocumentType: FiscalYearClosingDocumentType,
+            sourceDocumentId: sourceDocumentId,
+            sourceDocumentNumber: sourceDocumentNumber,
+            postingKey: postingKey,
+            postedAtUtc: postedAtUtc,
+            postedByUserId: performedByUserId,
+            lines: lines);
+
+        _dbContext.JournalEntries.Add(entry);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return PostingResult.Success(entry.Id, entry.EntryNumber!);
+    }
+
+    internal async Task<PostingResult> ReverseClosingEntryCoreAsync(
+        Guid closingJournalEntryId,
+        DateOnly reversalDate,
+        string reason,
+        DateTimeOffset postedAtUtc,
+        string performedByUserId,
+        IDbContextTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        var original = await _dbContext.JournalEntries
+            .Include(e => e.Lines)
+            .FirstOrDefaultAsync(e => e.Id == closingJournalEntryId, cancellationToken);
+
+        if (original is null)
+        {
+            return PostingResult.Failure(PostingOutcome.NotFound, "JournalEntryNotFound", nameof(closingJournalEntryId));
+        }
+
+        if (original.EntryType != JournalEntryType.Closing || original.Status != JournalEntryStatus.Posted || original.IsReversal)
+        {
+            return PostingResult.Failure(PostingOutcome.ValidationFailed, "OnlyClosingEntryCanBeReversedHere", nameof(closingJournalEntryId));
+        }
+
+        var alreadyReversed = await _dbContext.JournalEntries
+            .AsNoTracking()
+            .AnyAsync(e => e.ReversalOfJournalEntryId == original.Id, cancellationToken);
+
+        if (alreadyReversed)
+        {
+            return PostingResult.Failure(PostingOutcome.AlreadyReversed, "JournalEntryAlreadyReversed", nameof(closingJournalEntryId));
+        }
+
+        var (entryNumber, lockError) = await AllocateNextEntryNumberAsync(
+            reversalDate.Year,
+            postedAtUtc,
+            transaction,
+            cancellationToken);
+        if (lockError is not null)
+        {
+            return lockError;
+        }
+
+        var reversal = JournalEntry.CreatePostedReversal(
+            Guid.NewGuid(),
+            original,
+            entryNumber!,
+            reversalDate,
+            original.AccountingPeriodId,
+            reason,
+            postedAtUtc,
+            performedByUserId);
+
+        _dbContext.JournalEntries.Add(reversal);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+        return PostingResult.Success(reversal.Id, reversal.EntryNumber!);
+    }
+
+    internal const string FiscalYearClosingDocumentType = "FiscalYearClosing";
+
     private async Task<PostingResult> PostManualDraftCoreAsync(
         Guid journalEntryId,
         DateTimeOffset postedAtUtc,

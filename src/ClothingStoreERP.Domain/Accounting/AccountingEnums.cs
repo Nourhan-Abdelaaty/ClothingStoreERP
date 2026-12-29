@@ -33,7 +33,8 @@ public enum JournalEntryType
     Manual = 1,
     Automatic = 2,
     OpeningBalance = 3,
-    Reversal = 4
+    Reversal = 4,
+    Closing = 5
 }
 
 public enum JournalEntryStatus

@@ -598,6 +598,24 @@ internal sealed class AccountingStore : IAccountingStore
             var auditLog = period.Close(hasOpenMonths, timestampUtc, performedByUserId, input.Notes);
             _dbContext.AccountingPeriodAuditLogs.Add(auditLog);
 
+            // Automated year-end closing entry: transfer non-zero Revenue & Expense balances to Retained Earnings (3200).
+            if (period.IsAnnual)
+            {
+                var closingError = await PostFiscalYearClosingEntryIfNeededAsync(
+                    period,
+                    auditLog.Id,
+                    timestampUtc,
+                    performedByUserId,
+                    tx,
+                    cancellationToken);
+                if (closingError is not null)
+                {
+                    await AccountingPostingEngine.RollbackSafelyAsync(tx);
+                    _dbContext.ChangeTracker.Clear();
+                    return closingError;
+                }
+            }
+
             await _dbContext.SaveChangesAsync(cancellationToken);
             await tx.CommitAsync(cancellationToken);
             return AccountingResult.Success();
@@ -661,6 +679,51 @@ internal sealed class AccountingStore : IAccountingStore
             var auditLog = period.Reopen(input.Reason, isParentAnnualClosed, timestampUtc, performedByUserId);
             _dbContext.AccountingPeriodAuditLogs.Add(auditLog);
 
+            // When reopening a closed fiscal year, automatically reverse its unreversed Closing JE so P&L balances reopen cleanly.
+            if (period.IsAnnual)
+            {
+                var activeClosingIds = await _dbContext.JournalEntries
+                    .AsNoTracking()
+                    .Where(e => e.EntryType == JournalEntryType.Closing
+                                && e.Status == JournalEntryStatus.Posted
+                                && e.FiscalYear == period.FiscalYear
+                                && !e.IsReversal)
+                    .Select(e => e.Id)
+                    .ToListAsync(cancellationToken);
+
+                var reversedClosingIds = activeClosingIds.Count > 0
+                    ? (await _dbContext.JournalEntries
+                        .AsNoTracking()
+                        .Where(e => e.ReversalOfJournalEntryId.HasValue && activeClosingIds.Contains(e.ReversalOfJournalEntryId.Value))
+                        .Select(e => e.ReversalOfJournalEntryId!.Value)
+                        .ToListAsync(cancellationToken))
+                        .ToHashSet()
+                    : [];
+
+                var closingDate = new DateOnly(period.FiscalYear, 12, 31);
+                foreach (var closingId in activeClosingIds.Where(id => !reversedClosingIds.Contains(id)))
+                {
+                    var revResult = await _postingEngine.ReverseClosingEntryCoreAsync(
+                        closingId,
+                        closingDate,
+                        $"Fiscal year {period.FiscalYear} reopened: {input.Reason}",
+                        timestampUtc,
+                        performedByUserId,
+                        tx,
+                        cancellationToken);
+                    if (!revResult.Succeeded)
+                    {
+                        await AccountingPostingEngine.RollbackSafelyAsync(tx);
+                        _dbContext.ChangeTracker.Clear();
+                        return MapPostingFailure<Guid>(revResult) is { } failure
+                            ? AccountingResult.Conflict(
+                                failure.Errors?.FirstOrDefault()?.Code ?? "ClosingReversalFailed",
+                                message: failure.Errors?.FirstOrDefault()?.Message)
+                            : AccountingResult.Failure("ClosingReversalFailed");
+                    }
+                }
+            }
+
             await _dbContext.SaveChangesAsync(cancellationToken);
             await tx.CommitAsync(cancellationToken);
             return AccountingResult.Success();
@@ -691,6 +754,210 @@ internal sealed class AccountingStore : IAccountingStore
             LogFailure("ReopenPeriod", ex);
             return AccountingResult.Failure("AccountingPersistenceFailure");
         }
+    }
+
+    internal sealed record AccountClosingBalanceInput(
+        Guid AccountId,
+        string Code,
+        string Name,
+        decimal TotalDebit,
+        decimal TotalCredit);
+
+    internal static IReadOnlyList<AccountingPostingEngine.ClosingLineSpec> BuildFiscalYearClosingLineSpecs(
+        int fiscalYear,
+        IReadOnlyList<AccountClosingBalanceInput> pnlBalances,
+        Guid retainedEarningsAccountId,
+        string retainedEarningsCode,
+        string retainedEarningsName)
+    {
+        var specs = new List<AccountingPostingEngine.ClosingLineSpec>();
+        var lineDesc = $"Fiscal year {fiscalYear} closing entry";
+
+        foreach (var acc in pnlBalances.OrderBy(a => a.Code, StringComparer.Ordinal))
+        {
+            var netCreditMinusDebit = MoneyValidation.Round2(acc.TotalCredit - acc.TotalDebit);
+            if (netCreditMinusDebit == 0m)
+            {
+                continue;
+            }
+
+            if (netCreditMinusDebit > 0m)
+            {
+                // Normal revenue or contra-expense credit balance -> Debit to zero out.
+                specs.Add(new AccountingPostingEngine.ClosingLineSpec(
+                    acc.AccountId, acc.Code, acc.Name, netCreditMinusDebit, 0m, lineDesc));
+            }
+            else
+            {
+                // Normal expense or contra-revenue debit balance -> Credit to zero out.
+                specs.Add(new AccountingPostingEngine.ClosingLineSpec(
+                    acc.AccountId, acc.Code, acc.Name, 0m, Math.Abs(netCreditMinusDebit), lineDesc));
+            }
+        }
+
+        if (specs.Count == 0)
+        {
+            return specs;
+        }
+
+        var netIncome = MoneyValidation.Round2(specs.Sum(s => s.Debit) - specs.Sum(s => s.Credit));
+        if (netIncome > 0m)
+        {
+            specs.Add(new AccountingPostingEngine.ClosingLineSpec(
+                retainedEarningsAccountId,
+                retainedEarningsCode,
+                retainedEarningsName,
+                Debit: 0m,
+                Credit: netIncome,
+                $"Transfer FY{fiscalYear} net income to Retained Earnings"));
+        }
+        else if (netIncome < 0m)
+        {
+            specs.Add(new AccountingPostingEngine.ClosingLineSpec(
+                retainedEarningsAccountId,
+                retainedEarningsCode,
+                retainedEarningsName,
+                Debit: Math.Abs(netIncome),
+                Credit: 0m,
+                $"Transfer FY{fiscalYear} net loss to Retained Earnings"));
+        }
+
+        return specs;
+    }
+
+    private async Task<AccountingResult?> PostFiscalYearClosingEntryIfNeededAsync(
+        AccountingPeriod annualPeriod,
+        Guid auditLogId,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        IDbContextTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        var fiscalYear = annualPeriod.FiscalYear;
+        var yearStart = new DateOnly(fiscalYear, 1, 1);
+        var yearEnd = new DateOnly(fiscalYear, 12, 31);
+
+        // Guard against duplicate unreversed Closing JEs for the same fiscal year.
+        var existingClosingIds = await _dbContext.JournalEntries
+            .AsNoTracking()
+            .Where(e => e.EntryType == JournalEntryType.Closing
+                        && e.Status == JournalEntryStatus.Posted
+                        && e.FiscalYear == fiscalYear
+                        && !e.IsReversal)
+            .Select(e => e.Id)
+            .ToListAsync(cancellationToken);
+
+        if (existingClosingIds.Count > 0)
+        {
+            var reversedIds = await _dbContext.JournalEntries
+                .AsNoTracking()
+                .Where(e => e.ReversalOfJournalEntryId.HasValue && existingClosingIds.Contains(e.ReversalOfJournalEntryId.Value))
+                .Select(e => e.ReversalOfJournalEntryId!.Value)
+                .ToListAsync(cancellationToken);
+
+            if (existingClosingIds.Any(id => !reversedIds.Contains(id)))
+            {
+                return null;
+            }
+        }
+
+        // Sum all posted Revenue & Expense activity in the fiscal year (excluding OpeningBalance and prior Closing/reversals).
+        var rawBalances = await _dbContext.JournalEntryLines
+            .AsNoTracking()
+            .Join(
+                _dbContext.JournalEntries.AsNoTracking().Where(e =>
+                    e.Status == JournalEntryStatus.Posted
+                    && e.EntryType != JournalEntryType.OpeningBalance
+                    && e.EntryType != JournalEntryType.Closing
+                    && e.SourceDocumentType != AccountingPostingEngine.FiscalYearClosingDocumentType
+                    && e.EntryDate >= yearStart
+                    && e.EntryDate <= yearEnd),
+                l => l.JournalEntryId,
+                e => e.Id,
+                (l, _) => new { l.AccountId, l.Debit, l.Credit })
+            .Join(
+                _dbContext.Accounts.AsNoTracking().Where(a =>
+                    a.AccountType == AccountType.Revenue || a.AccountType == AccountType.Expense),
+                x => x.AccountId,
+                a => a.Id,
+                (x, a) => new { a.Id, a.Code, a.NameEn, x.Debit, x.Credit })
+            .GroupBy(x => new { x.Id, x.Code, x.NameEn })
+            .Select(g => new AccountClosingBalanceInput(
+                g.Key.Id,
+                g.Key.Code,
+                g.Key.NameEn,
+                g.Sum(x => x.Debit),
+                g.Sum(x => x.Credit)))
+            .ToListAsync(cancellationToken);
+
+        var nonZero = rawBalances
+            .Where(b => MoneyValidation.Round2(b.TotalCredit - b.TotalDebit) != 0m)
+            .ToList();
+
+        if (nonZero.Count == 0)
+        {
+            return null;
+        }
+
+        var retainedEarningsIdRes = await _postingEngine.ResolveAccountIdAsync(
+            AccountingMappingKeys.RetainedEarnings,
+            cancellationToken);
+        if (!retainedEarningsIdRes.Succeeded)
+        {
+            return AccountingResult.Conflict(
+                retainedEarningsIdRes.Errors?.FirstOrDefault()?.Code ?? "AccountMappingMissing",
+                message: "Retained Earnings account mapping is required to close the fiscal year.");
+        }
+
+        var reAccount = await _dbContext.Accounts
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.Id == retainedEarningsIdRes.Value, cancellationToken);
+        if (reAccount is null || !reAccount.IsActive || !reAccount.IsPostable)
+        {
+            return AccountingResult.Conflict(
+                "AccountInactiveOrNonPostable",
+                message: "Retained Earnings account must be active and postable to close the fiscal year.");
+        }
+
+        var lineSpecs = BuildFiscalYearClosingLineSpecs(
+            fiscalYear,
+            nonZero,
+            reAccount.Id,
+            reAccount.Code,
+            reAccount.NameEn);
+
+        if (lineSpecs.Count < 2)
+        {
+            return null;
+        }
+
+        // Attach the closing JE to December's monthly period when present (otherwise annual period).
+        var decemberPeriodId = await _dbContext.AccountingPeriods
+            .AsNoTracking()
+            .Where(p => p.FiscalYear == fiscalYear && p.Month == 12)
+            .Select(p => (Guid?)p.Id)
+            .FirstOrDefaultAsync(cancellationToken) ?? annualPeriod.Id;
+
+        var postResult = await _postingEngine.PostClosingEntryCoreAsync(
+            yearEnd,
+            decemberPeriodId,
+            $"Automated closing entry for fiscal year {fiscalYear}",
+            sourceDocumentId: auditLogId,
+            sourceDocumentNumber: $"CLOSE-{fiscalYear}",
+            postingKey: $"FiscalYearClose:{fiscalYear}",
+            postedAtUtc: timestampUtc,
+            performedByUserId: performedByUserId,
+            lineSpecs: lineSpecs,
+            transaction: transaction,
+            cancellationToken: cancellationToken);
+
+        if (!postResult.Succeeded)
+        {
+            var err = postResult.Errors?.FirstOrDefault();
+            return AccountingResult.Conflict(err?.Code ?? "ClosingEntryFailed", err?.Field, err?.Message);
+        }
+
+        return null;
     }
 
     // --- Journal Entries ---
@@ -1942,6 +2209,8 @@ internal sealed class AccountingStore : IAccountingStore
                     _dbContext.JournalEntries.AsNoTracking().Where(e =>
                         e.Status == JournalEntryStatus.Posted
                         && e.EntryType != JournalEntryType.OpeningBalance
+                        && e.EntryType != JournalEntryType.Closing
+                        && e.SourceDocumentType != AccountingPostingEngine.FiscalYearClosingDocumentType
                         && e.EntryDate >= criteria.FromDate
                         && e.EntryDate <= criteria.ToDate),
                     l => l.JournalEntryId,
@@ -2147,6 +2416,8 @@ internal sealed class AccountingStore : IAccountingStore
                 .Join(
                     _dbContext.JournalEntries.AsNoTracking().Where(e =>
                         e.Status == JournalEntryStatus.Posted
+                        && e.EntryType != JournalEntryType.Closing
+                        && e.SourceDocumentType != AccountingPostingEngine.FiscalYearClosingDocumentType
                         && e.EntryDate >= criteria.FromDate
                         && e.EntryDate <= criteria.ToDate),
                     l => l.JournalEntryId,

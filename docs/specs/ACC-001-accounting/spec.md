@@ -3,6 +3,7 @@
 **Feature ID:** ACC-001  
 **Folder:** `docs/specs/ACC-001-accounting/`  
 **Status:** Approved — Final Decisions Applied (Documentation Only; Pending Explicit Approval to Begin Implementation)  
+**Follow-Up Amendments:** [ACC-002 Go-Live Hardening & Automated Year-End Closing](../ACC-002-go-live-hardening-and-year-end-closing/spec.md)  
 **Module:** Accounting & General Ledger (NourERP)  
 **Authority:** This specification records the approved Accounting module business decisions, mandatory General Ledger architectural principle, repository-verified integration context, posting examples, reconciliation strategy, acceptance criteria, and genuine unresolved confirmation items for `ACC-001` in `D:\Projects\ClothingStoreERP` (NourERP). It does **not** authorize source-code changes, migrations, database commands, Seed execution, or implementation.
 

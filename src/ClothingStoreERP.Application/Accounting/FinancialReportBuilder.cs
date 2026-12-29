@@ -501,6 +501,12 @@ public static class FinancialReportBuilder
                 continue;
             }
 
+            // Rule 1b: System year-end Closing entries transfer P&L into Retained Earnings without affecting cash or operating income.
+            if (header.EntryType == JournalEntryType.Closing)
+            {
+                continue;
+            }
+
             // Compute exact Net Income across all non-OpeningBalance posted entries (matches IS).
             decimal jeNetIncomeEffect = 0m;
             foreach (var line in jeLines)

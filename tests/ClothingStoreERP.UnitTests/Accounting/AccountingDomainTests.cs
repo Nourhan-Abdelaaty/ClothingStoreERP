@@ -22,7 +22,7 @@ public sealed class AccountingDomainTests
         Assert.Equal([AccountingPeriodStatus.Open, AccountingPeriodStatus.Closed], Enum.GetValues<AccountingPeriodStatus>());
         Assert.Equal([PeriodAuditAction.Created, PeriodAuditAction.Closed, PeriodAuditAction.Reopened], Enum.GetValues<PeriodAuditAction>());
         Assert.Equal(
-            [JournalEntryType.Manual, JournalEntryType.Automatic, JournalEntryType.OpeningBalance, JournalEntryType.Reversal],
+            [JournalEntryType.Manual, JournalEntryType.Automatic, JournalEntryType.OpeningBalance, JournalEntryType.Reversal, JournalEntryType.Closing],
             Enum.GetValues<JournalEntryType>());
         Assert.Equal([JournalEntryStatus.Draft, JournalEntryStatus.Posted, JournalEntryStatus.Cancelled], Enum.GetValues<JournalEntryStatus>());
         Assert.Equal(
@@ -609,5 +609,67 @@ public sealed class AccountingDomainTests
             Guid.NewGuid(), ClothingStoreERP.Domain.Purchasing.SupplierCreditDirection.Credit, 250.00m, BaseTimestamp, AdminUserId, "OB advance");
         Assert.Equal(ClothingStoreERP.Domain.Purchasing.SupplierCreditEntryType.OpeningBalance, supplierCredit.EntryType);
         Assert.Equal(250.00m, supplierCredit.SignedAmount);
+    }
+
+    [Fact]
+    public void BuildFiscalYearClosingLineSpecs_BalancesProfitLossAndBreakevenAndZerosEveryPnlAccount()
+    {
+        var reId = Guid.NewGuid();
+        var revId = Guid.NewGuid();
+        var discId = Guid.NewGuid();
+        var retId = Guid.NewGuid();
+        var cogsId = Guid.NewGuid();
+        var expId = Guid.NewGuid();
+        var pdiscId = Guid.NewGuid();
+
+        // Profit scenario: Rev 1000 Cr, SalesDisc 100 Dr, SalesRet 50 Dr, COGS 500 Dr, Exp 150 Dr, PurDisc 20 Cr -> Net Income = +220
+        var profitLines = ClothingStoreERP.Infrastructure.Accounting.AccountingStore.BuildFiscalYearClosingLineSpecs(
+            2026,
+            [
+                new(revId, "4100", "Sales Revenue", 0m, 1000m),
+                new(discId, "4120", "Sales Discounts", 100m, 0m),
+                new(retId, "4110", "Sales Returns", 50m, 0m),
+                new(cogsId, "5100", "COGS", 500m, 0m),
+                new(pdiscId, "5110", "Purchase Discounts", 0m, 20m),
+                new(expId, "5310", "Rent Expense", 150m, 0m)
+            ],
+            reId, "3200", "Retained Earnings");
+
+        Assert.Equal(profitLines.Sum(l => l.Debit), profitLines.Sum(l => l.Credit));
+        var reLine = Assert.Single(profitLines, l => l.AccountId == reId);
+        Assert.Equal(0m, reLine.Debit);
+        Assert.Equal(220.00m, reLine.Credit);
+
+        // Loss scenario: Rev 300 Cr, Exp 450 Dr -> Net Loss = -150 (Dr Retained Earnings 150)
+        var lossLines = ClothingStoreERP.Infrastructure.Accounting.AccountingStore.BuildFiscalYearClosingLineSpecs(
+            2026,
+            [
+                new(revId, "4100", "Sales Revenue", 0m, 300m),
+                new(expId, "5310", "Rent Expense", 450m, 0m)
+            ],
+            reId, "3200", "Retained Earnings");
+
+        Assert.Equal(lossLines.Sum(l => l.Debit), lossLines.Sum(l => l.Credit));
+        var lossReLine = Assert.Single(lossLines, l => l.AccountId == reId);
+        Assert.Equal(150.00m, lossReLine.Debit);
+        Assert.Equal(0m, lossReLine.Credit);
+
+        // Break-even scenario: Rev 500 Cr, Exp 500 Dr -> omits Retained Earnings line
+        var evenLines = ClothingStoreERP.Infrastructure.Accounting.AccountingStore.BuildFiscalYearClosingLineSpecs(
+            2026,
+            [
+                new(revId, "4100", "Sales Revenue", 0m, 500m),
+                new(expId, "5310", "Rent Expense", 500m, 0m)
+            ],
+            reId, "3200", "Retained Earnings");
+
+        Assert.Equal(2, evenLines.Count);
+        Assert.DoesNotContain(evenLines, l => l.AccountId == reId);
+        Assert.Equal(500.00m, evenLines.Sum(l => l.Debit));
+        Assert.Equal(500.00m, evenLines.Sum(l => l.Credit));
+
+        // Empty year scenario: returns empty list
+        Assert.Empty(ClothingStoreERP.Infrastructure.Accounting.AccountingStore.BuildFiscalYearClosingLineSpecs(
+            2026, [], reId, "3200", "Retained Earnings"));
     }
 }

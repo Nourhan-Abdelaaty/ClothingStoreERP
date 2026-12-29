@@ -300,11 +300,11 @@ public sealed class JournalEntry
             throw new ArgumentException("Journal Entry ID cannot be empty.", nameof(id));
         }
 
-        if (entryType is not (JournalEntryType.Automatic or JournalEntryType.OpeningBalance))
+        if (entryType is not (JournalEntryType.Automatic or JournalEntryType.OpeningBalance or JournalEntryType.Closing))
         {
             throw new ArgumentOutOfRangeException(
                 nameof(entryType),
-                "Automatic posted entries must have entry type Automatic or OpeningBalance.");
+                "System posted entries must have entry type Automatic, OpeningBalance, or Closing.");
         }
 
         if (!Enum.IsDefined(discountPostingRole))

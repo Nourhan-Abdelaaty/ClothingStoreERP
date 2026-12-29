@@ -3,7 +3,8 @@
 **Feature ID:** ACC-001  
 **Folder:** `docs/specs/ACC-001-accounting/`  
 **Status:** **Phases 1–9 CLOSED** (all 3 integration flags `false`; Purchasing Supplier Credit/Refund Web UI deferred). **Informational items preserved:** global cross-module GL reconciliation with all 3 flags active remains pending; `12` legacy uncosted `StockBalance` rows remain untouched; `16` pre-existing `InitialSetupWebWorkflowTests` failures remain baseline exclusions. **Phase 10: Task `10.0` COMPLETE ([financial-reports-spec.md](financial-reports-spec.md) — `DEC-10-01`–`DEC-10-07`, `OPT-10-01`–`OPT-10-04` approved); implementation Tasks `10.1`–`10.5` NOT started.**  
-**Source of Truth:** [spec.md](spec.md) · [plan.md](plan.md)
+**Source of Truth:** [spec.md](spec.md) · [plan.md](plan.md)  
+**Follow-Up Amendments:** [ACC-002 Tasks (Go-Live Hardening & Year-End Closing)](../ACC-002-go-live-hardening-and-year-end-closing/tasks.md)
 
 > **Execution Gate:** Do **not** begin any task below until `spec.md`, `plan.md`, and `tasks.md` are reviewed and explicitly approved. Work on one phase/task at a time once approved. No source code, migrations, Seed execution, or SQL commands are authorized during this documentation phase.
 

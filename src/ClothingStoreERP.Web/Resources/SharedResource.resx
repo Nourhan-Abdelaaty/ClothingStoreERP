@@ -3477,6 +3477,9 @@
   <data name="Accounting_EntryType_Reversal" xml:space="preserve">
     <value>Reversal</value>
   </data>
+  <data name="Accounting_EntryType_Closing" xml:space="preserve">
+    <value>Closing Entry</value>
+  </data>
   <data name="Accounting_DiscountPostingRole" xml:space="preserve">
     <value>Discount Role</value>
   </data>
