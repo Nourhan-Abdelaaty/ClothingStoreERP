@@ -2044,6 +2044,16 @@ internal sealed class PurchasingStore : IPurchasingStore
 
             var invoiceLinesById = invoice.Lines.ToDictionary(l => l.Id);
             var returnedByLine = await GetApprovedReturnedQuantitiesAsync(invoice.Id, cancellationToken);
+            var returnUomIds = input.Lines
+                .Where(l => invoiceLinesById.TryGetValue(l.PurchaseInvoiceLineId, out var ol) && ol.UnitOfMeasureId.HasValue)
+                .Select(l => invoiceLinesById[l.PurchaseInvoiceLineId].UnitOfMeasureId!.Value)
+                .Distinct()
+                .ToList();
+            var uomFractionsById = returnUomIds.Count > 0
+                ? await _dbContext.UnitsOfMeasure.AsNoTracking()
+                    .Where(u => returnUomIds.Contains(u.Id))
+                    .ToDictionaryAsync(u => u.Id, u => u.AllowFractions, cancellationToken)
+                : new Dictionary<Guid, bool>();
 
             var returnId = Guid.NewGuid();
             var lines = new List<PurchaseReturnLine>(input.Lines.Count);
@@ -2052,6 +2062,17 @@ internal sealed class PurchasingStore : IPurchasingStore
                 if (!invoiceLinesById.TryGetValue(lineInput.PurchaseInvoiceLineId, out var origLine) || origLine.AcceptedQuantity <= 0m)
                 {
                     return PurchasingResult<Guid>.Validation(new PurchasingError("LineNotReturnable", nameof(lineInput.PurchaseInvoiceLineId)));
+                }
+
+                if (origLine.UnitOfMeasureId.HasValue
+                    && uomFractionsById.TryGetValue(origLine.UnitOfMeasureId.Value, out var allowFractions)
+                    && !allowFractions
+                    && lineInput.ReturnQuantity != decimal.Truncate(lineInput.ReturnQuantity))
+                {
+                    return PurchasingResult<Guid>.Validation(new PurchasingError(
+                        "FractionalQuantityNotAllowed",
+                        nameof(lineInput.ReturnQuantity),
+                        $"Fractional quantities are not allowed for unit '{origLine.UnitNameSnapshot}'."));
                 }
 
                 var remaining = origLine.AcceptedQuantity - returnedByLine.GetValueOrDefault(origLine.Id);
@@ -2171,6 +2192,16 @@ internal sealed class PurchasingStore : IPurchasingStore
 
                 var invoiceLinesById = invoice.Lines.ToDictionary(l => l.Id);
                 var returnedByLine = await GetApprovedReturnedQuantitiesAsync(invoice.Id, cancellationToken);
+                var returnUomIds = input.Lines
+                    .Where(l => invoiceLinesById.TryGetValue(l.PurchaseInvoiceLineId, out var ol) && ol.UnitOfMeasureId.HasValue)
+                    .Select(l => invoiceLinesById[l.PurchaseInvoiceLineId].UnitOfMeasureId!.Value)
+                    .Distinct()
+                    .ToList();
+                var uomFractionsById = returnUomIds.Count > 0
+                    ? await _dbContext.UnitsOfMeasure.AsNoTracking()
+                        .Where(u => returnUomIds.Contains(u.Id))
+                        .ToDictionaryAsync(u => u.Id, u => u.AllowFractions, cancellationToken)
+                    : new Dictionary<Guid, bool>();
 
                 var newLines = new List<PurchaseReturnLine>(input.Lines.Count);
                 foreach (var lineInput in input.Lines)
@@ -2179,6 +2210,18 @@ internal sealed class PurchasingStore : IPurchasingStore
                     {
                         await RollbackSafelyAsync(transaction);
                         return PurchasingResult.Validation(new PurchasingError("LineNotReturnable"));
+                    }
+
+                    if (origLine.UnitOfMeasureId.HasValue
+                        && uomFractionsById.TryGetValue(origLine.UnitOfMeasureId.Value, out var allowFractions)
+                        && !allowFractions
+                        && lineInput.ReturnQuantity != decimal.Truncate(lineInput.ReturnQuantity))
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        return PurchasingResult.Validation(new PurchasingError(
+                            "FractionalQuantityNotAllowed",
+                            nameof(lineInput.ReturnQuantity),
+                            $"Fractional quantities are not allowed for unit '{origLine.UnitNameSnapshot}'."));
                     }
 
                     var remaining = origLine.AcceptedQuantity - returnedByLine.GetValueOrDefault(origLine.Id);

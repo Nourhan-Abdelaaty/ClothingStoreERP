@@ -102,6 +102,19 @@ internal sealed class AccountingSeedProvisioner : IAccountingSeedProvisioner
         return def?.Type;
     }
 
+    internal static NormalBalance? GetExpectedNormalBalanceForMappingKey(string normalizedMappingKey)
+    {
+        if (string.IsNullOrWhiteSpace(normalizedMappingKey))
+        {
+            return null;
+        }
+
+        var def = DefaultAccounts.FirstOrDefault(
+            d => d.MappingKey is not null
+                 && string.Equals(d.MappingKey, normalizedMappingKey.Trim(), StringComparison.OrdinalIgnoreCase));
+        return def?.NormalBalance;
+    }
+
     public AccountingSeedProvisioner(
         ApplicationDbContext dbContext,
         TimeProvider timeProvider,

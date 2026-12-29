@@ -125,6 +125,27 @@ public sealed class CustomerCreditEntry
             performedByUserId);
     }
 
+    public static CustomerCreditEntry CreateOpeningBalance(
+        Guid customerId,
+        CustomerCreditDirection direction,
+        decimal amount,
+        DateTimeOffset occurredAtUtc,
+        string performedByUserId,
+        string? notes = null)
+    {
+        return CreateInternal(
+            customerId,
+            CustomerCreditEntryType.OpeningBalance,
+            direction,
+            amount,
+            salesReturnId: null,
+            salesPaymentId: null,
+            salesInvoiceId: null,
+            notes,
+            occurredAtUtc,
+            performedByUserId);
+    }
+
     public static CustomerCreditEntry CreatePaymentUsage(
         Guid customerId,
         decimal amount,

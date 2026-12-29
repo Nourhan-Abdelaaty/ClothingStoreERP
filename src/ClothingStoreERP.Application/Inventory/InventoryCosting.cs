@@ -10,8 +10,9 @@ namespace ClothingStoreERP.Application.Inventory;
 public static class InventoryCosting
 {
     /// <summary>
-    /// Prorates a purchase invoice's net discounted FinalTotal across accepted lines.
-    /// Last accepted line absorbs any 0.01 rounding residual so Sum(NetCost) == FinalTotal exactly.
+    /// Prorates a purchase invoice's net discounted FinalTotal across accepted lines using
+    /// deterministic largest-remainder (Hamilton) allocation sorted by LineId.
+    /// Guarantees 0 &lt;= NetCost &lt;= LineTotal for every line and Sum(NetCost) == FinalTotal exactly.
     /// </summary>
     public static IReadOnlyDictionary<Guid, decimal> ProratePurchaseInvoiceNetCosts(
         IReadOnlyList<(Guid LineId, decimal LineTotal)> acceptedLines,
@@ -31,6 +32,11 @@ public static class InventoryCosting
             throw new ArgumentOutOfRangeException(nameof(invoiceDiscountAmount), "Invoice discount cannot be negative.");
         }
 
+        if (invoiceFinalTotal < 0m)
+        {
+            throw new ArgumentOutOfRangeException(nameof(invoiceFinalTotal), "Invoice final total cannot be negative.");
+        }
+
         if (invoiceDiscountAmount == 0m)
         {
             foreach (var line in acceptedLines)
@@ -46,47 +52,31 @@ public static class InventoryCosting
             throw new InvalidOperationException("Invoice subtotal must be positive when prorating an invoice-level discount.");
         }
 
-        var ordered = acceptedLines.OrderBy(l => l.LineId).ToList();
-        var lastPositiveLineIndex = -1;
-        for (var i = 0; i < ordered.Count; i++)
+        var sumPositive = acceptedLines
+            .Where(l => l.LineTotal > 0m)
+            .Sum(l => MoneyValidation.Round2(l.LineTotal));
+
+        var roundedFinalTotal = MoneyValidation.Round2(invoiceFinalTotal);
+        if (roundedFinalTotal > sumPositive)
         {
-            if (ordered[i].LineTotal > 0m)
-            {
-                lastPositiveLineIndex = i;
-            }
+            throw new InvalidOperationException("Invoice final total cannot exceed the sum of accepted line totals.");
         }
 
-        decimal allocatedSoFar = 0m;
+        var discountToAllocate = MoneyValidation.Round2(sumPositive - roundedFinalTotal);
+        var discountShares = MoneyValidation.AllocateProportionalDiscount(acceptedLines, discountToAllocate);
 
-        for (var i = 0; i < ordered.Count; i++)
+        foreach (var line in acceptedLines)
         {
-            var line = ordered[i];
-            if (line.LineTotal <= 0m)
+            var roundedLine = MoneyValidation.Round2(line.LineTotal);
+            if (roundedLine <= 0m)
             {
                 result[line.LineId] = 0m;
                 continue;
             }
 
-            var isLastPositive = i == lastPositiveLineIndex;
-            decimal netCost;
-
-            if (isLastPositive)
-            {
-                netCost = MoneyValidation.Round2(invoiceFinalTotal - allocatedSoFar);
-            }
-            else
-            {
-                var shareOfDiscount = MoneyValidation.Round2(invoiceDiscountAmount * line.LineTotal / invoiceSubtotal);
-                netCost = MoneyValidation.Round2(line.LineTotal - shareOfDiscount);
-            }
-
-            if (netCost < 0m)
-            {
-                throw new InvalidOperationException("Prorated net line cost cannot be negative.");
-            }
-
+            var share = discountShares[line.LineId];
+            var netCost = MoneyValidation.Round2(roundedLine - share);
             result[line.LineId] = netCost;
-            allocatedSoFar = MoneyValidation.Round2(allocatedSoFar + netCost);
         }
 
         return result;

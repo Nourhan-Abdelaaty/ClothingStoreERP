@@ -166,7 +166,7 @@ public sealed class Phase4FixesTests
 
     [Theory]
     [InlineData(1.00, 99.66)]
-    [InlineData(2.00, 99.34)]
+    [InlineData(2.00, 99.33)]
     public void ApplyPerLineDiscountProration_ResidualLineReturnedAlone_MatchesReceivedNetCostExactly(
         decimal invoiceDiscount,
         decimal expectedV3NetReturn)

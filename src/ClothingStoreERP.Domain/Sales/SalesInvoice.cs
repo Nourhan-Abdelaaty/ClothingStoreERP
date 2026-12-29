@@ -321,7 +321,8 @@ public sealed class SalesInvoice
     /// <summary>
     /// Computes the net effective monetary value of a line after BOTH line-level and
     /// proportionally allocated invoice-level discounts (UD-04).
-    /// Rounding remainder is assigned deterministically to the last line with positive net total.
+    /// Uses deterministic largest-remainder (Hamilton) allocation sorted by line ID so
+    /// 0 &lt;= effective &lt;= NetLineTotal and Sum(effective) == FinalTotal exactly regardless of load order.
     /// </summary>
     public decimal GetEffectiveNetLineTotal(Guid salesInvoiceLineId)
     {
@@ -334,31 +335,13 @@ public sealed class SalesInvoice
             return line.NetLineTotal;
         }
 
-        var positiveLines = _lines.Where(candidate => candidate.NetLineTotal > 0m).ToList();
-        decimal allocatedSoFar = 0m;
+        var lineAmounts = _lines
+            .Select(candidate => (candidate.Id, candidate.NetLineTotal))
+            .ToList();
 
-        for (var i = 0; i < positiveLines.Count; i++)
-        {
-            var current = positiveLines[i];
-            decimal share;
-
-            if (i == positiveLines.Count - 1)
-            {
-                share = InvoiceDiscountAmount - allocatedSoFar;
-            }
-            else
-            {
-                share = MoneyValidation.Round2(InvoiceDiscountAmount * (current.NetLineTotal / netSubtotal));
-                allocatedSoFar += share;
-            }
-
-            if (current.Id == salesInvoiceLineId)
-            {
-                return Math.Max(0m, current.NetLineTotal - share);
-            }
-        }
-
-        return line.NetLineTotal;
+        var discountShares = MoneyValidation.AllocateProportionalDiscount(lineAmounts, InvoiceDiscountAmount);
+        var share = discountShares[line.Id];
+        return MoneyValidation.Round2(Math.Max(0m, line.NetLineTotal - share));
     }
 
     /// <summary>

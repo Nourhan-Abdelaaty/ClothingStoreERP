@@ -92,6 +92,42 @@ public sealed class InventoryCostingTests
     }
 
     [Fact]
+    public void ProratePurchaseInvoiceNetCosts_ExtremeSmallTrailingLine_NeverThrowsOrExceedsLineTotal()
+    {
+        // Case 1: 6 x 100.00 + 1 x 0.01 (Subtotal = 600.01), Discount = 200.00 (FinalTotal = 400.01).
+        // Previously crashed with InvalidOperationException when the 0.01 line sorted last by Guid.
+        var ids1 = Enumerable.Range(1, 7).Select(i => Guid.Parse($"00000000-0000-0000-0000-00000000000{i}")).ToArray();
+        var lines1 = new List<(Guid LineId, decimal LineTotal)>
+        {
+            (ids1[0], 100m), (ids1[1], 100m), (ids1[2], 100m),
+            (ids1[3], 100m), (ids1[4], 100m), (ids1[5], 100m),
+            (ids1[6], 0.01m)
+        };
+        var res1 = InventoryCosting.ProratePurchaseInvoiceNetCosts(lines1, 600.01m, 200.00m, 400.01m);
+        Assert.Equal(400.01m, res1.Values.Sum());
+        foreach (var (lineId, lineTotal) in lines1)
+        {
+            Assert.InRange(res1[lineId], 0m, lineTotal);
+        }
+
+        // Case 2: 4 x 100.00 + 1 x 0.01 (Subtotal = 400.01), Discount = 0.03 (FinalTotal = 399.98).
+        // Previously assigned 0.02 net cost to the 0.01 line (double purchase price).
+        var ids2 = Enumerable.Range(1, 5).Select(i => Guid.Parse($"00000000-0000-0000-0000-00000000000{i}")).ToArray();
+        var lines2 = new List<(Guid LineId, decimal LineTotal)>
+        {
+            (ids2[0], 100m), (ids2[1], 100m), (ids2[2], 100m), (ids2[3], 100m),
+            (ids2[4], 0.01m)
+        };
+        var res2 = InventoryCosting.ProratePurchaseInvoiceNetCosts(lines2, 400.01m, 0.03m, 399.98m);
+        Assert.Equal(399.98m, res2.Values.Sum());
+        Assert.Equal(0.01m, res2[ids2[4]]);
+        foreach (var (lineId, lineTotal) in lines2)
+        {
+            Assert.InRange(res2[lineId], 0m, lineTotal);
+        }
+    }
+
+    [Fact]
     public void ZeroCostInventory_SupportsFullV1LifecycleAcrossBlendingSalesReturnsAdjustmentsStocktakesAndPostings()
     {
         var warehouseId = Guid.NewGuid();
@@ -260,6 +296,14 @@ public sealed class InventoryCostingTests
         Assert.Equal(33.33m, c2);
         Assert.Equal(33.34m, c3);
         Assert.Equal(100.00m, c1 + c2 + c3);
+    }
+
+    [Fact]
+    public void ComputeBaseQuantity_BlocksPositiveQuantityRoundingToZero()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            QuantityValidation.ComputeBaseQuantity(0.001m, 0.1m));
+        Assert.Equal(24.000m, QuantityValidation.ComputeBaseQuantity(2m, 12m));
     }
 
     [Fact]

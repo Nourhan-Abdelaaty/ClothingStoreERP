@@ -158,6 +158,78 @@ internal sealed class ExpenseStore : IExpenseStore
             var postedCount = postedRow?.Count ?? 0;
             var voidedCount = voidedRow?.Count ?? 0;
 
+            // When not explicitly filtering by Status, align the period total with GL Income Statement
+            // (original ExpenseDate + void reversal EntryDate per ACC-OQ-04) so cross-month voids reconcile cleanly.
+            if (!criteria.Status.HasValue && (criteria.FromDate.HasValue || criteria.ToDate.HasValue))
+            {
+                var grossTotal = (postedRow?.Total ?? 0m) + (voidedRow?.Total ?? 0m);
+
+                var voidedQuery = _dbContext.Expenses
+                    .AsNoTracking()
+                    .Where(e => e.Status == ExpenseStatus.Voided);
+
+                if (criteria.ExpenseAccountId.HasValue)
+                {
+                    voidedQuery = voidedQuery.Where(e => e.ExpenseAccountId == criteria.ExpenseAccountId.Value);
+                }
+
+                if (criteria.PaymentMethod.HasValue)
+                {
+                    voidedQuery = voidedQuery.Where(e => e.PaymentMethod == criteria.PaymentMethod.Value);
+                }
+
+                if (!string.IsNullOrWhiteSpace(criteria.SearchTerm))
+                {
+                    var term = criteria.SearchTerm.Trim();
+                    voidedQuery = voidedQuery.Where(e =>
+                        e.ExpenseNumber.Contains(term)
+                        || e.Description.Contains(term)
+                        || (e.Payee != null && e.Payee.Contains(term))
+                        || (e.ReferenceNumber != null && e.ReferenceNumber.Contains(term)));
+                }
+
+                var voidedCandidates = await voidedQuery
+                    .Select(e => new { e.Amount, e.ReversalJournalEntryId, e.VoidedAtUtc })
+                    .ToListAsync(cancellationToken);
+
+                var revJeIds = voidedCandidates
+                    .Where(e => e.ReversalJournalEntryId.HasValue)
+                    .Select(e => e.ReversalJournalEntryId!.Value)
+                    .Distinct()
+                    .ToList();
+
+                var revDates = revJeIds.Count > 0
+                    ? await _dbContext.JournalEntries
+                        .AsNoTracking()
+                        .Where(je => revJeIds.Contains(je.Id))
+                        .ToDictionaryAsync(je => je.Id, je => je.EntryDate, cancellationToken)
+                    : new Dictionary<Guid, DateOnly>();
+
+                var reversalsInPeriod = voidedCandidates
+                    .Where(e =>
+                    {
+                        DateOnly? revDate = e.ReversalJournalEntryId.HasValue && revDates.TryGetValue(e.ReversalJournalEntryId.Value, out var d)
+                            ? d
+                            : (e.VoidedAtUtc.HasValue ? DateOnly.FromDateTime(e.VoidedAtUtc.Value.UtcDateTime) : null);
+                        if (!revDate.HasValue)
+                        {
+                            return false;
+                        }
+                        if (criteria.FromDate.HasValue && revDate.Value < criteria.FromDate.Value)
+                        {
+                            return false;
+                        }
+                        if (criteria.ToDate.HasValue && revDate.Value > criteria.ToDate.Value)
+                        {
+                            return false;
+                        }
+                        return true;
+                    })
+                    .Sum(e => e.Amount);
+
+                totalPostedAmount = MoneyValidation.Round2(grossTotal - reversalsInPeriod);
+            }
+
             var breakdownRaw = await (
                 from exp in query.Where(e => e.Status == ExpenseStatus.Posted)
                 join acc in _dbContext.Accounts.AsNoTracking() on exp.ExpenseAccountId equals acc.Id

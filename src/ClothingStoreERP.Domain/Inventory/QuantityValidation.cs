@@ -61,6 +61,11 @@ public static class QuantityValidation
     {
         EnsurePositive(conversionFactor, nameof(conversionFactor));
         var baseQuantity = Math.Round(quantity * conversionFactor, MaxScale, MidpointRounding.AwayFromZero);
+        if (quantity > 0m && baseQuantity == 0m)
+        {
+            throw new ArgumentOutOfRangeException(paramName, "Converted base quantity rounds to zero; increase the quantity or check the conversion factor.");
+        }
+
         if (baseQuantity > MaxValue)
         {
             throw new ArgumentOutOfRangeException(paramName, "Converted base quantity exceeds the maximum supported decimal(18,3) value.");

@@ -3852,11 +3852,35 @@
   <data name="Accounting_Subledger_Customer" xml:space="preserve">
     <value>عميل</value>
   </data>
+  <data name="Accounting_Subledger_CustomerCredit" xml:space="preserve">
+    <value>رصيد عميل دائن</value>
+  </data>
   <data name="Accounting_Subledger_Supplier" xml:space="preserve">
     <value>مورد</value>
   </data>
+  <data name="Accounting_Subledger_SupplierCredit" xml:space="preserve">
+    <value>رصيد مورد دائن</value>
+  </data>
   <data name="Accounting_Subledger_Inventory" xml:space="preserve">
     <value>مخزون</value>
+  </data>
+  <data name="Accounting_Error_OnlyManualEntryCanBeReversed" xml:space="preserve">
+    <value>لا يمكن عكس القيود الآلية أو الأرصدة الافتتاحية يدوياً؛ يجب عكسها من الموديول المصدر الخاص بها.</value>
+  </data>
+  <data name="Accounting_Error_OpeningBalanceCutoverDateMismatch" xml:space="preserve">
+    <value>يجب أن يكون تاريخ الأرصدة الافتتاحية مطابقاً لتاريخ القطع المحاسبي المحدد في الإعدادات.</value>
+  </data>
+  <data name="Accounting_Error_ReversalDateBeforeOriginalEntryDate" xml:space="preserve">
+    <value>لا يمكن أن يكون تاريخ القيد العكسي أسبق من تاريخ القيد الأصلي.</value>
+  </data>
+  <data name="Accounting_Error_AccountNormalBalanceMismatch" xml:space="preserve">
+    <value>طبيعة رصيد الحساب المختار (مدين/دائن) لا تطابق الطبيعة المطلوبة لهذا الربط المحاسبي.</value>
+  </data>
+  <data name="Sales_Error_CustomerCreditWhileUnpaidBalanceRemains" xml:space="preserve">
+    <value>يجب تخفيض الرصيد المتبقي غير المدفوع على الفاتورة أولاً قبل إصدار رصيد دائن للعميل.</value>
+  </data>
+  <data name="Inventory_Error_QuantityOutOfRange" xml:space="preserve">
+    <value>الكمية بعد التحويل للوحدة الأساسية خارج النطاق المسموح (تُقرّب إلى صفر أو تتجاوز الحد الأقصى).</value>
   </data>
   <data name="Accounting_PaginationSummary" xml:space="preserve">
     <value>صفحة {0} من {1} (إجمالي {2})</value>

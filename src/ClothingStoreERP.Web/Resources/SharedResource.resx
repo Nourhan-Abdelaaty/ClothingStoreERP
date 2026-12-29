@@ -3852,11 +3852,35 @@
   <data name="Accounting_Subledger_Customer" xml:space="preserve">
     <value>Customer</value>
   </data>
+  <data name="Accounting_Subledger_CustomerCredit" xml:space="preserve">
+    <value>Customer Credit</value>
+  </data>
   <data name="Accounting_Subledger_Supplier" xml:space="preserve">
     <value>Supplier</value>
   </data>
+  <data name="Accounting_Subledger_SupplierCredit" xml:space="preserve">
+    <value>Supplier Credit</value>
+  </data>
   <data name="Accounting_Subledger_Inventory" xml:space="preserve">
     <value>Inventory</value>
+  </data>
+  <data name="Accounting_Error_OnlyManualEntryCanBeReversed" xml:space="preserve">
+    <value>Only manual posted journal entries can be reversed directly. Reverse automatic or opening balance entries from their source module.</value>
+  </data>
+  <data name="Accounting_Error_OpeningBalanceCutoverDateMismatch" xml:space="preserve">
+    <value>Opening balances must be dated on the configured accounting cutover date.</value>
+  </data>
+  <data name="Accounting_Error_ReversalDateBeforeOriginalEntryDate" xml:space="preserve">
+    <value>Reversal date cannot be earlier than the original journal entry date.</value>
+  </data>
+  <data name="Accounting_Error_AccountNormalBalanceMismatch" xml:space="preserve">
+    <value>The selected account's normal balance (Debit/Credit) does not match what this mapping requires.</value>
+  </data>
+  <data name="Sales_Error_CustomerCreditWhileUnpaidBalanceRemains" xml:space="preserve">
+    <value>Reduce the remaining unpaid invoice balance before issuing store credit.</value>
+  </data>
+  <data name="Inventory_Error_QuantityOutOfRange" xml:space="preserve">
+    <value>The converted base quantity is out of range (rounds to zero or exceeds maximum supported precision).</value>
   </data>
   <data name="Accounting_PaginationSummary" xml:space="preserve">
     <value>Page {0} of {1} ({2} total)</value>

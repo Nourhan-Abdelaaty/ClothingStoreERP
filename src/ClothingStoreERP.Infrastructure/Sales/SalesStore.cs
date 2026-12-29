@@ -2244,11 +2244,34 @@ internal sealed class SalesStore : ISalesStore
                     .GroupBy(l => l.SalesInvoiceLineId)
                     .ToDictionary(g => g.Key, g => g.Sum(l => l.ReturnAmount));
 
+                var returnUomIds = input.Lines
+                    .Where(l => returnInvoiceLineMap[l.SalesInvoiceLineId].UnitOfMeasureId.HasValue)
+                    .Select(l => returnInvoiceLineMap[l.SalesInvoiceLineId].UnitOfMeasureId!.Value)
+                    .Distinct()
+                    .ToList();
+                var uomFractionsById = returnUomIds.Count > 0
+                    ? await _dbContext.UnitsOfMeasure.AsNoTracking()
+                        .Where(u => returnUomIds.Contains(u.Id))
+                        .ToDictionaryAsync(u => u.Id, u => u.AllowFractions, cancellationToken)
+                    : new Dictionary<Guid, bool>();
+
                 var returnId = Guid.NewGuid();
                 var returnLines = new List<SalesReturnLine>();
                 foreach (var rl in input.Lines)
                 {
                     var origLine = returnInvoiceLineMap[rl.SalesInvoiceLineId];
+                    if (origLine.UnitOfMeasureId.HasValue
+                        && uomFractionsById.TryGetValue(origLine.UnitOfMeasureId.Value, out var allowFractions)
+                        && !allowFractions
+                        && rl.Quantity != decimal.Truncate(rl.Quantity))
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        return SalesResult<Guid>.Validation(new SalesError(
+                            "FractionalQuantityNotAllowed",
+                            nameof(rl.Quantity),
+                            $"Fractional quantities are not allowed for unit '{origLine.UnitNameSnapshot}'."));
+                    }
+
                     var alreadyQty = prevQtyByLine.GetValueOrDefault(origLine.Id, 0m);
                     var alreadyAmt = prevAmtByLine.GetValueOrDefault(origLine.Id, 0m);
 
@@ -2366,6 +2389,16 @@ internal sealed class SalesStore : ISalesStore
                         "BalanceReductionExceedsRemaining",
                         nameof(input.BalanceReductionAmount),
                         $"Balance reduction ({input.BalanceReductionAmount}) exceeds remaining invoice balance ({invoiceBalance.RemainingBalance})."));
+                }
+
+                var maxRequiredBalanceReduction = Math.Min(expectedSettled, invoiceBalance.RemainingBalance);
+                if (input.CustomerCreditAmount > 0m && input.BalanceReductionAmount < maxRequiredBalanceReduction)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    return SalesResult<Guid>.Validation(new SalesError(
+                        "CustomerCreditWhileUnpaidBalanceRemains",
+                        nameof(input.CustomerCreditAmount),
+                        $"Reduce the remaining unpaid invoice balance ({maxRequiredBalanceReduction}) before issuing store credit."));
                 }
 
                 var salesReturn = SalesReturn.CreateDraft(

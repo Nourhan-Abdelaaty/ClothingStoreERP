@@ -33,7 +33,9 @@ public sealed class AccountingDomainTests
                 OpeningBalanceSubledgerType.GeneralLedger,
                 OpeningBalanceSubledgerType.Customer,
                 OpeningBalanceSubledgerType.Supplier,
-                OpeningBalanceSubledgerType.Inventory
+                OpeningBalanceSubledgerType.Inventory,
+                OpeningBalanceSubledgerType.CustomerCredit,
+                OpeningBalanceSubledgerType.SupplierCredit
             ],
             Enum.GetValues<OpeningBalanceSubledgerType>());
     }
@@ -574,5 +576,38 @@ public sealed class AccountingDomainTests
             BaseTimestamp,
             AdminUserId);
         Assert.NotNull(supplierRecord.ReferenceEntityId);
+    }
+
+    [Fact]
+    public void RemapNormalBalanceAndOpeningCreditEntryFactoriesEnforceIntegrity()
+    {
+        // NormalBalance mismatch blocks flipping AR, contra-revenue, and contra-expense mappings.
+        Assert.Null(ClothingStoreERP.Infrastructure.Accounting.AccountingStore.ValidateMappingNormalBalance(
+            ClothingStoreERP.Application.Accounting.AccountingMappingKeys.AccountsReceivable, NormalBalance.Debit));
+        Assert.NotNull(ClothingStoreERP.Infrastructure.Accounting.AccountingStore.ValidateMappingNormalBalance(
+            ClothingStoreERP.Application.Accounting.AccountingMappingKeys.AccountsReceivable, NormalBalance.Credit));
+        Assert.Null(ClothingStoreERP.Infrastructure.Accounting.AccountingStore.ValidateMappingNormalBalance(
+            ClothingStoreERP.Application.Accounting.AccountingMappingKeys.SalesDiscounts, NormalBalance.Debit));
+        Assert.NotNull(ClothingStoreERP.Infrastructure.Accounting.AccountingStore.ValidateMappingNormalBalance(
+            ClothingStoreERP.Application.Accounting.AccountingMappingKeys.SalesDiscounts, NormalBalance.Credit));
+        Assert.Null(ClothingStoreERP.Infrastructure.Accounting.AccountingStore.ValidateMappingNormalBalance(
+            ClothingStoreERP.Application.Accounting.AccountingMappingKeys.PurchaseDiscounts, NormalBalance.Credit));
+        Assert.NotNull(ClothingStoreERP.Infrastructure.Accounting.AccountingStore.ValidateMappingNormalBalance(
+            ClothingStoreERP.Application.Accounting.AccountingMappingKeys.PurchaseDiscounts, NormalBalance.Debit));
+        Assert.Null(ClothingStoreERP.Infrastructure.Accounting.AccountingStore.ValidateMappingNormalBalance(
+            ClothingStoreERP.Application.Accounting.AccountingMappingKeys.InventorySurplus, NormalBalance.Credit));
+        Assert.NotNull(ClothingStoreERP.Infrastructure.Accounting.AccountingStore.ValidateMappingNormalBalance(
+            ClothingStoreERP.Application.Accounting.AccountingMappingKeys.InventorySurplus, NormalBalance.Debit));
+
+        // Opening credit entries persist signed amounts for subledger balance & settlement.
+        var customerCredit = ClothingStoreERP.Domain.Sales.CustomerCreditEntry.CreateOpeningBalance(
+            Guid.NewGuid(), ClothingStoreERP.Domain.Sales.CustomerCreditDirection.Credit, 150.00m, BaseTimestamp, AdminUserId, "OB credit");
+        Assert.Equal(ClothingStoreERP.Domain.Sales.CustomerCreditEntryType.OpeningBalance, customerCredit.EntryType);
+        Assert.Equal(150.00m, customerCredit.SignedAmount);
+
+        var supplierCredit = ClothingStoreERP.Domain.Purchasing.SupplierCreditEntry.CreateOpeningBalance(
+            Guid.NewGuid(), ClothingStoreERP.Domain.Purchasing.SupplierCreditDirection.Credit, 250.00m, BaseTimestamp, AdminUserId, "OB advance");
+        Assert.Equal(ClothingStoreERP.Domain.Purchasing.SupplierCreditEntryType.OpeningBalance, supplierCredit.EntryType);
+        Assert.Equal(250.00m, supplierCredit.SignedAmount);
     }
 }

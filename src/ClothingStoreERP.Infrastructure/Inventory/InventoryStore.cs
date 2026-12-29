@@ -1564,9 +1564,17 @@ internal sealed class InventoryStore : IInventoryStore
                     variant.VariantId,
                     operationTimestampUtc);
 
-                var isInventoryAccountingActive = false;
                 var accountingSettings = await GetInventoryAccountingSettingsAsync(cancellationToken);
-                isInventoryAccountingActive = accountingSettings?.CutoverDate.HasValue == true;
+                if (accountingSettings?.CutoverDate.HasValue != true)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return InventoryResult<Guid>.Conflict(
+                        "CutoverDateNotConfigured",
+                        nameof(input.TotalValue),
+                        "Accounting cutover date must be configured before posting inventory adjustments.");
+                }
+                var isInventoryAccountingActive = true;
 
                 StockMovementCostResult costResult;
                 AdjustmentCategory? resolvedCategory = null;
@@ -2457,7 +2465,15 @@ internal sealed class InventoryStore : IInventoryStore
                 }
 
                 var accountingSettings = await GetInventoryAccountingSettingsAsync(cancellationToken);
-                var isInventoryAccountingActive = accountingSettings?.CutoverDate.HasValue == true;
+                if (accountingSettings?.CutoverDate.HasValue != true)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return InventoryResult.Conflict(
+                        "CutoverDateNotConfigured",
+                        message: "Accounting cutover date must be configured before posting stocktake sessions.");
+                }
+                var isInventoryAccountingActive = true;
 
                 var movementIdsByVariant = new Dictionary<Guid, Guid>();
                 var varianceMovements = new List<StockMovement>();

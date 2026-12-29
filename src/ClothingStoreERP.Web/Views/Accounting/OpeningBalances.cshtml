@@ -118,7 +118,9 @@
           data-error-unbalanced="@Localizer["Accounting_Error_UnbalancedJournalEntry"]"
           data-subledger-label-GeneralLedger="@Localizer["Accounting_Subledger_GeneralLedger"]"
           data-subledger-label-Customer="@Localizer["Accounting_Subledger_Customer"]"
+          data-subledger-label-CustomerCredit="@Localizer["Accounting_Subledger_CustomerCredit"]"
           data-subledger-label-Supplier="@Localizer["Accounting_Subledger_Supplier"]"
+          data-subledger-label-SupplierCredit="@Localizer["Accounting_Subledger_SupplierCredit"]"
           data-subledger-label-Inventory="@Localizer["Accounting_Subledger_Inventory"]">
         <div class="alert alert-danger d-none mb-3" data-accounting-client-error role="alert"></div>
         <div class="card erp-card mb-4">
@@ -208,14 +210,14 @@
                                         <option value="">@Localizer["Accounting_SelectCustomer"]</option>
                                         @foreach (var c in Model.CustomerOptions)
                                         {
-                                            <option value="@c.Id" selected="@(Model.Lines[i].SubledgerType == OpeningBalanceSubledgerType.Customer && Model.Lines[i].ReferenceEntityId == c.Id)">@c.Label</option>
+                                            <option value="@c.Id" selected="@(Model.Lines[i].SubledgerType is OpeningBalanceSubledgerType.Customer or OpeningBalanceSubledgerType.CustomerCredit && Model.Lines[i].ReferenceEntityId == c.Id)">@c.Label</option>
                                         }
                                     </select>
                                     <select class="form-select form-select-sm d-none" data-accounting-ref-select="Supplier" aria-label="@Localizer["Accounting_SelectSupplier"]">
                                         <option value="">@Localizer["Accounting_SelectSupplier"]</option>
                                         @foreach (var s in Model.SupplierOptions)
                                         {
-                                            <option value="@s.Id" selected="@(Model.Lines[i].SubledgerType == OpeningBalanceSubledgerType.Supplier && Model.Lines[i].ReferenceEntityId == s.Id)">@s.Label</option>
+                                            <option value="@s.Id" selected="@(Model.Lines[i].SubledgerType is OpeningBalanceSubledgerType.Supplier or OpeningBalanceSubledgerType.SupplierCredit && Model.Lines[i].ReferenceEntityId == s.Id)">@s.Label</option>
                                         }
                                     </select>
                                     <select class="form-select form-select-sm d-none" data-accounting-ref-select="Inventory" aria-label="@Localizer["Accounting_SelectWarehouse"]" @(Model.WarehouseOptions.Count == 0 ? "disabled" : null)>

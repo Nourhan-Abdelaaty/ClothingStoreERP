@@ -1056,6 +1056,13 @@ public sealed class CatalogUseCases : ICatalogUseCases
                 return CatalogResult<Guid>.Conflict("BaseUnitAlreadyExists", nameof(input.IsBaseUnit), "This variant already has a base unit.");
             }
 
+            // Save the new unit FIRST so a persistence/uniqueness error never leaves the variant without defaults.
+            var result = await _store.SaveVariantUnitAsync(variantUnit, cancellationToken);
+            if (result.Outcome != CatalogOutcome.Succeeded)
+            {
+                return MapNonSuccessResult<Guid>(result);
+            }
+
             foreach (var existing in existingUnits)
             {
                 var clearSales = input.IsDefaultSalesUnit && existing.IsDefaultSalesUnit;
@@ -1069,10 +1076,7 @@ public sealed class CatalogUseCases : ICatalogUseCases
                 }
             }
 
-            var result = await _store.SaveVariantUnitAsync(variantUnit, cancellationToken);
-            return result.Outcome == CatalogOutcome.Succeeded
-                ? CatalogResult<Guid>.Success(variantUnit.Id)
-                : MapNonSuccessResult<Guid>(result);
+            return CatalogResult<Guid>.Success(variantUnit.Id);
         }
         catch (OperationCanceledException)
         {
@@ -1125,6 +1129,13 @@ public sealed class CatalogUseCases : ICatalogUseCases
                 return CatalogResult.Validation(new CatalogError("InvalidVariantUnit", null, ex.Message));
             }
 
+            // Save the updated unit FIRST so a persistence/uniqueness error never clears existing defaults.
+            var updateResult = await _store.SaveVariantUnitAsync(variantUnit, cancellationToken);
+            if (updateResult.Outcome != CatalogOutcome.Succeeded)
+            {
+                return updateResult;
+            }
+
             if (input.IsDefaultSalesUnit || input.IsDefaultPurchaseUnit)
             {
                 var existingUnits = await _store.GetVariantUnitsForUpdateAsync(variantUnit.ProductVariantId, cancellationToken);
@@ -1147,7 +1158,7 @@ public sealed class CatalogUseCases : ICatalogUseCases
                 }
             }
 
-            return await _store.SaveVariantUnitAsync(variantUnit, cancellationToken);
+            return updateResult;
         }
         catch (OperationCanceledException)
         {

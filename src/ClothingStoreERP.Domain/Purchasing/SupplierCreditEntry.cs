@@ -143,6 +143,27 @@ public sealed class SupplierCreditEntry
             performedByUserId);
     }
 
+    public static SupplierCreditEntry CreateOpeningBalance(
+        Guid supplierId,
+        SupplierCreditDirection direction,
+        decimal amount,
+        DateTimeOffset occurredAtUtc,
+        string performedByUserId,
+        string? notes = null)
+    {
+        return CreateInternal(
+            supplierId,
+            SupplierCreditEntryType.OpeningBalance,
+            direction,
+            amount,
+            purchaseReturnId: null,
+            purchaseInvoiceId: null,
+            supplierRefundId: null,
+            notes,
+            occurredAtUtc,
+            performedByUserId);
+    }
+
     private static SupplierCreditEntry CreateInternal(
         Guid supplierId,
         SupplierCreditEntryType entryType,

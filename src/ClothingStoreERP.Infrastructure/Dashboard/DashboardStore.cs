@@ -186,7 +186,8 @@ internal sealed class DashboardStore : IDashboardStore
             netSales,
             invoiceCount,
             returnCount,
-            DashboardCalculations.CalculateAverageOrderValue(netSales, invoiceCount),
+            // Match ReportsStore AOV (approved invoices net of discounts, pre-returns) so AOV never goes negative.
+            DashboardCalculations.CalculateAverageOrderValue(grossApprovedSales, invoiceCount),
             cashSales,
             creditSales,
             cashCollections,
@@ -351,13 +352,52 @@ internal sealed class DashboardStore : IDashboardStore
             }
         }
 
+        // Include posted (unreversed) AR & AP Opening Balance lines so Dashboard matches GL & Reconciliation.
+        var reversedObIds = await _dbContext.JournalEntries
+            .AsNoTracking()
+            .Where(e => e.Status == JournalEntryStatus.Posted && e.ReversalOfJournalEntryId.HasValue)
+            .Select(e => e.ReversalOfJournalEntryId!.Value)
+            .ToListAsync(cancellationToken);
+
+        var arApMappingKeys = new[] { AccountingMappingKeys.AccountsReceivable, AccountingMappingKeys.AccountsPayable };
+        var arApMappings = await _dbContext.AccountMappings
+            .AsNoTracking()
+            .Where(m => arApMappingKeys.Contains(m.MappingKey))
+            .Select(m => new { m.MappingKey, m.AccountId })
+            .ToListAsync(cancellationToken);
+
+        var arAccountId = arApMappings.FirstOrDefault(m => string.Equals(m.MappingKey, AccountingMappingKeys.AccountsReceivable, StringComparison.OrdinalIgnoreCase))?.AccountId;
+        var apAccountId = arApMappings.FirstOrDefault(m => string.Equals(m.MappingKey, AccountingMappingKeys.AccountsPayable, StringComparison.OrdinalIgnoreCase))?.AccountId;
+
+        var arObLines = arAccountId.HasValue
+            ? await _dbContext.JournalEntryLines
+                .AsNoTracking()
+                .Join(
+                    _dbContext.JournalEntries.AsNoTracking()
+                        .Where(e => e.Status == JournalEntryStatus.Posted
+                                    && e.EntryType == JournalEntryType.OpeningBalance
+                                    && !reversedObIds.Contains(e.Id)),
+                    l => l.JournalEntryId,
+                    e => e.Id,
+                    (l, _) => new { l.AccountId, l.CustomerId, l.Debit, l.Credit })
+                .Where(l => l.AccountId == arAccountId.Value)
+                .ToListAsync(cancellationToken)
+            : [];
+
+        var arOpeningTotal = arObLines.Sum(l => l.Debit - l.Credit);
+
         var customerReceivablesTotal = MoneyValidation.Round2(
-            arInvByCustomer.Sum(x => x.Total)
+            arOpeningTotal
+            + arInvByCustomer.Sum(x => x.Total)
             - arPayByCustomer.Sum(x => x.Total)
             - arRetByCustomer.Sum(x => x.Total)
             - totalExchangeOffset);
 
         var customerBalances = new Dictionary<Guid, decimal>();
+        foreach (var ob in arObLines.Where(l => l.CustomerId.HasValue))
+        {
+            customerBalances[ob.CustomerId!.Value] = customerBalances.GetValueOrDefault(ob.CustomerId.Value) + (ob.Debit - ob.Credit);
+        }
         foreach (var row in arInvByCustomer.Where(x => x.CustomerId.HasValue))
         {
             customerBalances[row.CustomerId!.Value] = customerBalances.GetValueOrDefault(row.CustomerId.Value) + row.Total;
@@ -422,14 +462,36 @@ internal sealed class DashboardStore : IDashboardStore
             .Select(g => new { SupplierId = g.Key, Total = g.Sum(x => x.Amount) })
             .ToListAsync(cancellationToken);
 
+        var apObLines = apAccountId.HasValue
+            ? await _dbContext.JournalEntryLines
+                .AsNoTracking()
+                .Join(
+                    _dbContext.JournalEntries.AsNoTracking()
+                        .Where(e => e.Status == JournalEntryStatus.Posted
+                                    && e.EntryType == JournalEntryType.OpeningBalance
+                                    && !reversedObIds.Contains(e.Id)),
+                    l => l.JournalEntryId,
+                    e => e.Id,
+                    (l, _) => new { l.AccountId, l.SupplierId, l.Debit, l.Credit })
+                .Where(l => l.AccountId == apAccountId.Value)
+                .ToListAsync(cancellationToken)
+            : [];
+
+        var apOpeningTotal = apObLines.Sum(l => l.Credit - l.Debit);
+
         var supplierPayablesTotal = MoneyValidation.Round2(
-            apInvBySupplier.Sum(x => x.Total)
+            apOpeningTotal
+            + apInvBySupplier.Sum(x => x.Total)
             - apPayBySupplier.Sum(x => x.Total)
             - apCreditSettledBySupplier.Sum(x => x.Total)
             - apRetBySupplier.Sum(x => x.Total)
             + apCreditIssuedBySupplier.Sum(x => x.Total));
 
         var supplierBalances = new Dictionary<Guid, decimal>();
+        foreach (var ob in apObLines.Where(l => l.SupplierId.HasValue))
+        {
+            supplierBalances[ob.SupplierId!.Value] = supplierBalances.GetValueOrDefault(ob.SupplierId.Value) + (ob.Credit - ob.Debit);
+        }
         foreach (var row in apInvBySupplier)
         {
             supplierBalances[row.SupplierId] = supplierBalances.GetValueOrDefault(row.SupplierId) + row.Total;
@@ -696,25 +758,51 @@ internal sealed class DashboardStore : IDashboardStore
         DateOnly toDate,
         CancellationToken cancellationToken)
     {
-        var buckets = await _dbContext.Expenses
+        var periodExpenses = await _dbContext.Expenses
             .AsNoTracking()
             .Where(e => e.ExpenseDate >= fromDate && e.ExpenseDate <= toDate)
-            .GroupBy(e => e.Status)
-            .Select(g => new
-            {
-                Status = g.Key,
-                Count = g.Count(),
-                Total = g.Sum(x => x.Amount)
-            })
+            .Select(e => new { e.Status, e.Amount })
             .ToListAsync(cancellationToken);
 
-        var posted = buckets.FirstOrDefault(b => b.Status == ExpenseStatus.Posted);
-        var voided = buckets.FirstOrDefault(b => b.Status == ExpenseStatus.Voided);
+        var grossPeriodTotal = periodExpenses.Sum(e => e.Amount);
+        var postedCount = periodExpenses.Count(e => e.Status == ExpenseStatus.Posted);
+        var voidedCount = periodExpenses.Count(e => e.Status == ExpenseStatus.Voided);
+
+        // Subtract void reversals whose GL reversal EntryDate falls within [fromDate, toDate]
+        // so cross-month voids (ACC-OQ-04) match GL Income Statement exactly.
+        var voidedWithReversal = await _dbContext.Expenses
+            .AsNoTracking()
+            .Where(e => e.Status == ExpenseStatus.Voided)
+            .Select(e => new { e.Amount, e.ReversalJournalEntryId, e.VoidedAtUtc })
+            .ToListAsync(cancellationToken);
+
+        var reversalJeIds = voidedWithReversal
+            .Where(e => e.ReversalJournalEntryId.HasValue)
+            .Select(e => e.ReversalJournalEntryId!.Value)
+            .Distinct()
+            .ToList();
+
+        var reversalDates = reversalJeIds.Count > 0
+            ? await _dbContext.JournalEntries
+                .AsNoTracking()
+                .Where(je => reversalJeIds.Contains(je.Id))
+                .ToDictionaryAsync(je => je.Id, je => je.EntryDate, cancellationToken)
+            : new Dictionary<Guid, DateOnly>();
+
+        var reversalsInPeriod = voidedWithReversal
+            .Where(e =>
+            {
+                DateOnly? revDate = e.ReversalJournalEntryId.HasValue && reversalDates.TryGetValue(e.ReversalJournalEntryId.Value, out var d)
+                    ? d
+                    : (e.VoidedAtUtc.HasValue ? DateOnly.FromDateTime(e.VoidedAtUtc.Value.UtcDateTime) : null);
+                return revDate.HasValue && revDate.Value >= fromDate && revDate.Value <= toDate;
+            })
+            .Sum(e => e.Amount);
 
         return new DashboardExpensesSummary(
-            MoneyValidation.Round2(posted?.Total ?? 0m),
-            posted?.Count ?? 0,
-            voided?.Count ?? 0);
+            MoneyValidation.Round2(grossPeriodTotal - reversalsInPeriod),
+            postedCount,
+            voidedCount);
     }
 
     private async Task<IReadOnlyList<DashboardRecentActivityItem>> LoadRecentActivityAsync(

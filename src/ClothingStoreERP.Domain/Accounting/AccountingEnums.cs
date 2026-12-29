@@ -56,5 +56,7 @@ public enum OpeningBalanceSubledgerType
     GeneralLedger = 1,
     Customer = 2,
     Supplier = 3,
-    Inventory = 4
+    Inventory = 4,
+    CustomerCredit = 5,
+    SupplierCredit = 6
 }

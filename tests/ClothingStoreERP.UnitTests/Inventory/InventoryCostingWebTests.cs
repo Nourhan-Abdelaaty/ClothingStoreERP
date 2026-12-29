@@ -82,7 +82,7 @@ public sealed class InventoryCostingWebTests
         Assert.Contains(
             Validate(missingIncreaseValue),
             r => r.MemberNames.Contains(nameof(ManualAdjustmentViewModel.TotalValue))
-                 && r.ErrorMessage == nameof(SharedResource.Inventory_Error_CostBasisRequired));
+                 && r.ErrorMessage == SharedResource.Inventory_Error_CostBasisRequired);
 
         var negativeIncreaseValue = new ManualAdjustmentViewModel
         {
@@ -156,7 +156,7 @@ public sealed class InventoryCostingWebTests
         Assert.Contains(
             Validate(invalidCategoryDecrease),
             r => r.MemberNames.Contains(nameof(ManualAdjustmentViewModel.AdjustmentCategory))
-                 && r.ErrorMessage == nameof(SharedResource.Inventory_Error_InvalidAdjustmentCategory));
+                 && r.ErrorMessage == SharedResource.Inventory_Error_InvalidAdjustmentCategory);
     }
 
     [Fact]

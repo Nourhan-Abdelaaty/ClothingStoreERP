@@ -105,6 +105,16 @@
     }
 
     // Manual Adjustment progressive toggle (Increase -> TotalValue, Decrease -> AdjustmentCategory)
+    const adjustSkuSelect = document.querySelector("[data-adjust-sku-select]");
+    const adjustProductIdInput = document.getElementById("ProductId");
+    if (adjustSkuSelect instanceof HTMLSelectElement && adjustProductIdInput instanceof HTMLInputElement) {
+        const syncAdjustProductId = () => {
+            const opt = adjustSkuSelect.options[adjustSkuSelect.selectedIndex];
+            adjustProductIdInput.value = opt?.getAttribute("data-product-id") || "";
+        };
+        adjustSkuSelect.addEventListener("change", syncAdjustProductId);
+    }
+
     const adjustDirectionSelect = document.querySelector("[data-adjust-direction-select]");
     const adjustTotalValueGroup = document.querySelector("[data-adjust-total-value-group]");
     const adjustTotalValueInput = document.querySelector("[data-adjust-total-value-input]");

@@ -1,5 +1,7 @@
+using ClothingStoreERP.Application.Accounting;
 using ClothingStoreERP.Application.Catalog;
 using ClothingStoreERP.Application.Reports;
+using ClothingStoreERP.Domain.Accounting;
 using ClothingStoreERP.Domain.Purchasing;
 using ClothingStoreERP.Domain.Sales;
 using ClothingStoreERP.Infrastructure.Accounting;
@@ -125,52 +127,177 @@ internal sealed class ReportsStore : IReportsStore
                 .Select(x => new SalesReportPaymentMethodRow(x.Method, x.Count, MoneyValidation.Round2(x.Total)))
                 .ToList();
 
-            var totalCollections = MoneyValidation.Round2(paymentMethods.Sum(p => p.TotalAmount));
+            // Exclude CustomerCredit redemptions from TotalCollections to match Dashboard (store credit is not cash collected).
+            var totalCollections = MoneyValidation.Round2(
+                paymentMethods
+                    .Where(p => p.PaymentMethod != SalesPaymentMethod.CustomerCredit)
+                    .Sum(p => p.TotalAmount));
 
-            // 4. Top Products / Variants Sold (from Approved Sales Invoices)
-            var productRowsRaw = await _dbContext.SalesInvoiceLines
+            // 4. Top Products / Variants Sold (net of line discounts, prorated invoice-level discounts, approved returns, and reversed COGS)
+            var soldLinesRaw = await _dbContext.SalesInvoiceLines
                 .AsNoTracking()
                 .Join(
                     approvedInvoicesQuery,
                     line => line.SalesInvoiceId,
                     invoice => invoice.Id,
-                    (line, _) => line)
-                .GroupBy(l => new
-                {
-                    l.ProductId,
-                    l.ProductVariantId,
-                    l.ProductNameSnapshot,
-                    l.SkuSnapshot
-                })
-                .Select(g => new
-                {
-                    g.Key.ProductId,
-                    g.Key.ProductVariantId,
-                    ProductName = g.Key.ProductNameSnapshot,
-                    Sku = g.Key.SkuSnapshot,
-                    Qty = g.Sum(x => x.BaseQuantity),
-                    GrossRevenue = g.Sum(x => x.GrossLineTotal),
-                    Discounts = g.Sum(x => x.LineDiscountAmount),
-                    NetRevenue = g.Sum(x => x.NetLineTotal),
-                    CogsTotal = g.Sum(x => x.CogsAmount ?? 0m)
-                })
-                .OrderByDescending(x => x.NetRevenue)
+                    (line, invoice) => new
+                    {
+                        line.Id,
+                        line.SalesInvoiceId,
+                        invoice.InvoiceDiscountAmount,
+                        line.ProductId,
+                        line.ProductVariantId,
+                        line.ProductNameSnapshot,
+                        line.SkuSnapshot,
+                        line.BaseQuantity,
+                        line.GrossLineTotal,
+                        line.LineDiscountAmount,
+                        line.NetLineTotal,
+                        CogsAmount = line.CogsAmount ?? 0m
+                    })
                 .ToListAsync(cancellationToken);
 
-            var grossCogs = productRowsRaw.Sum(x => x.CogsTotal);
-            var reversedCogs = await _dbContext.SalesReturnLines
+            var grossCogs = soldLinesRaw.Sum(x => x.CogsAmount);
+
+            var returnedLinesRaw = await _dbContext.SalesReturnLines
                 .AsNoTracking()
                 .Join(
                     approvedReturnsQuery,
                     line => line.SalesReturnId,
                     ret => ret.Id,
-                    (line, _) => line.ReversedCogsAmount ?? 0m)
-                .SumAsync(cancellationToken);
+                    (line, _) => new
+                    {
+                        line.ProductId,
+                        line.ProductVariantId,
+                        line.SkuSnapshot,
+                        line.BaseQuantity,
+                        line.ReturnAmount,
+                        ReversedCogsAmount = line.ReversedCogsAmount ?? 0m
+                    })
+                .ToListAsync(cancellationToken);
 
+            var reversedCogs = returnedLinesRaw.Sum(x => x.ReversedCogsAmount);
             var totalCogs = MoneyValidation.Round2(grossCogs - reversedCogs);
             var estimatedGrossProfit = MoneyValidation.Round2(netSales - totalCogs);
 
-            var topProductRowsRaw = productRowsRaw.Take(criteria.TopProductsLimit).ToList();
+            // Allocate each invoice's InvoiceDiscountAmount deterministically across its lines (matches SalesInvoice.GetEffectiveNetLineTotal).
+            var invoiceDiscountByLineId = new Dictionary<Guid, decimal>(soldLinesRaw.Count);
+            foreach (var invoiceGroup in soldLinesRaw.GroupBy(l => l.SalesInvoiceId))
+            {
+                var invoiceDiscount = invoiceGroup.First().InvoiceDiscountAmount;
+                if (invoiceDiscount <= 0m)
+                {
+                    continue;
+                }
+
+                var allocated = MoneyValidation.AllocateProportionalDiscount(
+                    invoiceGroup.Select(l => (l.Id, l.NetLineTotal)).ToList(),
+                    invoiceDiscount);
+
+                foreach (var kvp in allocated)
+                {
+                    invoiceDiscountByLineId[kvp.Key] = kvp.Value;
+                }
+            }
+
+            var variantAggregates = new Dictionary<Guid, (
+                Guid ProductId,
+                string ProductName,
+                string Sku,
+                decimal Qty,
+                decimal GrossRevenue,
+                decimal Discounts,
+                decimal NetRevenue,
+                decimal CogsTotal)>();
+
+            foreach (var line in soldLinesRaw)
+            {
+                var invDiscountShare = invoiceDiscountByLineId.GetValueOrDefault(line.Id);
+                var effectiveNet = MoneyValidation.Round2(Math.Max(0m, line.NetLineTotal - invDiscountShare));
+                var totalLineDiscount = MoneyValidation.Round2(line.LineDiscountAmount + invDiscountShare);
+
+                if (variantAggregates.TryGetValue(line.ProductVariantId, out var existing))
+                {
+                    variantAggregates[line.ProductVariantId] = (
+                        existing.ProductId,
+                        existing.ProductName,
+                        existing.Sku,
+                        existing.Qty + line.BaseQuantity,
+                        existing.GrossRevenue + line.GrossLineTotal,
+                        existing.Discounts + totalLineDiscount,
+                        existing.NetRevenue + effectiveNet,
+                        existing.CogsTotal + line.CogsAmount);
+                }
+                else
+                {
+                    variantAggregates[line.ProductVariantId] = (
+                        line.ProductId,
+                        line.ProductNameSnapshot,
+                        line.SkuSnapshot,
+                        line.BaseQuantity,
+                        line.GrossLineTotal,
+                        totalLineDiscount,
+                        effectiveNet,
+                        line.CogsAmount);
+                }
+            }
+
+            var returnOnlyProductIds = returnedLinesRaw
+                .Where(r => !variantAggregates.ContainsKey(r.ProductVariantId))
+                .Select(r => r.ProductId)
+                .Distinct()
+                .ToList();
+            var returnOnlyProductNames = returnOnlyProductIds.Count > 0
+                ? await _dbContext.Products.AsNoTracking()
+                    .Where(p => returnOnlyProductIds.Contains(p.Id))
+                    .ToDictionaryAsync(p => p.Id, p => p.Name, cancellationToken)
+                : new Dictionary<Guid, string>();
+
+            foreach (var retLine in returnedLinesRaw)
+            {
+                if (variantAggregates.TryGetValue(retLine.ProductVariantId, out var existing))
+                {
+                    variantAggregates[retLine.ProductVariantId] = (
+                        existing.ProductId,
+                        existing.ProductName,
+                        existing.Sku,
+                        existing.Qty - retLine.BaseQuantity,
+                        existing.GrossRevenue,
+                        existing.Discounts,
+                        existing.NetRevenue - retLine.ReturnAmount,
+                        existing.CogsTotal - retLine.ReversedCogsAmount);
+                }
+                else
+                {
+                    variantAggregates[retLine.ProductVariantId] = (
+                        retLine.ProductId,
+                        returnOnlyProductNames.GetValueOrDefault(retLine.ProductId, retLine.SkuSnapshot),
+                        retLine.SkuSnapshot,
+                        -retLine.BaseQuantity,
+                        0m,
+                        0m,
+                        -retLine.ReturnAmount,
+                        -retLine.ReversedCogsAmount);
+                }
+            }
+
+            var topProductRowsRaw = variantAggregates
+                .Select(kvp => new
+                {
+                    ProductVariantId = kvp.Key,
+                    kvp.Value.ProductId,
+                    kvp.Value.ProductName,
+                    kvp.Value.Sku,
+                    kvp.Value.Qty,
+                    kvp.Value.GrossRevenue,
+                    kvp.Value.Discounts,
+                    kvp.Value.NetRevenue,
+                    kvp.Value.CogsTotal
+                })
+                .OrderByDescending(x => x.NetRevenue)
+                .Take(criteria.TopProductsLimit)
+                .ToList();
+
             var topUnitNames = await LoadBaseUnitNamesAsync(topProductRowsRaw.Select(x => x.ProductVariantId), cancellationToken);
 
             var topProducts = topProductRowsRaw
@@ -471,6 +598,44 @@ internal sealed class ReportsStore : IReportsStore
                 customerBalances[kvp.Key] = customerBalances.GetValueOrDefault(kvp.Key) - kvp.Value;
             }
 
+            // Include posted (unreversed) AR & AP Opening Balance lines so party balances match GL & Reconciliation.
+            var reversedObIds = await _dbContext.JournalEntries
+                .AsNoTracking()
+                .Where(e => e.Status == JournalEntryStatus.Posted && e.ReversalOfJournalEntryId.HasValue)
+                .Select(e => e.ReversalOfJournalEntryId!.Value)
+                .ToListAsync(cancellationToken);
+
+            var arApMappingKeys = new[] { AccountingMappingKeys.AccountsReceivable, AccountingMappingKeys.AccountsPayable };
+            var arApMappings = await _dbContext.AccountMappings
+                .AsNoTracking()
+                .Where(m => arApMappingKeys.Contains(m.MappingKey))
+                .Select(m => new { m.MappingKey, m.AccountId })
+                .ToListAsync(cancellationToken);
+
+            var arAccountId = arApMappings.FirstOrDefault(m => string.Equals(m.MappingKey, AccountingMappingKeys.AccountsReceivable, StringComparison.OrdinalIgnoreCase))?.AccountId;
+            var apAccountId = arApMappings.FirstOrDefault(m => string.Equals(m.MappingKey, AccountingMappingKeys.AccountsPayable, StringComparison.OrdinalIgnoreCase))?.AccountId;
+
+            if (arAccountId.HasValue)
+            {
+                var arObLines = await _dbContext.JournalEntryLines
+                    .AsNoTracking()
+                    .Join(
+                        _dbContext.JournalEntries.AsNoTracking()
+                            .Where(e => e.Status == JournalEntryStatus.Posted
+                                        && e.EntryType == JournalEntryType.OpeningBalance
+                                        && !reversedObIds.Contains(e.Id)),
+                        l => l.JournalEntryId,
+                        e => e.Id,
+                        (l, _) => new { l.AccountId, l.CustomerId, l.Debit, l.Credit })
+                    .Where(l => l.AccountId == arAccountId.Value && l.CustomerId.HasValue)
+                    .ToListAsync(cancellationToken);
+
+                foreach (var ob in arObLines)
+                {
+                    customerBalances[ob.CustomerId!.Value] = customerBalances.GetValueOrDefault(ob.CustomerId.Value) + (ob.Debit - ob.Credit);
+                }
+            }
+
             var customerCreditsRaw = await _dbContext.CustomerCreditEntries
                 .AsNoTracking()
                 .GroupBy(e => new { e.CustomerId, e.Direction })
@@ -559,6 +724,26 @@ internal sealed class ReportsStore : IReportsStore
             foreach (var row in apCreditIssuedBySupplier)
             {
                 supplierBalances[row.SupplierId] = supplierBalances.GetValueOrDefault(row.SupplierId) + row.Total;
+            }
+            if (apAccountId.HasValue)
+            {
+                var apObLines = await _dbContext.JournalEntryLines
+                    .AsNoTracking()
+                    .Join(
+                        _dbContext.JournalEntries.AsNoTracking()
+                            .Where(e => e.Status == JournalEntryStatus.Posted
+                                        && e.EntryType == JournalEntryType.OpeningBalance
+                                        && !reversedObIds.Contains(e.Id)),
+                        l => l.JournalEntryId,
+                        e => e.Id,
+                        (l, _) => new { l.AccountId, l.SupplierId, l.Debit, l.Credit })
+                    .Where(l => l.AccountId == apAccountId.Value && l.SupplierId.HasValue)
+                    .ToListAsync(cancellationToken);
+
+                foreach (var ob in apObLines)
+                {
+                    supplierBalances[ob.SupplierId!.Value] = supplierBalances.GetValueOrDefault(ob.SupplierId.Value) + (ob.Credit - ob.Debit);
+                }
             }
 
             var supplierCreditsRaw = await _dbContext.SupplierCreditEntries

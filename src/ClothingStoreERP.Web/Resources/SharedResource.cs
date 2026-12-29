@@ -137,6 +137,8 @@ public sealed class SharedResource
     public static string Inventory_Error_DuplicateVariantLine => GetString(nameof(Inventory_Error_DuplicateVariantLine));
     public static string Inventory_Error_SubsetSelectionRequired => GetString(nameof(Inventory_Error_SubsetSelectionRequired));
 
+    public static string Inventory_Error_SameSourceAndDestinationWarehouse => GetString(nameof(Inventory_Error_SameSourceAndDestinationWarehouse));
+
     public static string Purchasing_Error_SupplierNameRequired => GetString(nameof(Purchasing_Error_SupplierNameRequired));
     public static string Purchasing_Error_SupplierNameMaxLength => GetString(nameof(Purchasing_Error_SupplierNameMaxLength));
     public static string Purchasing_Error_DuplicateSupplierName => GetString(nameof(Purchasing_Error_DuplicateSupplierName));

@@ -107,7 +107,8 @@ public sealed record JournalReversalRequest(
     string ReversalReason,
     DateTimeOffset PostedAtUtc,
     string PerformedByUserId,
-    string? Notes = null);
+    string? Notes = null,
+    bool AllowSystemEntryReversal = true);
 
 /// <summary>
 /// Centralized Accounting Posting Engine contract.

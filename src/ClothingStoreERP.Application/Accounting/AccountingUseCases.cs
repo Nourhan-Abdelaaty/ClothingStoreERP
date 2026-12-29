@@ -635,7 +635,8 @@ public sealed class AccountingUseCases : IAccountingUseCases
                     reason,
                     timestampUtc,
                     userId,
-                    notes),
+                    notes,
+                    AllowSystemEntryReversal: false),
                 cancellationToken);
 
             return MapPostingResult(postingResult);
@@ -1102,10 +1103,14 @@ public sealed class AccountingUseCases : IAccountingUseCases
 
         return mappingKey.Trim().ToUpperInvariant() switch
         {
-            AccountingMappingKeys.AccountsReceivable or AccountingMappingKeys.CustomerCreditLiability
+            AccountingMappingKeys.AccountsReceivable
                 => OpeningBalanceSubledgerType.Customer,
-            AccountingMappingKeys.AccountsPayable or AccountingMappingKeys.SupplierCreditReceivable
+            AccountingMappingKeys.CustomerCreditLiability
+                => OpeningBalanceSubledgerType.CustomerCredit,
+            AccountingMappingKeys.AccountsPayable
                 => OpeningBalanceSubledgerType.Supplier,
+            AccountingMappingKeys.SupplierCreditReceivable
+                => OpeningBalanceSubledgerType.SupplierCredit,
             AccountingMappingKeys.Inventory
                 => OpeningBalanceSubledgerType.Inventory,
             _ => OpeningBalanceSubledgerType.GeneralLedger

@@ -187,6 +187,12 @@ public sealed class SalesController : Controller
     public async Task<IActionResult> UpdateCreditLimit(CustomerCreditLimitFormViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
+        if (!ModelState.IsValid)
+        {
+            TempData["Error"] = _localizer["Validation_Required"].Value;
+            return RedirectToAction(nameof(CustomerDetails), new { id = model.CustomerId });
+        }
+
         var result = await _sales.UpdateCustomerCreditLimitAsync(
             new UpdateCustomerCreditLimitInput(model.CustomerId, model.NewCreditLimit),
             GetCurrentUserId(),
@@ -330,6 +336,11 @@ public sealed class SalesController : Controller
         model.VariantUnitsByVariantId = await LoadVariantUnitsMapAsync(variants.Select(v => v.ProductVariantId), cancellationToken);
         model.VariantPickerUsesLiveSearch = usesLiveSearch;
 
+        if (!ModelState.IsValid)
+        {
+            return View(nameof(Pos), model);
+        }
+
         var lineInputs = model.Lines
             .Select(l => new SalesInvoiceLineInput(l.ProductVariantId, l.Quantity, l.LineDiscountType, l.LineDiscountValue, l.UnitPrice, l.UnitOfMeasureId))
             .ToList();
@@ -423,6 +434,11 @@ public sealed class SalesController : Controller
         model.VariantOptions = variants;
         model.VariantUnitsByVariantId = await LoadVariantUnitsMapAsync(variants.Select(v => v.ProductVariantId), cancellationToken);
         model.VariantPickerUsesLiveSearch = usesLiveSearch;
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
 
         var lineInputs = model.Lines
             .Select(l => new SalesInvoiceLineInput(l.ProductVariantId, l.Quantity, l.LineDiscountType, l.LineDiscountValue, l.UnitPrice, l.UnitOfMeasureId))
@@ -551,11 +567,17 @@ public sealed class SalesController : Controller
         model.Customers = await LoadActiveCustomersAsync(cancellationToken);
         var (variants, usesLiveSearch) = await LoadActiveVariantOptionsAsync(cancellationToken, model.WarehouseId);
         model.VariantOptions = variants;
+        model.VariantUnitsByVariantId = await LoadVariantUnitsMapAsync(variants.Select(v => v.ProductVariantId), cancellationToken);
         model.VariantPickerUsesLiveSearch = usesLiveSearch;
 
         if (!model.Id.HasValue)
         {
             return RedirectToAction(nameof(Invoices));
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
         }
 
         var lineInputs = model.Lines
@@ -914,6 +936,19 @@ public sealed class SalesController : Controller
         }
 
         var isExchange = model.ReturnType == SalesReturnType.Exchange;
+        // Clear ModelState errors for blank/unused ReplacementPayments rows so cashiers are not blocked.
+        for (var i = 0; i < (model.ReplacementPayments?.Count ?? 0); i++)
+        {
+            if (!isExchange || model.ReplacementPayments![i].Amount <= 0m)
+            {
+                var prefix = $"{nameof(model.ReplacementPayments)}[{i}]";
+                foreach (var key in ModelState.Keys.Where(k => k.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).ToList())
+                {
+                    ModelState.Remove(key);
+                }
+            }
+        }
+
         IReadOnlyList<SalesInvoiceLineInput>? replacementLines = null;
         IReadOnlyList<PaymentMethodAllocationInput>? replacementPayments = null;
 
@@ -935,7 +970,7 @@ public sealed class SalesController : Controller
                 ModelState.AddModelError(nameof(model.ReplacementLines), _localizer["Sales_Error_ReplacementLinesRequired"].Value);
             }
 
-            replacementPayments = model.ReplacementPayments
+            replacementPayments = (model.ReplacementPayments ?? [])
                 .Where(p => p.Amount > 0m)
                 .Select(p => new PaymentMethodAllocationInput(
                     p.PaymentMethod,
@@ -1100,22 +1135,40 @@ public sealed class SalesController : Controller
             {
                 model.SelectedCustomer = custResult.Value;
 
-                // Uses existing SearchInvoicesAsync contract (no CustomerId filter in Phase 5, max page size 100).
-                var invSearch = await _sales.SearchInvoicesAsync(
-                    new SalesInvoiceSearchCriteria(
-                        CustomerName: custResult.Value.Name,
-                        Status: SalesInvoiceStatus.Approved,
-                        PageNumber: 1,
-                        PageSize: SalesDefaults.MaxPageSize),
-                    cancellationToken);
-
-                if (invSearch.Outcome == SalesOutcome.Succeeded && invSearch.Value is not null)
+                // Paginate through all approved invoices matching customer name so substring matches never crowd out unpaid invoices.
+                var eligible = new List<SalesInvoiceSummaryResult>();
+                var truncated = false;
+                const int maxPages = 50;
+                for (var page = 1; page <= maxPages; page++)
                 {
-                    model.InvoiceListTruncated = invSearch.Value.TotalCount > SalesDefaults.MaxPageSize;
-                    model.EligibleInvoices = invSearch.Value.Items
-                        .Where(i => i.CustomerId == model.CustomerId.Value && i.RemainingBalance > 0m)
-                        .ToList();
+                    var invSearch = await _sales.SearchInvoicesAsync(
+                        new SalesInvoiceSearchCriteria(
+                            CustomerName: custResult.Value.Name,
+                            Status: SalesInvoiceStatus.Approved,
+                            PageNumber: page,
+                            PageSize: SalesDefaults.MaxPageSize),
+                        cancellationToken);
+
+                    if (invSearch.Outcome != SalesOutcome.Succeeded || invSearch.Value is null || invSearch.Value.Items.Count == 0)
+                    {
+                        break;
+                    }
+
+                    eligible.AddRange(invSearch.Value.Items.Where(i => i.CustomerId == model.CustomerId.Value && i.RemainingBalance > 0m));
+
+                    if (page * SalesDefaults.MaxPageSize >= invSearch.Value.TotalCount)
+                    {
+                        break;
+                    }
+
+                    if (page == maxPages)
+                    {
+                        truncated = true;
+                    }
                 }
+
+                model.InvoiceListTruncated = truncated;
+                model.EligibleInvoices = eligible;
             }
         }
 

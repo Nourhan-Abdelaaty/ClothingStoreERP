@@ -534,6 +534,19 @@ public sealed class PurchasingController : Controller
             return View(model);
         }
 
+        // Verify the selected invoice actually belongs to the chosen supplier before recording payment.
+        if (model.SupplierId.HasValue && model.SupplierId.Value != Guid.Empty)
+        {
+            var invCheck = await _purchasing.GetInvoiceAsync(model.PurchaseInvoiceId, cancellationToken);
+            if (invCheck.Outcome != PurchasingOutcome.Succeeded || invCheck.Value is null || invCheck.Value.SupplierId != model.SupplierId.Value)
+            {
+                ModelState.AddModelError(nameof(model.PurchaseInvoiceId), _localizer["Purchasing_Error_InvoiceNotFound"].Value);
+                model.Suppliers = await LoadAllSuppliersAsync(onlyActive: false, cancellationToken);
+                model.EligibleInvoices = await LoadEligibleInvoicesForSupplierAsync(model.SupplierId.Value, cancellationToken);
+                return View(model);
+            }
+        }
+
         // Reuse the exact same RecordSupplierPaymentAsync use case used by InvoiceDetails.
         var normalizedReference = model.PaymentMethod == ClothingStoreERP.Domain.Purchasing.PaymentMethod.Cash
             ? null
@@ -920,17 +933,31 @@ public sealed class PurchasingController : Controller
         Guid supplierId,
         CancellationToken cancellationToken)
     {
-        var result = await _purchasing.SearchInvoicesAsync(
-            new PurchaseInvoiceSearchCriteria(
-                SupplierId: supplierId,
-                Status: ClothingStoreERP.Domain.Purchasing.PurchaseInvoiceStatus.Approved,
-                PageNumber: 1,
-                PageSize: PurchasingDefaults.MaxPageSize),
-            cancellationToken);
+        var eligible = new List<PurchaseInvoiceSummaryResult>();
+        for (var page = 1; page <= 50; page++)
+        {
+            var result = await _purchasing.SearchInvoicesAsync(
+                new PurchaseInvoiceSearchCriteria(
+                    SupplierId: supplierId,
+                    Status: ClothingStoreERP.Domain.Purchasing.PurchaseInvoiceStatus.Approved,
+                    PageNumber: page,
+                    PageSize: PurchasingDefaults.MaxPageSize),
+                cancellationToken);
 
-        return result.Outcome == PurchasingOutcome.Succeeded && result.Value is not null
-            ? result.Value.Items.Where(i => i.RemainingBalance > 0m).ToList()
-            : [];
+            if (result.Outcome != PurchasingOutcome.Succeeded || result.Value is null || result.Value.Items.Count == 0)
+            {
+                break;
+            }
+
+            eligible.AddRange(result.Value.Items.Where(i => i.RemainingBalance > 0m));
+
+            if (page * PurchasingDefaults.MaxPageSize >= result.Value.TotalCount)
+            {
+                break;
+            }
+        }
+
+        return eligible;
     }
 
     private async Task<IReadOnlyList<SupplierResult>> LoadAllSuppliersAsync(bool onlyActive, CancellationToken cancellationToken)
@@ -1381,8 +1408,22 @@ public sealed class PurchasingController : Controller
             "QuantityBreakdownMismatch" => _localizer["Purchasing_Error_QuantityBreakdownMismatch"].Value,
             "RejectionReasonRequired" => _localizer["Purchasing_Error_RejectionReasonRequired"].Value,
             "InvalidUnitPrice" => _localizer["Purchasing_Error_InvalidUnitPrice"].Value,
+            "InvalidMoneyScale" => _localizer["Purchasing_Error_InvalidUnitPrice"].Value,
+            "AmountOutOfRange" => _localizer["Purchasing_Error_InvalidUnitPrice"].Value,
+            "InvalidDiscountType" => _localizer["Purchasing_Error_InvalidDiscountPercentage"].Value,
+            "InvalidDiscountAmount" => _localizer["Purchasing_Error_DiscountExceedsSubtotal"].Value,
+            "InvalidDiscountBasis" => _localizer["Purchasing_Error_General"].Value,
             "InvalidDiscountPercentage" => _localizer["Purchasing_Error_InvalidDiscountPercentage"].Value,
             "DiscountExceedsSubtotal" => _localizer["Purchasing_Error_DiscountExceedsSubtotal"].Value,
+            "QuantityOutOfRange" => _localizer["Purchasing_Error_QuantityPositive"].Value,
+            "InvalidAcceptedQuantity" => _localizer["Purchasing_Error_QuantityBreakdownMismatch"].Value,
+            "InvalidRejectedQuantity" => _localizer["Purchasing_Error_QuantityBreakdownMismatch"].Value,
+            "ProductVariantMismatch" => _localizer["Purchasing_Error_VariantRequired"].Value,
+            "SettlementDateRequired" => _localizer["Validation_Required"].Value,
+            "RefundDateRequired" => _localizer["Validation_Required"].Value,
+            "InvoiceIdRequired" => _localizer["Purchasing_Error_InvoiceNotFound"].Value,
+            "InvalidReturnId" => _localizer["Purchasing_Error_ReturnNotFound"].Value,
+            "InvalidRefundAmount" => _localizer["Purchasing_Error_PaymentAmountPositive"].Value,
             "InvalidPaymentAmount" => _localizer["Purchasing_Error_PaymentAmountPositive"].Value,
             "InvalidPaymentMethod" => _localizer["Purchasing_Error_PaymentMethodRequired"].Value,
             "PaymentExceedsOutstanding" => string.Format(

@@ -49,7 +49,7 @@
                     @foreach (var variant in Model.AvailableVariants)
                     {
                         var inactiveSuffix = (!variant.ProductIsActive || !variant.VariantIsActive) ? $" ({Localizer["Common_Inactive"].Value})" : string.Empty;
-                        <option value="@variant.ProductVariantId" data-available="@variant.QuantityOnHand.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)">
+                        <option value="@variant.ProductVariantId" data-product-id="@variant.ProductId" data-available="@variant.QuantityOnHand.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture)">
                             @variant.Sku — @variant.ProductName (@Localizer["Inventory_AvailableQuantity"]: @variant.QuantityOnHand.ToString("0.000"))@inactiveSuffix
                         </option>
                     }

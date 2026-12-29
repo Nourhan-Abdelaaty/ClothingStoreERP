@@ -187,20 +187,20 @@ public sealed class ManualAdjustmentViewModel : IValidatableObject
             if (!TotalValue.HasValue)
             {
                 yield return new ValidationResult(
-                    nameof(SharedResource.Inventory_Error_CostBasisRequired),
+                    SharedResource.Inventory_Error_CostBasisRequired,
                     [nameof(TotalValue)]);
             }
             else if (TotalValue.Value > MoneyValidation.MaxValue)
             {
                 yield return new ValidationResult(
-                    nameof(SharedResource.Inventory_Error_InvalidTotalValue),
+                    SharedResource.Inventory_Error_InvalidTotalValue,
                     [nameof(TotalValue)]);
             }
         }
         else if (Direction == StockMovementDirection.Decrease && !Enum.IsDefined(AdjustmentCategory))
         {
             yield return new ValidationResult(
-                nameof(SharedResource.Inventory_Error_InvalidAdjustmentCategory),
+                SharedResource.Inventory_Error_InvalidAdjustmentCategory,
                 [nameof(AdjustmentCategory)]);
         }
     }
@@ -415,7 +415,7 @@ public sealed class CreateStocktakeViewModel : IValidatableObject
             if (!hasProducts && !hasCategories && !hasBrands && !hasVariants)
             {
                 yield return new ValidationResult(
-                    nameof(SharedResource.Inventory_Error_SubsetSelectionRequired),
+                    SharedResource.Inventory_Error_SubsetSelectionRequired,
                     [nameof(ScopeType)]);
             }
         }
@@ -442,7 +442,7 @@ public sealed class StocktakeCountLineViewModel : IValidatableObject
         if (TotalValue.HasValue && TotalValue.Value > MoneyValidation.MaxValue)
         {
             yield return new ValidationResult(
-                nameof(SharedResource.Inventory_Error_InvalidTotalValue),
+                SharedResource.Inventory_Error_InvalidTotalValue,
                 [nameof(TotalValue)]);
         }
     }
@@ -554,7 +554,7 @@ public sealed class CreateStockTransferViewModel : IValidatableObject
         if (FromWarehouseId.HasValue && ToWarehouseId.HasValue && FromWarehouseId.Value == ToWarehouseId.Value)
         {
             yield return new ValidationResult(
-                "Inventory_Error_SameSourceAndDestinationWarehouse",
+                SharedResource.Inventory_Error_SameSourceAndDestinationWarehouse,
                 [nameof(ToWarehouseId)]);
         }
 

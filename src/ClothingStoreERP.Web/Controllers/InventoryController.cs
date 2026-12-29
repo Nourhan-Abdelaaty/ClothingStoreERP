@@ -292,7 +292,16 @@ public sealed class InventoryController : Controller
                     return View(model);
                 }
 
-                baseQuantity = QuantityValidation.ComputeBaseQuantity(line.Quantity.Value, matchedUnit.ConversionFactor);
+                try
+                {
+                    baseQuantity = QuantityValidation.ComputeBaseQuantity(line.Quantity.Value, matchedUnit.ConversionFactor);
+                }
+                catch (ArgumentOutOfRangeException)
+                {
+                    ModelState.AddModelError(string.Empty, _localizer["Inventory_Error_QuantityOutOfRange"].Value);
+                    await PopulateActiveVariantsAsync(model, cancellationToken);
+                    return View(model);
+                }
             }
 
             lines.Add(new OpeningBalanceLineInput(

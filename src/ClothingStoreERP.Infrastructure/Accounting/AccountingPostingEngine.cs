@@ -319,9 +319,27 @@ internal sealed class AccountingPostingEngine : IAccountingPostingEngine
             return PostingResult.Failure(PostingOutcome.ValidationFailed, "OnlyPostedEntryCanBeReversed", nameof(request.OriginalJournalEntryId));
         }
 
+        if (!request.AllowSystemEntryReversal && original.EntryType != JournalEntryType.Manual)
+        {
+            return PostingResult.Failure(
+                PostingOutcome.ValidationFailed,
+                "OnlyManualEntryCanBeReversed",
+                nameof(request.OriginalJournalEntryId),
+                "Only manual posted journal entries can be reversed directly. Reverse automatic or opening balance entries from their source module.");
+        }
+
         if (original.IsReversal)
         {
             return PostingResult.Failure(PostingOutcome.ValidationFailed, "CannotReverseReversalEntry", nameof(request.OriginalJournalEntryId));
+        }
+
+        if (request.ReversalDate < original.EntryDate)
+        {
+            return PostingResult.Failure(
+                PostingOutcome.ValidationFailed,
+                "ReversalDateBeforeOriginalEntryDate",
+                nameof(request.ReversalDate),
+                $"Reversal date {request.ReversalDate:yyyy-MM-dd} cannot be earlier than the original entry date {original.EntryDate:yyyy-MM-dd}.");
         }
 
         var alreadyReversed = await _dbContext.JournalEntries

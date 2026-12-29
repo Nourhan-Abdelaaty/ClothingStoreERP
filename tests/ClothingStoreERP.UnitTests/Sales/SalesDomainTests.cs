@@ -390,9 +390,11 @@ public sealed class SalesDomainTests
         var e2 = invoice.GetEffectiveNetLineTotal(l2.Id);
         var e3 = invoice.GetEffectiveNetLineTotal(l3.Id);
 
-        Assert.Equal(96.67m, e1);
-        Assert.Equal(96.67m, e2);
-        Assert.Equal(96.66m, e3);
+        // Largest-remainder (Hamilton) tie-breaking assigns the 0.01 residual deterministically to the highest LineId.
+        var maxLineId = new[] { l1.Id, l2.Id, l3.Id }.Max();
+        Assert.Equal(l1.Id == maxLineId ? 96.66m : 96.67m, e1);
+        Assert.Equal(l2.Id == maxLineId ? 96.66m : 96.67m, e2);
+        Assert.Equal(l3.Id == maxLineId ? 96.66m : 96.67m, e3);
         Assert.Equal(invoice.FinalTotal, e1 + e2 + e3);
     }
 
@@ -640,5 +642,41 @@ public sealed class SalesDomainTests
         Assert.NotEqual(
             ClothingStoreERP.Application.Sales.CustomerStatementEntryType.CustomerPayment,
             ClothingStoreERP.Application.Sales.CustomerStatementEntryType.ExchangeOffset);
+    }
+
+    [Fact]
+    public void GetEffectiveNetLineTotal_IsOrderIndependentAndNeverOverRefundsFinalTotal()
+    {
+        var productId = Guid.NewGuid();
+
+        // Case 1: 3 x 100.00, invoice discount 10.00 (FinalTotal = 290.00) in shuffled line order.
+        var inv1Id = Guid.NewGuid();
+        var l1 = SalesInvoiceLine.Create(inv1Id, productId, Guid.NewGuid(), "S1", "P", 1m, 100m);
+        var l2 = SalesInvoiceLine.Create(inv1Id, productId, Guid.NewGuid(), "S2", "P", 1m, 100m);
+        var l3 = SalesInvoiceLine.Create(inv1Id, productId, Guid.NewGuid(), "S3", "P", 1m, 100m);
+        var invA = SalesInvoice.CreateDraft(inv1Id, "SINV-A", null, SaleType.Cash, BaseDate, DiscountType.FixedAmount, 10m, BaseTimestamp, ActingUserId, [l1, l2, l3]);
+        var invB = SalesInvoice.CreateDraft(inv1Id, "SINV-A", null, SaleType.Cash, BaseDate, DiscountType.FixedAmount, 10m, BaseTimestamp, ActingUserId, [l3, l1, l2]);
+        Assert.Equal(invA.GetEffectiveNetLineTotal(l1.Id), invB.GetEffectiveNetLineTotal(l1.Id));
+        Assert.Equal(invA.GetEffectiveNetLineTotal(l2.Id), invB.GetEffectiveNetLineTotal(l2.Id));
+        Assert.Equal(invA.GetEffectiveNetLineTotal(l3.Id), invB.GetEffectiveNetLineTotal(l3.Id));
+        Assert.Equal(290.00m, invA.GetEffectiveNetLineTotal(l1.Id) + invA.GetEffectiveNetLineTotal(l2.Id) + invA.GetEffectiveNetLineTotal(l3.Id));
+
+        // Case 2: 5 x 0.01, invoice discount 0.02 (FinalTotal = 0.03) — previously refunded 0.04.
+        var inv2Id = Guid.NewGuid();
+        var pennyLines = Enumerable.Range(1, 5)
+            .Select(i => SalesInvoiceLine.Create(inv2Id, productId, Guid.NewGuid(), $"S{i}", "P", 1m, 0.01m))
+            .ToList();
+        var inv2 = SalesInvoice.CreateDraft(inv2Id, "SINV-2", null, SaleType.Cash, BaseDate, DiscountType.FixedAmount, 0.02m, BaseTimestamp, ActingUserId, pennyLines);
+        Assert.Equal(0.03m, pennyLines.Sum(l => inv2.GetEffectiveNetLineTotal(l.Id)));
+
+        // Case 3: 5 x 100.00 + 1 x 0.01, invoice discount 1.02 (FinalTotal = 498.99) — previously refunded 499.00.
+        var inv3Id = Guid.NewGuid();
+        var bagLines = Enumerable.Range(1, 5)
+            .Select(i => SalesInvoiceLine.Create(inv3Id, productId, Guid.NewGuid(), $"I{i}", "Item", 1m, 100m))
+            .ToList();
+        bagLines.Add(SalesInvoiceLine.Create(inv3Id, productId, Guid.NewGuid(), "BAG", "Bag", 1m, 0.01m));
+        var inv3 = SalesInvoice.CreateDraft(inv3Id, "SINV-3", null, SaleType.Cash, BaseDate, DiscountType.FixedAmount, 1.02m, BaseTimestamp, ActingUserId, bagLines);
+        Assert.Equal(498.99m, bagLines.Sum(l => inv3.GetEffectiveNetLineTotal(l.Id)));
+        Assert.All(bagLines, l => Assert.InRange(inv3.GetEffectiveNetLineTotal(l.Id), 0m, l.NetLineTotal));
     }
 }

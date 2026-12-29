@@ -112,7 +112,9 @@
 
             container.querySelectorAll("[data-accounting-ref-select]").forEach((picker) => {
                 const pickerType = picker.getAttribute("data-accounting-ref-select");
-                const isMatch = pickerType === selectedType;
+                const isMatch = pickerType === selectedType
+                    || (pickerType === "Customer" && selectedType === "CustomerCredit")
+                    || (pickerType === "Supplier" && selectedType === "SupplierCredit");
                 picker.classList.toggle("d-none", !isMatch);
 
                 if (isMatch) {
@@ -141,7 +143,11 @@
             });
 
             if (noneLabel) {
-                const isGl = selectedType !== "Customer" && selectedType !== "Supplier" && selectedType !== "Inventory";
+                const isGl = selectedType !== "Customer"
+                    && selectedType !== "CustomerCredit"
+                    && selectedType !== "Supplier"
+                    && selectedType !== "SupplierCredit"
+                    && selectedType !== "Inventory";
                 noneLabel.classList.toggle("d-none", !isGl);
             }
         }
@@ -171,9 +177,9 @@
                     "bg-primary-subtle", "text-primary",
                     "bg-info-subtle", "text-info",
                     "bg-warning-subtle", "text-warning-emphasis");
-                if (derivedType === "Customer") {
+                if (derivedType === "Customer" || derivedType === "CustomerCredit") {
                     labelEl.classList.add("bg-primary-subtle", "text-primary");
-                } else if (derivedType === "Supplier") {
+                } else if (derivedType === "Supplier" || derivedType === "SupplierCredit") {
                     labelEl.classList.add("bg-warning-subtle", "text-warning-emphasis");
                 } else if (derivedType === "Inventory") {
                     labelEl.classList.add("bg-info-subtle", "text-info");

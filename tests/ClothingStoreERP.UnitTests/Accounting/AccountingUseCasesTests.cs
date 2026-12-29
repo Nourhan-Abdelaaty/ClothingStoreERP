@@ -148,6 +148,7 @@ public sealed class AccountingUseCasesTests
         Assert.Equal(new DateOnly(2026, 12, 25), engine.LastReverseRequest.ReversalDate);
         Assert.Equal("Erroneous entry", engine.LastReverseRequest.ReversalReason);
         Assert.Equal(FixedNow, engine.LastReverseRequest.PostedAtUtc);
+        Assert.False(engine.LastReverseRequest.AllowSystemEntryReversal);
 
         engine.NextReverseResult = PostingResult.Failure(PostingOutcome.PeriodClosed, "PeriodClosed", "ReversalDate");
         var closed = await sut.ReverseJournalEntryAsync(
@@ -318,6 +319,36 @@ public sealed class AccountingUseCasesTests
         Assert.Equal(AccountingOutcome.ValidationFailed, duplicate.Outcome);
         Assert.Contains(duplicate.Errors!, e => e.Code == "DuplicateOpeningBalanceSubledgerReference");
         Assert.Equal(0, store.CallCount);
+    }
+
+    [Fact]
+    public async Task OpeningBalanceAllowsSameCustomerOrSupplierForBothReceivablePayableAndCredit()
+    {
+        var sut = CreateUseCases(out var store, out _);
+        var customerId = Guid.NewGuid();
+        var supplierId = Guid.NewGuid();
+
+        Assert.Equal(OpeningBalanceSubledgerType.Customer, AccountingUseCases.ResolveOpeningBalanceSubledgerType(AccountingMappingKeys.AccountsReceivable));
+        Assert.Equal(OpeningBalanceSubledgerType.CustomerCredit, AccountingUseCases.ResolveOpeningBalanceSubledgerType(AccountingMappingKeys.CustomerCreditLiability));
+        Assert.Equal(OpeningBalanceSubledgerType.Supplier, AccountingUseCases.ResolveOpeningBalanceSubledgerType(AccountingMappingKeys.AccountsPayable));
+        Assert.Equal(OpeningBalanceSubledgerType.SupplierCredit, AccountingUseCases.ResolveOpeningBalanceSubledgerType(AccountingMappingKeys.SupplierCreditReceivable));
+
+        var result = await sut.PostOpeningBalancesAsync(
+            new PostOpeningBalancesInput(
+                new DateOnly(2026, 1, 1),
+                "Dual party OB",
+                [
+                    new AccountingOpeningBalanceLineInput(null, AccountingMappingKeys.AccountsReceivable, 500m, 0m, OpeningBalanceSubledgerType.Customer, customerId),
+                    new AccountingOpeningBalanceLineInput(null, AccountingMappingKeys.SupplierCreditReceivable, 200m, 0m, OpeningBalanceSubledgerType.SupplierCredit, supplierId),
+                    new AccountingOpeningBalanceLineInput(null, AccountingMappingKeys.AccountsPayable, 0m, 300m, OpeningBalanceSubledgerType.Supplier, supplierId),
+                    new AccountingOpeningBalanceLineInput(null, AccountingMappingKeys.CustomerCreditLiability, 0m, 100m, OpeningBalanceSubledgerType.CustomerCredit, customerId),
+                    new AccountingOpeningBalanceLineInput(null, AccountingMappingKeys.OpeningBalanceEquity, 0m, 300m)
+                ]),
+            AdminUserId);
+
+        Assert.True(result.Succeeded);
+        Assert.NotNull(store.LastOpeningBalances);
+        Assert.Equal(5, store.LastOpeningBalances!.Lines.Count);
     }
 
     [Fact]

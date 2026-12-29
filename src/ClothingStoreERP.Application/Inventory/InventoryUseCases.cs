@@ -449,9 +449,19 @@ public sealed class InventoryUseCases : IInventoryUseCases
                 operationTimestampUtc,
                 cancellationToken);
 
-            return postResult.Outcome == InventoryOutcome.Succeeded
-                ? draftResult
-                : new InventoryResult<Guid>(postResult.Outcome, draftResult.Value, postResult.Errors);
+            if (postResult.Outcome == InventoryOutcome.Succeeded)
+            {
+                return draftResult;
+            }
+
+            // Clean up the newly created draft transfer so PostImmediately failures never leave an orphaned Draft.
+            await _store.CancelStockTransferAsync(
+                draftResult.Value,
+                normalizedUserId,
+                operationTimestampUtc,
+                cancellationToken);
+
+            return new InventoryResult<Guid>(postResult.Outcome, Guid.Empty, postResult.Errors);
         }
         catch (OperationCanceledException)
         {

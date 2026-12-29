@@ -1231,6 +1231,53 @@ internal sealed class AccountingStore : IAccountingStore
 
         try
         {
+            // Enforce configured CutoverDate equality so opening balances cannot be double-posted on arbitrary later dates.
+            var settings = await _dbContext.AccountingSettings
+                .AsNoTracking()
+                .FirstOrDefaultAsync(s => s.Id == AccountingSettings.SingletonId, cancellationToken);
+
+            if (settings is null || !settings.CutoverDate.HasValue)
+            {
+                await AccountingPostingEngine.RollbackSafelyAsync(tx);
+                return AccountingResult<Guid>.Conflict(
+                    "CutoverDateNotConfigured",
+                    nameof(input.CutoverDate),
+                    "Accounting cutover date must be configured before posting opening balances.");
+            }
+
+            if (input.CutoverDate != settings.CutoverDate.Value)
+            {
+                await AccountingPostingEngine.RollbackSafelyAsync(tx);
+                return AccountingResult<Guid>.Conflict(
+                    "OpeningBalanceCutoverDateMismatch",
+                    nameof(input.CutoverDate),
+                    $"Opening balances must be dated on the configured cutover date ({settings.CutoverDate.Value:yyyy-MM-dd}).");
+            }
+
+            // Serialize opening balance postings per cutover date on SQL Server.
+            if (_dbContext.Database.GetDbConnection() is Microsoft.Data.SqlClient.SqlConnection sqlConn
+                && tx.GetDbTransaction() is Microsoft.Data.SqlClient.SqlTransaction sqlTx)
+            {
+                await using var lockCmd = sqlConn.CreateCommand();
+                lockCmd.Transaction = sqlTx;
+                lockCmd.CommandText = """
+                    DECLARE @result int;
+                    EXEC @result = sp_getapplock
+                        @Resource = @resource,
+                        @LockMode = 'Exclusive',
+                        @LockOwner = 'Transaction',
+                        @LockTimeout = 10000;
+                    SELECT @result;
+                    """;
+                lockCmd.Parameters.Add(new Microsoft.Data.SqlClient.SqlParameter("@resource", $"Accounting:OpeningBalance:{input.CutoverDate:yyyyMMdd}"));
+                var lockResult = await lockCmd.ExecuteScalarAsync(cancellationToken);
+                if (lockResult is not int rc || rc < 0)
+                {
+                    await AccountingPostingEngine.RollbackSafelyAsync(tx);
+                    return AccountingResult<Guid>.Conflict("ConcurrencyConflict", message: "Could not acquire opening balance lock. Please retry.");
+                }
+            }
+
             // Enforce unique opening balance records inside the transaction before posting JE.
             var hasGlLine = input.Lines.Any(l => l.SubledgerType == OpeningBalanceSubledgerType.GeneralLedger);
             if (hasGlLine)
@@ -1272,7 +1319,8 @@ internal sealed class AccountingStore : IAccountingStore
 
             // Validate that referenced Customer and Supplier entities actually exist before posting.
             var customerIds = input.Lines
-                .Where(l => l.SubledgerType == OpeningBalanceSubledgerType.Customer && l.ReferenceEntityId.HasValue)
+                .Where(l => l.SubledgerType is OpeningBalanceSubledgerType.Customer or OpeningBalanceSubledgerType.CustomerCredit
+                            && l.ReferenceEntityId.HasValue)
                 .Select(l => l.ReferenceEntityId!.Value)
                 .Distinct()
                 .ToList();
@@ -1298,7 +1346,8 @@ internal sealed class AccountingStore : IAccountingStore
             }
 
             var supplierIds = input.Lines
-                .Where(l => l.SubledgerType == OpeningBalanceSubledgerType.Supplier && l.ReferenceEntityId.HasValue)
+                .Where(l => l.SubledgerType is OpeningBalanceSubledgerType.Supplier or OpeningBalanceSubledgerType.SupplierCredit
+                            && l.ReferenceEntityId.HasValue)
                 .Select(l => l.ReferenceEntityId!.Value)
                 .Distinct()
                 .ToList();
@@ -1347,9 +1396,14 @@ internal sealed class AccountingStore : IAccountingStore
                 l.Debit,
                 l.Credit,
                 l.Description,
-                CustomerId: l.SubledgerType == OpeningBalanceSubledgerType.Customer ? l.ReferenceEntityId : null,
-                SupplierId: l.SubledgerType == OpeningBalanceSubledgerType.Supplier ? l.ReferenceEntityId : null)).ToList();
+                CustomerId: l.SubledgerType is OpeningBalanceSubledgerType.Customer or OpeningBalanceSubledgerType.CustomerCredit
+                    ? l.ReferenceEntityId
+                    : null,
+                SupplierId: l.SubledgerType is OpeningBalanceSubledgerType.Supplier or OpeningBalanceSubledgerType.SupplierCredit
+                    ? l.ReferenceEntityId
+                    : null)).ToList();
 
+            var sourceDocumentId = ComputeDeterministicOpeningBalanceDocumentId(input.CutoverDate, hasGlLine, input.Lines);
             var postingKey = $"OpeningBalance:{input.CutoverDate:yyyyMMdd}";
             var postingRequest = new JournalPostingRequest(
                 input.CutoverDate,
@@ -1357,7 +1411,7 @@ internal sealed class AccountingStore : IAccountingStore
                 input.Description,
                 SourceModule: "Accounting",
                 SourceDocumentType: "OpeningBalance",
-                SourceDocumentId: Guid.NewGuid(),
+                SourceDocumentId: sourceDocumentId,
                 SourceDocumentNumber: $"OB-{input.CutoverDate:yyyyMMdd}",
                 PostingKey: postingKey,
                 PostedAtUtc: timestampUtc,
@@ -1408,6 +1462,50 @@ internal sealed class AccountingStore : IAccountingStore
                     subLine.Amount,
                     timestampUtc,
                     performedByUserId));
+            }
+
+            // Populate CustomerCreditEntries / SupplierCreditEntries so opening credits are immediately usable & reconciled.
+            var cutoverOccurredAtUtc = new DateTimeOffset(input.CutoverDate.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+            foreach (var line in input.Lines)
+            {
+                if (line.SubledgerType == OpeningBalanceSubledgerType.CustomerCredit && line.ReferenceEntityId.HasValue)
+                {
+                    var amount = MoneyValidation.Round2(line.Credit > 0m ? line.Credit : line.Debit);
+                    if (amount > 0m)
+                    {
+                        var direction = line.Credit > 0m
+                            ? CustomerCreditDirection.Credit
+                            : CustomerCreditDirection.Debit;
+                        _dbContext.CustomerCreditEntries.Add(CustomerCreditEntry.CreateOpeningBalance(
+                            line.ReferenceEntityId.Value,
+                            direction,
+                            amount,
+                            cutoverOccurredAtUtc,
+                            performedByUserId,
+                            notes: string.IsNullOrWhiteSpace(line.Description)
+                                ? $"Opening balance on {input.CutoverDate:yyyy-MM-dd}"
+                                : line.Description));
+                    }
+                }
+                else if (line.SubledgerType == OpeningBalanceSubledgerType.SupplierCredit && line.ReferenceEntityId.HasValue)
+                {
+                    var amount = MoneyValidation.Round2(line.Debit > 0m ? line.Debit : line.Credit);
+                    if (amount > 0m)
+                    {
+                        var direction = line.Debit > 0m
+                            ? SupplierCreditDirection.Credit
+                            : SupplierCreditDirection.Debit;
+                        _dbContext.SupplierCreditEntries.Add(SupplierCreditEntry.CreateOpeningBalance(
+                            line.ReferenceEntityId.Value,
+                            direction,
+                            amount,
+                            cutoverOccurredAtUtc,
+                            performedByUserId,
+                            notes: string.IsNullOrWhiteSpace(line.Description)
+                                ? $"Opening balance on {input.CutoverDate:yyyy-MM-dd}"
+                                : line.Description));
+                    }
+                }
             }
 
             await _dbContext.SaveChangesAsync(cancellationToken);
@@ -1518,6 +1616,12 @@ internal sealed class AccountingStore : IAccountingStore
             if (typeError is not null)
             {
                 return AccountingResult.Conflict(typeError.Code, typeError.Field, typeError.Message);
+            }
+
+            var normalBalanceError = ValidateMappingNormalBalance(normalizedKey, account.NormalBalance);
+            if (normalBalanceError is not null)
+            {
+                return AccountingResult.Conflict(normalBalanceError.Code, normalBalanceError.Field, normalBalanceError.Message);
             }
 
             mapping.RemapAccount(account.Id, timestampUtc, performedByUserId);
@@ -2247,7 +2351,7 @@ internal sealed class AccountingStore : IAccountingStore
                         .Where(e => e.Status == JournalEntryStatus.Posted && e.EntryDate <= asOfDate),
                     l => l.JournalEntryId,
                     e => e.Id,
-                    (l, e) => new { l.AccountId, l.Debit, l.Credit })
+                    (l, e) => new { l.JournalEntryId, e.EntryType, l.AccountId, l.Debit, l.Credit })
                 .ToListAsync(cancellationToken);
 
             decimal GetGlBalance(Account account)
@@ -2256,38 +2360,128 @@ internal sealed class AccountingStore : IAccountingStore
                 return MoneyValidation.Round2(glLines.Where(l => l.AccountId == account.Id).Sum(l => (l.Debit - l.Credit) * sign));
             }
 
-            var settings = await _dbContext.AccountingSettings
+            // Collect posted reversal JE EntryDates keyed by their original source document IDs
+            // so subledger reconciliation uses the exact same accounting date basis as GL (respecting ACC-OQ-04).
+            var reversalEntries = await _dbContext.JournalEntries
                 .AsNoTracking()
-                .FirstOrDefaultAsync(s => s.Id == AccountingSettings.SingletonId, cancellationToken);
+                .Where(e => e.Status == JournalEntryStatus.Posted && e.ReversalOfJournalEntryId.HasValue)
+                .Join(
+                    _dbContext.JournalEntries.AsNoTracking(),
+                    rev => rev.ReversalOfJournalEntryId!.Value,
+                    orig => orig.Id,
+                    (rev, orig) => new
+                    {
+                        OriginalJournalEntryId = orig.Id,
+                        orig.EntryType,
+                        orig.SourceModule,
+                        orig.SourceDocumentType,
+                        orig.SourceDocumentId,
+                        orig.PostingKey,
+                        ReversalEntryDate = rev.EntryDate
+                    })
+                .ToListAsync(cancellationToken);
+
+            var reversedOpeningBalanceJeIds = reversalEntries
+                .Where(r => r.EntryType == JournalEntryType.OpeningBalance && r.ReversalEntryDate <= asOfDate)
+                .Select(r => r.OriginalJournalEntryId)
+                .ToHashSet();
+
+            var salesPaymentVoidDates = reversalEntries
+                .Where(r => r.SourceModule == "Sales"
+                            && r.SourceDocumentType == "SalesPayment"
+                            && r.PostingKey == "PaymentPost"
+                            && r.SourceDocumentId.HasValue)
+                .GroupBy(r => r.SourceDocumentId!.Value)
+                .ToDictionary(g => g.Key, g => g.Max(x => x.ReversalEntryDate));
+
+            var supplierPaymentVoidDates = reversalEntries
+                .Where(r => r.SourceModule == "Purchasing"
+                            && r.SourceDocumentType == "SupplierPayment"
+                            && r.PostingKey == "PaymentPost"
+                            && r.SourceDocumentId.HasValue)
+                .GroupBy(r => r.SourceDocumentId!.Value)
+                .ToDictionary(g => g.Key, g => g.Max(x => x.ReversalEntryDate));
 
             var items = new List<SubledgerReconciliationItemDto>();
-            var asOfEndExclusiveUtc = new DateTimeOffset(asOfDate.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
 
-            // Customer Credit Liability (available immediately from Sales CustomerCreditEntries)
+            // Preload business dates for credit entries so historical reconciliation matches GL EntryDate.
+            var allCustomerCreditEntries = await _dbContext.CustomerCreditEntries
+                .AsNoTracking()
+                .Select(e => new { e.Direction, e.Amount, e.EntryType, e.SalesReturnId, e.SalesPaymentId, e.OccurredAtUtc })
+                .ToListAsync(cancellationToken);
+
+            var salesReturnDates = allCustomerCreditEntries.Any(e => e.SalesReturnId.HasValue)
+                ? await _dbContext.SalesReturns.AsNoTracking()
+                    .Select(r => new { r.Id, r.ReturnDate })
+                    .ToDictionaryAsync(r => r.Id, r => r.ReturnDate, cancellationToken)
+                : new Dictionary<Guid, DateOnly>();
+
+            var allSalesPayments = await _dbContext.SalesPayments.AsNoTracking()
+                .Select(p => new { p.Id, p.Status, p.PaymentDate, p.VoidedAtUtc, p.TotalAmount })
+                .ToListAsync(cancellationToken);
+            var salesPaymentDates = allSalesPayments.ToDictionary(p => p.Id, p => p.PaymentDate);
+
+            DateOnly ResolveCustomerCreditDate(
+                CustomerCreditEntryType entryType,
+                Guid? salesReturnId,
+                Guid? salesPaymentId,
+                DateTimeOffset occurredAtUtc)
+            {
+                if (entryType is CustomerCreditEntryType.ReturnCredit or CustomerCreditEntryType.ExchangeCredit
+                    && salesReturnId.HasValue
+                    && salesReturnDates.TryGetValue(salesReturnId.Value, out var returnDate))
+                {
+                    return returnDate;
+                }
+
+                if (entryType == CustomerCreditEntryType.PaymentUsage
+                    && salesPaymentId.HasValue
+                    && salesPaymentDates.TryGetValue(salesPaymentId.Value, out var payDate))
+                {
+                    return payDate;
+                }
+
+                if (entryType == CustomerCreditEntryType.PaymentVoidReversal
+                    && salesPaymentId.HasValue
+                    && salesPaymentVoidDates.TryGetValue(salesPaymentId.Value, out var voidDate))
+                {
+                    return voidDate;
+                }
+
+                return DateOnly.FromDateTime(occurredAtUtc.UtcDateTime);
+            }
+
+            // Customer Credit Liability (uses business/GL effective dates)
             if (mappings.TryGetValue(AccountingMappingKeys.CustomerCreditLiability, out var ccAcc))
             {
                 var glBal = GetGlBalance(ccAcc);
-                var subEntries = await _dbContext.CustomerCreditEntries
-                    .AsNoTracking()
-                    .Where(e => e.OccurredAtUtc < asOfEndExclusiveUtc)
-                    .Select(e => new { e.Direction, e.Amount })
-                    .ToListAsync(cancellationToken);
-                var subBal = MoneyValidation.Round2(subEntries.Sum(e => e.Direction == CustomerCreditDirection.Credit ? e.Amount : -e.Amount));
+                var subBal = MoneyValidation.Round2(allCustomerCreditEntries
+                    .Where(e => ResolveCustomerCreditDate(e.EntryType, e.SalesReturnId, e.SalesPaymentId, e.OccurredAtUtc) <= asOfDate)
+                    .Sum(e => e.Direction == CustomerCreditDirection.Credit ? e.Amount : -e.Amount));
                 var variance = MoneyValidation.Round2(glBal - subBal);
                 items.Add(new SubledgerReconciliationItemDto(
                     AccountingMappingKeys.CustomerCreditLiability, ccAcc.Code, ccAcc.NameEn, ccAcc.NameAr, glBal, subBal, variance, variance == 0m, true, null));
             }
 
-            // Accounts Receivable (Sales invoices - active payments - return balance reductions - verified exchange offsets per C-02 / UQ-03)
+            // Accounts Receivable (Opening balance + Sales invoices - payments active asOfDate - return balance reductions - verified exchange offsets)
             if (mappings.TryGetValue(AccountingMappingKeys.AccountsReceivable, out var arAcc))
             {
                 var glBal = GetGlBalance(arAcc);
+                var arOpeningBalance = MoneyValidation.Round2(glLines
+                    .Where(l => l.AccountId == arAcc.Id
+                                && l.EntryType == JournalEntryType.OpeningBalance
+                                && !reversedOpeningBalanceJeIds.Contains(l.JournalEntryId))
+                    .Sum(l => l.Debit - l.Credit));
                 var invTotal = await _dbContext.SalesInvoices.AsNoTracking()
                     .Where(i => i.Status == SalesInvoiceStatus.Approved && i.InvoiceDate <= asOfDate)
                     .SumAsync(i => (decimal?)i.FinalTotal, cancellationToken) ?? 0m;
-                var payTotal = await _dbContext.SalesPayments.AsNoTracking()
-                    .Where(p => p.Status == SalesPaymentStatus.Active && p.PaymentDate <= asOfDate)
-                    .SumAsync(p => (decimal?)p.TotalAmount, cancellationToken) ?? 0m;
+                var payTotal = allSalesPayments
+                    .Where(p => p.PaymentDate <= asOfDate
+                                && (p.Status == SalesPaymentStatus.Active
+                                    || (salesPaymentVoidDates.TryGetValue(p.Id, out var voidDate)
+                                        ? voidDate > asOfDate
+                                        : p.VoidedAtUtc.HasValue && DateOnly.FromDateTime(p.VoidedAtUtc.Value.UtcDateTime) > asOfDate)))
+                    .Sum(p => p.TotalAmount);
                 var retTotal = await _dbContext.SalesReturns.AsNoTracking()
                     .Where(r => r.Status == SalesReturnStatus.Approved && r.ReturnDate <= asOfDate)
                     .SumAsync(r => (decimal?)r.BalanceReductionAmount, cancellationToken) ?? 0m;
@@ -2317,59 +2511,202 @@ internal sealed class AccountingStore : IAccountingStore
                         approvedExchangeReturns.Select(r => (r.Id, r.ExchangeSalesInvoiceId, r.TotalReturnAmount)).ToList());
                 }
 
-                var subBal = MoneyValidation.Round2(invTotal - payTotal - retTotal - exchangeOffsetTotal);
+                var subBal = MoneyValidation.Round2(arOpeningBalance + invTotal - payTotal - retTotal - exchangeOffsetTotal);
                 var variance = MoneyValidation.Round2(glBal - subBal);
                 items.Add(new SubledgerReconciliationItemDto(
                     AccountingMappingKeys.AccountsReceivable, arAcc.Code, arAcc.NameEn, arAcc.NameAr, glBal, subBal, variance, variance == 0m, true, null));
             }
 
-            // Accounts Payable (Purchase invoices - active payments - credit settlements - approved returns + return overpayment credits)
+            // Preload business dates for supplier credit entries so historical reconciliation matches GL EntryDate.
+            var allSupplierCreditEntries = await _dbContext.SupplierCreditEntries
+                .AsNoTracking()
+                .Select(e => new { e.Id, e.Direction, e.Amount, e.EntryType, e.PurchaseReturnId, e.SupplierRefundId, e.OccurredAtUtc })
+                .ToListAsync(cancellationToken);
+
+            var purchaseReturnDates = allSupplierCreditEntries.Any(e => e.PurchaseReturnId.HasValue)
+                ? await _dbContext.PurchaseReturns.AsNoTracking()
+                    .Select(r => new { r.Id, r.ReturnDate })
+                    .ToDictionaryAsync(r => r.Id, r => r.ReturnDate, cancellationToken)
+                : new Dictionary<Guid, DateOnly>();
+
+            var supplierRefundDates = allSupplierCreditEntries.Any(e => e.SupplierRefundId.HasValue)
+                ? await _dbContext.SupplierRefunds.AsNoTracking()
+                    .Select(r => new { r.Id, r.RefundDate })
+                    .ToDictionaryAsync(r => r.Id, r => r.RefundDate, cancellationToken)
+                : new Dictionary<Guid, DateOnly>();
+
+            var settlementEntryIds = allSupplierCreditEntries
+                .Where(e => e.EntryType == SupplierCreditEntryType.InvoiceSettlement)
+                .Select(e => e.Id)
+                .ToList();
+            var settlementJeDates = settlementEntryIds.Count > 0
+                ? await _dbContext.JournalEntries.AsNoTracking()
+                    .Where(e => e.Status == JournalEntryStatus.Posted
+                                && e.SourceModule == "Purchasing"
+                                && e.SourceDocumentType == "SupplierCreditSettlement"
+                                && e.SourceDocumentId.HasValue
+                                && settlementEntryIds.Contains(e.SourceDocumentId.Value))
+                    .GroupBy(e => e.SourceDocumentId!.Value)
+                    .ToDictionaryAsync(g => g.Key, g => g.Min(x => x.EntryDate), cancellationToken)
+                : new Dictionary<Guid, DateOnly>();
+
+            DateOnly ResolveSupplierCreditDate(
+                SupplierCreditEntryType entryType,
+                Guid entryId,
+                Guid? purchaseReturnId,
+                Guid? supplierRefundId,
+                DateTimeOffset occurredAtUtc)
+            {
+                if (entryType == SupplierCreditEntryType.ReturnOverpaymentCredit
+                    && purchaseReturnId.HasValue
+                    && purchaseReturnDates.TryGetValue(purchaseReturnId.Value, out var prDate))
+                {
+                    return prDate;
+                }
+
+                if (entryType == SupplierCreditEntryType.RefundPayout
+                    && supplierRefundId.HasValue
+                    && supplierRefundDates.TryGetValue(supplierRefundId.Value, out var refundDate))
+                {
+                    return refundDate;
+                }
+
+                if (entryType == SupplierCreditEntryType.InvoiceSettlement
+                    && settlementJeDates.TryGetValue(entryId, out var settlementDate))
+                {
+                    return settlementDate;
+                }
+
+                return DateOnly.FromDateTime(occurredAtUtc.UtcDateTime);
+            }
+
+            // Accounts Payable (Opening balance + Purchase invoices - payments active asOfDate - credit settlements - approved returns + return overpayment credits)
             if (mappings.TryGetValue(AccountingMappingKeys.AccountsPayable, out var apAcc))
             {
                 var glBal = GetGlBalance(apAcc);
+                var apOpeningBalance = MoneyValidation.Round2(glLines
+                    .Where(l => l.AccountId == apAcc.Id
+                                && l.EntryType == JournalEntryType.OpeningBalance
+                                && !reversedOpeningBalanceJeIds.Contains(l.JournalEntryId))
+                    .Sum(l => l.Credit - l.Debit));
                 var invTotal = await _dbContext.PurchaseInvoices.AsNoTracking()
                     .Where(i => i.Status == PurchaseInvoiceStatus.Approved && i.InvoiceDate <= asOfDate)
                     .SumAsync(i => (decimal?)i.FinalTotal, cancellationToken) ?? 0m;
-                var payTotal = await _dbContext.SupplierPayments.AsNoTracking()
-                    .Where(p => p.Status == SupplierPaymentStatus.Active && p.PaymentDate <= asOfDate)
-                    .SumAsync(p => (decimal?)p.Amount, cancellationToken) ?? 0m;
+                var allSupplierPayments = await _dbContext.SupplierPayments.AsNoTracking()
+                    .Select(p => new { p.Id, p.Status, p.PaymentDate, p.VoidedAtUtc, p.Amount })
+                    .ToListAsync(cancellationToken);
+                var payTotal = allSupplierPayments
+                    .Where(p => p.PaymentDate <= asOfDate
+                                && (p.Status == SupplierPaymentStatus.Active
+                                    || (supplierPaymentVoidDates.TryGetValue(p.Id, out var voidDate)
+                                        ? voidDate > asOfDate
+                                        : p.VoidedAtUtc.HasValue && DateOnly.FromDateTime(p.VoidedAtUtc.Value.UtcDateTime) > asOfDate)))
+                    .Sum(p => p.Amount);
                 var retTotal = await _dbContext.PurchaseReturns.AsNoTracking()
                     .Where(r => r.Status == PurchaseReturnStatus.Approved && r.ReturnDate <= asOfDate)
                     .SumAsync(r => (decimal?)r.TotalReturnAmount, cancellationToken) ?? 0m;
-                var creditSettled = await _dbContext.SupplierCreditEntries.AsNoTracking()
+                var creditSettled = allSupplierCreditEntries
                     .Where(c => c.EntryType == SupplierCreditEntryType.InvoiceSettlement
-                                && c.OccurredAtUtc < asOfEndExclusiveUtc)
-                    .SumAsync(c => (decimal?)c.Amount, cancellationToken) ?? 0m;
-                var creditIssued = await _dbContext.SupplierCreditEntries.AsNoTracking()
+                                && ResolveSupplierCreditDate(c.EntryType, c.Id, c.PurchaseReturnId, c.SupplierRefundId, c.OccurredAtUtc) <= asOfDate)
+                    .Sum(c => c.Amount);
+                var creditIssued = allSupplierCreditEntries
                     .Where(c => c.EntryType == SupplierCreditEntryType.ReturnOverpaymentCredit
-                                && c.OccurredAtUtc < asOfEndExclusiveUtc)
-                    .SumAsync(c => (decimal?)c.Amount, cancellationToken) ?? 0m;
-                var subBal = MoneyValidation.Round2(invTotal - payTotal - creditSettled - retTotal + creditIssued);
+                                && ResolveSupplierCreditDate(c.EntryType, c.Id, c.PurchaseReturnId, c.SupplierRefundId, c.OccurredAtUtc) <= asOfDate)
+                    .Sum(c => c.Amount);
+                var subBal = MoneyValidation.Round2(apOpeningBalance + invTotal - payTotal - creditSettled - retTotal + creditIssued);
                 var variance = MoneyValidation.Round2(glBal - subBal);
                 items.Add(new SubledgerReconciliationItemDto(
                     AccountingMappingKeys.AccountsPayable, apAcc.Code, apAcc.NameEn, apAcc.NameAr, glBal, subBal, variance, variance == 0m, true, null));
             }
 
-            // Supplier Credits / Advances (Phase 4 SupplierCreditEntries ledger)
+            // Supplier Credits / Advances (uses business/GL effective dates)
             if (mappings.TryGetValue(AccountingMappingKeys.SupplierCreditReceivable, out var scAcc))
             {
                 var glBal = GetGlBalance(scAcc);
-                var scEntries = await _dbContext.SupplierCreditEntries.AsNoTracking()
-                    .Where(e => e.OccurredAtUtc < asOfEndExclusiveUtc)
-                    .Select(e => new { e.Direction, e.Amount })
-                    .ToListAsync(cancellationToken);
-                var subBal = MoneyValidation.Round2(scEntries.Sum(e => e.Direction == SupplierCreditDirection.Credit ? e.Amount : -e.Amount));
+                var subBal = MoneyValidation.Round2(allSupplierCreditEntries
+                    .Where(e => ResolveSupplierCreditDate(e.EntryType, e.Id, e.PurchaseReturnId, e.SupplierRefundId, e.OccurredAtUtc) <= asOfDate)
+                    .Sum(e => e.Direction == SupplierCreditDirection.Credit ? e.Amount : -e.Amount));
                 var variance = MoneyValidation.Round2(glBal - subBal);
                 items.Add(new SubledgerReconciliationItemDto(
                     AccountingMappingKeys.SupplierCreditReceivable, scAcc.Code, scAcc.NameEn, scAcc.NameAr, glBal, subBal, variance, variance == 0m, true, null));
             }
 
-            // Merchandise Inventory (Phase 7 MWAC RemainingValue subledger, cut off at asOfDate)
+            // Merchandise Inventory (Phase 7 MWAC RemainingValue subledger, aligned to accounting document/JE date)
             if (mappings.TryGetValue(AccountingMappingKeys.Inventory, out var invAcc))
             {
                 var glBal = GetGlBalance(invAcc);
-                var hasLaterMovements = await _dbContext.StockMovements.AsNoTracking()
-                    .AnyAsync(m => m.OccurredAtUtc >= asOfEndExclusiveUtc, cancellationToken);
+                var allMovements = await _dbContext.StockMovements.AsNoTracking()
+                    .Select(m => new
+                    {
+                        m.Direction,
+                        m.TotalCost,
+                        m.OccurredAtUtc,
+                        m.OpeningBalanceBatchId,
+                        m.PurchaseInvoiceId,
+                        m.PurchaseReturnId,
+                        m.SalesInvoiceId,
+                        m.SalesReturnId
+                    })
+                    .ToListAsync(cancellationToken);
+
+                var obBatchIds = allMovements.Where(m => m.OpeningBalanceBatchId.HasValue).Select(m => m.OpeningBalanceBatchId!.Value).Distinct().ToList();
+                var obJeDates = obBatchIds.Count > 0
+                    ? await _dbContext.JournalEntries.AsNoTracking()
+                        .Where(e => e.Status == JournalEntryStatus.Posted
+                                    && e.SourceModule == "Inventory"
+                                    && e.SourceDocumentType == "OpeningBalanceBatch"
+                                    && e.SourceDocumentId.HasValue
+                                    && obBatchIds.Contains(e.SourceDocumentId.Value))
+                        .GroupBy(e => e.SourceDocumentId!.Value)
+                        .ToDictionaryAsync(g => g.Key, g => g.Min(x => x.EntryDate), cancellationToken)
+                    : new Dictionary<Guid, DateOnly>();
+
+                var piIds = allMovements.Where(m => m.PurchaseInvoiceId.HasValue).Select(m => m.PurchaseInvoiceId!.Value).Distinct().ToList();
+                var piDates = piIds.Count > 0
+                    ? await _dbContext.PurchaseInvoices.AsNoTracking()
+                        .Where(x => piIds.Contains(x.Id))
+                        .ToDictionaryAsync(x => x.Id, x => x.InvoiceDate, cancellationToken)
+                    : new Dictionary<Guid, DateOnly>();
+
+                var prIds = allMovements.Where(m => m.PurchaseReturnId.HasValue).Select(m => m.PurchaseReturnId!.Value).Distinct().ToList();
+                var prDates = prIds.Count > 0
+                    ? await _dbContext.PurchaseReturns.AsNoTracking()
+                        .Where(x => prIds.Contains(x.Id))
+                        .ToDictionaryAsync(x => x.Id, x => x.ReturnDate, cancellationToken)
+                    : new Dictionary<Guid, DateOnly>();
+
+                var siIds = allMovements.Where(m => m.SalesInvoiceId.HasValue).Select(m => m.SalesInvoiceId!.Value).Distinct().ToList();
+                var siDates = siIds.Count > 0
+                    ? await _dbContext.SalesInvoices.AsNoTracking()
+                        .Where(x => siIds.Contains(x.Id))
+                        .ToDictionaryAsync(x => x.Id, x => x.InvoiceDate, cancellationToken)
+                    : new Dictionary<Guid, DateOnly>();
+
+                var srIds = allMovements.Where(m => m.SalesReturnId.HasValue).Select(m => m.SalesReturnId!.Value).Distinct().ToList();
+                var srDates = srIds.Count > 0
+                    ? await _dbContext.SalesReturns.AsNoTracking()
+                        .Where(x => srIds.Contains(x.Id))
+                        .ToDictionaryAsync(x => x.Id, x => x.ReturnDate, cancellationToken)
+                    : new Dictionary<Guid, DateOnly>();
+
+                DateOnly ResolveMovementDate(
+                    Guid? obBatchId,
+                    Guid? piId,
+                    Guid? prId,
+                    Guid? siId,
+                    Guid? srId,
+                    DateTimeOffset occurredAtUtc)
+                {
+                    if (obBatchId.HasValue && obJeDates.TryGetValue(obBatchId.Value, out var obDate)) return obDate;
+                    if (piId.HasValue && piDates.TryGetValue(piId.Value, out var piDate)) return piDate;
+                    if (prId.HasValue && prDates.TryGetValue(prId.Value, out var prDate)) return prDate;
+                    if (siId.HasValue && siDates.TryGetValue(siId.Value, out var siDate)) return siDate;
+                    if (srId.HasValue && srDates.TryGetValue(srId.Value, out var srDate)) return srDate;
+                    return DateOnly.FromDateTime(occurredAtUtc.UtcDateTime);
+                }
+
+                var hasLaterMovements = allMovements.Any(m =>
+                    ResolveMovementDate(m.OpeningBalanceBatchId, m.PurchaseInvoiceId, m.PurchaseReturnId, m.SalesInvoiceId, m.SalesReturnId, m.OccurredAtUtc) > asOfDate);
 
                 decimal subBal;
                 var isAvailable = true;
@@ -2383,8 +2720,11 @@ internal sealed class AccountingStore : IAccountingStore
                 }
                 else
                 {
-                    var hasUncostedMovements = await _dbContext.StockMovements.AsNoTracking()
-                        .AnyAsync(m => m.OccurredAtUtc < asOfEndExclusiveUtc && m.TotalCost == null, cancellationToken);
+                    var movementsUpToDate = allMovements
+                        .Where(m => ResolveMovementDate(m.OpeningBalanceBatchId, m.PurchaseInvoiceId, m.PurchaseReturnId, m.SalesInvoiceId, m.SalesReturnId, m.OccurredAtUtc) <= asOfDate)
+                        .ToList();
+
+                    var hasUncostedMovements = movementsUpToDate.Any(m => m.TotalCost == null);
 
                     if (hasUncostedMovements)
                     {
@@ -2394,14 +2734,12 @@ internal sealed class AccountingStore : IAccountingStore
                     }
                     else
                     {
-                        var movementTotals = await _dbContext.StockMovements.AsNoTracking()
-                            .Where(m => m.OccurredAtUtc < asOfEndExclusiveUtc)
-                            .GroupBy(m => m.Direction)
-                            .Select(g => new { Direction = g.Key, Total = g.Sum(m => m.TotalCost ?? 0m) })
-                            .ToListAsync(cancellationToken);
-
-                        var increases = movementTotals.FirstOrDefault(x => x.Direction == StockMovementDirection.Increase)?.Total ?? 0m;
-                        var decreases = movementTotals.FirstOrDefault(x => x.Direction == StockMovementDirection.Decrease)?.Total ?? 0m;
+                        var increases = movementsUpToDate
+                            .Where(m => m.Direction == StockMovementDirection.Increase)
+                            .Sum(m => m.TotalCost ?? 0m);
+                        var decreases = movementsUpToDate
+                            .Where(m => m.Direction == StockMovementDirection.Decrease)
+                            .Sum(m => m.TotalCost ?? 0m);
                         subBal = MoneyValidation.Round2(increases - decreases);
                     }
                 }
@@ -2501,6 +2839,26 @@ internal sealed class AccountingStore : IAccountingStore
     /// - GeneralLedger summary uses the balanced posted journal's TotalDebit (never summing |Dr|+|Cr|).
     /// - Subledger rows (Customer/Supplier/Inventory) keep their individual single-sided amount.
     /// </summary>
+    /// <summary>
+    /// Derives a deterministic SourceDocumentId for an opening balance posting batch so duplicate
+    /// submissions for the exact same cutover date and entity set hit AccountingPostingEngine idempotency.
+    /// </summary>
+    internal static Guid ComputeDeterministicOpeningBalanceDocumentId(
+        DateOnly cutoverDate,
+        bool hasGlLine,
+        IReadOnlyList<AccountingOpeningBalanceLineInput> lines)
+    {
+        var keys = lines
+            .Where(l => l.SubledgerType != OpeningBalanceSubledgerType.GeneralLedger && l.ReferenceEntityId.HasValue)
+            .Select(l => $"{(int)l.SubledgerType}:{l.ReferenceEntityId!.Value:N}")
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(k => k, StringComparer.Ordinal);
+
+        var canonical = $"OB:{cutoverDate:yyyyMMdd}:GL={(hasGlLine ? 1 : 0)}:{string.Join("|", keys)}";
+        var hash = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(canonical));
+        return new Guid(hash.AsSpan(0, 16));
+    }
+
     internal static OpeningBalanceSummaryAmounts ComputeOpeningBalanceSummaryAmounts(
         IReadOnlyList<AccountingOpeningBalanceLineInput> lines,
         decimal postedJournalTotalDebit)
@@ -2684,6 +3042,22 @@ internal sealed class AccountingStore : IAccountingStore
                 "AccountTypeMismatch",
                 nameof(RemapAccountInput.AccountId),
                 $"Mapping '{normalizedMappingKey}' requires account type {expectedType.Value}, not {actualAccountType}.");
+        }
+
+        return null;
+    }
+
+    internal static AccountingError? ValidateMappingNormalBalance(
+        string normalizedMappingKey,
+        NormalBalance actualNormalBalance)
+    {
+        var expectedNormal = AccountingSeedProvisioner.GetExpectedNormalBalanceForMappingKey(normalizedMappingKey);
+        if (expectedNormal.HasValue && actualNormalBalance != expectedNormal.Value)
+        {
+            return new AccountingError(
+                "AccountNormalBalanceMismatch",
+                nameof(RemapAccountInput.AccountId),
+                $"Mapping '{normalizedMappingKey}' requires normal balance {expectedNormal.Value}, not {actualNormalBalance}.");
         }
 
         return null;

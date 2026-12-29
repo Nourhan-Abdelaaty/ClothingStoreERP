@@ -178,7 +178,10 @@ public sealed class JournalEntryDetailsViewModel
     public bool CanEditOrPost =>
         Entry.EntryType == JournalEntryType.Manual && Entry.Status == JournalEntryStatus.Draft;
     public bool CanReverse =>
-        Entry.Status == JournalEntryStatus.Posted && !Entry.IsReversal && !Entry.ReversedByJournalEntryId.HasValue;
+        Entry.EntryType == JournalEntryType.Manual
+        && Entry.Status == JournalEntryStatus.Posted
+        && !Entry.IsReversal
+        && !Entry.ReversedByJournalEntryId.HasValue;
 }
 
 // --- 5. Account Ledger ---

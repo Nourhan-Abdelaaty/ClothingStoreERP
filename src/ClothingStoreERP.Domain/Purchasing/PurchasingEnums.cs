@@ -38,7 +38,8 @@ public enum SupplierCreditEntryType
 {
     ReturnOverpaymentCredit = 1,
     InvoiceSettlement = 2,
-    RefundPayout = 3
+    RefundPayout = 3,
+    OpeningBalance = 4
 }
 
 public enum SupplierCreditDirection

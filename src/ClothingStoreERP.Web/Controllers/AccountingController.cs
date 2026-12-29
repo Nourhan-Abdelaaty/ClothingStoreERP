@@ -550,7 +550,11 @@ public sealed class AccountingController : Controller
 
         if (!ModelState.IsValid)
         {
-            TempData["Error"] = _localizer["Accounting_Error_ReversalReasonRequired"].Value;
+            var firstError = ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .FirstOrDefault(m => !string.IsNullOrWhiteSpace(m));
+            TempData["Error"] = firstError ?? _localizer["Accounting_Error_ReversalReasonRequired"].Value;
             return RedirectToAction(nameof(JournalEntryDetails), new { id = model.OriginalJournalEntryId });
         }
 
@@ -908,7 +912,11 @@ public sealed class AccountingController : Controller
 
         if (!ModelState.IsValid)
         {
-            TempData["Error"] = _localizer["Accounting_Error_ReopenReasonRequired"].Value;
+            var firstError = ModelState.Values
+                .SelectMany(v => v.Errors)
+                .Select(e => e.ErrorMessage)
+                .FirstOrDefault(m => !string.IsNullOrWhiteSpace(m));
+            TempData["Error"] = firstError ?? _localizer["Accounting_Error_ReopenReasonRequired"].Value;
             return RedirectToAction(nameof(Periods), new { fiscalYear = model.FiscalYear > 0 ? (int?)model.FiscalYear : null, auditPeriodId = model.PeriodId });
         }
 
@@ -969,6 +977,12 @@ public sealed class AccountingController : Controller
     {
         ArgumentNullException.ThrowIfNull(model);
         model.Lines ??= [];
+
+        if (!ModelState.IsValid)
+        {
+            await PopulateOpeningBalancesViewModelAsync(model, cancellationToken);
+            return View(nameof(OpeningBalances), model);
+        }
 
         var activeLines = model.Lines
             .Where(l => (l.AccountId.HasValue && l.AccountId.Value != Guid.Empty)

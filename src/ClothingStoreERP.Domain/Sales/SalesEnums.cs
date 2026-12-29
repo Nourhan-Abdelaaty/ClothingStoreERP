@@ -49,7 +49,8 @@ public enum CustomerCreditEntryType
     ReturnCredit = 1,
     ExchangeCredit = 2,
     PaymentUsage = 3,
-    PaymentVoidReversal = 4
+    PaymentVoidReversal = 4,
+    OpeningBalance = 5
 }
 
 public enum CustomerCreditDirection
