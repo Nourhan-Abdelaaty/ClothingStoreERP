@@ -528,6 +528,54 @@
   <data name="Catalog_Units_CancelButton" xml:space="preserve">
     <value>إلغاء</value>
   </data>
+  <data name="Catalog_UnitNameRequired" xml:space="preserve">
+    <value>اسم الوحدة مطلوب.</value>
+  </data>
+  <data name="Catalog_MaxLength20" xml:space="preserve">
+    <value>يجب ألا يتجاوز هذا الحقل 20 حرفًا.</value>
+  </data>
+  <data name="Catalog_Units_Subtitle" xml:space="preserve">
+    <value>إدارة وحدات القياس المستخدمة في المنتجات والمبيعات والمشتريات.</value>
+  </data>
+  <data name="Catalog_Units_CreateSubtitle" xml:space="preserve">
+    <value>أضف وحدة قياس جديدة لتصبح متاحة لمتغيرات المنتجات والفواتير.</value>
+  </data>
+  <data name="Catalog_Units_EditSubtitle" xml:space="preserve">
+    <value>حدّث بيانات وحدة القياس مع الحفاظ على تفرد اسمها في الكتالوج.</value>
+  </data>
+  <data name="Catalog_Units_DetailsSection" xml:space="preserve">
+    <value>تفاصيل الوحدة</value>
+  </data>
+  <data name="Catalog_Units_NameHint" xml:space="preserve">
+    <value>يجب أن يكون اسم الوحدة فريدًا على مستوى الكتالوج بالكامل.</value>
+  </data>
+  <data name="Catalog_Units_SymbolHint" xml:space="preserve">
+    <value>اختصار اختياري يظهر بجانب الكميات (مثل: ق، كرت، كجم).</value>
+  </data>
+  <data name="Catalog_Units_AllowFractionsHint" xml:space="preserve">
+    <value>فعّل هذا الخيار للوحدات التي تقبل الكميات العشرية مثل المتر أو الكيلوجرام.</value>
+  </data>
+  <data name="Catalog_Units_StatTotal" xml:space="preserve">
+    <value>إجمالي الوحدات</value>
+  </data>
+  <data name="Catalog_Units_StatActive" xml:space="preserve">
+    <value>الوحدات النشطة</value>
+  </data>
+  <data name="Catalog_Units_StatInactive" xml:space="preserve">
+    <value>الوحدات غير النشطة</value>
+  </data>
+  <data name="Catalog_Units_FilterPlaceholder" xml:space="preserve">
+    <value>ابحث عن وحدة بالاسم أو الرمز...</value>
+  </data>
+  <data name="Catalog_Units_ListSubtitle" xml:space="preserve">
+    <value>لا يمكن حذف الوحدات المرتبطة بمنتجات أو فواتير، ولكن يمكن تعطيلها.</value>
+  </data>
+  <data name="Catalog_Units_EmptyBody" xml:space="preserve">
+    <value>أضف أول وحدة قياس (مثل: قطعة، كرتونة، أو كيلو) لتتمكن من ربطها بالمنتجات.</value>
+  </data>
+  <data name="Catalog_Units_DeleteConfirmMessage" xml:space="preserve">
+    <value>هل أنت متأكد من حذف الوحدة "{0}"؟ لا يمكن التراجع عن هذه العملية، ويُسمح بالحذف فقط للوحدات غير المرتبطة بمنتجات أو فواتير.</value>
+  </data>
   <data name="Catalog_BaseUnitLabel" xml:space="preserve">
     <value>الوحدة الأساسية للمنتج</value>
   </data>

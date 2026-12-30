@@ -528,6 +528,54 @@
   <data name="Catalog_Units_CancelButton" xml:space="preserve">
     <value>Cancel</value>
   </data>
+  <data name="Catalog_UnitNameRequired" xml:space="preserve">
+    <value>Unit name is required.</value>
+  </data>
+  <data name="Catalog_MaxLength20" xml:space="preserve">
+    <value>This field must not exceed 20 characters.</value>
+  </data>
+  <data name="Catalog_Units_Subtitle" xml:space="preserve">
+    <value>Manage units of measure used for products, sales, and purchasing across your catalog.</value>
+  </data>
+  <data name="Catalog_Units_CreateSubtitle" xml:space="preserve">
+    <value>Add a new unit of measure to make it available for product variants and transactions.</value>
+  </data>
+  <data name="Catalog_Units_EditSubtitle" xml:space="preserve">
+    <value>Update unit details while keeping its name unique across the catalog.</value>
+  </data>
+  <data name="Catalog_Units_DetailsSection" xml:space="preserve">
+    <value>Unit details</value>
+  </data>
+  <data name="Catalog_Units_NameHint" xml:space="preserve">
+    <value>Unit names must be unique across the entire catalog.</value>
+  </data>
+  <data name="Catalog_Units_SymbolHint" xml:space="preserve">
+    <value>Optional short abbreviation shown next to quantities (e.g. pcs, ctn, kg).</value>
+  </data>
+  <data name="Catalog_Units_AllowFractionsHint" xml:space="preserve">
+    <value>Enable this for units sold in decimal quantities such as meters or kilograms.</value>
+  </data>
+  <data name="Catalog_Units_StatTotal" xml:space="preserve">
+    <value>Total units</value>
+  </data>
+  <data name="Catalog_Units_StatActive" xml:space="preserve">
+    <value>Active units</value>
+  </data>
+  <data name="Catalog_Units_StatInactive" xml:space="preserve">
+    <value>Inactive units</value>
+  </data>
+  <data name="Catalog_Units_FilterPlaceholder" xml:space="preserve">
+    <value>Filter units by name or symbol...</value>
+  </data>
+  <data name="Catalog_Units_ListSubtitle" xml:space="preserve">
+    <value>Units linked to products or transactions cannot be deleted, but can be deactivated.</value>
+  </data>
+  <data name="Catalog_Units_EmptyBody" xml:space="preserve">
+    <value>Add your first unit of measure (such as Piece, Box, or Kg) before assigning units to products.</value>
+  </data>
+  <data name="Catalog_Units_DeleteConfirmMessage" xml:space="preserve">
+    <value>Are you sure you want to delete the unit "{0}"? This action cannot be undone and is only allowed for units not linked to products or transactions.</value>
+  </data>
   <data name="Catalog_BaseUnitLabel" xml:space="preserve">
     <value>Base Unit of Measure</value>
   </data>

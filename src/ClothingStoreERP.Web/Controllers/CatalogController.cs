@@ -62,6 +62,22 @@ public sealed class CatalogController : Controller
         ["name"] = nameof(EditBrandViewModel.Name)
     };
 
+    private static readonly IReadOnlyDictionary<string, string> UnitFieldMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Name"] = nameof(UnitOfMeasureListViewModel.NewName),
+        ["name"] = nameof(UnitOfMeasureListViewModel.NewName),
+        ["Symbol"] = nameof(UnitOfMeasureListViewModel.NewSymbol),
+        ["symbol"] = nameof(UnitOfMeasureListViewModel.NewSymbol)
+    };
+
+    private static readonly IReadOnlyDictionary<string, string> EditUnitFieldMap = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Name"] = nameof(EditUnitOfMeasureViewModel.Name),
+        ["name"] = nameof(EditUnitOfMeasureViewModel.Name),
+        ["Symbol"] = nameof(EditUnitOfMeasureViewModel.Symbol),
+        ["symbol"] = nameof(EditUnitOfMeasureViewModel.Symbol)
+    };
+
     private static readonly IReadOnlyDictionary<string, string> EmptyFieldMap = new Dictionary<string, string>();
 
     private readonly ICatalogUseCases _catalog;
@@ -986,6 +1002,13 @@ public sealed class CatalogController : Controller
         return View(model);
     }
 
+    [HttpGet]
+    [HasScreenPermission(ScreenPermissions.CatalogUnits)]
+    public IActionResult CreateUnit()
+    {
+        return View(new UnitOfMeasureListViewModel());
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     [HasScreenPermission(ScreenPermissions.CatalogUnits)]
@@ -994,26 +1017,22 @@ public sealed class CatalogController : Controller
         ArgumentNullException.ThrowIfNull(model);
         if (!ModelState.IsValid)
         {
-            var list = await _catalog.ListUnitsOfMeasureAsync(includeInactive: true, cancellationToken);
-            model.Units = list.Outcome == CatalogOutcome.Succeeded ? (list.Value ?? []) : [];
-            return View("Units", model);
+            return View(nameof(CreateUnit), model);
         }
 
         var result = await _catalog.CreateUnitOfMeasureAsync(new CreateUnitOfMeasureInput(
             model.NewName,
-            model.NewSymbol,
+            NormalizeOptional(model.NewSymbol),
             model.NewAllowFractions), cancellationToken);
 
-        if (result.Outcome != CatalogOutcome.Succeeded)
-        {
-            TempData["Error"] = LocalizeFirstError(result.Errors);
-        }
-        else
+        if (result.Outcome == CatalogOutcome.Succeeded)
         {
             TempData["Success"] = _localizer["Catalog_Units_CreatedSuccess"].Value;
+            return RedirectToAction(nameof(Units));
         }
 
-        return RedirectToAction(nameof(Units));
+        AddUnitErrors(result.Errors, UnitFieldMap);
+        return View(nameof(CreateUnit), model);
     }
 
     [HttpPost]
@@ -1027,7 +1046,7 @@ public sealed class CatalogController : Controller
 
         if (result.Outcome != CatalogOutcome.Succeeded)
         {
-            TempData["Error"] = result.Errors?.FirstOrDefault()?.Message ?? LocalizeFirstError(result.Errors);
+            TempData["Error"] = LocalizeFirstError(result.Errors);
         }
 
         return RedirectToAction(nameof(Units));
@@ -1067,7 +1086,7 @@ public sealed class CatalogController : Controller
         var result = await _catalog.UpdateUnitOfMeasureAsync(new UpdateUnitOfMeasureInput(
             model.UnitOfMeasureId,
             model.Name,
-            model.Symbol,
+            NormalizeOptional(model.Symbol),
             model.AllowFractions), cancellationToken);
 
         if (result.Outcome == CatalogOutcome.NotFound)
@@ -1077,7 +1096,7 @@ public sealed class CatalogController : Controller
 
         if (result.Outcome != CatalogOutcome.Succeeded)
         {
-            TempData["Error"] = LocalizeFirstError(result.Errors);
+            AddUnitErrors(result.Errors, EditUnitFieldMap);
             return View(model);
         }
 
@@ -1102,7 +1121,7 @@ public sealed class CatalogController : Controller
         }
         else if (result.Outcome != CatalogOutcome.Succeeded)
         {
-            TempData["Error"] = result.Errors?.FirstOrDefault()?.Message ?? LocalizeFirstError(result.Errors);
+            TempData["Error"] = LocalizeFirstError(result.Errors);
         }
         else
         {
@@ -1110,6 +1129,26 @@ public sealed class CatalogController : Controller
         }
 
         return RedirectToAction(nameof(Units));
+    }
+
+    private void AddUnitErrors(
+        IReadOnlyList<CatalogError>? errors,
+        IReadOnlyDictionary<string, string> fieldMap)
+    {
+        if (errors is null || errors.Count == 0)
+        {
+            ModelState.AddModelError(string.Empty, _localizer["Catalog_OperationFailed"].Value);
+            return;
+        }
+
+        foreach (var error in errors)
+        {
+            var key = ResolveFieldKey(error.Field, string.Empty, [fieldMap]);
+            var message = error.Code == "Required" && string.Equals(error.Field, "Name", StringComparison.OrdinalIgnoreCase)
+                ? _localizer["Catalog_UnitNameRequired"].Value
+                : LocalizeError(error);
+            ModelState.AddModelError(key, message);
+        }
     }
 
     [HttpGet]

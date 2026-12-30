@@ -276,11 +276,11 @@ public sealed class UnitOfMeasureListViewModel
     public IReadOnlyList<UnitOfMeasureResult> Units { get; set; } = [];
     public bool IncludeInactive { get; set; } = true;
 
-    [Required]
-    [StringLength(100)]
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_UnitNameRequired))]
+    [StringLength(100, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength100))]
     public string NewName { get; set; } = string.Empty;
 
-    [StringLength(20)]
+    [StringLength(20, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength20))]
     public string? NewSymbol { get; set; }
 
     public bool NewAllowFractions { get; set; }
@@ -290,11 +290,11 @@ public sealed class EditUnitOfMeasureViewModel
 {
     public Guid UnitOfMeasureId { get; set; }
 
-    [Required]
-    [StringLength(100)]
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_UnitNameRequired))]
+    [StringLength(100, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength100))]
     public string Name { get; set; } = string.Empty;
 
-    [StringLength(20)]
+    [StringLength(20, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength20))]
     public string? Symbol { get; set; }
 
     public bool AllowFractions { get; set; }

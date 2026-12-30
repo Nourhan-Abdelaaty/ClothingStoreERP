@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Globalization;
 using ClothingStoreERP.Web.Models;
 
 namespace ClothingStoreERP.UnitTests.Catalog;
@@ -123,6 +124,73 @@ public sealed class CatalogViewModelTests
 
         var valid = Validate(new EditBrandViewModel { BrandId = Guid.NewGuid(), Name = "Example  Brand" });
         Assert.Empty(valid);
+    }
+
+    [Fact]
+    public void UnitCreateAndEditFormsRequireNameAndRejectOverlongFields()
+    {
+        var createMissing = Validate(new UnitOfMeasureListViewModel());
+        Assert.Contains(createMissing, result => result.MemberNames.Contains(nameof(UnitOfMeasureListViewModel.NewName)));
+
+        var createOverlong = Validate(new UnitOfMeasureListViewModel
+        {
+            NewName = new string('U', 101),
+            NewSymbol = new string('S', 21)
+        });
+        Assert.Contains(createOverlong, result => result.MemberNames.Contains(nameof(UnitOfMeasureListViewModel.NewName)));
+        Assert.Contains(createOverlong, result => result.MemberNames.Contains(nameof(UnitOfMeasureListViewModel.NewSymbol)));
+
+        var editMissing = Validate(new EditUnitOfMeasureViewModel { UnitOfMeasureId = Guid.NewGuid(), Name = string.Empty });
+        Assert.Contains(editMissing, result => result.MemberNames.Contains(nameof(EditUnitOfMeasureViewModel.Name)));
+
+        var editOverlong = Validate(new EditUnitOfMeasureViewModel
+        {
+            UnitOfMeasureId = Guid.NewGuid(),
+            Name = new string('U', 101),
+            Symbol = new string('S', 21)
+        });
+        Assert.Contains(editOverlong, result => result.MemberNames.Contains(nameof(EditUnitOfMeasureViewModel.Name)));
+        Assert.Contains(editOverlong, result => result.MemberNames.Contains(nameof(EditUnitOfMeasureViewModel.Symbol)));
+
+        var editValid = Validate(new EditUnitOfMeasureViewModel
+        {
+            UnitOfMeasureId = Guid.NewGuid(),
+            Name = "Piece",
+            Symbol = "pcs",
+            AllowFractions = false
+        });
+        Assert.Empty(editValid);
+    }
+
+    [Fact]
+    public void UnitNameRequiredMessageIsLocalizedInArabicAndEnglish()
+    {
+        var previousCulture = CultureInfo.CurrentCulture;
+        var previousUICulture = CultureInfo.CurrentUICulture;
+
+        try
+        {
+            var arabic = CultureInfo.GetCultureInfo("ar-EG");
+            CultureInfo.CurrentCulture = arabic;
+            CultureInfo.CurrentUICulture = arabic;
+            var arabicError = Assert.Single(
+                Validate(new UnitOfMeasureListViewModel()),
+                result => result.MemberNames.Contains(nameof(UnitOfMeasureListViewModel.NewName)));
+            Assert.Equal("اسم الوحدة مطلوب.", arabicError.ErrorMessage);
+
+            var english = CultureInfo.GetCultureInfo("en-US");
+            CultureInfo.CurrentCulture = english;
+            CultureInfo.CurrentUICulture = english;
+            var englishError = Assert.Single(
+                Validate(new EditUnitOfMeasureViewModel()),
+                result => result.MemberNames.Contains(nameof(EditUnitOfMeasureViewModel.Name)));
+            Assert.Equal("Unit name is required.", englishError.ErrorMessage);
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = previousCulture;
+            CultureInfo.CurrentUICulture = previousUICulture;
+        }
     }
 
     [Fact]
