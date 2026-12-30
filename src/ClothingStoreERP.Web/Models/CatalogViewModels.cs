@@ -1,11 +1,14 @@
 using System.ComponentModel.DataAnnotations;
 using ClothingStoreERP.Application.Catalog;
 using ClothingStoreERP.Web.Resources;
+using Microsoft.AspNetCore.Http;
 
 namespace ClothingStoreERP.Web.Models;
 
 public sealed class CatalogSearchViewModel
 {
+    public const int DefaultPageSize = 20;
+
     public string? Name { get; set; }
 
     public string? Description { get; set; }
@@ -23,6 +26,18 @@ public sealed class CatalogSearchViewModel
     public Guid? BrandId { get; set; }
 
     public bool IncludeInactive { get; set; }
+
+    public int PageNumber { get; set; } = 1;
+
+    public int PageSize { get; set; } = DefaultPageSize;
+
+    public int TotalCount { get; set; }
+
+    public int ActiveProductsCount { get; set; }
+
+    public int InactiveProductsCount { get; set; }
+
+    public int TotalVariantsCount { get; set; }
 
     public IReadOnlyList<CatalogProductResult> Results { get; set; } = [];
 
@@ -58,7 +73,11 @@ public sealed class InitialVariantInputViewModel
     public string? Sku { get; set; }
 
     [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_PriceRequired))]
+    [Range(0, 999999999999.99, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_PriceNonNegative))]
     public decimal? SellingPrice { get; set; }
+
+    [Range(0, 999999999999.99, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_PriceNonNegative))]
+    public decimal? DefaultPurchasePrice { get; set; }
 
     [StringLength(200, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength200))]
     public string? Barcode { get; set; }
@@ -71,6 +90,8 @@ public sealed class InitialVariantInputViewModel
 
     [StringLength(100, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength100))]
     public string? Color { get; set; }
+
+    public IFormFile? ImageFile { get; set; }
 }
 
 public sealed class CreateProductViewModel
@@ -86,11 +107,17 @@ public sealed class CreateProductViewModel
 
     public Guid? BrandId { get; set; }
 
+    public IFormFile? ImageFile { get; set; }
+
     [StringLength(200, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength200))]
     public string? InitialSku { get; set; }
 
     [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_PriceRequired))]
+    [Range(0, 999999999999.99, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_PriceNonNegative))]
     public decimal? InitialSellingPrice { get; set; }
+
+    [Range(0, 999999999999.99, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_PriceNonNegative))]
+    public decimal? InitialDefaultPurchasePrice { get; set; }
 
     [StringLength(200, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength200))]
     public string? InitialBarcode { get; set; }
@@ -100,6 +127,8 @@ public sealed class CreateProductViewModel
 
     [StringLength(100, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength100))]
     public string? InitialColor { get; set; }
+
+    public IFormFile? InitialImageFile { get; set; }
 
     public List<InitialVariantInputViewModel> AdditionalVariants { get; set; } = [];
 
@@ -130,6 +159,12 @@ public sealed class EditProductViewModel
 
     public bool IsActive { get; set; }
 
+    public string? CurrentImagePath { get; set; }
+
+    public IFormFile? ImageFile { get; set; }
+
+    public bool RemoveImage { get; set; }
+
     public IReadOnlyList<CatalogCategoryResult> Categories { get; set; } = [];
 
     public IReadOnlyList<CatalogBrandResult> Brands { get; set; } = [];
@@ -141,11 +176,17 @@ public sealed class AddVariantViewModel
 
     public string ProductName { get; set; } = string.Empty;
 
+    public string? ProductImagePath { get; set; }
+
     [StringLength(200, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength200))]
     public string? Sku { get; set; }
 
     [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_PriceRequired))]
+    [Range(0, 999999999999.99, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_PriceNonNegative))]
     public decimal? SellingPrice { get; set; }
+
+    [Range(0, 999999999999.99, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_PriceNonNegative))]
+    public decimal? DefaultPurchasePrice { get; set; }
 
     [StringLength(200, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength200))]
     public string? Barcode { get; set; }
@@ -160,6 +201,8 @@ public sealed class AddVariantViewModel
 
     [StringLength(100, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength100))]
     public string? Color { get; set; }
+
+    public IFormFile? ImageFile { get; set; }
 }
 
 public sealed class EditVariantViewModel
@@ -173,7 +216,11 @@ public sealed class EditVariantViewModel
     public string Sku { get; set; } = string.Empty;
 
     [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_PriceRequired))]
+    [Range(0, 999999999999.99, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_PriceNonNegative))]
     public decimal? SellingPrice { get; set; }
+
+    [Range(0, 999999999999.99, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_PriceNonNegative))]
+    public decimal? DefaultPurchasePrice { get; set; }
 
     [StringLength(200, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength200))]
     public string? Barcode { get; set; }
@@ -183,6 +230,14 @@ public sealed class EditVariantViewModel
 
     [StringLength(100, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Catalog_MaxLength100))]
     public string? Color { get; set; }
+
+    public string? CurrentImagePath { get; set; }
+
+    public string? ProductImagePath { get; set; }
+
+    public IFormFile? ImageFile { get; set; }
+
+    public bool RemoveImage { get; set; }
 
     public bool IsActive { get; set; }
 }
@@ -326,4 +381,16 @@ public sealed class VariantUnitsViewModel
     public bool NewIsBaseUnit { get; set; }
     public bool NewIsDefaultSalesUnit { get; set; }
     public bool NewIsDefaultPurchaseUnit { get; set; }
+}
+
+public sealed class EditVariantUnitViewModel
+{
+    public Guid ProductId { get; set; }
+    public Guid ProductVariantId { get; set; }
+    public Guid VariantUnitId { get; set; }
+    public decimal ConversionFactor { get; set; }
+    public decimal SellingPrice { get; set; }
+    public string? Barcode { get; set; }
+    public bool IsDefaultSalesUnit { get; set; }
+    public bool IsDefaultPurchaseUnit { get; set; }
 }

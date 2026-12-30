@@ -495,8 +495,12 @@ internal sealed class CatalogStore : ICatalogStore
                             variant.Barcode,
                             variant.Size,
                             variant.Color,
-                            variant.IsActive))
-                        .ToList()))
+                            variant.IsActive,
+                            variant.DefaultPurchasePrice,
+                            variant.ImagePath))
+                        .ToList(),
+                    null,
+                    candidate.ImagePath))
                 .SingleOrDefaultAsync(cancellationToken);
 
             if (product is null)
@@ -506,9 +510,35 @@ internal sealed class CatalogStore : ICatalogStore
 
             var categoryNodes = await CategoryHierarchyQueries.LoadActiveNodesAsync(_dbContext, cancellationToken);
             var pathLookup = CategoryHierarchy.BuildPathLookup(categoryNodes);
+            var stockByVariant = await LoadStockSummaryByVariantIdsAsync(
+                product.Variants.Select(v => v.Id).ToList(),
+                cancellationToken);
+
+            var enrichedVariants = product.Variants
+                .Select(v =>
+                {
+                    if (stockByVariant.TryGetValue(v.Id, out var stock))
+                    {
+                        return v with
+                        {
+                            QuantityOnHand = stock.Quantity,
+                            CurrentUnitCost = stock.CurrentUnitCost
+                        };
+                    }
+
+                    return v with
+                    {
+                        QuantityOnHand = 0m,
+                        CurrentUnitCost = null
+                    };
+                })
+                .ToList();
+
             var enriched = product with
             {
-                CategoryPath = pathLookup.GetValueOrDefault(product.CategoryId, product.CategoryName)
+                CategoryPath = pathLookup.GetValueOrDefault(product.CategoryId, product.CategoryName),
+                Variants = enrichedVariants,
+                TotalQuantityOnHand = enrichedVariants.Sum(v => v.QuantityOnHand ?? 0m)
             };
 
             return CatalogResult<CatalogProductResult>.Success(enriched);
@@ -542,12 +572,19 @@ internal sealed class CatalogStore : ICatalogStore
                     candidate.Barcode,
                     candidate.Size,
                     candidate.Color,
-                    candidate.IsActive))
+                    candidate.IsActive,
+                    candidate.DefaultPurchasePrice,
+                    candidate.ImagePath,
+                    candidate.Product.ImagePath))
                 .SingleOrDefaultAsync(cancellationToken);
 
             if (variant is not null)
             {
-                return CatalogResult<CatalogVariantDetailResult>.Success(variant);
+                var stockByVariant = await LoadStockSummaryByVariantIdsAsync([variant.Id], cancellationToken);
+                var enriched = stockByVariant.TryGetValue(variant.Id, out var stock)
+                    ? variant with { QuantityOnHand = stock.Quantity, CurrentUnitCost = stock.CurrentUnitCost }
+                    : variant with { QuantityOnHand = 0m, CurrentUnitCost = null };
+                return CatalogResult<CatalogVariantDetailResult>.Success(enriched);
             }
 
             var productExists = await _dbContext.Products
@@ -853,101 +890,15 @@ internal sealed class CatalogStore : ICatalogStore
 
         try
         {
-            var includeInactive = criteria.IncludeInactive;
-            var hasName = !string.IsNullOrWhiteSpace(criteria.Name);
-            var nameFilter = criteria.Name;
-            var hasDescription = !string.IsNullOrWhiteSpace(criteria.Description);
-            var descriptionFilter = criteria.Description;
-            var hasSize = !string.IsNullOrWhiteSpace(criteria.Size);
-            var sizeFilter = criteria.Size;
-            var hasColor = !string.IsNullOrWhiteSpace(criteria.Color);
-            var colorFilter = criteria.Color;
-            var hasSku = !string.IsNullOrWhiteSpace(criteria.Sku);
-            var skuNormalized = hasSku ? criteria.Sku!.Trim().ToUpperInvariant() : null;
-            var hasBarcode = !string.IsNullOrWhiteSpace(criteria.Barcode);
-            var barcodeFilter = criteria.Barcode;
-            var hasVariantFilter = hasSize || hasColor || hasSku || hasBarcode;
+            var (query, includeInactive, hasSize, sizeFilter, hasColor, colorFilter, hasSku, skuNormalized, hasBarcode, barcodeFilter, categoryPaths) =
+                await BuildSearchQueryAsync(criteria, cancellationToken);
 
-            IQueryable<Product> query = _dbContext.Products.AsNoTracking();
+            var results = await ProjectProductsAsync(
+                query.OrderBy(product => product.Name).ThenBy(product => product.Id),
+                includeInactive, hasSize, sizeFilter, hasColor, colorFilter, hasSku, skuNormalized, hasBarcode, barcodeFilter,
+                cancellationToken);
 
-            if (!includeInactive)
-            {
-                query = query.Where(product => product.IsActive);
-            }
-
-            if (hasName)
-            {
-                query = query.Where(product => product.Name.Contains(nameFilter!));
-            }
-
-            if (hasDescription)
-            {
-                query = query.Where(product => product.Description != null && product.Description.Contains(descriptionFilter!));
-            }
-
-            var categoryNodes = await CategoryHierarchyQueries.LoadActiveNodesAsync(_dbContext, cancellationToken);
-            var categoryPaths = CategoryHierarchy.BuildPathLookup(categoryNodes);
-
-            if (criteria.CategoryId.HasValue)
-            {
-                var expandedCategoryIds = CategoryHierarchy.ExpandWithDescendants(categoryNodes, [criteria.CategoryId.Value]);
-                query = query.Where(product => expandedCategoryIds.Contains(EF.Property<Guid>(product, CatalogModelConstants.CategoryIdProperty)));
-            }
-
-            if (criteria.BrandId.HasValue)
-            {
-                var brandId = criteria.BrandId.Value;
-                query = query.Where(product => EF.Property<Guid?>(product, CatalogModelConstants.BrandIdProperty) == brandId);
-            }
-
-            if (hasVariantFilter)
-            {
-                query = query.Where(product => product.Variants.Any(variant =>
-                    (includeInactive || variant.IsActive)
-                    && (!hasSize || (variant.Size != null && variant.Size.Contains(sizeFilter!)))
-                    && (!hasColor || (variant.Color != null && variant.Color.Contains(colorFilter!)))
-                    && (!hasSku || EF.Property<string>(variant, CatalogModelConstants.NormalizedSkuColumn) == skuNormalized)
-                    && (!hasBarcode || (variant.Barcode != null && variant.Barcode == barcodeFilter))));
-            }
-
-            var results = await query
-                .OrderBy(product => product.Name)
-                .ThenBy(product => product.Id)
-                .Select(product => new CatalogProductResult(
-                    product.Id,
-                    product.Name,
-                    product.Description,
-                    EF.Property<Guid>(product, CatalogModelConstants.CategoryIdProperty),
-                    product.Category.Name,
-                    EF.Property<Guid?>(product, CatalogModelConstants.BrandIdProperty),
-                    product.Brand != null ? product.Brand.Name : null,
-                    product.IsActive,
-                    product.Variants
-                        .Where(variant =>
-                            (includeInactive || variant.IsActive)
-                            && (!hasSize || (variant.Size != null && variant.Size.Contains(sizeFilter!)))
-                            && (!hasColor || (variant.Color != null && variant.Color.Contains(colorFilter!)))
-                            && (!hasSku || EF.Property<string>(variant, CatalogModelConstants.NormalizedSkuColumn) == skuNormalized)
-                            && (!hasBarcode || (variant.Barcode != null && variant.Barcode == barcodeFilter)))
-                        .OrderBy(variant => variant.Sku)
-                        .Select(variant => new CatalogVariantResult(
-                            variant.Id,
-                            variant.Sku,
-                            variant.SellingPrice,
-                            variant.Barcode,
-                            variant.Size,
-                            variant.Color,
-                            variant.IsActive))
-                        .ToList()))
-                .ToListAsync(cancellationToken);
-
-            var enrichedResults = results
-                .Select(product => product with
-                {
-                    CategoryPath = categoryPaths.GetValueOrDefault(product.CategoryId, product.CategoryName)
-                })
-                .ToList();
-
+            var enrichedResults = await EnrichProductsAsync(results, categoryPaths, cancellationToken);
             return CatalogResult<IReadOnlyList<CatalogProductResult>>.Success(enrichedResults);
         }
         catch (OperationCanceledException)
@@ -959,6 +910,249 @@ internal sealed class CatalogStore : ICatalogStore
             LogPersistenceFailure("Search", exception);
             return CatalogResult<IReadOnlyList<CatalogProductResult>>.Failure("CatalogSearchFailure");
         }
+    }
+
+    public async Task<CatalogResult<CatalogPagedSearchResult>> SearchPagedAsync(
+        CatalogSearchCriteria criteria,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(criteria);
+
+        try
+        {
+            var (query, includeInactive, hasSize, sizeFilter, hasColor, colorFilter, hasSku, skuNormalized, hasBarcode, barcodeFilter, categoryPaths) =
+                await BuildSearchQueryAsync(criteria, cancellationToken);
+
+            var totalCount = await query.CountAsync(cancellationToken);
+            var activeCount = await query.CountAsync(product => product.IsActive, cancellationToken);
+            var inactiveCount = totalCount - activeCount;
+            var totalVariantsCount = await query
+                .SelectMany(product => product.Variants)
+                .CountAsync(variant =>
+                    (includeInactive || variant.IsActive)
+                    && (!hasSize || (variant.Size != null && variant.Size.Contains(sizeFilter!)))
+                    && (!hasColor || (variant.Color != null && variant.Color.Contains(colorFilter!)))
+                    && (!hasSku || EF.Property<string>(variant, CatalogModelConstants.NormalizedSkuColumn) == skuNormalized)
+                    && (!hasBarcode
+                        || (variant.Barcode != null && variant.Barcode == barcodeFilter)
+                        || _dbContext.ProductVariantUnits.Any(vu => vu.ProductVariantId == variant.Id && vu.Barcode != null && vu.Barcode == barcodeFilter)),
+                    cancellationToken);
+
+            var safePageSize = Math.Clamp(pageSize <= 0 ? 20 : pageSize, 1, 100);
+            var safePageNumber = pageNumber < 1 ? 1 : pageNumber;
+            var skip = (safePageNumber - 1) * safePageSize;
+
+            var results = await ProjectProductsAsync(
+                query.OrderBy(product => product.Name).ThenBy(product => product.Id).Skip(skip).Take(safePageSize),
+                includeInactive, hasSize, sizeFilter, hasColor, colorFilter, hasSku, skuNormalized, hasBarcode, barcodeFilter,
+                cancellationToken);
+
+            var enrichedResults = await EnrichProductsAsync(results, categoryPaths, cancellationToken);
+
+            return CatalogResult<CatalogPagedSearchResult>.Success(new CatalogPagedSearchResult(
+                enrichedResults,
+                totalCount,
+                safePageNumber,
+                safePageSize,
+                activeCount,
+                inactiveCount,
+                totalVariantsCount));
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult<CatalogPagedSearchResult>(CatalogOutcome.Cancelled);
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure("SearchPaged", exception);
+            return CatalogResult<CatalogPagedSearchResult>.Failure("CatalogSearchFailure");
+        }
+    }
+
+    private async Task<(
+        IQueryable<Product> Query,
+        bool IncludeInactive,
+        bool HasSize,
+        string? SizeFilter,
+        bool HasColor,
+        string? ColorFilter,
+        bool HasSku,
+        string? SkuNormalized,
+        bool HasBarcode,
+        string? BarcodeFilter,
+        IReadOnlyDictionary<Guid, string> CategoryPaths)> BuildSearchQueryAsync(
+        CatalogSearchCriteria criteria,
+        CancellationToken cancellationToken)
+    {
+        var includeInactive = criteria.IncludeInactive;
+        var hasName = !string.IsNullOrWhiteSpace(criteria.Name);
+        var nameFilter = criteria.Name;
+        var hasDescription = !string.IsNullOrWhiteSpace(criteria.Description);
+        var descriptionFilter = criteria.Description;
+        var hasSize = !string.IsNullOrWhiteSpace(criteria.Size);
+        var sizeFilter = criteria.Size;
+        var hasColor = !string.IsNullOrWhiteSpace(criteria.Color);
+        var colorFilter = criteria.Color;
+        var hasSku = !string.IsNullOrWhiteSpace(criteria.Sku);
+        var skuNormalized = hasSku ? criteria.Sku!.Trim().ToUpperInvariant() : null;
+        var hasBarcode = !string.IsNullOrWhiteSpace(criteria.Barcode);
+        var barcodeFilter = hasBarcode ? criteria.Barcode!.Trim() : null;
+        var hasVariantFilter = hasSize || hasColor || hasSku || hasBarcode;
+
+        IQueryable<Product> query = _dbContext.Products.AsNoTracking();
+
+        if (!includeInactive)
+        {
+            query = query.Where(product => product.IsActive);
+        }
+
+        if (hasName)
+        {
+            query = query.Where(product => product.Name.Contains(nameFilter!));
+        }
+
+        if (hasDescription)
+        {
+            query = query.Where(product => product.Description != null && product.Description.Contains(descriptionFilter!));
+        }
+
+        var categoryNodes = await CategoryHierarchyQueries.LoadActiveNodesAsync(_dbContext, cancellationToken);
+        var categoryPaths = CategoryHierarchy.BuildPathLookup(categoryNodes);
+
+        if (criteria.CategoryId.HasValue)
+        {
+            var expandedCategoryIds = CategoryHierarchy.ExpandWithDescendants(categoryNodes, [criteria.CategoryId.Value]);
+            query = query.Where(product => expandedCategoryIds.Contains(EF.Property<Guid>(product, CatalogModelConstants.CategoryIdProperty)));
+        }
+
+        if (criteria.BrandId.HasValue)
+        {
+            var brandId = criteria.BrandId.Value;
+            query = query.Where(product => EF.Property<Guid?>(product, CatalogModelConstants.BrandIdProperty) == brandId);
+        }
+
+        if (hasVariantFilter)
+        {
+            query = query.Where(product => product.Variants.Any(variant =>
+                (includeInactive || variant.IsActive)
+                && (!hasSize || (variant.Size != null && variant.Size.Contains(sizeFilter!)))
+                && (!hasColor || (variant.Color != null && variant.Color.Contains(colorFilter!)))
+                && (!hasSku || EF.Property<string>(variant, CatalogModelConstants.NormalizedSkuColumn) == skuNormalized)
+                && (!hasBarcode
+                    || (variant.Barcode != null && variant.Barcode == barcodeFilter)
+                    || _dbContext.ProductVariantUnits.Any(vu => vu.ProductVariantId == variant.Id && vu.Barcode != null && vu.Barcode == barcodeFilter))));
+        }
+
+        return (query, includeInactive, hasSize, sizeFilter, hasColor, colorFilter, hasSku, skuNormalized, hasBarcode, barcodeFilter, categoryPaths);
+    }
+
+    private Task<List<CatalogProductResult>> ProjectProductsAsync(
+        IQueryable<Product> query,
+        bool includeInactive,
+        bool hasSize,
+        string? sizeFilter,
+        bool hasColor,
+        string? colorFilter,
+        bool hasSku,
+        string? skuNormalized,
+        bool hasBarcode,
+        string? barcodeFilter,
+        CancellationToken cancellationToken)
+    {
+        return query
+            .Select(product => new CatalogProductResult(
+                product.Id,
+                product.Name,
+                product.Description,
+                EF.Property<Guid>(product, CatalogModelConstants.CategoryIdProperty),
+                product.Category.Name,
+                EF.Property<Guid?>(product, CatalogModelConstants.BrandIdProperty),
+                product.Brand != null ? product.Brand.Name : null,
+                product.IsActive,
+                product.Variants
+                    .Where(variant =>
+                        (includeInactive || variant.IsActive)
+                        && (!hasSize || (variant.Size != null && variant.Size.Contains(sizeFilter!)))
+                        && (!hasColor || (variant.Color != null && variant.Color.Contains(colorFilter!)))
+                        && (!hasSku || EF.Property<string>(variant, CatalogModelConstants.NormalizedSkuColumn) == skuNormalized)
+                        && (!hasBarcode
+                            || (variant.Barcode != null && variant.Barcode == barcodeFilter)
+                            || _dbContext.ProductVariantUnits.Any(vu => vu.ProductVariantId == variant.Id && vu.Barcode != null && vu.Barcode == barcodeFilter)))
+                    .OrderBy(variant => variant.Sku)
+                    .Select(variant => new CatalogVariantResult(
+                        variant.Id,
+                        variant.Sku,
+                        variant.SellingPrice,
+                        variant.Barcode,
+                        variant.Size,
+                        variant.Color,
+                        variant.IsActive,
+                        variant.DefaultPurchasePrice,
+                        variant.ImagePath))
+                    .ToList(),
+                null,
+                product.ImagePath))
+            .ToListAsync(cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<CatalogProductResult>> EnrichProductsAsync(
+        IReadOnlyList<CatalogProductResult> products,
+        IReadOnlyDictionary<Guid, string> categoryPaths,
+        CancellationToken cancellationToken)
+    {
+        if (products.Count == 0)
+        {
+            return [];
+        }
+
+        var variantIds = products.SelectMany(p => p.Variants).Select(v => v.Id).Distinct().ToList();
+        var stockByVariant = await LoadStockSummaryByVariantIdsAsync(variantIds, cancellationToken);
+
+        return products
+            .Select(product =>
+            {
+                var enrichedVariants = product.Variants
+                    .Select(v => stockByVariant.TryGetValue(v.Id, out var stock)
+                        ? v with { QuantityOnHand = stock.Quantity, CurrentUnitCost = stock.CurrentUnitCost }
+                        : v with { QuantityOnHand = 0m, CurrentUnitCost = null })
+                    .ToList();
+
+                return product with
+                {
+                    CategoryPath = categoryPaths.GetValueOrDefault(product.CategoryId, product.CategoryName),
+                    Variants = enrichedVariants,
+                    TotalQuantityOnHand = enrichedVariants.Sum(v => v.QuantityOnHand ?? 0m)
+                };
+            })
+            .ToList();
+    }
+
+    private async Task<Dictionary<Guid, (decimal Quantity, decimal? CurrentUnitCost)>> LoadStockSummaryByVariantIdsAsync(
+        IReadOnlyList<Guid> variantIds,
+        CancellationToken cancellationToken)
+    {
+        if (variantIds.Count == 0)
+        {
+            return [];
+        }
+
+        var rows = await _dbContext.StockBalances
+            .AsNoTracking()
+            .Where(b => variantIds.Contains(b.ProductVariantId))
+            .GroupBy(b => b.ProductVariantId)
+            .Select(g => new
+            {
+                VariantId = g.Key,
+                TotalQty = g.Sum(x => x.QuantityOnHand),
+                TotalValue = g.Sum(x => x.RemainingValue)
+            })
+            .ToListAsync(cancellationToken);
+
+        return rows.ToDictionary(
+            x => x.VariantId,
+            x => (x.TotalQty, x.TotalQty > 0m ? (decimal?)(x.TotalValue / x.TotalQty) : null));
     }
 
     internal static CatalogResult MapSqlError(int errorNumber, string? message)
@@ -1006,14 +1200,23 @@ internal sealed class CatalogStore : ICatalogStore
             return CatalogResult.Conflict("CatalogConflict", null, "A catalog uniqueness conflict occurred.");
         }
 
-        if (errorNumber == 547
-            && message is not null
-            && message.Contains(CatalogModelConstants.SellingPriceNonNegativeCheckConstraint, StringComparison.OrdinalIgnoreCase))
+        if (errorNumber == 547 && message is not null)
         {
-            return CatalogResult.Validation(new CatalogError(
-                "InvalidSellingPrice",
-                "SellingPrice",
-                "Selling Price cannot be negative."));
+            if (message.Contains(CatalogModelConstants.SellingPriceNonNegativeCheckConstraint, StringComparison.OrdinalIgnoreCase))
+            {
+                return CatalogResult.Validation(new CatalogError(
+                    "InvalidSellingPrice",
+                    "SellingPrice",
+                    "Selling Price cannot be negative."));
+            }
+
+            if (message.Contains(CatalogModelConstants.DefaultPurchasePriceNonNegativeCheckConstraint, StringComparison.OrdinalIgnoreCase))
+            {
+                return CatalogResult.Validation(new CatalogError(
+                    "InvalidDefaultPurchasePrice",
+                    "DefaultPurchasePrice",
+                    "Default Purchase Price cannot be negative."));
+            }
         }
 
         return CatalogResult.Failure("CatalogPersistenceFailure");

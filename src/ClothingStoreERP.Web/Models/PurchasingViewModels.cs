@@ -74,7 +74,8 @@ public sealed class PurchaseInvoiceLineFormViewModel
 
 public sealed record VariantOptionViewModel(
     Guid VariantId,
-    string Label);
+    string Label,
+    decimal? DefaultPurchasePrice = null);
 
 public sealed class PurchaseInvoiceFormViewModel
 {

@@ -58,34 +58,43 @@ public sealed class CatalogUseCases : ICatalogUseCases
 
             if (input.InitialVariants is not null)
             {
-                foreach (var variantInput in input.InitialVariants)
+                for (var variantIndex = 0; variantIndex < input.InitialVariants.Count; variantIndex++)
                 {
+                    var variantInput = input.InitialVariants[variantIndex];
                     ArgumentNullException.ThrowIfNull(variantInput);
+                    string FieldKey(string field) =>
+                        variantIndex == 0 ? field : $"AdditionalVariants[{variantIndex - 1}].{field}";
 
                     var sku = await ResolveUniqueSkuAsync(variantInput.Sku, skuKeys, cancellationToken);
                     if (!skuKeys.Add(sku.Trim()))
                     {
-                        errors.Add(new CatalogError("DuplicateSku", nameof(variantInput.Sku), "Duplicate SKUs are not allowed within the initial Variants."));
+                        errors.Add(new CatalogError("DuplicateSku", FieldKey(nameof(variantInput.Sku)), "Duplicate SKUs are not allowed within the initial Variants."));
                     }
 
                     if (!string.IsNullOrWhiteSpace(variantInput.Sku) && await _store.SkuExistsAsync(sku, null, cancellationToken))
                     {
-                        errors.Add(new CatalogError("SkuConflict", nameof(variantInput.Sku), "The SKU is already used in the catalog."));
+                        errors.Add(new CatalogError("SkuConflict", FieldKey(nameof(variantInput.Sku)), "The SKU is already used in the catalog."));
                     }
 
+                    string? trimmedBarcode = null;
                     if (variantInput.Barcode is not null)
                     {
                         if (string.IsNullOrWhiteSpace(variantInput.Barcode))
                         {
-                            errors.Add(new CatalogError("InvalidBarcode", nameof(variantInput.Barcode), "A Barcode cannot be blank."));
+                            errors.Add(new CatalogError("InvalidBarcode", FieldKey(nameof(variantInput.Barcode)), "A Barcode cannot be blank."));
                         }
-                        else if (!barcodes.Add(variantInput.Barcode))
+                        else
                         {
-                            errors.Add(new CatalogError("DuplicateBarcode", nameof(variantInput.Barcode), "Duplicate Barcodes are not allowed within the initial Variants."));
-                        }
-                        else if (await _store.BarcodeExistsAsync(variantInput.Barcode, null, cancellationToken))
-                        {
-                            errors.Add(new CatalogError("BarcodeConflict", nameof(variantInput.Barcode), "The Barcode is already assigned to another Variant."));
+                            trimmedBarcode = variantInput.Barcode.Trim();
+                            if (!barcodes.Add(trimmedBarcode))
+                            {
+                                errors.Add(new CatalogError("DuplicateBarcode", FieldKey(nameof(variantInput.Barcode)), "Duplicate Barcodes are not allowed within the initial Variants."));
+                            }
+                            else if (await _store.BarcodeExistsAsync(trimmedBarcode, null, cancellationToken)
+                                || await _store.VariantUnitBarcodeExistsAsync(trimmedBarcode, null, cancellationToken))
+                            {
+                                errors.Add(new CatalogError("BarcodeConflict", FieldKey(nameof(variantInput.Barcode)), "The Barcode is already assigned to another Variant or unit."));
+                            }
                         }
                     }
 
@@ -95,7 +104,7 @@ public sealed class CatalogUseCases : ICatalogUseCases
                         var baseUnitId = variantInput.BaseUnitId.Value;
                         if (baseUnitId == Guid.Empty)
                         {
-                            errors.Add(new CatalogError("Required", nameof(variantInput.BaseUnitId), "A base unit of measure is required."));
+                            errors.Add(new CatalogError("Required", FieldKey(nameof(variantInput.BaseUnitId)), "A base unit of measure is required."));
                         }
                         else
                         {
@@ -107,7 +116,7 @@ public sealed class CatalogUseCases : ICatalogUseCases
 
                             if (unit is null || !unit.IsActive)
                             {
-                                errors.Add(new CatalogError("UnitNotFound", nameof(variantInput.BaseUnitId), "The selected unit of measure was not found."));
+                                errors.Add(new CatalogError("UnitNotFound", FieldKey(nameof(variantInput.BaseUnitId)), "The selected unit of measure was not found."));
                             }
                             else
                             {
@@ -121,9 +130,11 @@ public sealed class CatalogUseCases : ICatalogUseCases
                         var variant = ProductVariant.Create(
                             sku,
                             variantInput.SellingPrice,
-                            variantInput.Barcode,
+                            trimmedBarcode,
                             variantInput.Size,
-                            variantInput.Color);
+                            variantInput.Color,
+                            variantInput.DefaultPurchasePrice,
+                            variantInput.ImagePath);
                         variants.Add(variant);
 
                         if (validatedBaseUnitId.HasValue)
@@ -141,7 +152,10 @@ public sealed class CatalogUseCases : ICatalogUseCases
                     }
                     catch (Exception exception) when (exception is ArgumentException or ArgumentOutOfRangeException)
                     {
-                        errors.Add(new CatalogError("InvalidVariant", null, exception.Message));
+                        var field = exception is ArgumentException argEx && !string.IsNullOrWhiteSpace(argEx.ParamName)
+                            ? FieldKey(char.ToUpperInvariant(argEx.ParamName[0]) + argEx.ParamName[1..])
+                            : null;
+                        errors.Add(new CatalogError("InvalidVariant", field, exception.Message));
                     }
                 }
             }
@@ -158,7 +172,7 @@ public sealed class CatalogUseCases : ICatalogUseCases
 
             try
             {
-                var product = Product.Create(input.Name, category!, variants, input.Description, brand);
+                var product = Product.Create(input.Name, category!, variants, input.Description, brand, input.ImagePath);
                 var persistenceResult = baseUnits.Count > 0
                     ? await _store.CreateProductAsync(product, baseUnits, cancellationToken)
                     : await _store.CreateProductAsync(product, cancellationToken);
@@ -235,6 +249,11 @@ public sealed class CatalogUseCases : ICatalogUseCases
             try
             {
                 product.UpdateDetails(input.Name, category!, input.Description, brand);
+                if (input.UpdateImage)
+                {
+                    product.SetImage(input.ImagePath);
+                }
+
                 return await _store.SaveProductAsync(product, cancellationToken);
             }
             catch (Exception exception) when (exception is ArgumentException or ArgumentOutOfRangeException or InvalidOperationException)
@@ -304,6 +323,7 @@ public sealed class CatalogUseCases : ICatalogUseCases
                 return CatalogResult<Guid>.Conflict("SkuConflict", nameof(input.Sku), "The SKU is already used in the catalog.");
             }
 
+            string? trimmedBarcode = null;
             if (input.Barcode is not null)
             {
                 if (string.IsNullOrWhiteSpace(input.Barcode))
@@ -311,9 +331,11 @@ public sealed class CatalogUseCases : ICatalogUseCases
                     return CatalogResult<Guid>.Validation(new CatalogError("InvalidBarcode", nameof(input.Barcode), "A Barcode cannot be blank."));
                 }
 
-                if (await _store.BarcodeExistsAsync(input.Barcode, null, cancellationToken))
+                trimmedBarcode = input.Barcode.Trim();
+                if (await _store.BarcodeExistsAsync(trimmedBarcode, null, cancellationToken)
+                    || await _store.VariantUnitBarcodeExistsAsync(trimmedBarcode, null, cancellationToken))
                 {
-                    return CatalogResult<Guid>.Conflict("BarcodeConflict", nameof(input.Barcode), "The Barcode is already assigned to another Variant.");
+                    return CatalogResult<Guid>.Conflict("BarcodeConflict", nameof(input.Barcode), "The Barcode is already assigned to another Variant or unit.");
                 }
             }
 
@@ -333,7 +355,14 @@ public sealed class CatalogUseCases : ICatalogUseCases
 
             try
             {
-                var variant = ProductVariant.Create(sku, input.SellingPrice, input.Barcode, input.Size, input.Color);
+                var variant = ProductVariant.Create(
+                    sku,
+                    input.SellingPrice,
+                    trimmedBarcode,
+                    input.Size,
+                    input.Color,
+                    input.DefaultPurchasePrice,
+                    input.ImagePath);
                 product.AddVariant(variant);
 
                 CatalogResult persistenceResult;
@@ -415,6 +444,7 @@ public sealed class CatalogUseCases : ICatalogUseCases
                 return CatalogResult.Conflict("SkuConflict", nameof(input.Sku), "The SKU is already used in the catalog.");
             }
 
+            string? trimmedBarcode = null;
             if (input.Barcode is not null)
             {
                 if (string.IsNullOrWhiteSpace(input.Barcode))
@@ -422,9 +452,11 @@ public sealed class CatalogUseCases : ICatalogUseCases
                     return CatalogResult.Validation(new CatalogError("InvalidBarcode", nameof(input.Barcode), "A Barcode cannot be blank."));
                 }
 
-                if (await _store.BarcodeExistsAsync(input.Barcode, input.VariantId, cancellationToken))
+                trimmedBarcode = input.Barcode.Trim();
+                if (await _store.BarcodeExistsAsync(trimmedBarcode, input.VariantId, cancellationToken)
+                    || await _store.VariantUnitBarcodeExistsAsync(trimmedBarcode, null, cancellationToken))
                 {
-                    return CatalogResult.Conflict("BarcodeConflict", nameof(input.Barcode), "The Barcode is already assigned to another Variant.");
+                    return CatalogResult.Conflict("BarcodeConflict", nameof(input.Barcode), "The Barcode is already assigned to another Variant or unit.");
                 }
             }
 
@@ -432,14 +464,33 @@ public sealed class CatalogUseCases : ICatalogUseCases
             {
                 product.ChangeVariantSku(input.VariantId, input.Sku);
                 variant.ChangeSellingPrice(input.SellingPrice);
+                if (input.UpdateDefaultPurchasePrice)
+                {
+                    variant.ChangeDefaultPurchasePrice(input.DefaultPurchasePrice);
+                }
+
+                if (input.UpdateImage)
+                {
+                    variant.SetImage(input.ImagePath);
+                }
+
                 variant.UpdateFixedFields(input.Size, input.Color);
-                if (input.Barcode is null)
+                if (trimmedBarcode is null)
                 {
                     variant.RemoveBarcode();
                 }
                 else
                 {
-                    variant.ReplaceBarcode(input.Barcode);
+                    variant.ReplaceBarcode(trimmedBarcode);
+                }
+
+                // Keep the base unit's selling price strictly in sync with ProductVariant.SellingPrice
+                // so POS and catalog pricing never drift.
+                var variantUnits = await _store.GetVariantUnitsForUpdateAsync(variant.Id, cancellationToken);
+                var baseUnit = variantUnits.FirstOrDefault(u => u.IsBaseUnit);
+                if (baseUnit is not null && baseUnit.SellingPrice != input.SellingPrice)
+                {
+                    baseUnit.ChangeSellingPrice(input.SellingPrice);
                 }
 
                 return await _store.SaveProductAsync(product, cancellationToken);
@@ -753,10 +804,7 @@ public sealed class CatalogUseCases : ICatalogUseCases
 
         try
         {
-            var normalizedCriteria = criteria.Sku is null
-                ? criteria
-                : criteria with { Sku = criteria.Sku.Trim() };
-
+            var normalizedCriteria = NormalizeSearchCriteria(criteria);
             var result = await _store.SearchAsync(normalizedCriteria, cancellationToken);
             return EnsureSucceededHasValue(result);
         }
@@ -764,6 +812,39 @@ public sealed class CatalogUseCases : ICatalogUseCases
         {
             return new CatalogResult<IReadOnlyList<CatalogProductResult>>(CatalogOutcome.Cancelled);
         }
+    }
+
+    public async Task<CatalogResult<CatalogPagedSearchResult>> SearchPagedAsync(
+        CatalogSearchCriteria criteria,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(criteria);
+
+        try
+        {
+            var safePageNumber = pageNumber < 1 ? 1 : pageNumber;
+            var safePageSize = Math.Clamp(pageSize <= 0 ? 20 : pageSize, 1, 100);
+            var normalizedCriteria = NormalizeSearchCriteria(criteria);
+            var result = await _store.SearchPagedAsync(normalizedCriteria, safePageNumber, safePageSize, cancellationToken);
+            return EnsureSucceededHasValue(result);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult<CatalogPagedSearchResult>(CatalogOutcome.Cancelled);
+        }
+    }
+
+    private static CatalogSearchCriteria NormalizeSearchCriteria(CatalogSearchCriteria criteria)
+    {
+        var normalizedSku = criteria.Sku is null ? null : criteria.Sku.Trim();
+        var normalizedBarcode = criteria.Barcode is null ? null : criteria.Barcode.Trim();
+        return criteria with
+        {
+            Sku = normalizedSku,
+            Barcode = normalizedBarcode
+        };
     }
 
     private static CatalogResult<T> MapNonSuccessResult<T>(CatalogResult persistenceResult)
@@ -1134,6 +1215,20 @@ public sealed class CatalogUseCases : ICatalogUseCases
             if (updateResult.Outcome != CatalogOutcome.Succeeded)
             {
                 return updateResult;
+            }
+
+            // Keep ProductVariant.SellingPrice strictly in sync when the base unit's price changes.
+            if (variantUnit.IsBaseUnit)
+            {
+                var variant = await _store.GetVariantAsync(variantUnit.ProductVariantId, cancellationToken);
+                if (variant is not null && variant.SellingPrice != input.SellingPrice)
+                {
+                    variant.ChangeSellingPrice(input.SellingPrice);
+                    if (variant.Product is not null)
+                    {
+                        await _store.SaveProductAsync(variant.Product, cancellationToken);
+                    }
+                }
             }
 
             if (input.IsDefaultSalesUnit || input.IsDefaultPurchaseUnit)

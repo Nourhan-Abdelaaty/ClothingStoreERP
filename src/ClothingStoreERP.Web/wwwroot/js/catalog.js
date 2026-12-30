@@ -96,7 +96,149 @@
         });
 
         reindexAdditionalVariants();
+
+        // Quick Size x Color Matrix Generator
+        const matrixContainer = document.querySelector("[data-variant-matrix]");
+        if (matrixContainer instanceof HTMLElement) {
+            const sizesInput = matrixContainer.querySelector("[data-matrix-sizes]");
+            const colorsInput = matrixContainer.querySelector("[data-matrix-colors]");
+            const generateBtn = matrixContainer.querySelector("[data-matrix-generate]");
+
+            const parseTokens = (el) => {
+                if (!(el instanceof HTMLInputElement)) {
+                    return [];
+                }
+                const seen = new Set();
+                return el.value
+                    .split(/[,،\n]+/)
+                    .map((s) => s.trim())
+                    .filter((s) => {
+                        if (!s) return false;
+                        const key = s.toLowerCase();
+                        if (seen.has(key)) return false;
+                        seen.add(key);
+                        return true;
+                    });
+            };
+
+            if (generateBtn instanceof HTMLButtonElement) {
+                generateBtn.addEventListener("click", () => {
+                    const sizes = parseTokens(sizesInput);
+                    const colors = parseTokens(colorsInput);
+                    if (sizes.length === 0 && colors.length === 0) {
+                        return;
+                    }
+
+                    const combinations = [];
+                    if (sizes.length > 0 && colors.length > 0) {
+                        sizes.forEach((size) => colors.forEach((color) => combinations.push({ size, color })));
+                    } else if (sizes.length > 0) {
+                        sizes.forEach((size) => combinations.push({ size, color: "" }));
+                    } else {
+                        colors.forEach((color) => combinations.push({ size: "", color }));
+                    }
+
+                    const initialPrice = document.getElementById("InitialSellingPrice")?.value || "";
+                    const initialPurchasePrice = document.getElementById("InitialDefaultPurchasePrice")?.value || "";
+                    const initialBaseUnit = document.getElementById("InitialBaseUnitId")?.value || "";
+                    const initialSizeEl = document.getElementById("InitialSize");
+                    const initialColorEl = document.getElementById("InitialColor");
+
+                    // Clear existing extra cards so matrix stays clean
+                    variantList.querySelectorAll("[data-variant-card][data-extra='true']").forEach((el) => el.remove());
+
+                    combinations.forEach((combo, index) => {
+                        if (index === 0) {
+                            if (initialSizeEl instanceof HTMLInputElement) initialSizeEl.value = combo.size;
+                            if (initialColorEl instanceof HTMLInputElement) initialColorEl.value = combo.color;
+                            return;
+                        }
+
+                        const wrapper = document.createElement("div");
+                        wrapper.innerHTML = variantTemplate.innerHTML.trim();
+                        const newCard = wrapper.firstElementChild;
+                        if (!newCard) return;
+
+                        const priceEl = newCard.querySelector("input[name$='.SellingPrice']");
+                        if (priceEl instanceof HTMLInputElement && initialPrice) priceEl.value = initialPrice;
+
+                        const purchaseEl = newCard.querySelector("input[name$='.DefaultPurchasePrice']");
+                        if (purchaseEl instanceof HTMLInputElement && initialPurchasePrice) purchaseEl.value = initialPurchasePrice;
+
+                        const unitEl = newCard.querySelector("select[name$='.BaseUnitId']");
+                        if (unitEl instanceof HTMLSelectElement && initialBaseUnit) unitEl.value = initialBaseUnit;
+
+                        const sizeEl = newCard.querySelector("input[name$='.Size']");
+                        if (sizeEl instanceof HTMLInputElement) sizeEl.value = combo.size;
+
+                        const colorEl = newCard.querySelector("input[name$='.Color']");
+                        if (colorEl instanceof HTMLInputElement) colorEl.value = combo.color;
+
+                        variantList.appendChild(newCard);
+                    });
+
+                    reindexAdditionalVariants();
+                    rebindValidation();
+                });
+            }
+        }
     }
+
+    // Live image preview before upload
+    document.addEventListener("change", (event) => {
+        const input = event.target;
+        if (!(input instanceof HTMLInputElement) || input.type !== "file") {
+            return;
+        }
+        const previewKey = input.getAttribute("data-image-input");
+        if (!previewKey) {
+            return;
+        }
+        const previewImg = document.querySelector(`[data-image-preview="${previewKey}"]`);
+        if (!(previewImg instanceof HTMLImageElement)) {
+            return;
+        }
+        const file = input.files && input.files[0];
+        if (!file) {
+            return;
+        }
+        const objectUrl = URL.createObjectURL(file);
+        previewImg.src = objectUrl;
+        previewImg.classList.remove("d-none");
+    });
+
+    // Optional internal EAN-13 barcode generator (prefix 200 reserved for in-store use)
+    const generateEan13 = () => {
+        let body = "200";
+        for (let i = 0; i < 9; i += 1) {
+            body += String(Math.floor(Math.random() * 10));
+        }
+        let sum = 0;
+        for (let i = 0; i < 12; i += 1) {
+            const digit = Number(body[i]);
+            sum += i % 2 === 0 ? digit : digit * 3;
+        }
+        const checkDigit = (10 - (sum % 10)) % 10;
+        return body + String(checkDigit);
+    };
+
+    document.addEventListener("click", (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) {
+            return;
+        }
+        const btn = target.closest("[data-generate-barcode]");
+        if (!(btn instanceof HTMLButtonElement)) {
+            return;
+        }
+        const group = btn.closest(".input-group");
+        const input = group ? group.querySelector("input[type='text'], input:not([type])") : null;
+        if (input instanceof HTMLInputElement) {
+            input.value = generateEan13();
+            input.dispatchEvent(new Event("input", { bubbles: true }));
+            input.dispatchEvent(new Event("change", { bubbles: true }));
+        }
+    });
 
     // Instant client-side filtering for Categories and Brands tables
     document.querySelectorAll("[data-catalog-filter-input]").forEach((input) => {

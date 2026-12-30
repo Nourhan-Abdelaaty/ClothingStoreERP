@@ -696,6 +696,67 @@ public sealed class CatalogUseCasesTests
         Assert.Equal(150m, addedUnit.SellingPrice);
     }
 
+    [Fact]
+    public async Task VariantAndBaseUnitSellingPricesStaySynchronizedBidirectionally()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+        var category = await CreateCategoryAsync(useCases, store, "Clothing");
+        var unit = UnitOfMeasure.Create("Piece", "pc");
+        store.Units.Add(unit);
+
+        var productId = (await useCases.CreateProductAsync(new CreateProductInput(
+            "T-Shirt", category.Id, null, null,
+            [new CreateVariantInput("SKU-SYNC", 100m)]))).Value;
+        var variant = store.Products.Single().Variants.Single();
+        var baseUnit = ProductVariantUnit.Create(variant.Id, unit.Id, 1m, 100m, isBaseUnit: true, isDefaultSalesUnit: true, isDefaultPurchaseUnit: true);
+        store.VariantUnits.Add(baseUnit);
+
+        var updateVariant = await useCases.UpdateVariantAsync(new UpdateVariantInput(
+            productId, variant.Id, "SKU-SYNC", 145.50m, null, null, null));
+        Assert.Equal(CatalogOutcome.Succeeded, updateVariant.Outcome);
+        Assert.Equal(145.50m, variant.SellingPrice);
+        Assert.Equal(145.50m, baseUnit.SellingPrice);
+
+        var updateBaseUnit = await useCases.UpdateVariantUnitAsync(new UpdateProductVariantUnitInput(
+            baseUnit.Id, 1m, 199.00m, null, true, true));
+        Assert.Equal(CatalogOutcome.Succeeded, updateBaseUnit.Outcome);
+        Assert.Equal(199.00m, baseUnit.SellingPrice);
+        Assert.Equal(199.00m, variant.SellingPrice);
+    }
+
+    [Fact]
+    public async Task CrossTableBarcodeConflictAndAdditionalVariantErrorFieldsAreReported()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+        var category = await CreateCategoryAsync(useCases, store, "Clothing");
+        var unit = UnitOfMeasure.Create("Box", "bx");
+        store.Units.Add(unit);
+
+        var baseProduct = await useCases.CreateProductAsync(new CreateProductInput(
+            "Base", category.Id, null, null, [new CreateVariantInput("SKU-B1", 50m)]));
+        var baseVariant = store.Products.Single().Variants.Single();
+        store.VariantUnits.Add(ProductVariantUnit.Create(baseVariant.Id, unit.Id, 12m, 500m, barcode: "UNIT-BAR-99"));
+
+        var createConflict = await useCases.CreateProductAsync(new CreateProductInput(
+            "Second", category.Id, null, null,
+            [
+                new CreateVariantInput("SKU-B2", 60m),
+                new CreateVariantInput("SKU-B3", 70m, Barcode: "  UNIT-BAR-99  ")
+            ]));
+
+        Assert.Equal(CatalogOutcome.Conflict, createConflict.Outcome);
+        Assert.Contains(createConflict.Errors!, e => e.Code == "BarcodeConflict" && e.Field == "AdditionalVariants[0].Barcode");
+
+        var addConflict = await useCases.AddVariantAsync(baseProduct.Value, new CreateVariantInput("SKU-B4", 60m, Barcode: "UNIT-BAR-99"));
+        Assert.Equal(CatalogOutcome.Conflict, addConflict.Outcome);
+
+        var updateConflict = await useCases.UpdateVariantAsync(new UpdateVariantInput(
+            baseProduct.Value, baseVariant.Id, "SKU-B1", 50m, "UNIT-BAR-99", null, null));
+        Assert.Equal(CatalogOutcome.Conflict, updateConflict.Outcome);
+    }
+
     private static async Task<Category> CreateCategoryAsync(CatalogUseCases useCases, FakeCatalogStore store, string name)
     {
         var result = await useCases.CreateCategoryAsync(name);
@@ -1059,21 +1120,56 @@ public sealed class CatalogUseCasesTests
                 variant.Color,
                 variant.IsActive);
 
-        public Task<bool> VariantUnitBarcodeExistsAsync(string barcode, Guid? excludingVariantUnitId, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task<bool> VariantUnitBarcodeExistsAsync(string barcode, Guid? excludingVariantUnitId, CancellationToken cancellationToken) =>
+            Task.FromResult(VariantUnits.Any(u => u.Id != excludingVariantUnitId
+                && u.Barcode is not null
+                && string.Equals(u.Barcode, barcode, StringComparison.Ordinal)));
         public Task<bool> UnitOfMeasureNameExistsAsync(string name, Guid? excludingUnitId, CancellationToken cancellationToken) => Task.FromResult(false);
-        public Task<bool> ProductVariantUnitExistsAsync(Guid productVariantId, Guid unitOfMeasureId, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task<bool> ProductVariantUnitExistsAsync(Guid productVariantId, Guid unitOfMeasureId, CancellationToken cancellationToken) =>
+            Task.FromResult(VariantUnits.Any(u => u.ProductVariantId == productVariantId && u.UnitOfMeasureId == unitOfMeasureId));
         public Task<bool> IsVariantUnitUsedInTransactionsAsync(Guid productVariantId, Guid unitOfMeasureId, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task<bool> IsUnitOfMeasureUsedAsync(Guid unitOfMeasureId, CancellationToken cancellationToken) => Task.FromResult(false);
         public Task<CatalogResult> DeleteUnitOfMeasureAsync(UnitOfMeasure unitOfMeasure, CancellationToken cancellationToken) => Task.FromResult(CatalogResult.Success());
         public Task<UnitOfMeasure?> GetUnitOfMeasureAsync(Guid unitOfMeasureId, CancellationToken cancellationToken) =>
             Task.FromResult(Units.SingleOrDefault(u => u.Id == unitOfMeasureId));
-        public Task<ProductVariantUnit?> GetVariantUnitAsync(Guid variantUnitId, CancellationToken cancellationToken) => Task.FromResult<ProductVariantUnit?>(null);
-        public Task<ProductVariantUnit?> GetVariantUnitByVariantAndUnitAsync(Guid productVariantId, Guid unitOfMeasureId, CancellationToken cancellationToken) => Task.FromResult<ProductVariantUnit?>(null);
-        public Task<IReadOnlyList<ProductVariantUnit>> GetVariantUnitsForUpdateAsync(Guid productVariantId, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<ProductVariantUnit>>([]);
+        public Task<ProductVariantUnit?> GetVariantUnitAsync(Guid variantUnitId, CancellationToken cancellationToken) =>
+            Task.FromResult(VariantUnits.SingleOrDefault(u => u.Id == variantUnitId));
+        public Task<ProductVariantUnit?> GetVariantUnitByVariantAndUnitAsync(Guid productVariantId, Guid unitOfMeasureId, CancellationToken cancellationToken) =>
+            Task.FromResult(VariantUnits.SingleOrDefault(u => u.ProductVariantId == productVariantId && u.UnitOfMeasureId == unitOfMeasureId));
+        public Task<IReadOnlyList<ProductVariantUnit>> GetVariantUnitsForUpdateAsync(Guid productVariantId, CancellationToken cancellationToken) =>
+            Task.FromResult<IReadOnlyList<ProductVariantUnit>>(VariantUnits.Where(u => u.ProductVariantId == productVariantId).ToList());
         public Task<CatalogResult<IReadOnlyList<UnitOfMeasureResult>>> ListUnitsOfMeasureAsync(bool includeInactive, CancellationToken cancellationToken) => Task.FromResult(CatalogResult<IReadOnlyList<UnitOfMeasureResult>>.Success([]));
         public Task<CatalogResult<IReadOnlyList<ProductVariantUnitResult>>> ListVariantUnitsAsync(Guid productVariantId, bool includeInactive, CancellationToken cancellationToken) => Task.FromResult(CatalogResult<IReadOnlyList<ProductVariantUnitResult>>.Success([]));
         public Task<CatalogResult> SaveUnitOfMeasureAsync(UnitOfMeasure unitOfMeasure, CancellationToken cancellationToken) => Task.FromResult(CatalogResult.Success());
-        public Task<CatalogResult> SaveVariantUnitAsync(ProductVariantUnit variantUnit, CancellationToken cancellationToken) => Task.FromResult(CatalogResult.Success());
+        public Task<CatalogResult> SaveVariantUnitAsync(ProductVariantUnit variantUnit, CancellationToken cancellationToken)
+        {
+            if (!VariantUnits.Contains(variantUnit))
+            {
+                VariantUnits.Add(variantUnit);
+            }
+
+            return Task.FromResult(CatalogResult.Success());
+        }
         public Task<CatalogResult> DeleteVariantUnitAsync(ProductVariantUnit variantUnit, CancellationToken cancellationToken) => Task.FromResult(CatalogResult.Success());
+
+        public async Task<CatalogResult<CatalogPagedSearchResult>> SearchPagedAsync(CatalogSearchCriteria criteria, int pageNumber, int pageSize, CancellationToken cancellationToken)
+        {
+            var unpaged = await SearchAsync(criteria, cancellationToken);
+            if (unpaged.Outcome != CatalogOutcome.Succeeded || unpaged.Value is null)
+            {
+                return new CatalogResult<CatalogPagedSearchResult>(unpaged.Outcome, default, unpaged.Errors);
+            }
+
+            var all = unpaged.Value;
+            var items = all.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList();
+            return CatalogResult<CatalogPagedSearchResult>.Success(new CatalogPagedSearchResult(
+                items,
+                all.Count,
+                pageNumber,
+                pageSize,
+                all.Count(p => p.IsActive),
+                all.Count(p => !p.IsActive),
+                all.Sum(p => p.Variants.Count)));
+        }
     }
 }

@@ -50,4 +50,6 @@ Links a `ProductVariant` to one or more units of measure:
 2. **Conversion factor lock:** A unit's `ConversionFactor` cannot be changed once it has been referenced in any invoice or return line. Create a new unit mapping and deactivate the old one instead.
 3. **Returns:** Sales and purchase returns always inherit `UnitOfMeasureId`, `UnitNameSnapshot`, and `ConversionFactorSnapshot` from the original invoice line so stock and MWAC cost reverse accurately.
 4. **Fractional quantities:** When `AllowFractions` is `false`, fractional quantities are rejected. When `true`, up to 3 decimal places are supported.
+5. **Base unit protection & price sync:** The base unit (`IsBaseUnit == true`, `ConversionFactor == 1`) cannot be deleted, deactivated, or unmarked as base. Existing unit mappings can be edited via the UI (`VariantUnits`). Updating `ProductVariant.SellingPrice` syncs the base unit's `SellingPrice`, and vice versa, so POS always reflects the latest selling price.
+6. **Cross-table barcode uniqueness & search:** Variant and unit barcodes are trimmed and enforced globally unique across both `ProductVariants.Barcode` and `ProductVariantUnits.Barcode`. Catalog barcode search matches both tables.
 5. **Backward compatibility:** Lines created without an explicit `UnitOfMeasureId` default to `ConversionFactorSnapshot = 1` and `BaseQuantity = Quantity`.

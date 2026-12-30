@@ -72,6 +72,7 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
 });
 builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationPolicyProvider, ScreenPermissionPolicyProvider>();
 builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, ScreenPermissionAuthorizationHandler>();
+builder.Services.AddSingleton<ClothingStoreERP.Web.Services.IProductImageStorage, ClothingStoreERP.Web.Services.ProductImageStorage>();
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("AdminOnly", policy =>

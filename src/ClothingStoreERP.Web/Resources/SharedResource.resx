@@ -661,7 +661,7 @@
     <value>Description</value>
   </data>
   <data name="Catalog_SizeFilter" xml:space="preserve">
-    <value>Size / Spec</value>
+    <value>Size</value>
   </data>
   <data name="Catalog_ColorFilter" xml:space="preserve">
     <value>Color</value>
@@ -751,7 +751,7 @@
     <value>Barcode</value>
   </data>
   <data name="Catalog_Size" xml:space="preserve">
-    <value>Size / Spec</value>
+    <value>Size</value>
   </data>
   <data name="Catalog_Color" xml:space="preserve">
     <value>Color</value>
@@ -6419,5 +6419,83 @@
   </data>
   <data name="Accounting_LineDesc_ExpenseCategory" xml:space="preserve">
     <value>Expense {0} - {1}</value>
+  </data>
+  <data name="Catalog_ProductImage" xml:space="preserve">
+    <value>Product Image</value>
+  </data>
+  <data name="Catalog_VariantImage" xml:space="preserve">
+    <value>Variant Image</value>
+  </data>
+  <data name="Catalog_ImageHint" xml:space="preserve">
+    <value>JPG, PNG, or WebP up to 5 MB. Variants without an image automatically use the product image.</value>
+  </data>
+  <data name="Catalog_ImageRemove" xml:space="preserve">
+    <value>Remove current image</value>
+  </data>
+  <data name="Catalog_ImageFallbackNote" xml:space="preserve">
+    <value>Using product image</value>
+  </data>
+  <data name="Catalog_Image_Invalid" xml:space="preserve">
+    <value>The uploaded image file is invalid.</value>
+  </data>
+  <data name="Catalog_Image_TooLarge" xml:space="preserve">
+    <value>Image size must not exceed 5 MB.</value>
+  </data>
+  <data name="Catalog_Image_InvalidType" xml:space="preserve">
+    <value>Only JPG, PNG, and WebP images are supported.</value>
+  </data>
+  <data name="Catalog_DefaultPurchasePrice" xml:space="preserve">
+    <value>Purchase Price</value>
+  </data>
+  <data name="Catalog_DefaultPurchasePriceHint" xml:space="preserve">
+    <value>Reference only: pre-fills new purchase invoice lines and does not affect inventory costing (MWAC).</value>
+  </data>
+  <data name="Catalog_PurchasePriceNonNegative" xml:space="preserve">
+    <value>Default Purchase Price must be zero or greater.</value>
+  </data>
+  <data name="Catalog_AverageCost" xml:space="preserve">
+    <value>Avg. Cost (MWAC)</value>
+  </data>
+  <data name="Catalog_EstimatedMargin" xml:space="preserve">
+    <value>Est. Margin</value>
+  </data>
+  <data name="Catalog_StockOnHand" xml:space="preserve">
+    <value>Stock On Hand</value>
+  </data>
+  <data name="Catalog_ViewInventory" xml:space="preserve">
+    <value>View Inventory</value>
+  </data>
+  <data name="Catalog_GenerateBarcode" xml:space="preserve">
+    <value>Generate</value>
+  </data>
+  <data name="Catalog_MatrixTitle" xml:space="preserve">
+    <value>Quick Size × Color Generator</value>
+  </data>
+  <data name="Catalog_MatrixHint" xml:space="preserve">
+    <value>Enter comma-separated sizes and colors to generate variant cards automatically using Variant #1's price and base unit.</value>
+  </data>
+  <data name="Catalog_MatrixSizes" xml:space="preserve">
+    <value>Sizes (comma-separated)</value>
+  </data>
+  <data name="Catalog_MatrixColors" xml:space="preserve">
+    <value>Colors (comma-separated)</value>
+  </data>
+  <data name="Catalog_MatrixGenerate" xml:space="preserve">
+    <value>Generate Variants</value>
+  </data>
+  <data name="Catalog_PaginationAriaLabel" xml:space="preserve">
+    <value>Products pagination</value>
+  </data>
+  <data name="Catalog_VariantUnits_EditTitle" xml:space="preserve">
+    <value>Edit Variant Unit</value>
+  </data>
+  <data name="Catalog_VariantUnits_EditButton" xml:space="preserve">
+    <value>Edit</value>
+  </data>
+  <data name="Catalog_VariantUnits_UpdatedSuccess" xml:space="preserve">
+    <value>Variant unit updated successfully.</value>
+  </data>
+  <data name="Catalog_VariantUnits_BaseUnitNote" xml:space="preserve">
+    <value>Every variant must keep its base unit (factor = 1). The base unit cannot be deleted, deactivated, or unmarked as base. Editing the base unit selling price automatically updates the variant selling price.</value>
   </data>
 </root>

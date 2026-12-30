@@ -46,10 +46,12 @@
 </div>
 
 <div class="erp-form-layout erp-form-stack">
-    <form asp-controller="Catalog" asp-action="EditVariant" method="post" class="erp-form-stack">
+    <form asp-controller="Catalog" asp-action="EditVariant" method="post" enctype="multipart/form-data" class="erp-form-stack">
         <input asp-for="ProductId" type="hidden" />
         <input asp-for="VariantId" type="hidden" />
         <input asp-for="ProductName" type="hidden" />
+        <input asp-for="CurrentImagePath" type="hidden" />
+        <input asp-for="ProductImagePath" type="hidden" />
         <input asp-for="IsActive" type="hidden" />
         <div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert auth-validation-summary" role="alert" aria-live="assertive"></div>
 
@@ -95,13 +97,64 @@
                         <span asp-validation-for="SellingPrice" id="SellingPrice-error" class="field-validation-error small" aria-live="polite"></span>
                     </div>
                     <div class="col-md-6">
+                        <label asp-for="DefaultPurchasePrice" class="form-label">
+                            @Localizer["Catalog_DefaultPurchasePrice"]
+                            <span class="erp-optional-tag">@Localizer["Common_Optional"]</span>
+                        </label>
+                        <div class="input-group">
+                            <input asp-for="DefaultPurchasePrice" type="number" step="0.01" min="0" class="form-control" aria-describedby="DefaultPurchasePrice-help DefaultPurchasePrice-error" />
+                            <span class="input-group-text erp-currency-addon">@Localizer["Common_CurrencyEGP"]</span>
+                        </div>
+                        <span id="DefaultPurchasePrice-help" class="erp-field-hint">@Localizer["Catalog_DefaultPurchasePriceHint"]</span>
+                        <span asp-validation-for="DefaultPurchasePrice" id="DefaultPurchasePrice-error" class="field-validation-error small" aria-live="polite"></span>
+                    </div>
+                    <div class="col-md-6">
                         <label asp-for="Barcode" class="form-label">
                             @Localizer["Catalog_Barcode"]
                             <span class="erp-optional-tag">@Localizer["Common_Optional"]</span>
                         </label>
-                        <input asp-for="Barcode" class="form-control" placeholder="@Localizer["Catalog_BarcodePlaceholder"]" aria-describedby="Barcode-help Barcode-error" />
+                        <div class="input-group">
+                            <input asp-for="Barcode" class="form-control" placeholder="@Localizer["Catalog_BarcodePlaceholder"]" aria-describedby="Barcode-help Barcode-error" />
+                            <button type="button" class="btn btn-outline-secondary" data-generate-barcode>@Localizer["Catalog_GenerateBarcode"]</button>
+                        </div>
                         <span id="Barcode-help" class="erp-field-hint">@Localizer["Catalog_BarcodeHint"]</span>
                         <span asp-validation-for="Barcode" id="Barcode-error" class="field-validation-error small" aria-live="polite"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="ImageFile" class="form-label">
+                            @Localizer["Catalog_VariantImage"]
+                            <span class="erp-optional-tag">@Localizer["Common_Optional"]</span>
+                        </label>
+                        @{
+                            var effectiveVariantImg = !string.IsNullOrWhiteSpace(Model.CurrentImagePath) ? Model.CurrentImagePath : Model.ProductImagePath;
+                            var isInheritedImg = string.IsNullOrWhiteSpace(Model.CurrentImagePath) && !string.IsNullOrWhiteSpace(Model.ProductImagePath);
+                        }
+                        <div class="d-flex align-items-start gap-3">
+                            @if (!string.IsNullOrWhiteSpace(effectiveVariantImg))
+                            {
+                                <img data-image-preview="edit-variant-image-preview" src="@effectiveVariantImg" alt="@Model.Sku" class="rounded-3 border object-fit-cover flex-shrink-0" style="width: 64px; height: 64px;" />
+                            }
+                            else
+                            {
+                                <img data-image-preview="edit-variant-image-preview" src="" alt="" class="rounded-3 border object-fit-cover d-none flex-shrink-0" style="width: 64px; height: 64px;" />
+                            }
+                            <div class="flex-grow-1">
+                                <input asp-for="ImageFile" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="form-control" data-image-input="edit-variant-image-preview" />
+                                <span class="erp-field-hint d-block">@Localizer["Catalog_ImageHint"]</span>
+                                @if (isInheritedImg)
+                                {
+                                    <span class="badge bg-light text-muted border mt-1">@Localizer["Catalog_ImageFallbackNote"]</span>
+                                }
+                                @if (!string.IsNullOrWhiteSpace(Model.CurrentImagePath))
+                                {
+                                    <div class="form-check mt-2">
+                                        <input asp-for="RemoveImage" class="form-check-input" />
+                                        <label asp-for="RemoveImage" class="form-check-label small text-danger">@Localizer["Catalog_ImageRemove"]</label>
+                                    </div>
+                                }
+                                <span asp-validation-for="ImageFile" class="field-validation-error small" aria-live="polite"></span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -176,4 +229,5 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/catalog.js" asp-append-version="true"></script>
 }

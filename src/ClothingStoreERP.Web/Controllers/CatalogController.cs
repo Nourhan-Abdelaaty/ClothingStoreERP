@@ -3,6 +3,7 @@ using ClothingStoreERP.Web.Authentication;
 using ClothingStoreERP.Application.Catalog;
 using ClothingStoreERP.Web.Models;
 using ClothingStoreERP.Web.Resources;
+using ClothingStoreERP.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
@@ -25,6 +26,7 @@ public sealed class CatalogController : Controller
         ["Sku"] = nameof(CreateProductViewModel.InitialSku),
         ["Barcode"] = nameof(CreateProductViewModel.InitialBarcode),
         ["SellingPrice"] = nameof(CreateProductViewModel.InitialSellingPrice),
+        ["DefaultPurchasePrice"] = nameof(CreateProductViewModel.InitialDefaultPurchasePrice),
         ["BaseUnitId"] = nameof(CreateProductViewModel.InitialBaseUnitId)
     };
 
@@ -33,6 +35,7 @@ public sealed class CatalogController : Controller
         ["Sku"] = nameof(EditVariantViewModel.Sku),
         ["Barcode"] = nameof(EditVariantViewModel.Barcode),
         ["SellingPrice"] = nameof(EditVariantViewModel.SellingPrice),
+        ["DefaultPurchasePrice"] = nameof(EditVariantViewModel.DefaultPurchasePrice),
         ["BaseUnitId"] = nameof(AddVariantViewModel.BaseUnitId)
     };
 
@@ -82,13 +85,19 @@ public sealed class CatalogController : Controller
 
     private readonly ICatalogUseCases _catalog;
     private readonly IStringLocalizer<SharedResource> _localizer;
+    private readonly IProductImageStorage _imageStorage;
 
-    public CatalogController(ICatalogUseCases catalog, IStringLocalizer<SharedResource> localizer)
+    public CatalogController(
+        ICatalogUseCases catalog,
+        IStringLocalizer<SharedResource> localizer,
+        IProductImageStorage imageStorage)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(localizer);
+        ArgumentNullException.ThrowIfNull(imageStorage);
         _catalog = catalog;
         _localizer = localizer;
+        _imageStorage = imageStorage;
     }
 
     [HttpGet]
@@ -96,24 +105,37 @@ public sealed class CatalogController : Controller
     public async Task<IActionResult> Index(CatalogSearchViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
+        model.PageNumber = model.PageNumber < 1 ? 1 : model.PageNumber;
+        model.PageSize = model.PageSize <= 0 ? CatalogSearchViewModel.DefaultPageSize : Math.Clamp(model.PageSize, 1, 100);
+
         var lookups = await LoadLookupsAsync(cancellationToken);
         model.Categories = lookups.Categories;
         model.Brands = lookups.Brands;
 
-        var result = await _catalog.SearchAsync(new CatalogSearchCriteria(
-            model.Name,
-            model.Description,
-            model.Size,
-            model.Color,
-            model.Sku,
-            model.Barcode,
-            model.CategoryId,
-            model.BrandId,
-            model.IncludeInactive), cancellationToken);
+        var result = await _catalog.SearchPagedAsync(
+            new CatalogSearchCriteria(
+                model.Name,
+                model.Description,
+                model.Size,
+                model.Color,
+                model.Sku,
+                model.Barcode,
+                model.CategoryId,
+                model.BrandId,
+                model.IncludeInactive),
+            model.PageNumber,
+            model.PageSize,
+            cancellationToken);
 
-        if (result.Outcome == CatalogOutcome.Succeeded)
+        if (result.Outcome == CatalogOutcome.Succeeded && result.Value is not null)
         {
-            model.Results = result.Value ?? [];
+            model.Results = result.Value.Items;
+            model.TotalCount = result.Value.TotalCount;
+            model.PageNumber = result.Value.PageNumber;
+            model.PageSize = result.Value.PageSize;
+            model.ActiveProductsCount = result.Value.ActiveProductsCount;
+            model.InactiveProductsCount = result.Value.InactiveProductsCount;
+            model.TotalVariantsCount = result.Value.TotalVariantsCount;
         }
         else
         {
@@ -162,6 +184,44 @@ public sealed class CatalogController : Controller
             return View(model);
         }
 
+        var uploadedImages = new List<string>();
+        string? productImagePath = null;
+        if (model.ImageFile is not null && model.ImageFile.Length > 0)
+        {
+            var saveResult = await _imageStorage.SaveAsync(model.ImageFile, cancellationToken);
+            if (!saveResult.Succeeded)
+            {
+                ModelState.AddModelError(nameof(model.ImageFile), _localizer[saveResult.ErrorKey ?? "Catalog_Image_Invalid"].Value);
+                await PopulateProductLookupsAsync(model, cancellationToken);
+                return View(model);
+            }
+
+            productImagePath = saveResult.ImagePath;
+            if (productImagePath is not null)
+            {
+                uploadedImages.Add(productImagePath);
+            }
+        }
+
+        string? initialVariantImagePath = null;
+        if (model.InitialImageFile is not null && model.InitialImageFile.Length > 0)
+        {
+            var saveResult = await _imageStorage.SaveAsync(model.InitialImageFile, cancellationToken);
+            if (!saveResult.Succeeded)
+            {
+                CleanupUploadedImages(uploadedImages);
+                ModelState.AddModelError(nameof(model.InitialImageFile), _localizer[saveResult.ErrorKey ?? "Catalog_Image_Invalid"].Value);
+                await PopulateProductLookupsAsync(model, cancellationToken);
+                return View(model);
+            }
+
+            initialVariantImagePath = saveResult.ImagePath;
+            if (initialVariantImagePath is not null)
+            {
+                uploadedImages.Add(initialVariantImagePath);
+            }
+        }
+
         var initialVariants = new List<CreateVariantInput>
         {
             new(
@@ -170,16 +230,38 @@ public sealed class CatalogController : Controller
                 NormalizeOptional(model.InitialBarcode),
                 NormalizeOptional(model.InitialSize),
                 NormalizeOptional(model.InitialColor),
-                model.InitialBaseUnitId)
+                model.InitialBaseUnitId,
+                model.InitialDefaultPurchasePrice,
+                initialVariantImagePath)
         };
 
         if (model.AdditionalVariants is { Count: > 0 })
         {
-            foreach (var extra in model.AdditionalVariants)
+            for (var i = 0; i < model.AdditionalVariants.Count; i++)
             {
+                var extra = model.AdditionalVariants[i];
                 if (extra is null)
                 {
                     continue;
+                }
+
+                string? extraImagePath = null;
+                if (extra.ImageFile is not null && extra.ImageFile.Length > 0)
+                {
+                    var saveResult = await _imageStorage.SaveAsync(extra.ImageFile, cancellationToken);
+                    if (!saveResult.Succeeded)
+                    {
+                        CleanupUploadedImages(uploadedImages);
+                        ModelState.AddModelError($"AdditionalVariants[{i}].ImageFile", _localizer[saveResult.ErrorKey ?? "Catalog_Image_Invalid"].Value);
+                        await PopulateProductLookupsAsync(model, cancellationToken);
+                        return View(model);
+                    }
+
+                    extraImagePath = saveResult.ImagePath;
+                    if (extraImagePath is not null)
+                    {
+                        uploadedImages.Add(extraImagePath);
+                    }
                 }
 
                 initialVariants.Add(new CreateVariantInput(
@@ -188,18 +270,19 @@ public sealed class CatalogController : Controller
                     NormalizeOptional(extra.Barcode),
                     NormalizeOptional(extra.Size),
                     NormalizeOptional(extra.Color),
-                    extra.BaseUnitId));
+                    extra.BaseUnitId,
+                    extra.DefaultPurchasePrice,
+                    extraImagePath));
             }
         }
-
-        await PopulateProductLookupsAsync(model, cancellationToken);
 
         var result = await _catalog.CreateProductAsync(new CreateProductInput(
             model.Name,
             model.CategoryId!.Value,
             NormalizeOptional(model.Description),
             model.BrandId,
-            initialVariants), cancellationToken);
+            initialVariants,
+            productImagePath), cancellationToken);
 
         if (result.Outcome == CatalogOutcome.Succeeded)
         {
@@ -207,8 +290,18 @@ public sealed class CatalogController : Controller
             return RedirectToAction(nameof(Details), new { id = result.Value });
         }
 
+        CleanupUploadedImages(uploadedImages);
+        await PopulateProductLookupsAsync(model, cancellationToken);
         AddMappedErrors(result.Errors, string.Empty, ProductFieldMap, InitialVariantFieldMap);
         return View(model);
+    }
+
+    private void CleanupUploadedImages(IEnumerable<string> paths)
+    {
+        foreach (var path in paths)
+        {
+            _imageStorage.DeleteIfExists(path);
+        }
     }
 
     [HttpGet]
@@ -234,7 +327,8 @@ public sealed class CatalogController : Controller
             Description = result.Value.Description,
             CategoryId = result.Value.CategoryId,
             BrandId = result.Value.BrandId,
-            IsActive = result.Value.IsActive
+            IsActive = result.Value.IsActive,
+            CurrentImagePath = result.Value.ImagePath
         };
         await PopulateProductLookupsAsync(model, cancellationToken);
         return View(model);
@@ -245,10 +339,44 @@ public sealed class CatalogController : Controller
     public async Task<IActionResult> EditProduct(EditProductViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
+        var existingProduct = await _catalog.GetProductAsync(model.ProductId, cancellationToken);
+        if (existingProduct.Outcome == CatalogOutcome.NotFound || existingProduct.Value is null)
+        {
+            return NotFound();
+        }
+
+        model.CurrentImagePath = existingProduct.Value.ImagePath;
+        model.IsActive = existingProduct.Value.IsActive;
+
         if (!ModelState.IsValid)
         {
             await PopulateProductLookupsAsync(model, cancellationToken);
             return View(model);
+        }
+
+        var updateImage = false;
+        string? newImagePath = null;
+        string? oldImageToDelete = null;
+
+        if (model.ImageFile is not null && model.ImageFile.Length > 0)
+        {
+            var saveResult = await _imageStorage.SaveAsync(model.ImageFile, cancellationToken);
+            if (!saveResult.Succeeded)
+            {
+                ModelState.AddModelError(nameof(model.ImageFile), _localizer[saveResult.ErrorKey ?? "Catalog_Image_Invalid"].Value);
+                await PopulateProductLookupsAsync(model, cancellationToken);
+                return View(model);
+            }
+
+            updateImage = true;
+            newImagePath = saveResult.ImagePath;
+            oldImageToDelete = existingProduct.Value.ImagePath;
+        }
+        else if (model.RemoveImage && !string.IsNullOrWhiteSpace(existingProduct.Value.ImagePath))
+        {
+            updateImage = true;
+            newImagePath = null;
+            oldImageToDelete = existingProduct.Value.ImagePath;
         }
 
         var result = await _catalog.UpdateProductAsync(new UpdateProductInput(
@@ -256,12 +384,24 @@ public sealed class CatalogController : Controller
             model.Name,
             model.CategoryId!.Value,
             NormalizeOptional(model.Description),
-            model.BrandId), cancellationToken);
+            model.BrandId,
+            updateImage,
+            newImagePath), cancellationToken);
 
         if (result.Outcome == CatalogOutcome.Succeeded)
         {
+            if (oldImageToDelete is not null)
+            {
+                _imageStorage.DeleteIfExists(oldImageToDelete);
+            }
+
             TempData["Success"] = _localizer["Catalog_ProductUpdated"].Value;
             return RedirectToAction(nameof(Details), new { id = model.ProductId });
+        }
+
+        if (newImagePath is not null)
+        {
+            _imageStorage.DeleteIfExists(newImagePath);
         }
 
         if (result.Outcome == CatalogOutcome.NotFound)
@@ -311,6 +451,7 @@ public sealed class CatalogController : Controller
         {
             ProductId = product.Value.Id,
             ProductName = product.Value.Name,
+            ProductImagePath = product.Value.ImagePath,
             Units = unitsResult.Outcome == CatalogOutcome.Succeeded ? (unitsResult.Value ?? []) : []
         });
     }
@@ -326,21 +467,43 @@ public sealed class CatalogController : Controller
             return View(model);
         }
 
+        string? uploadedImagePath = null;
+        if (model.ImageFile is not null && model.ImageFile.Length > 0)
+        {
+            var saveResult = await _imageStorage.SaveAsync(model.ImageFile, cancellationToken);
+            if (!saveResult.Succeeded)
+            {
+                ModelState.AddModelError(nameof(model.ImageFile), _localizer[saveResult.ErrorKey ?? "Catalog_Image_Invalid"].Value);
+                await ReloadAddVariantContextAsync(model, cancellationToken);
+                return View(model);
+            }
+
+            uploadedImagePath = saveResult.ImagePath;
+        }
+
+        // SKU is strictly system-generated across all screens.
         var result = await _catalog.AddVariantAsync(
             model.ProductId,
             new CreateVariantInput(
-                string.IsNullOrWhiteSpace(model.Sku) ? null : model.Sku,
+                null,
                 model.SellingPrice!.Value,
                 NormalizeOptional(model.Barcode),
                 NormalizeOptional(model.Size),
                 NormalizeOptional(model.Color),
-                model.BaseUnitId),
+                model.BaseUnitId,
+                model.DefaultPurchasePrice,
+                uploadedImagePath),
             cancellationToken);
 
         if (result.Outcome == CatalogOutcome.Succeeded)
         {
             TempData["Success"] = _localizer["Catalog_VariantAdded"].Value;
             return RedirectToAction(nameof(Details), new { id = model.ProductId });
+        }
+
+        if (uploadedImagePath is not null)
+        {
+            _imageStorage.DeleteIfExists(uploadedImagePath);
         }
 
         if (result.Outcome == CatalogOutcome.NotFound)
@@ -377,9 +540,12 @@ public sealed class CatalogController : Controller
             ProductName = variant.ProductName,
             Sku = variant.Sku,
             SellingPrice = variant.SellingPrice,
+            DefaultPurchasePrice = variant.DefaultPurchasePrice,
             Barcode = variant.Barcode,
             Size = variant.Size,
             Color = variant.Color,
+            CurrentImagePath = variant.ImagePath,
+            ProductImagePath = variant.ProductImagePath,
             IsActive = variant.IsActive
         });
     }
@@ -403,11 +569,39 @@ public sealed class CatalogController : Controller
         }
 
         model.Sku = existingVariant.Value.Sku;
+        model.CurrentImagePath = existingVariant.Value.ImagePath;
+        model.ProductImagePath = existingVariant.Value.ProductImagePath;
+        model.IsActive = existingVariant.Value.IsActive;
 
         if (!ModelState.IsValid)
         {
             await ReloadVariantContextAsync(model, cancellationToken);
             return View(model);
+        }
+
+        var updateImage = false;
+        string? newImagePath = null;
+        string? oldImageToDelete = null;
+
+        if (model.ImageFile is not null && model.ImageFile.Length > 0)
+        {
+            var saveResult = await _imageStorage.SaveAsync(model.ImageFile, cancellationToken);
+            if (!saveResult.Succeeded)
+            {
+                ModelState.AddModelError(nameof(model.ImageFile), _localizer[saveResult.ErrorKey ?? "Catalog_Image_Invalid"].Value);
+                await ReloadVariantContextAsync(model, cancellationToken);
+                return View(model);
+            }
+
+            updateImage = true;
+            newImagePath = saveResult.ImagePath;
+            oldImageToDelete = existingVariant.Value.ImagePath;
+        }
+        else if (model.RemoveImage && !string.IsNullOrWhiteSpace(existingVariant.Value.ImagePath))
+        {
+            updateImage = true;
+            newImagePath = null;
+            oldImageToDelete = existingVariant.Value.ImagePath;
         }
 
         var result = await _catalog.UpdateVariantAsync(new UpdateVariantInput(
@@ -417,12 +611,26 @@ public sealed class CatalogController : Controller
             model.SellingPrice!.Value,
             NormalizeOptional(model.Barcode),
             NormalizeOptional(model.Size),
-            NormalizeOptional(model.Color)), cancellationToken);
+            NormalizeOptional(model.Color),
+            UpdateDefaultPurchasePrice: true,
+            DefaultPurchasePrice: model.DefaultPurchasePrice,
+            UpdateImage: updateImage,
+            ImagePath: newImagePath), cancellationToken);
 
         if (result.Outcome == CatalogOutcome.Succeeded)
         {
+            if (oldImageToDelete is not null)
+            {
+                _imageStorage.DeleteIfExists(oldImageToDelete);
+            }
+
             TempData["Success"] = _localizer["Catalog_VariantUpdated"].Value;
             return RedirectToAction(nameof(Details), new { id = model.ProductId });
+        }
+
+        if (newImagePath is not null)
+        {
+            _imageStorage.DeleteIfExists(newImagePath);
         }
 
         if (result.Outcome == CatalogOutcome.NotFound)
@@ -781,6 +989,7 @@ public sealed class CatalogController : Controller
         if (product.Outcome == CatalogOutcome.Succeeded && product.Value is not null)
         {
             model.ProductName = product.Value.Name;
+            model.ProductImagePath = product.Value.ImagePath;
         }
 
         var unitsResult = await _catalog.ListUnitsOfMeasureAsync(includeInactive: false, cancellationToken);
@@ -859,6 +1068,11 @@ public sealed class CatalogController : Controller
             return defaultKey;
         }
 
+        if (field.StartsWith("AdditionalVariants[", StringComparison.OrdinalIgnoreCase))
+        {
+            return field;
+        }
+
         foreach (var map in fieldMaps)
         {
             if (map.TryGetValue(field, out var mapped))
@@ -893,6 +1107,7 @@ public sealed class CatalogController : Controller
             "BrandInUse" => _localizer["Catalog_Error_BrandInUse"].Value,
             "InvalidBarcode" => _localizer["Catalog_Error_InvalidBarcode"].Value,
             "InvalidSellingPrice" => _localizer["Catalog_PriceNonNegative"].Value,
+            "InvalidDefaultPurchasePrice" => _localizer["Catalog_PurchasePriceNonNegative"].Value,
             "InvalidVariant" => LocalizeVariantError(error.Message),
             "InvalidProduct" => _localizer["Catalog_Error_InvalidProduct"].Value,
             "InvalidCategory" => _localizer["Catalog_Error_InvalidCategory"].Value,
@@ -1204,6 +1419,33 @@ public sealed class CatalogController : Controller
         else
         {
             TempData["Success"] = _localizer["Catalog_VariantUnits_AddedSuccess"].Value;
+        }
+
+        return RedirectToAction(nameof(VariantUnits), new { productId = model.ProductId, variantId = model.ProductVariantId });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
+    public async Task<IActionResult> EditVariantUnit(EditVariantUnitViewModel model, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        var result = await _catalog.UpdateVariantUnitAsync(new UpdateProductVariantUnitInput(
+            model.VariantUnitId,
+            model.ConversionFactor,
+            model.SellingPrice,
+            model.Barcode,
+            model.IsDefaultSalesUnit,
+            model.IsDefaultPurchaseUnit), cancellationToken);
+
+        if (result.Outcome != CatalogOutcome.Succeeded)
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+        }
+        else
+        {
+            TempData["Success"] = _localizer["Catalog_VariantUnits_UpdatedSuccess"].Value;
         }
 
         return RedirectToAction(nameof(VariantUnits), new { productId = model.ProductId, variantId = model.ProductVariantId });

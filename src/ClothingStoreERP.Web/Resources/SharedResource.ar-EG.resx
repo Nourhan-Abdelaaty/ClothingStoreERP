@@ -661,7 +661,7 @@
     <value>الوصف</value>
   </data>
   <data name="Catalog_SizeFilter" xml:space="preserve">
-    <value>المقاس / المواصفة</value>
+    <value>المقاس</value>
   </data>
   <data name="Catalog_ColorFilter" xml:space="preserve">
     <value>اللون</value>
@@ -751,7 +751,7 @@
     <value>الباركود</value>
   </data>
   <data name="Catalog_Size" xml:space="preserve">
-    <value>المقاس / المواصفة</value>
+    <value>المقاس</value>
   </data>
   <data name="Catalog_Color" xml:space="preserve">
     <value>اللون</value>
@@ -6419,5 +6419,83 @@
   </data>
   <data name="Accounting_LineDesc_ExpenseCategory" xml:space="preserve">
     <value>مصروف {0} - {1}</value>
+  </data>
+  <data name="Catalog_ProductImage" xml:space="preserve">
+    <value>صورة المنتج</value>
+  </data>
+  <data name="Catalog_VariantImage" xml:space="preserve">
+    <value>صورة المتغير</value>
+  </data>
+  <data name="Catalog_ImageHint" xml:space="preserve">
+    <value>صيغ JPG أو PNG أو WebP بحد أقصى 5 ميجابايت. المتغير بدون صورة يعتمد تلقائياً على صورة المنتج.</value>
+  </data>
+  <data name="Catalog_ImageRemove" xml:space="preserve">
+    <value>حذف الصورة الحالية</value>
+  </data>
+  <data name="Catalog_ImageFallbackNote" xml:space="preserve">
+    <value>يعرض صورة المنتج</value>
+  </data>
+  <data name="Catalog_Image_Invalid" xml:space="preserve">
+    <value>ملف الصورة المرفوع غير صالح.</value>
+  </data>
+  <data name="Catalog_Image_TooLarge" xml:space="preserve">
+    <value>حجم الصورة يجب ألا يتجاوز 5 ميجابايت.</value>
+  </data>
+  <data name="Catalog_Image_InvalidType" xml:space="preserve">
+    <value>الصيغ المدعومة هي JPG و PNG و WebP فقط.</value>
+  </data>
+  <data name="Catalog_DefaultPurchasePrice" xml:space="preserve">
+    <value>سعر الشراء</value>
+  </data>
+  <data name="Catalog_DefaultPurchasePriceHint" xml:space="preserve">
+    <value>استرشادي فقط لملء السعر تلقائياً عند إنشاء فاتورة شراء جديدة ولا يدخل في حسابات تكلفة المخزون (MWAC).</value>
+  </data>
+  <data name="Catalog_PurchasePriceNonNegative" xml:space="preserve">
+    <value>سعر الشراء الافتراضي يجب أن يكون صفراً أو أكبر.</value>
+  </data>
+  <data name="Catalog_AverageCost" xml:space="preserve">
+    <value>متوسط التكلفة (MWAC)</value>
+  </data>
+  <data name="Catalog_EstimatedMargin" xml:space="preserve">
+    <value>الهامش المتوقع</value>
+  </data>
+  <data name="Catalog_StockOnHand" xml:space="preserve">
+    <value>الرصيد المتاح</value>
+  </data>
+  <data name="Catalog_ViewInventory" xml:space="preserve">
+    <value>عرض المخزون</value>
+  </data>
+  <data name="Catalog_GenerateBarcode" xml:space="preserve">
+    <value>توليد</value>
+  </data>
+  <data name="Catalog_MatrixTitle" xml:space="preserve">
+    <value>توليد سريع للمقاسات × الألوان</value>
+  </data>
+  <data name="Catalog_MatrixHint" xml:space="preserve">
+    <value>اكتب المقاسات والألوان مفصولة بفاصلة لتوليد بطاقات المتغيرات تلقائياً بنفس سعر ووحدة المتغير الأول.</value>
+  </data>
+  <data name="Catalog_MatrixSizes" xml:space="preserve">
+    <value>المقاسات (مفصولة بفاصلة)</value>
+  </data>
+  <data name="Catalog_MatrixColors" xml:space="preserve">
+    <value>الألوان (مفصولة بفاصلة)</value>
+  </data>
+  <data name="Catalog_MatrixGenerate" xml:space="preserve">
+    <value>توليد المتغيرات</value>
+  </data>
+  <data name="Catalog_PaginationAriaLabel" xml:space="preserve">
+    <value>ترقيم صفحات المنتجات</value>
+  </data>
+  <data name="Catalog_VariantUnits_EditTitle" xml:space="preserve">
+    <value>تعديل وحدة المتغير</value>
+  </data>
+  <data name="Catalog_VariantUnits_EditButton" xml:space="preserve">
+    <value>تعديل</value>
+  </data>
+  <data name="Catalog_VariantUnits_UpdatedSuccess" xml:space="preserve">
+    <value>تم تحديث وحدة المتغير بنجاح.</value>
+  </data>
+  <data name="Catalog_VariantUnits_BaseUnitNote" xml:space="preserve">
+    <value>يجب أن يحتفظ كل متغير بوحدة أساسية واحدة (معامل التحويل = 1). لا يمكن حذف أو تعطيل الوحدة الأساسية أو إلغاء صفتها الأساسية. تعديل سعر بيع الوحدة الأساسية يحدّث سعر بيع المتغير تلقائياً.</value>
   </data>
 </root>

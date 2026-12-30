@@ -105,7 +105,9 @@
                                     <option value="">@Localizer["Purchasing_SelectVariant"]</option>
                                     @foreach (var variant in Model.Variants)
                                     {
-                                        <option value="@variant.VariantId" selected="@(Model.Lines[i].ProductVariantId == variant.VariantId)">@variant.Label</option>
+                                        <option value="@variant.VariantId"
+                                                data-default-cost="@(variant.DefaultPurchasePrice?.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) ?? "")"
+                                                selected="@(Model.Lines[i].ProductVariantId == variant.VariantId)">@variant.Label</option>
                                     }
                                 </select>
                                 <div class="d-flex align-items-center gap-2 mt-1 js-unit-wrapper">
@@ -185,7 +187,8 @@
                 <option value="">@Localizer["Purchasing_SelectVariant"]</option>
                 @foreach (var variant in Model.Variants)
                 {
-                    <option value="@variant.VariantId">@variant.Label</option>
+                    <option value="@variant.VariantId"
+                            data-default-cost="@(variant.DefaultPurchasePrice?.ToString("F2", System.Globalization.CultureInfo.InvariantCulture) ?? "")">@variant.Label</option>
                 }
             </select>
             <div class="d-flex align-items-center gap-2 mt-1 js-unit-wrapper">
@@ -306,12 +309,29 @@
 
             initAll();
             document.addEventListener('DOMContentLoaded', initAll);
+            function applyDefaultPurchasePrice(row) {
+                var variantSel = row.querySelector('select[name$=".ProductVariantId"]');
+                var unitSel = row.querySelector('.js-unit-select');
+                var priceInput = row.querySelector('.js-unit-price');
+                if (!variantSel || !priceInput) return;
+                var selectedVariantOpt = variantSel.options[variantSel.selectedIndex];
+                var defaultCostStr = selectedVariantOpt ? (selectedVariantOpt.getAttribute('data-default-cost') || '') : '';
+                if (!defaultCostStr) return;
+                var baseCost = parseFloat(defaultCostStr);
+                if (isNaN(baseCost) || baseCost < 0) return;
+                var selectedUnitOpt = unitSel ? unitSel.options[unitSel.selectedIndex] : null;
+                var factor = selectedUnitOpt ? (parseFloat(selectedUnitOpt.getAttribute('data-factor') || '1') || 1) : 1;
+                priceInput.value = (baseCost * factor).toFixed(2);
+                priceInput.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+
             document.addEventListener('change', function (e) {
                 if (!e.target) return;
                 var row = e.target.closest('tr.invoice-line-row');
                 if (!row) return;
                 if (e.target.matches('select[name$=".ProductVariantId"]')) {
                     fillUnits(row);
+                    applyDefaultPurchasePrice(row);
                 } else if (e.target.matches('.js-unit-select')) {
                     updateBasePreview(row);
                 }

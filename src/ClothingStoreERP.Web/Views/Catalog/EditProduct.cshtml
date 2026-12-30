@@ -37,9 +37,10 @@
 </header>
 
 <div class="erp-form-layout erp-form-stack">
-    <form asp-controller="Catalog" asp-action="EditProduct" method="post" class="erp-form-stack">
+    <form asp-controller="Catalog" asp-action="EditProduct" method="post" enctype="multipart/form-data" class="erp-form-stack">
         <input asp-for="ProductId" type="hidden" />
         <input asp-for="IsActive" type="hidden" />
+        <input asp-for="CurrentImagePath" type="hidden" />
         <div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert auth-validation-summary" role="alert" aria-live="assertive"></div>
 
         <!-- Section 1: Basic Information -->
@@ -55,13 +56,43 @@
                 <span class="small text-muted">@Localizer["Catalog_RequiredFieldsLegend"]</span>
             </div>
             <div class="erp-panel-body">
-                <div>
-                    <label asp-for="Name" class="form-label">
-                        @Localizer["Catalog_ProductName"]
-                        <span class="erp-required-mark" aria-hidden="true">*</span>
-                    </label>
-                    <input asp-for="Name" class="form-control" placeholder="@Localizer["Catalog_ProductNamePlaceholder"]" aria-describedby="Name-error" />
-                    <span asp-validation-for="Name" id="Name-error" class="field-validation-error small" aria-live="polite"></span>
+                <div class="row g-3 align-items-start">
+                    <div class="col-md-7">
+                        <label asp-for="Name" class="form-label">
+                            @Localizer["Catalog_ProductName"]
+                            <span class="erp-required-mark" aria-hidden="true">*</span>
+                        </label>
+                        <input asp-for="Name" class="form-control" placeholder="@Localizer["Catalog_ProductNamePlaceholder"]" aria-describedby="Name-error" />
+                        <span asp-validation-for="Name" id="Name-error" class="field-validation-error small" aria-live="polite"></span>
+                    </div>
+                    <div class="col-md-5">
+                        <label asp-for="ImageFile" class="form-label">
+                            @Localizer["Catalog_ProductImage"]
+                            <span class="erp-optional-tag">@Localizer["Common_Optional"]</span>
+                        </label>
+                        <div class="d-flex align-items-start gap-3">
+                            @if (!string.IsNullOrWhiteSpace(Model.CurrentImagePath))
+                            {
+                                <img data-image-preview="edit-product-image-preview" src="@Model.CurrentImagePath" alt="@Model.Name" class="rounded-3 border object-fit-cover flex-shrink-0" style="width: 64px; height: 64px;" />
+                            }
+                            else
+                            {
+                                <img data-image-preview="edit-product-image-preview" src="" alt="" class="rounded-3 border object-fit-cover d-none flex-shrink-0" style="width: 64px; height: 64px;" />
+                            }
+                            <div class="flex-grow-1">
+                                <input asp-for="ImageFile" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="form-control" data-image-input="edit-product-image-preview" />
+                                <span class="erp-field-hint d-block">@Localizer["Catalog_ImageHint"]</span>
+                                @if (!string.IsNullOrWhiteSpace(Model.CurrentImagePath))
+                                {
+                                    <div class="form-check mt-2">
+                                        <input asp-for="RemoveImage" class="form-check-input" />
+                                        <label asp-for="RemoveImage" class="form-check-label small text-danger">@Localizer["Catalog_ImageRemove"]</label>
+                                    </div>
+                                }
+                                <span asp-validation-for="ImageFile" class="field-validation-error small" aria-live="polite"></span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -194,4 +225,5 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/catalog.js" asp-append-version="true"></script>
 }

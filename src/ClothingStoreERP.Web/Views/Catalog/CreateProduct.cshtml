@@ -62,7 +62,7 @@
     </div>
 }
 
-<form asp-controller="Catalog" asp-action="CreateProduct" method="post" class="erp-form-layout erp-form-stack">
+<form asp-controller="Catalog" asp-action="CreateProduct" method="post" enctype="multipart/form-data" class="erp-form-layout erp-form-stack">
     <div asp-validation-summary="ModelOnly" class="alert alert-danger erp-alert auth-validation-summary" role="alert" aria-live="assertive"></div>
 
     <!-- Section 1: Basic Information -->
@@ -78,13 +78,27 @@
             <span class="small text-muted">@Localizer["Catalog_RequiredFieldsLegend"]</span>
         </div>
         <div class="erp-panel-body">
-            <div>
-                <label asp-for="Name" class="form-label">
-                    @Localizer["Catalog_ProductName"]
-                    <span class="erp-required-mark" aria-hidden="true">*</span>
-                </label>
-                <input asp-for="Name" class="form-control" placeholder="@Localizer["Catalog_ProductNamePlaceholder"]" aria-describedby="Name-error" />
-                <span asp-validation-for="Name" id="Name-error" class="field-validation-error small" aria-live="polite"></span>
+            <div class="row g-3">
+                <div class="col-md-8">
+                    <label asp-for="Name" class="form-label">
+                        @Localizer["Catalog_ProductName"]
+                        <span class="erp-required-mark" aria-hidden="true">*</span>
+                    </label>
+                    <input asp-for="Name" class="form-control" placeholder="@Localizer["Catalog_ProductNamePlaceholder"]" aria-describedby="Name-error" />
+                    <span asp-validation-for="Name" id="Name-error" class="field-validation-error small" aria-live="polite"></span>
+                </div>
+                <div class="col-md-4">
+                    <label asp-for="ImageFile" class="form-label">
+                        @Localizer["Catalog_ProductImage"]
+                        <span class="erp-optional-tag">@Localizer["Common_Optional"]</span>
+                    </label>
+                    <div class="d-flex align-items-center gap-2">
+                        <img data-image-preview="product-image-preview" src="" alt="" class="rounded border object-fit-cover d-none flex-shrink-0" style="width: 48px; height: 48px;" />
+                        <input asp-for="ImageFile" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="form-control" data-image-input="product-image-preview" />
+                    </div>
+                    <span class="erp-field-hint">@Localizer["Catalog_ImageHint"]</span>
+                    <span asp-validation-for="ImageFile" class="field-validation-error small" aria-live="polite"></span>
+                </div>
             </div>
         </div>
     </section>
@@ -186,15 +200,48 @@
                     <p class="erp-panel-subtitle">@Localizer["Catalog_SectionInitialVariantsHint"]</p>
                 </div>
             </div>
-            <button type="button" class="btn btn-sm btn-outline-secondary erp-btn-icon" data-add-variant>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                    <path d="M12 5v14M5 12h14" />
-                </svg>
-                <span>@Localizer["Catalog_AddAnotherVariant"]</span>
-            </button>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-sm erp-btn-ghost erp-btn-icon" data-bs-toggle="collapse" data-bs-target="#variant-matrix-collapse" aria-expanded="false" aria-controls="variant-matrix-collapse">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                        <rect x="3" y="3" width="7" height="7" rx="1" />
+                        <rect x="14" y="3" width="7" height="7" rx="1" />
+                        <rect x="3" y="14" width="7" height="7" rx="1" />
+                        <rect x="14" y="14" width="7" height="7" rx="1" />
+                    </svg>
+                    <span>@Localizer["Catalog_MatrixTitle"]</span>
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary erp-btn-icon" data-add-variant>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                        <path d="M12 5v14M5 12h14" />
+                    </svg>
+                    <span>@Localizer["Catalog_AddAnotherVariant"]</span>
+                </button>
+            </div>
         </div>
 
         <div class="erp-panel-body">
+            <div class="collapse mb-3" id="variant-matrix-collapse">
+                <div class="border rounded-3 p-3 bg-body-tertiary" data-variant-matrix>
+                    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                        <strong class="small">@Localizer["Catalog_MatrixTitle"]</strong>
+                        <span class="small text-muted">@Localizer["Catalog_MatrixHint"]</span>
+                    </div>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-5">
+                            <label for="matrix-sizes" class="form-label small mb-1">@Localizer["Catalog_MatrixSizes"]</label>
+                            <input id="matrix-sizes" type="text" class="form-control form-control-sm" placeholder="S, M, L, XL" data-matrix-sizes />
+                        </div>
+                        <div class="col-md-5">
+                            <label for="matrix-colors" class="form-label small mb-1">@Localizer["Catalog_MatrixColors"]</label>
+                            <input id="matrix-colors" type="text" class="form-control form-control-sm" placeholder="Black, White, Navy" data-matrix-colors />
+                        </div>
+                        <div class="col-md-2">
+                            <button type="button" class="btn btn-sm btn-outline-primary w-100" data-matrix-generate>@Localizer["Catalog_MatrixGenerate"]</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <div class="d-flex flex-column gap-3" data-variant-list data-variant-label-pattern="@Localizer["Catalog_VariantNumber"]">
                 <!-- Primary Variant #1 (bound to Initial* properties for backward compatibility) -->
                 <div class="erp-variant-card" data-variant-card>
@@ -222,27 +269,6 @@
                             <span asp-validation-for="InitialSku" id="InitialSku-error" class="field-validation-error small" aria-live="polite"></span>
                         </div>
                         <div class="col-md-6">
-                            <label asp-for="InitialSellingPrice" class="form-label">
-                                @Localizer["Catalog_SellingPrice"]
-                                <span class="erp-required-mark" aria-hidden="true">*</span>
-                            </label>
-                            <div class="input-group">
-                                <input asp-for="InitialSellingPrice" type="number" step="0.01" min="0" class="form-control" aria-describedby="InitialSellingPrice-help InitialSellingPrice-error" />
-                                <span class="input-group-text erp-currency-addon">@Localizer["Common_CurrencyEGP"]</span>
-                            </div>
-                            <span id="InitialSellingPrice-help" class="erp-field-hint">@Localizer["Catalog_PriceHint"]</span>
-                            <span asp-validation-for="InitialSellingPrice" id="InitialSellingPrice-error" class="field-validation-error small" aria-live="polite"></span>
-                        </div>
-                        <div class="col-md-6">
-                            <label asp-for="InitialBarcode" class="form-label">
-                                @Localizer["Catalog_Barcode"]
-                                <span class="erp-optional-tag">@Localizer["Common_Optional"]</span>
-                            </label>
-                            <input asp-for="InitialBarcode" class="form-control" placeholder="@Localizer["Catalog_BarcodePlaceholder"]" aria-describedby="InitialBarcode-help InitialBarcode-error" />
-                            <span id="InitialBarcode-help" class="erp-field-hint">@Localizer["Catalog_BarcodeHint"]</span>
-                            <span asp-validation-for="InitialBarcode" id="InitialBarcode-error" class="field-validation-error small" aria-live="polite"></span>
-                        </div>
-                        <div class="col-md-6">
                             <div class="d-flex align-items-center justify-content-between mb-1">
                                 <label asp-for="InitialBaseUnitId" class="form-label mb-0">
                                     @Localizer["Catalog_VariantBaseUnitLabel"]
@@ -259,6 +285,50 @@
                             </select>
                             <span id="InitialBaseUnitId-help" class="erp-field-hint">@Localizer["Catalog_VariantBaseUnitHint"]</span>
                             <span asp-validation-for="InitialBaseUnitId" id="InitialBaseUnitId-error" class="field-validation-error small" aria-live="polite"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="InitialSellingPrice" class="form-label">
+                                @Localizer["Catalog_SellingPrice"]
+                                <span class="erp-required-mark" aria-hidden="true">*</span>
+                            </label>
+                            <div class="input-group">
+                                <input asp-for="InitialSellingPrice" type="number" step="0.01" min="0" class="form-control" aria-describedby="InitialSellingPrice-help InitialSellingPrice-error" />
+                                <span class="input-group-text erp-currency-addon">@Localizer["Common_CurrencyEGP"]</span>
+                            </div>
+                            <span id="InitialSellingPrice-help" class="erp-field-hint">@Localizer["Catalog_PriceHint"]</span>
+                            <span asp-validation-for="InitialSellingPrice" id="InitialSellingPrice-error" class="field-validation-error small" aria-live="polite"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="InitialDefaultPurchasePrice" class="form-label">
+                                @Localizer["Catalog_DefaultPurchasePrice"]
+                                <span class="erp-optional-tag">@Localizer["Common_Optional"]</span>
+                            </label>
+                            <div class="input-group">
+                                <input asp-for="InitialDefaultPurchasePrice" type="number" step="0.01" min="0" class="form-control" aria-describedby="InitialDefaultPurchasePrice-help InitialDefaultPurchasePrice-error" />
+                                <span class="input-group-text erp-currency-addon">@Localizer["Common_CurrencyEGP"]</span>
+                            </div>
+                            <span id="InitialDefaultPurchasePrice-help" class="erp-field-hint">@Localizer["Catalog_DefaultPurchasePriceHint"]</span>
+                            <span asp-validation-for="InitialDefaultPurchasePrice" id="InitialDefaultPurchasePrice-error" class="field-validation-error small" aria-live="polite"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="InitialBarcode" class="form-label">
+                                @Localizer["Catalog_Barcode"]
+                                <span class="erp-optional-tag">@Localizer["Common_Optional"]</span>
+                            </label>
+                            <div class="input-group">
+                                <input asp-for="InitialBarcode" class="form-control" placeholder="@Localizer["Catalog_BarcodePlaceholder"]" aria-describedby="InitialBarcode-help InitialBarcode-error" />
+                                <button type="button" class="btn btn-outline-secondary" data-generate-barcode>@Localizer["Catalog_GenerateBarcode"]</button>
+                            </div>
+                            <span id="InitialBarcode-help" class="erp-field-hint">@Localizer["Catalog_BarcodeHint"]</span>
+                            <span asp-validation-for="InitialBarcode" id="InitialBarcode-error" class="field-validation-error small" aria-live="polite"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="InitialImageFile" class="form-label">
+                                @Localizer["Catalog_VariantImage"]
+                                <span class="erp-optional-tag">@Localizer["Common_Optional"]</span>
+                            </label>
+                            <input asp-for="InitialImageFile" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="form-control" />
+                            <span asp-validation-for="InitialImageFile" class="field-validation-error small" aria-live="polite"></span>
                         </div>
                         <div class="col-md-6">
                             <label asp-for="InitialSize" class="form-label">
@@ -307,26 +377,6 @@
                                 <span asp-validation-for="AdditionalVariants[i].Sku" class="field-validation-error small" aria-live="polite"></span>
                             </div>
                             <div class="col-md-6">
-                                <label asp-for="AdditionalVariants[i].SellingPrice" class="form-label">
-                                    @Localizer["Catalog_SellingPrice"]
-                                    <span class="erp-required-mark" aria-hidden="true">*</span>
-                                </label>
-                                <div class="input-group">
-                                    <input asp-for="AdditionalVariants[i].SellingPrice" type="number" step="0.01" min="0" class="form-control" />
-                                    <span class="input-group-text erp-currency-addon">@Localizer["Common_CurrencyEGP"]</span>
-                                </div>
-                                <span class="erp-field-hint">@Localizer["Catalog_PriceHint"]</span>
-                                <span asp-validation-for="AdditionalVariants[i].SellingPrice" class="field-validation-error small" aria-live="polite"></span>
-                            </div>
-                            <div class="col-md-6">
-                                <label asp-for="AdditionalVariants[i].Barcode" class="form-label">
-                                    @Localizer["Catalog_Barcode"]
-                                    <span class="erp-optional-tag">@Localizer["Common_Optional"]</span>
-                                </label>
-                                <input asp-for="AdditionalVariants[i].Barcode" class="form-control" placeholder="@Localizer["Catalog_BarcodePlaceholder"]" />
-                                <span asp-validation-for="AdditionalVariants[i].Barcode" class="field-validation-error small" aria-live="polite"></span>
-                            </div>
-                            <div class="col-md-6">
                                 <div class="d-flex align-items-center justify-content-between mb-1">
                                     <label asp-for="AdditionalVariants[i].BaseUnitId" class="form-label mb-0">
                                         @Localizer["Catalog_VariantBaseUnitLabel"]
@@ -343,6 +393,48 @@
                                 </select>
                                 <span id="AdditionalVariants_@(i)__BaseUnitId-help" class="erp-field-hint">@Localizer["Catalog_VariantBaseUnitHint"]</span>
                                 <span asp-validation-for="AdditionalVariants[i].BaseUnitId" id="AdditionalVariants_@(i)__BaseUnitId-error" class="field-validation-error small" aria-live="polite"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="AdditionalVariants[i].SellingPrice" class="form-label">
+                                    @Localizer["Catalog_SellingPrice"]
+                                    <span class="erp-required-mark" aria-hidden="true">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <input asp-for="AdditionalVariants[i].SellingPrice" type="number" step="0.01" min="0" class="form-control" />
+                                    <span class="input-group-text erp-currency-addon">@Localizer["Common_CurrencyEGP"]</span>
+                                </div>
+                                <span class="erp-field-hint">@Localizer["Catalog_PriceHint"]</span>
+                                <span asp-validation-for="AdditionalVariants[i].SellingPrice" class="field-validation-error small" aria-live="polite"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="AdditionalVariants[i].DefaultPurchasePrice" class="form-label">
+                                    @Localizer["Catalog_DefaultPurchasePrice"]
+                                    <span class="erp-optional-tag">@Localizer["Common_Optional"]</span>
+                                </label>
+                                <div class="input-group">
+                                    <input asp-for="AdditionalVariants[i].DefaultPurchasePrice" type="number" step="0.01" min="0" class="form-control" />
+                                    <span class="input-group-text erp-currency-addon">@Localizer["Common_CurrencyEGP"]</span>
+                                </div>
+                                <span asp-validation-for="AdditionalVariants[i].DefaultPurchasePrice" class="field-validation-error small" aria-live="polite"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="AdditionalVariants[i].Barcode" class="form-label">
+                                    @Localizer["Catalog_Barcode"]
+                                    <span class="erp-optional-tag">@Localizer["Common_Optional"]</span>
+                                </label>
+                                <div class="input-group">
+                                    <input asp-for="AdditionalVariants[i].Barcode" class="form-control" placeholder="@Localizer["Catalog_BarcodePlaceholder"]" />
+                                    <button type="button" class="btn btn-outline-secondary" data-generate-barcode>@Localizer["Catalog_GenerateBarcode"]</button>
+                                </div>
+                                <span asp-validation-for="AdditionalVariants[i].Barcode" class="field-validation-error small" aria-live="polite"></span>
+                            </div>
+                            <div class="col-md-6">
+                                <label asp-for="AdditionalVariants[i].ImageFile" class="form-label">
+                                    @Localizer["Catalog_VariantImage"]
+                                    <span class="erp-optional-tag">@Localizer["Common_Optional"]</span>
+                                </label>
+                                <input asp-for="AdditionalVariants[i].ImageFile" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" class="form-control" />
+                                <span asp-validation-for="AdditionalVariants[i].ImageFile" class="field-validation-error small" aria-live="polite"></span>
                             </div>
                             <div class="col-md-6">
                                 <label asp-for="AdditionalVariants[i].Size" class="form-label">
@@ -406,27 +498,6 @@
                 <span class="field-validation-error small" data-valmsg-for="AdditionalVariants[0].Sku" data-valmsg-replace="true" aria-live="polite"></span>
             </div>
             <div class="col-md-6">
-                <label class="form-label" for="AdditionalVariants_0__SellingPrice">
-                    @Localizer["Catalog_SellingPrice"]
-                    <span class="erp-required-mark" aria-hidden="true">*</span>
-                </label>
-                <div class="input-group">
-                    <input class="form-control" type="number" step="0.01" min="0" id="AdditionalVariants_0__SellingPrice" name="AdditionalVariants[0].SellingPrice" data-val="true" data-val-required="@Localizer["Catalog_PriceRequired"]" />
-                    <input type="hidden" name="__Invariant" value="AdditionalVariants[0].SellingPrice" data-invariant-field />
-                    <span class="input-group-text erp-currency-addon">@Localizer["Common_CurrencyEGP"]</span>
-                </div>
-                <span class="erp-field-hint">@Localizer["Catalog_PriceHint"]</span>
-                <span class="field-validation-error small" data-valmsg-for="AdditionalVariants[0].SellingPrice" data-valmsg-replace="true" aria-live="polite"></span>
-            </div>
-            <div class="col-md-6">
-                <label class="form-label" for="AdditionalVariants_0__Barcode">
-                    @Localizer["Catalog_Barcode"]
-                    <span class="erp-optional-tag">@Localizer["Common_Optional"]</span>
-                </label>
-                <input class="form-control" id="AdditionalVariants_0__Barcode" name="AdditionalVariants[0].Barcode" placeholder="@Localizer["Catalog_BarcodePlaceholder"]" maxlength="200" data-val="true" data-val-length="@Localizer["Catalog_MaxLength200"]" data-val-length-max="200" />
-                <span class="field-validation-error small" data-valmsg-for="AdditionalVariants[0].Barcode" data-valmsg-replace="true" aria-live="polite"></span>
-            </div>
-            <div class="col-md-6">
                 <div class="d-flex align-items-center justify-content-between mb-1">
                     <label class="form-label mb-0" for="AdditionalVariants_0__BaseUnitId">
                         @Localizer["Catalog_VariantBaseUnitLabel"]
@@ -443,6 +514,50 @@
                 </select>
                 <span id="AdditionalVariants_0__BaseUnitId-help" class="erp-field-hint">@Localizer["Catalog_VariantBaseUnitHint"]</span>
                 <span id="AdditionalVariants_0__BaseUnitId-error" class="field-validation-error small" data-valmsg-for="AdditionalVariants[0].BaseUnitId" data-valmsg-replace="true" aria-live="polite"></span>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="AdditionalVariants_0__SellingPrice">
+                    @Localizer["Catalog_SellingPrice"]
+                    <span class="erp-required-mark" aria-hidden="true">*</span>
+                </label>
+                <div class="input-group">
+                    <input class="form-control" type="number" step="0.01" min="0" id="AdditionalVariants_0__SellingPrice" name="AdditionalVariants[0].SellingPrice" data-val="true" data-val-required="@Localizer["Catalog_PriceRequired"]" />
+                    <input type="hidden" name="__Invariant" value="AdditionalVariants[0].SellingPrice" data-invariant-field />
+                    <span class="input-group-text erp-currency-addon">@Localizer["Common_CurrencyEGP"]</span>
+                </div>
+                <span class="erp-field-hint">@Localizer["Catalog_PriceHint"]</span>
+                <span class="field-validation-error small" data-valmsg-for="AdditionalVariants[0].SellingPrice" data-valmsg-replace="true" aria-live="polite"></span>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="AdditionalVariants_0__DefaultPurchasePrice">
+                    @Localizer["Catalog_DefaultPurchasePrice"]
+                    <span class="erp-optional-tag">@Localizer["Common_Optional"]</span>
+                </label>
+                <div class="input-group">
+                    <input class="form-control" type="number" step="0.01" min="0" id="AdditionalVariants_0__DefaultPurchasePrice" name="AdditionalVariants[0].DefaultPurchasePrice" />
+                    <input type="hidden" name="__Invariant" value="AdditionalVariants[0].DefaultPurchasePrice" data-invariant-field />
+                    <span class="input-group-text erp-currency-addon">@Localizer["Common_CurrencyEGP"]</span>
+                </div>
+                <span class="field-validation-error small" data-valmsg-for="AdditionalVariants[0].DefaultPurchasePrice" data-valmsg-replace="true" aria-live="polite"></span>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="AdditionalVariants_0__Barcode">
+                    @Localizer["Catalog_Barcode"]
+                    <span class="erp-optional-tag">@Localizer["Common_Optional"]</span>
+                </label>
+                <div class="input-group">
+                    <input class="form-control" id="AdditionalVariants_0__Barcode" name="AdditionalVariants[0].Barcode" placeholder="@Localizer["Catalog_BarcodePlaceholder"]" maxlength="200" data-val="true" data-val-length="@Localizer["Catalog_MaxLength200"]" data-val-length-max="200" />
+                    <button type="button" class="btn btn-outline-secondary" data-generate-barcode>@Localizer["Catalog_GenerateBarcode"]</button>
+                </div>
+                <span class="field-validation-error small" data-valmsg-for="AdditionalVariants[0].Barcode" data-valmsg-replace="true" aria-live="polite"></span>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="AdditionalVariants_0__ImageFile">
+                    @Localizer["Catalog_VariantImage"]
+                    <span class="erp-optional-tag">@Localizer["Common_Optional"]</span>
+                </label>
+                <input class="form-control" type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" id="AdditionalVariants_0__ImageFile" name="AdditionalVariants[0].ImageFile" />
+                <span class="field-validation-error small" data-valmsg-for="AdditionalVariants[0].ImageFile" data-valmsg-replace="true" aria-live="polite"></span>
             </div>
             <div class="col-md-6">
                 <label class="form-label" for="AdditionalVariants_0__Size">

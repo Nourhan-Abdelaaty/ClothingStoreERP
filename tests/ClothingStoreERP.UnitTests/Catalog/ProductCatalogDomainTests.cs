@@ -426,4 +426,50 @@ public sealed class ProductCatalogDomainTests
         variant.Activate();
         Assert.True(variant.IsActive);
     }
+
+    [Fact]
+    public void ProductAndVariantSupportOptionalImagePathsAndTrimThem()
+    {
+        var variant = ProductVariant.Create("SKU-001", 100m, imagePath: "  /uploads/catalog/v1.webp  ");
+        var product = Product.Create("T-Shirt", Category.Create("Clothing"), [variant], imagePath: "  /uploads/catalog/p1.png  ");
+
+        Assert.Equal("/uploads/catalog/p1.png", product.ImagePath);
+        Assert.Equal("/uploads/catalog/v1.webp", variant.ImagePath);
+
+        product.SetImage("   ");
+        variant.SetImage(null);
+
+        Assert.Null(product.ImagePath);
+        Assert.Null(variant.ImagePath);
+
+        Assert.Throws<ArgumentException>(() => product.SetImage(new string('a', Product.ImagePathMaxLength + 1)));
+        Assert.Throws<ArgumentException>(() => variant.SetImage(new string('a', ProductVariant.ImagePathMaxLength + 1)));
+    }
+
+    [Fact]
+    public void VariantSupportsOptionalNonNegativeDefaultPurchasePriceWithTwoDecimals()
+    {
+        var variant = ProductVariant.Create("SKU-001", 150m, defaultPurchasePrice: 80.50m);
+        Assert.Equal(80.50m, variant.DefaultPurchasePrice);
+
+        variant.ChangeDefaultPurchasePrice(0m);
+        Assert.Equal(0m, variant.DefaultPurchasePrice);
+
+        variant.ChangeDefaultPurchasePrice(null);
+        Assert.Null(variant.DefaultPurchasePrice);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => variant.ChangeDefaultPurchasePrice(-1m));
+        Assert.Throws<ArgumentException>(() => variant.ChangeDefaultPurchasePrice(10.123m));
+        Assert.Null(variant.DefaultPurchasePrice);
+    }
+
+    [Fact]
+    public void VariantBarcodeIsTrimmedOnCreateAndReplace()
+    {
+        var variant = ProductVariant.Create("SKU-001", 100m, barcode: "  2001234567893  ");
+        Assert.Equal("2001234567893", variant.Barcode);
+
+        variant.ReplaceBarcode("  BAR-TRIM  ");
+        Assert.Equal("BAR-TRIM", variant.Barcode);
+    }
 }

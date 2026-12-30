@@ -28,10 +28,12 @@ The existing project requirements describe a clothing-store use case. CAT-001 es
 - Organize products through categories that support parent/child hierarchy. Each Product belongs to exactly one Category.
 - Optionally associate zero or one Brand with a Product. A Brand may be associated with multiple Products.
 - Maintain the fixed optional Size and Color Variant fields; no customer-defined attributes or dynamic attribute fields are in scope.
-- Generate a SKU for every variant and allow an authorized catalog user to enter or edit it, subject to uniqueness validation.
-- Optionally add or edit one base barcode for a variant, plus optional unique barcodes per unit of measure (`ProductVariantUnit`) — see [uom-amendment.md](uom-amendment.md).
-- Maintain one current base selling price per variant, plus optional per-unit selling prices via `ProductVariantUnit` — see [uom-amendment.md](uom-amendment.md).
-- Search and filter catalog records for daily product-maintenance and product-lookup work.
+- Generate a unique SKU for every variant strictly by the system; SKU is read-only / non-editable in all product and variant screens (see amendment note in Section 18).
+- Optionally add or edit one base barcode for a variant, plus optional unique barcodes per unit of measure (`ProductVariantUnit`) — globally unique across BOTH tables — see [uom-amendment.md](uom-amendment.md).
+- Maintain one current base selling price per variant (kept strictly in sync with its base `ProductVariantUnit` selling price), plus optional per-unit selling prices via `ProductVariantUnit` — see [uom-amendment.md](uom-amendment.md).
+- Optionally upload a local Product Image and/or per-Variant Image (variants without an image automatically fall back to the Product Image).
+- Optionally store a reference `DefaultPurchasePrice` per variant strictly to pre-fill new purchase invoice lines (does NOT participate in MWAC inventory costing, valuation, or accounting).
+- Search and filter catalog records with server-side pagination, barcode search across both variant and unit barcodes, and read-only stock/MWAC cost display in product maintenance views.
 - Preserve catalog identity and avoid catalog changes rewriting completed sales data in future modules.
 
 ### 3.2 Out of scope
@@ -426,3 +428,41 @@ The CAT-001 specification is ready for review when:
 - It does not create or imply approval of an implementation plan, tasks, technical architecture change, source code, tests, migration, or database action.
 
 The following acceptance details remain blocked on the relevant Open Business Decisions: remaining category hierarchy depth/moving/deactivation details; Brand rename/deactivation lifecycle details; Barcode format, normalization, case-sensitivity, and reuse; and additional Selling Price rounding or precision rules.
+
+## 18. Product Enhancements Amendment (2026-12-30)
+
+The following approved enhancements supersede earlier conflicting clauses above while preserving historical integrity and existing module boundaries:
+
+1. **System-Generated Read-Only SKU (All Screens):**
+   - SKUs are generated automatically by the system on Product creation and Variant creation (6-character uppercase alphanumeric alphabet excluding ambiguous chars, uniqueness enforced catalog-wide).
+   - Manual SKU entry and editing are **disabled across all UI screens** (`CreateProduct`, `AddVariant`, `EditVariant`). Any tampered SKU posted on create/add/edit is ignored by the web controller in favor of system generation or the existing SKU.
+
+2. **Product & Variant Images (Local Server Storage):**
+   - `Product.ImagePath` (optional, max 500 chars) stores the main product image.
+   - `ProductVariant.ImagePath` (optional, max 500 chars) stores an optional variant-specific image.
+   - **Fallback Rule:** When displaying a variant, the effective image is `variant.ImagePath ?? product.ImagePath`.
+   - Images are stored locally on the server under `wwwroot/uploads/catalog/` using server-generated GUID filenames. Allowed formats: `.jpg`, `.jpeg`, `.png`, `.webp` (verified by extension, MIME type, and magic bytes), maximum size 5 MB. Replacing or removing an image deletes the previous file only after the database update succeeds.
+
+3. **Reference Default Purchase Price (`DefaultPurchasePrice`):**
+   - `ProductVariant.DefaultPurchasePrice` (`decimal(18,2)?`, nullable, `>= 0` when set, max 2 decimal places) is an **optional reference value only**.
+   - It is used solely to pre-fill the unit purchase price when creating/editing purchase invoice lines (scaled by the selected unit's conversion factor) and may be freely overridden on the invoice.
+   - It **never** participates in Moving Weighted Average Cost (MWAC), inventory valuation, COGS, or accounting journal entries.
+
+4. **Unified Barcode Uniqueness & Search:**
+   - Barcodes on `ProductVariant` and `ProductVariantUnit` are trimmed before validation, persistence, and lookup.
+   - Global barcode uniqueness is enforced **across BOTH `ProductVariants.Barcode` and `ProductVariantUnits.Barcode`** on all create and update operations.
+   - Catalog search by Barcode matches both `ProductVariant.Barcode` and any assigned `ProductVariantUnit.Barcode` on that variant.
+
+5. **Bidirectional Base Unit Selling Price Sync & Unit Editing:**
+   - Existing `ProductVariantUnit` records can be edited (selling price, barcode, default sales/purchase flags; conversion factor remains locked when used in transactions or when `IsBaseUnit == true`).
+   - Every variant must retain its base unit (`IsBaseUnit == true`, `ConversionFactor == 1`). The base unit cannot be deleted, deactivated, or unmarked as base.
+   - Updating `ProductVariant.SellingPrice` automatically updates the base `ProductVariantUnit.SellingPrice`, and updating the base `ProductVariantUnit.SellingPrice` automatically updates `ProductVariant.SellingPrice`, preventing price drift with POS/Sales.
+
+6. **Server-Side Pagination & Read-Only Inventory Summary:**
+   - `Catalog/Index` uses server-side pagination (`PageNumber`, `PageSize`, default 20, max 100) via the shared `_Pagination` component while KPI summary cards reflect the full filtered result set.
+   - Product list and details views display **read-only** Stock On Hand and Moving Weighted Average Cost (MWAC) aggregated from `StockBalances` (plus Estimated Margin and a direct link to `Inventory/Product`) without modifying catalog ownership of inventory operations.
+
+7. **UX Helpers:**
+   - `CreateProduct` provides a client-side **Size × Color Matrix Generator** to generate variant cards in bulk using Variant #1's price and base unit.
+   - Variant barcode inputs provide an optional one-click internal EAN-13 barcode generator (prefix `200`, valid check digit).
+   - `Catalog/Index` variants drawer includes a direct shortcut to `VariantUnits`.

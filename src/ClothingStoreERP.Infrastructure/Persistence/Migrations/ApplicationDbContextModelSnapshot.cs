@@ -756,6 +756,10 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("ImagePath")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
 
@@ -785,6 +789,14 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                     b.Property<string>("Color")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal?>("DefaultPurchasePrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("ImagePath")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("bit");
@@ -826,6 +838,8 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
 
                     b.ToTable("ProductVariants", null, t =>
                         {
+                            t.HasCheckConstraint("CK_ProductVariants_DefaultPurchasePrice_NonNegative", "[DefaultPurchasePrice] IS NULL OR [DefaultPurchasePrice] >= 0");
+
                             t.HasCheckConstraint("CK_ProductVariants_SellingPrice_NonNegative", "[SellingPrice] >= 0");
                         });
                 });

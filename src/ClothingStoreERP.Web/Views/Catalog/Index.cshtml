@@ -2,10 +2,29 @@
 @inject IStringLocalizer<SharedResource> Localizer
 @{
     ViewData["Title"] = Localizer["Catalog_Title"];
-    var totalProducts = Model.Results.Count;
-    var activeProducts = Model.Results.Count(p => p.IsActive);
-    var inactiveProducts = totalProducts - activeProducts;
-    var totalVariants = Model.Results.Sum(p => p.Variants.Count);
+    var totalProducts = Model.TotalCount > 0 ? Model.TotalCount : Model.Results.Count;
+    var activeProducts = Model.TotalCount > 0 ? Model.ActiveProductsCount : Model.Results.Count(p => p.IsActive);
+    var inactiveProducts = Model.TotalCount > 0 ? Model.InactiveProductsCount : (totalProducts - activeProducts);
+    var totalVariants = Model.TotalCount > 0 ? Model.TotalVariantsCount : Model.Results.Sum(p => p.Variants.Count);
+    var pagination = PaginationViewModel.Create(
+        controller: "Catalog",
+        action: "Index",
+        pageNumber: Model.PageNumber,
+        pageSize: Model.PageSize,
+        totalCount: Model.TotalCount,
+        routeValues: new KeyValuePair<string, string?>[]
+        {
+            new("Name", Model.Name),
+            new("Description", Model.Description),
+            new("Size", Model.Size),
+            new("Color", Model.Color),
+            new("Sku", Model.Sku),
+            new("Barcode", Model.Barcode),
+            new("CategoryId", Model.CategoryId?.ToString()),
+            new("BrandId", Model.BrandId?.ToString()),
+            new("IncludeInactive", Model.IncludeInactive ? "true" : null)
+        },
+        ariaLabel: Localizer["Catalog_PaginationAriaLabel"].Value);
     var expandVariantsByDefault = !string.IsNullOrWhiteSpace(Model.Sku)
         || !string.IsNullOrWhiteSpace(Model.Barcode)
         || !string.IsNullOrWhiteSpace(Model.Size)
@@ -350,6 +369,7 @@
                         <th scope="col">@Localizer["Catalog_Product"]</th>
                         <th scope="col">@Localizer["Catalog_Classification"]</th>
                         <th scope="col">@Localizer["Catalog_Variants"]</th>
+                        <th scope="col">@Localizer["Catalog_StockOnHand"]</th>
                         <th scope="col">@Localizer["Catalog_PriceRange"]</th>
                         <th scope="col">@Localizer["Catalog_Status"]</th>
                         <th scope="col" class="text-end">@Localizer["Common_Actions"]</th>
@@ -368,7 +388,14 @@
                         <tr class="erp-product-row">
                             <td>
                                 <div class="d-flex align-items-center gap-3 min-w-0">
-                                    <span class="erp-entity-avatar @(product.IsActive ? "is-terracotta" : null)" aria-hidden="true">@initials</span>
+                                    @if (!string.IsNullOrWhiteSpace(product.ImagePath))
+                                    {
+                                        <img src="@product.ImagePath" alt="@product.Name" class="rounded-3 object-fit-cover border flex-shrink-0" style="width: 44px; height: 44px;" loading="lazy" />
+                                    }
+                                    else
+                                    {
+                                        <span class="erp-entity-avatar @(product.IsActive ? "is-terracotta" : null)" aria-hidden="true">@initials</span>
+                                    }
                                     <div class="min-w-0">
                                         <a class="erp-product-link d-block text-truncate" asp-controller="Catalog" asp-action="Details" asp-route-id="@product.Id">@product.Name</a>
                                         @if (!string.IsNullOrWhiteSpace(product.Description))
@@ -398,6 +425,11 @@
                                         <path d="m6 9 6 6 6-6" />
                                     </svg>
                                 </button>
+                            </td>
+                            <td>
+                                <span class="badge @((product.TotalQuantityOnHand ?? 0m) > 0m ? "bg-success-subtle text-success-emphasis border border-success-subtle" : "bg-light text-muted border")" dir="ltr">
+                                    @((product.TotalQuantityOnHand ?? 0m).ToString("0.###"))
+                                </span>
                             </td>
                             <td>
                                 @if (product.Variants.Count == 0)
@@ -431,7 +463,7 @@
                             </td>
                         </tr>
                         <tr class="erp-variants-drawer">
-                            <td colspan="6" class="p-0 border-0">
+                            <td colspan="7" class="p-0 border-0">
                                 <div class="collapse @(expandVariantsByDefault ? "show" : null)" id="@collapseId">
                                     <div class="erp-subtable-wrap">
                                         <div class="table-responsive erp-subtable">
@@ -442,6 +474,8 @@
                                                         <th scope="col">@Localizer["Catalog_Barcode"]</th>
                                                         <th scope="col">@Localizer["Catalog_Size"]</th>
                                                         <th scope="col">@Localizer["Catalog_Color"]</th>
+                                                        <th scope="col">@Localizer["Catalog_StockOnHand"]</th>
+                                                        <th scope="col">@Localizer["Catalog_DefaultPurchasePrice"]</th>
                                                         <th scope="col">@Localizer["Catalog_SellingPrice"]</th>
                                                         <th scope="col">@Localizer["Catalog_Status"]</th>
                                                         <th scope="col" class="text-end">@Localizer["Common_Actions"]</th>
@@ -450,11 +484,31 @@
                                                 <tbody>
                                                     @foreach (var variant in product.Variants)
                                                     {
+                                                        var variantImg = !string.IsNullOrWhiteSpace(variant.ImagePath) ? variant.ImagePath : product.ImagePath;
                                                         <tr>
-                                                            <td><span class="erp-code">@variant.Sku</span></td>
+                                                            <td>
+                                                                <div class="d-flex align-items-center gap-2">
+                                                                    @if (!string.IsNullOrWhiteSpace(variantImg))
+                                                                    {
+                                                                        <img src="@variantImg" alt="@variant.Sku" class="rounded border object-fit-cover flex-shrink-0" style="width: 28px; height: 28px;" loading="lazy" />
+                                                                    }
+                                                                    <span class="erp-code">@variant.Sku</span>
+                                                                </div>
+                                                            </td>
                                                             <td>@(string.IsNullOrWhiteSpace(variant.Barcode) ? "-" : variant.Barcode)</td>
                                                             <td>@(string.IsNullOrWhiteSpace(variant.Size) ? "-" : variant.Size)</td>
                                                             <td>@(string.IsNullOrWhiteSpace(variant.Color) ? "-" : variant.Color)</td>
+                                                            <td dir="ltr">@((variant.QuantityOnHand ?? 0m).ToString("0.###"))</td>
+                                                            <td>
+                                                                @if (variant.DefaultPurchasePrice.HasValue)
+                                                                {
+                                                                    <span class="text-muted small" dir="ltr">@variant.DefaultPurchasePrice.Value.ToString("N2") @Localizer["Common_CurrencyEGP"]</span>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <span class="text-muted">-</span>
+                                                                }
+                                                            </td>
                                                             <td><span class="erp-price">@variant.SellingPrice.ToString("N2")<span class="erp-price-currency">@Localizer["Common_CurrencyEGP"]</span></span></td>
                                                             <td>
                                                                 <span class="erp-status-badge @(variant.IsActive ? "is-active" : "is-inactive")">
@@ -463,6 +517,7 @@
                                                             </td>
                                                             <td class="text-end">
                                                                 <div class="erp-row-actions">
+                                                                    <a class="btn btn-sm btn-outline-primary" asp-controller="Catalog" asp-action="VariantUnits" asp-route-productId="@product.Id" asp-route-variantId="@variant.Id">@Localizer["Catalog_Units_Button"]</a>
                                                                     <a class="btn btn-sm btn-outline-secondary" asp-controller="Catalog" asp-action="EditVariant" asp-route-productId="@product.Id" asp-route-variantId="@variant.Id">@Localizer["Common_Edit"]</a>
                                                                     <form asp-controller="Catalog" asp-action="@(variant.IsActive ? "DeactivateVariant" : "ActivateVariant")" asp-route-productId="@product.Id" asp-route-variantId="@variant.Id" method="post" class="d-inline">
                                                                         <button type="submit" class="btn btn-sm @(variant.IsActive ? "erp-btn-status-deactivate" : "erp-btn-status-activate")">
@@ -488,5 +543,6 @@
             <span class="small text-muted">@string.Format(Localizer["Common_ShowingCount"].Value, string.Format(Localizer["Catalog_ProductsCount"].Value, totalProducts))</span>
             <span class="small text-muted">@string.Format(Localizer["Catalog_VariantsCount"].Value, totalVariants)</span>
         </div>
+        <partial name="_Pagination" model="pagination" />
     }
 </section>

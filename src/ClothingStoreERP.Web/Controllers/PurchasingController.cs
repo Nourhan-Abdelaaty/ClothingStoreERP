@@ -986,7 +986,8 @@ public sealed class PurchasingController : Controller
                 .Where(v => v.IsActive)
                 .Select(v => new VariantOptionViewModel(
                     v.Id,
-                    $"{p.Name} — {v.Sku}")))
+                    $"{p.Name} — {v.Sku}",
+                    v.DefaultPurchasePrice)))
             .OrderBy(o => o.Label)
             .ToList();
     }

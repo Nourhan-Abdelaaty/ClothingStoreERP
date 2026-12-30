@@ -20,6 +20,10 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(product => product.Description)
             .IsRequired(false);
 
+        builder.Property(product => product.ImagePath)
+            .IsRequired(false)
+            .HasMaxLength(Product.ImagePathMaxLength);
+
         builder.Property(product => product.IsActive)
             .IsRequired();
 

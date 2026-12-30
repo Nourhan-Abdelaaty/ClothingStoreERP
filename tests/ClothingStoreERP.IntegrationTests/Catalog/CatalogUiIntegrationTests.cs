@@ -1120,6 +1120,21 @@ public sealed class RecordingCatalogUseCases : ICatalogUseCases
         return Task.FromResult(CatalogResult<IReadOnlyList<CatalogProductResult>>.Success(Products.ToList()));
     }
 
+    public Task<CatalogResult<CatalogPagedSearchResult>> SearchPagedAsync(CatalogSearchCriteria criteria, int pageNumber, int pageSize, CancellationToken cancellationToken = default)
+    {
+        LastSearchCriteria = criteria;
+        var all = Products.ToList();
+        var items = all.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList();
+        return Task.FromResult(CatalogResult<CatalogPagedSearchResult>.Success(new CatalogPagedSearchResult(
+            items,
+            all.Count,
+            pageNumber,
+            pageSize,
+            all.Count(p => p.IsActive),
+            all.Count(p => !p.IsActive),
+            all.Sum(p => p.Variants.Count))));
+    }
+
     private Task<CatalogResult> SetProductActiveAsync(Guid productId, bool isActive)
     {
         var index = Products.FindIndex(product => product.Id == productId);

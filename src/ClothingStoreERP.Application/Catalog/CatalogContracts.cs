@@ -54,21 +54,26 @@ public sealed record CreateVariantInput(
     string? Barcode = null,
     string? Size = null,
     string? Color = null,
-    Guid? BaseUnitId = null);
+    Guid? BaseUnitId = null,
+    decimal? DefaultPurchasePrice = null,
+    string? ImagePath = null);
 
 public sealed record CreateProductInput(
     string Name,
     Guid CategoryId,
     string? Description,
     Guid? BrandId,
-    IReadOnlyList<CreateVariantInput> InitialVariants);
+    IReadOnlyList<CreateVariantInput> InitialVariants,
+    string? ImagePath = null);
 
 public sealed record UpdateProductInput(
     Guid ProductId,
     string Name,
     Guid CategoryId,
     string? Description,
-    Guid? BrandId);
+    Guid? BrandId,
+    bool UpdateImage = false,
+    string? ImagePath = null);
 
 public sealed record CatalogVariantInput(
     string Sku,
@@ -84,7 +89,11 @@ public sealed record UpdateVariantInput(
     decimal SellingPrice,
     string? Barcode,
     string? Size,
-    string? Color);
+    string? Color,
+    bool UpdateDefaultPurchasePrice = false,
+    decimal? DefaultPurchasePrice = null,
+    bool UpdateImage = false,
+    string? ImagePath = null);
 
 public sealed record CatalogSearchCriteria(
     string? Name,
@@ -97,6 +106,15 @@ public sealed record CatalogSearchCriteria(
     Guid? BrandId,
     bool IncludeInactive = false);
 
+public sealed record CatalogPagedSearchResult(
+    IReadOnlyList<CatalogProductResult> Items,
+    int TotalCount,
+    int PageNumber,
+    int PageSize,
+    int ActiveProductsCount,
+    int InactiveProductsCount,
+    int TotalVariantsCount);
+
 public sealed record CatalogVariantResult(
     Guid Id,
     string Sku,
@@ -104,7 +122,11 @@ public sealed record CatalogVariantResult(
     string? Barcode,
     string? Size,
     string? Color,
-    bool IsActive);
+    bool IsActive,
+    decimal? DefaultPurchasePrice = null,
+    string? ImagePath = null,
+    decimal? QuantityOnHand = null,
+    decimal? CurrentUnitCost = null);
 
 public sealed record CatalogProductResult(
     Guid Id,
@@ -116,7 +138,9 @@ public sealed record CatalogProductResult(
     string? BrandName,
     bool IsActive,
     IReadOnlyList<CatalogVariantResult> Variants,
-    string? CategoryPath = null)
+    string? CategoryPath = null,
+    string? ImagePath = null,
+    decimal? TotalQuantityOnHand = null)
 {
     public string CategoryDisplayPath => string.IsNullOrWhiteSpace(CategoryPath) ? CategoryName : CategoryPath;
 }
@@ -131,7 +155,12 @@ public sealed record CatalogVariantDetailResult(
     string? Barcode,
     string? Size,
     string? Color,
-    bool IsActive);
+    bool IsActive,
+    decimal? DefaultPurchasePrice = null,
+    string? ImagePath = null,
+    string? ProductImagePath = null,
+    decimal? QuantityOnHand = null,
+    decimal? CurrentUnitCost = null);
 
 public sealed record CatalogCategoryResult(
     Guid Id,
@@ -240,6 +269,8 @@ public interface ICatalogStore
     Task<CatalogResult> SaveVariantUnitAsync(ProductVariantUnit variantUnit, CancellationToken cancellationToken);
     Task<CatalogResult> DeleteVariantUnitAsync(ProductVariantUnit variantUnit, CancellationToken cancellationToken);
     Task<CatalogResult<IReadOnlyList<CatalogProductResult>>> SearchAsync(CatalogSearchCriteria criteria, CancellationToken cancellationToken);
+    Task<CatalogResult<CatalogPagedSearchResult>> SearchPagedAsync(CatalogSearchCriteria criteria, int pageNumber, int pageSize, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("Paged catalog search is not implemented by this store.");
 }
 
 public interface ICatalogUseCases
@@ -281,4 +312,6 @@ public interface ICatalogUseCases
     Task<CatalogResult<IReadOnlyList<ProductVariantUnitResult>>> ListVariantUnitsAsync(Guid productVariantId, bool includeInactive = false, CancellationToken cancellationToken = default);
 
     Task<CatalogResult<IReadOnlyList<CatalogProductResult>>> SearchAsync(CatalogSearchCriteria criteria, CancellationToken cancellationToken = default);
+    Task<CatalogResult<CatalogPagedSearchResult>> SearchPagedAsync(CatalogSearchCriteria criteria, int pageNumber, int pageSize, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("Paged catalog search is not implemented by this service.");
 }

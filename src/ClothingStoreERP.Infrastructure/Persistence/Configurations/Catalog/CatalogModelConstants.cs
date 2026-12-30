@@ -17,6 +17,7 @@ internal static class CatalogModelConstants
     public const string VariantSkuUniqueIndex = "IX_ProductVariants_NormalizedSku";
     public const string VariantBarcodeUniqueIndex = "IX_ProductVariants_Barcode";
     public const string SellingPriceNonNegativeCheckConstraint = "CK_ProductVariants_SellingPrice_NonNegative";
+    public const string DefaultPurchasePriceNonNegativeCheckConstraint = "CK_ProductVariants_DefaultPurchasePrice_NonNegative";
 
     public const string UnitsOfMeasureTable = "UnitsOfMeasure";
     public const string UnitOfMeasureNameUniqueIndex = "IX_UnitsOfMeasure_NormalizedName";

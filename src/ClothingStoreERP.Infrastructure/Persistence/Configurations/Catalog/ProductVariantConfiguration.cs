@@ -9,9 +9,14 @@ internal sealed class ProductVariantConfiguration : IEntityTypeConfiguration<Pro
     public void Configure(EntityTypeBuilder<ProductVariant> builder)
     {
         builder.ToTable("ProductVariants", tableBuilder =>
+        {
             tableBuilder.HasCheckConstraint(
                 CatalogModelConstants.SellingPriceNonNegativeCheckConstraint,
-                "[SellingPrice] >= 0"));
+                "[SellingPrice] >= 0");
+            tableBuilder.HasCheckConstraint(
+                CatalogModelConstants.DefaultPurchasePriceNonNegativeCheckConstraint,
+                "[DefaultPurchasePrice] IS NULL OR [DefaultPurchasePrice] >= 0");
+        });
 
         builder.HasKey(variant => variant.Id);
         builder.Property(variant => variant.Id).ValueGeneratedNever();
@@ -32,6 +37,14 @@ internal sealed class ProductVariantConfiguration : IEntityTypeConfiguration<Pro
         builder.Property(variant => variant.SellingPrice)
             .HasPrecision(18, 2)
             .IsRequired();
+
+        builder.Property(variant => variant.DefaultPurchasePrice)
+            .HasPrecision(18, 2)
+            .IsRequired(false);
+
+        builder.Property(variant => variant.ImagePath)
+            .IsRequired(false)
+            .HasMaxLength(ProductVariant.ImagePathMaxLength);
 
         builder.Property(variant => variant.Barcode)
             .IsRequired(false)

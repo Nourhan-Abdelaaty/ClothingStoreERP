@@ -42,6 +42,9 @@
             <a class="btn btn-outline-secondary erp-btn-icon" asp-controller="Catalog" asp-action="Index">
                 <span>@Localizer["Catalog_BackToProducts"]</span>
             </a>
+            <a class="btn btn-outline-secondary erp-btn-icon" asp-controller="Inventory" asp-action="Product" asp-route-id="@Model.Id">
+                <span>@Localizer["Catalog_ViewInventory"]</span>
+            </a>
             <a class="btn btn-outline-secondary erp-btn-icon" asp-controller="Catalog" asp-action="AddVariant" asp-route-productId="@Model.Id">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                     <path d="M12 5v14M5 12h14" />
@@ -80,48 +83,58 @@
                 </div>
             </div>
             <div class="erp-panel-body">
-                <div class="erp-detail-grid">
-                    <div class="erp-detail-item">
-                        <span class="erp-detail-label">@Localizer["Catalog_ProductName"]</span>
-                        <span class="erp-detail-value">@Model.Name</span>
-                    </div>
-                    <div class="erp-detail-item">
-                        <span class="erp-detail-label">@Localizer["Catalog_Status"]</span>
-                        <div>
-                            <span class="erp-status-badge @(Model.IsActive ? "is-active" : "is-inactive")">
-                                @(Model.IsActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])
-                            </span>
+                <div class="row g-4 align-items-start">
+                    @if (!string.IsNullOrWhiteSpace(Model.ImagePath))
+                    {
+                        <div class="col-auto">
+                            <img src="@Model.ImagePath" alt="@Model.Name" class="rounded-3 border object-fit-cover shadow-sm" style="width: 120px; height: 120px;" />
                         </div>
-                    </div>
-                    <div class="erp-detail-item">
-                        <span class="erp-detail-label">@Localizer["Catalog_Category"]</span>
-                        <span class="erp-detail-value">
-                            <span class="erp-pill-meta">@Model.CategoryDisplayPath</span>
-                        </span>
-                    </div>
-                    <div class="erp-detail-item">
-                        <span class="erp-detail-label">@Localizer["Catalog_Brand"]</span>
-                        <span class="erp-detail-value">
-                            @if (string.IsNullOrWhiteSpace(Model.BrandName))
-                            {
-                                <span class="text-muted fw-normal">@Localizer["Catalog_NoBrand"]</span>
-                            }
-                            else
-                            {
-                                <span class="erp-pill-meta">@Model.BrandName</span>
-                            }
-                        </span>
-                    </div>
-                    <div class="erp-detail-item is-full pt-2 border-top">
-                        <span class="erp-detail-label">@Localizer["Catalog_ProductDescription"]</span>
-                        @if (string.IsNullOrWhiteSpace(Model.Description))
-                        {
-                            <p class="erp-detail-description text-muted fst-italic">@Localizer["Catalog_NoDescription"]</p>
-                        }
-                        else
-                        {
-                            <p class="erp-detail-description">@Model.Description</p>
-                        }
+                    }
+                    <div class="col">
+                        <div class="erp-detail-grid">
+                            <div class="erp-detail-item">
+                                <span class="erp-detail-label">@Localizer["Catalog_ProductName"]</span>
+                                <span class="erp-detail-value">@Model.Name</span>
+                            </div>
+                            <div class="erp-detail-item">
+                                <span class="erp-detail-label">@Localizer["Catalog_Status"]</span>
+                                <div>
+                                    <span class="erp-status-badge @(Model.IsActive ? "is-active" : "is-inactive")">
+                                        @(Model.IsActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])
+                                    </span>
+                                </div>
+                            </div>
+                            <div class="erp-detail-item">
+                                <span class="erp-detail-label">@Localizer["Catalog_Category"]</span>
+                                <span class="erp-detail-value">
+                                    <span class="erp-pill-meta">@Model.CategoryDisplayPath</span>
+                                </span>
+                            </div>
+                            <div class="erp-detail-item">
+                                <span class="erp-detail-label">@Localizer["Catalog_Brand"]</span>
+                                <span class="erp-detail-value">
+                                    @if (string.IsNullOrWhiteSpace(Model.BrandName))
+                                    {
+                                        <span class="text-muted fw-normal">@Localizer["Catalog_NoBrand"]</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="erp-pill-meta">@Model.BrandName</span>
+                                    }
+                                </span>
+                            </div>
+                            <div class="erp-detail-item is-full pt-2 border-top">
+                                <span class="erp-detail-label">@Localizer["Catalog_ProductDescription"]</span>
+                                @if (string.IsNullOrWhiteSpace(Model.Description))
+                                {
+                                    <p class="erp-detail-description text-muted fst-italic">@Localizer["Catalog_NoDescription"]</p>
+                                }
+                                else
+                                {
+                                    <p class="erp-detail-description">@Model.Description</p>
+                                }
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -150,6 +163,10 @@
                     <div class="erp-metric-row">
                         <span class="erp-metric-row-label">@Localizer["Catalog_InactiveVariants"]</span>
                         <span class="erp-metric-row-value text-secondary">@inactiveVariants</span>
+                    </div>
+                    <div class="erp-metric-row">
+                        <span class="erp-metric-row-label">@Localizer["Catalog_StockOnHand"]</span>
+                        <span class="erp-metric-row-value fw-semibold" dir="ltr">@((Model.TotalQuantityOnHand ?? 0m).ToString("0.###"))</span>
                     </div>
                     <div class="erp-metric-row">
                         <span class="erp-metric-row-label">@Localizer["Catalog_PriceRange"]</span>
@@ -226,13 +243,14 @@
     else
     {
         <div class="table-responsive">
-            <table class="table erp-table align-middle">
+            <table class="table erp-table align-middle mb-0">
                 <thead>
                     <tr>
                         <th scope="col">@Localizer["Catalog_Sku"]</th>
-                        <th scope="col">@Localizer["Catalog_Barcode"]</th>
                         <th scope="col">@Localizer["Catalog_Size"]</th>
                         <th scope="col">@Localizer["Catalog_Color"]</th>
+                        <th scope="col" class="text-center">@Localizer["Catalog_StockOnHand"]</th>
+                        <th scope="col">@Localizer["Catalog_DefaultPurchasePrice"]</th>
                         <th scope="col">@Localizer["Catalog_SellingPrice"]</th>
                         <th scope="col">@Localizer["Catalog_Status"]</th>
                         <th scope="col" class="text-end">@Localizer["Common_Actions"]</th>
@@ -241,17 +259,29 @@
                 <tbody>
                     @foreach (var variant in Model.Variants)
                     {
+                        var effectiveImage = !string.IsNullOrWhiteSpace(variant.ImagePath) ? variant.ImagePath : Model.ImagePath;
+                        var isFallbackImage = string.IsNullOrWhiteSpace(variant.ImagePath) && !string.IsNullOrWhiteSpace(Model.ImagePath);
+                        var margin = variant.CurrentUnitCost.HasValue ? variant.SellingPrice - variant.CurrentUnitCost.Value : (decimal?)null;
                         <tr class="erp-product-row">
-                            <td><span class="erp-code">@variant.Sku</span></td>
                             <td>
-                                @if (string.IsNullOrWhiteSpace(variant.Barcode))
-                                {
-                                    <span class="text-muted">-</span>
-                                }
-                                else
-                                {
-                                    <span class="erp-code">@variant.Barcode</span>
-                                }
+                                <div class="d-flex align-items-center gap-2">
+                                    @if (!string.IsNullOrWhiteSpace(effectiveImage))
+                                    {
+                                        <img src="@effectiveImage"
+                                             alt="@variant.Sku"
+                                             title="@(isFallbackImage ? Localizer["Catalog_ImageFallbackNote"].Value : variant.Sku)"
+                                             class="rounded border object-fit-cover flex-shrink-0"
+                                             style="width: 34px; height: 34px;"
+                                             loading="lazy" />
+                                    }
+                                    <div class="min-w-0">
+                                        <span class="erp-code d-block">@variant.Sku</span>
+                                        @if (!string.IsNullOrWhiteSpace(variant.Barcode))
+                                        {
+                                            <span class="small text-muted d-block" dir="ltr" style="font-size: 0.72rem;">@variant.Barcode</span>
+                                        }
+                                    </div>
+                                </div>
                             </td>
                             <td>
                                 @if (string.IsNullOrWhiteSpace(variant.Size))
@@ -273,18 +303,51 @@
                                     <span class="erp-pill-meta">@variant.Color</span>
                                 }
                             </td>
-                            <td><span class="erp-price">@variant.SellingPrice.ToString("N2")<span class="erp-price-currency">@Localizer["Common_CurrencyEGP"]</span></span></td>
+                            <td class="text-center" dir="ltr">
+                                <span class="fw-semibold @((variant.QuantityOnHand ?? 0m) > 0m ? "text-success" : "text-muted")">
+                                    @((variant.QuantityOnHand ?? 0m).ToString("0.###"))
+                                </span>
+                            </td>
+                            <td>
+                                <div class="lh-sm">
+                                    @if (variant.DefaultPurchasePrice.HasValue)
+                                    {
+                                        <span class="small fw-medium" dir="ltr">@variant.DefaultPurchasePrice.Value.ToString("N2")<span class="erp-price-currency">@Localizer["Common_CurrencyEGP"]</span></span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">-</span>
+                                    }
+                                    @if (variant.CurrentUnitCost.HasValue)
+                                    {
+                                        <span class="d-block text-muted" style="font-size: 0.72rem;" dir="ltr" title="@Localizer["Catalog_AverageCost"]">
+                                            MWAC: @variant.CurrentUnitCost.Value.ToString("N2")
+                                        </span>
+                                    }
+                                </div>
+                            </td>
+                            <td>
+                                <div class="lh-sm">
+                                    <span class="erp-price">@variant.SellingPrice.ToString("N2")<span class="erp-price-currency">@Localizer["Common_CurrencyEGP"]</span></span>
+                                    @if (margin.HasValue)
+                                    {
+                                        <span class="d-block fw-medium @(margin.Value >= 0m ? "text-success" : "text-danger")" style="font-size: 0.72rem;" dir="ltr" title="@Localizer["Catalog_EstimatedMargin"]">
+                                            @(margin.Value >= 0m ? "+" : "")@margin.Value.ToString("N2")
+                                        </span>
+                                    }
+                                </div>
+                            </td>
                             <td>
                                 <span class="erp-status-badge @(variant.IsActive ? "is-active" : "is-inactive")">
                                     @(variant.IsActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])
                                 </span>
                             </td>
-                            <td class="text-end">
+                            <td class="text-end text-nowrap">
                                 <div class="erp-row-actions">
-                                    <a class="btn btn-sm btn-outline-primary" asp-controller="Catalog" asp-action="VariantUnits" asp-route-productId="@Model.Id" asp-route-variantId="@variant.Id">@Localizer["Catalog_Units_Button"]</a>
-                                    <a class="btn btn-sm btn-outline-secondary" asp-controller="Catalog" asp-action="EditVariant" asp-route-productId="@Model.Id" asp-route-variantId="@variant.Id">@Localizer["Common_Edit"]</a>
+                                    <a class="btn btn-sm btn-outline-primary py-1 px-2" asp-controller="Catalog" asp-action="VariantUnits" asp-route-productId="@Model.Id" asp-route-variantId="@variant.Id">@Localizer["Catalog_Units_Button"]</a>
+                                    <a class="btn btn-sm btn-outline-secondary py-1 px-2" asp-controller="Catalog" asp-action="EditVariant" asp-route-productId="@Model.Id" asp-route-variantId="@variant.Id">@Localizer["Common_Edit"]</a>
                                     <form asp-controller="Catalog" asp-action="@(variant.IsActive ? "DeactivateVariant" : "ActivateVariant")" asp-route-productId="@Model.Id" asp-route-variantId="@variant.Id" method="post" class="d-inline">
-                                        <button type="submit" class="btn btn-sm @(variant.IsActive ? "erp-btn-status-deactivate" : "erp-btn-status-activate")">
+                                        <button type="submit" class="btn btn-sm py-1 px-2 @(variant.IsActive ? "erp-btn-status-deactivate" : "erp-btn-status-activate")">
                                             @(variant.IsActive ? Localizer["Common_Deactivate"] : Localizer["Common_Activate"])
                                         </button>
                                     </form>

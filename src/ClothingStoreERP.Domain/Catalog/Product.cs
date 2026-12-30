@@ -2,6 +2,8 @@ namespace ClothingStoreERP.Domain.Catalog;
 
 public sealed class Product
 {
+    public const int ImagePathMaxLength = 500;
+
     private readonly List<ProductVariant> _variants = [];
     private readonly HashSet<string> _retainedSkuKeys = new(StringComparer.OrdinalIgnoreCase);
 
@@ -11,13 +13,21 @@ public sealed class Product
         Category = null!;
     }
 
-    private Product(Guid id, string name, string? description, Category category, Brand? brand, IEnumerable<ProductVariant> initialVariants)
+    private Product(
+        Guid id,
+        string name,
+        string? description,
+        Category category,
+        Brand? brand,
+        IEnumerable<ProductVariant> initialVariants,
+        string? imagePath)
     {
         Id = id;
         Name = name;
         Description = description;
         Category = category;
         Brand = brand;
+        ImagePath = NormalizeOptionalImagePath(imagePath);
         IsActive = true;
 
         foreach (var variant in initialVariants)
@@ -34,6 +44,8 @@ public sealed class Product
     public string Name { get; private set; }
 
     public string? Description { get; private set; }
+
+    public string? ImagePath { get; private set; }
 
     public Category Category { get; private set; }
 
@@ -52,7 +64,8 @@ public sealed class Product
         Category category,
         IEnumerable<ProductVariant> initialVariants,
         string? description = null,
-        Brand? brand = null)
+        Brand? brand = null,
+        string? imagePath = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
         ArgumentNullException.ThrowIfNull(category);
@@ -80,7 +93,28 @@ public sealed class Product
             }
         }
 
-        return new Product(Guid.NewGuid(), name.Trim(), description, category, brand, variants);
+        return new Product(Guid.NewGuid(), name.Trim(), description, category, brand, variants, imagePath);
+    }
+
+    public void SetImage(string? imagePath)
+    {
+        ImagePath = NormalizeOptionalImagePath(imagePath);
+    }
+
+    private static string? NormalizeOptionalImagePath(string? imagePath)
+    {
+        if (string.IsNullOrWhiteSpace(imagePath))
+        {
+            return null;
+        }
+
+        var trimmed = imagePath.Trim();
+        if (trimmed.Length > ImagePathMaxLength)
+        {
+            throw new ArgumentException($"Image path cannot exceed {ImagePathMaxLength} characters.", nameof(imagePath));
+        }
+
+        return trimmed;
     }
 
     public void UpdateDetails(string name, Category category, string? description = null, Brand? brand = null)
