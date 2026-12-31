@@ -73,12 +73,13 @@
 
 <section class="row g-3 mb-4" aria-label="@Localizer["Purchasing_SupplierDetailsTitle"]">
     <div class="col-md-3 col-6">
-        <div class="card erp-card h-100">
+        <div class="card erp-card border-danger-subtle h-100">
             <div class="card-body">
                 <div class="small text-muted mb-1">@Localizer["Purchasing_UnpaidPayableBalance"]</div>
-                <div class="h5 mb-0 fw-semibold @(hasPayable ? "text-danger" : "text-muted")" dir="ltr">
+                <div class="h5 mb-1 fw-semibold @(hasPayable ? "text-danger" : "text-muted")" dir="ltr">
                     @Model.UnpaidPayableBalance.ToString("F2") <span class="fs-6 fw-normal text-muted">@Localizer["Common_CurrencyEGP"]</span>
                 </div>
+                <div class="small text-muted lh-sm">@Localizer["Purchasing_UnpaidPayableHint"]</div>
             </div>
         </div>
     </div>
@@ -86,9 +87,10 @@
         <div class="card erp-card border-success-subtle h-100">
             <div class="card-body">
                 <div class="small text-muted mb-1">@Localizer["Purchasing_SupplierCreditBalance"]</div>
-                <div class="h5 mb-0 fw-semibold @(hasCredit ? "text-success" : "text-muted")" dir="ltr">
+                <div class="h5 mb-1 fw-semibold @(hasCredit ? "text-success" : "text-muted")" dir="ltr">
                     @Model.SupplierCreditBalance.ToString("F2") <span class="fs-6 fw-normal text-muted">@Localizer["Common_CurrencyEGP"]</span>
                 </div>
+                <div class="small text-muted lh-sm">@Localizer["Purchasing_SupplierCreditBalanceHint"]</div>
             </div>
         </div>
     </div>
@@ -96,7 +98,8 @@
         <div class="card erp-card h-100">
             <div class="card-body">
                 <div class="small text-muted mb-1">@Localizer["Purchasing_OpenInvoicesCount"]</div>
-                <div class="h5 mb-0 fw-semibold" dir="ltr">@Model.OpenInvoiceCount</div>
+                <div class="h5 mb-1 fw-semibold" dir="ltr">@Model.OpenInvoiceCount</div>
+                <div class="small text-muted lh-sm">@Localizer["Purchasing_OpenInvoicesCountHint"]</div>
             </div>
         </div>
     </div>
@@ -104,7 +107,8 @@
         <div class="card erp-card h-100">
             <div class="card-body">
                 <div class="small text-muted mb-1">@Localizer["Purchasing_SupplierRefundsTitle"]</div>
-                <div class="h5 mb-0 fw-semibold" dir="ltr">@Model.Refunds.TotalCount</div>
+                <div class="h5 mb-1 fw-semibold" dir="ltr">@Model.Refunds.TotalCount</div>
+                <div class="small text-muted lh-sm">@Localizer["Purchasing_SupplierRefundsCountHint"]</div>
             </div>
         </div>
     </div>
@@ -160,10 +164,16 @@
     </div>
 </div>
 
-<div class="card erp-card mb-4">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <h2 class="h6 mb-0">@Localizer["Purchasing_OpenPayableInvoicesTitle"]</h2>
-        <span class="badge bg-light text-dark border" dir="ltr">@Model.OpenInvoiceCount</span>
+<div class="card erp-card border-start border-4 border-danger mb-4" id="open-invoices-section">
+    <div class="card-header py-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <h2 class="h6 mb-0 fw-bold">@Localizer["Purchasing_OpenPayableInvoicesTitle"]</h2>
+                <span class="badge bg-danger-subtle text-danger rounded-pill">@Localizer["Purchasing_OpenPayableInvoicesBadge"]</span>
+            </div>
+            <span class="badge bg-light text-dark border" dir="ltr">@Model.OpenInvoiceCount</span>
+        </div>
+        <p class="small text-muted mb-0">@Localizer["Purchasing_OpenPayableInvoicesHint"]</p>
     </div>
     <div class="table-responsive">
         <table class="table erp-table table-hover align-middle mb-0">
@@ -180,7 +190,10 @@
                 @if (Model.OpenInvoices.Count == 0)
                 {
                     <tr>
-                        <td colspan="5" class="text-center text-muted py-4">@Localizer["Purchasing_NoOpenInvoices"]</td>
+                        <td colspan="5" class="text-center py-4 px-3">
+                            <div class="fw-medium text-muted mb-1">@Localizer["Purchasing_NoOpenInvoices"]</div>
+                            <div class="small text-muted">@Localizer["Purchasing_NoOpenInvoicesHint"]</div>
+                        </td>
                     </tr>
                 }
                 else
@@ -216,9 +229,16 @@
     </div>
 </div>
 
-<div class="card erp-card mb-4">
-    <div class="card-header">
-        <h2 class="h6 mb-0">@Localizer["Purchasing_SupplierCreditLedgerTitle"]</h2>
+<div class="card erp-card border-start border-4 border-success mb-4" id="credit-ledger-section">
+    <div class="card-header py-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <h2 class="h6 mb-0 fw-bold">@Localizer["Purchasing_SupplierCreditLedgerTitle"]</h2>
+                <span class="badge bg-success-subtle text-success rounded-pill">@Localizer["Purchasing_SupplierCreditLedgerBadge"]</span>
+            </div>
+            <span class="badge bg-light text-dark border" dir="ltr">@Model.CreditEntries.Count</span>
+        </div>
+        <p class="small text-muted mb-0">@Localizer["Purchasing_SupplierCreditLedgerHint"]</p>
     </div>
     <div class="table-responsive">
         <table class="table erp-table align-middle mb-0">
@@ -236,7 +256,10 @@
                 @if (Model.CreditEntries.Count == 0)
                 {
                     <tr>
-                        <td colspan="6" class="text-center text-muted py-4">@Localizer["Purchasing_NoCreditEntries"]</td>
+                        <td colspan="6" class="text-center py-4 px-3">
+                            <div class="fw-medium text-muted mb-1">@Localizer["Purchasing_NoCreditEntries"]</div>
+                            <div class="small text-muted">@Localizer["Purchasing_NoCreditEntriesHint"]</div>
+                        </td>
                     </tr>
                 }
                 else
@@ -280,10 +303,19 @@
     </div>
 </div>
 
-<div class="card erp-card">
-    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-        <h2 class="h6 mb-0">@Localizer["Purchasing_SupplierRefundsTitle"]</h2>
-        <span class="small text-muted">@Localizer["Purchasing_RefundVoidNotSupportedNote"]</span>
+<div class="card erp-card border-start border-4 border-primary" id="supplier-refunds-section">
+    <div class="card-header py-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <h2 class="h6 mb-0 fw-bold">@Localizer["Purchasing_SupplierRefundsTitle"]</h2>
+                <span class="badge bg-primary-subtle text-primary rounded-pill">@Localizer["Purchasing_SupplierRefundsBadge"]</span>
+            </div>
+            <span class="badge bg-light text-dark border" dir="ltr">@Model.Refunds.TotalCount</span>
+        </div>
+        <p class="small text-muted mb-0">@Localizer["Purchasing_SupplierRefundsHint"]</p>
+    </div>
+    <div class="bg-warning-subtle text-warning-emphasis border-bottom px-3 py-2 small" role="note">
+        @Localizer["Purchasing_RefundVoidNotSupportedNote"]
     </div>
     <div class="table-responsive">
         <table class="table erp-table align-middle mb-0">
@@ -302,7 +334,10 @@
                 @if (Model.Refunds.Items.Count == 0)
                 {
                     <tr>
-                        <td colspan="7" class="text-center text-muted py-4">@Localizer["Purchasing_NoRefunds"]</td>
+                        <td colspan="7" class="text-center py-4 px-3">
+                            <div class="fw-medium text-muted mb-1">@Localizer["Purchasing_NoRefunds"]</div>
+                            <div class="small text-muted">@Localizer["Purchasing_NoRefundsHint"]</div>
+                        </td>
                     </tr>
                 }
                 else

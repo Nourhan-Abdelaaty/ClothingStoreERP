@@ -4731,6 +4731,48 @@
   <data name="Purchasing_CreditEntryType_RefundPayout" xml:space="preserve">
     <value>Refund Payout</value>
   </data>
+  <data name="Purchasing_CreditEntryType_OpeningBalance" xml:space="preserve">
+    <value>Opening Balance</value>
+  </data>
+  <data name="Purchasing_UnpaidPayableHint" xml:space="preserve">
+    <value>Amounts you owe on approved invoices not yet fully paid</value>
+  </data>
+  <data name="Purchasing_SupplierCreditBalanceHint" xml:space="preserve">
+    <value>Available credit owed to you (settle invoices or record a refund)</value>
+  </data>
+  <data name="Purchasing_OpenPayableInvoicesBadge" xml:space="preserve">
+    <value>You owe supplier</value>
+  </data>
+  <data name="Purchasing_OpenPayableInvoicesHint" xml:space="preserve">
+    <value>Only approved invoices with a remaining unpaid balance appear here. Once paid, settled, or covered by a return, they disappear automatically.</value>
+  </data>
+  <data name="Purchasing_SupplierCreditLedgerBadge" xml:space="preserve">
+    <value>Your credit balance</value>
+  </data>
+  <data name="Purchasing_SupplierCreditLedgerHint" xml:space="preserve">
+    <value>Immutable log showing how your credit with this supplier increased (+) or decreased (-): increases from over-returns or opening balances, and decreases on invoice settlements or cash/transfer refunds.</value>
+  </data>
+  <data name="Purchasing_SupplierRefundsBadge" xml:space="preserve">
+    <value>Actual money received</value>
+  </data>
+  <data name="Purchasing_SupplierRefundsHint" xml:space="preserve">
+    <value>Actual refunds received from the supplier (cash, bank transfer, or Vodafone Cash) deducted from your credit balance. Each refund automatically adds a debit entry to the credit ledger above.</value>
+  </data>
+  <data name="Purchasing_NoOpenInvoicesHint" xml:space="preserve">
+    <value>All approved invoices are fully settled, or no open invoices exist yet.</value>
+  </data>
+  <data name="Purchasing_NoCreditEntriesHint" xml:space="preserve">
+    <value>Entries appear automatically when a return exceeds an invoice balance, credit is settled against an invoice, a refund is recorded, or an opening balance is posted.</value>
+  </data>
+  <data name="Purchasing_NoRefundsHint" xml:space="preserve">
+    <value>When you have an available supplier credit balance, use “Record Refund” at the top of this page to log money you actually received.</value>
+  </data>
+  <data name="Purchasing_OpenInvoicesCountHint" xml:space="preserve">
+    <value>Invoices with a remaining balance</value>
+  </data>
+  <data name="Purchasing_SupplierRefundsCountHint" xml:space="preserve">
+    <value>Recorded refund documents</value>
+  </data>
   <data name="Purchasing_CreditDirection" xml:space="preserve">
     <value>Direction</value>
   </data>

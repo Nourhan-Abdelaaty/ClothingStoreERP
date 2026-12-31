@@ -4731,6 +4731,48 @@
   <data name="Purchasing_CreditEntryType_RefundPayout" xml:space="preserve">
     <value>صرف استرداد</value>
   </data>
+  <data name="Purchasing_CreditEntryType_OpeningBalance" xml:space="preserve">
+    <value>رصيد افتتاحي</value>
+  </data>
+  <data name="Purchasing_UnpaidPayableHint" xml:space="preserve">
+    <value>مبالغ عليك للمورد في فواتير معتمدة لم تُسدَّد بالكامل</value>
+  </data>
+  <data name="Purchasing_SupplierCreditBalanceHint" xml:space="preserve">
+    <value>رصيد متاح لك عند المورد (يُستخدم لسداد فواتير أو يُسترد نقداً)</value>
+  </data>
+  <data name="Purchasing_OpenPayableInvoicesBadge" xml:space="preserve">
+    <value>عليك للمورد</value>
+  </data>
+  <data name="Purchasing_OpenPayableInvoicesHint" xml:space="preserve">
+    <value>الفواتير المعتمدة التي لا يزال عليها رصيد متبقٍ فقط. بمجرد سداد الفاتورة أو تسويتها أو عمل مرتجع يغطيها تختفي من هنا تلقائياً.</value>
+  </data>
+  <data name="Purchasing_SupplierCreditLedgerBadge" xml:space="preserve">
+    <value>رصيدك عند المورد</value>
+  </data>
+  <data name="Purchasing_SupplierCreditLedgerHint" xml:space="preserve">
+    <value>سجل غير قابل للتعديل يوضح كيف زاد (+) أو نقص (-) رصيدك الدائن عند المورد: يزيد عند اعتماد مرتجع قيمته أكبر من المتبقي على الفاتورة أو برصيد افتتاحي، وينقص عند تسوية فاتورة أو استلام استرداد فعلي.</value>
+  </data>
+  <data name="Purchasing_SupplierRefundsBadge" xml:space="preserve">
+    <value>مبالغ مستردة فعلياً</value>
+  </data>
+  <data name="Purchasing_SupplierRefundsHint" xml:space="preserve">
+    <value>المبالغ التي استلمتها فعلياً من المورد (نقدي، تحويل بنكي، أو فودافون كاش) خصماً من رصيدك الدائن لديه. كل استرداد يُسجَّل هنا يُضيف تلقائياً حركة خصم في دفتر أرصدة المورد أعلاه.</value>
+  </data>
+  <data name="Purchasing_NoOpenInvoicesHint" xml:space="preserve">
+    <value>كل الفواتير المعتمدة مسددة بالكامل أو لا توجد فواتير مفتوحة حالياً.</value>
+  </data>
+  <data name="Purchasing_NoCreditEntriesHint" xml:space="preserve">
+    <value>تظهر الحركات هنا تلقائياً عند وجود مرتجع زائد عن قيمة الفاتورة، أو تسوية فاتورة من الرصيد، أو استرداد مبلغ، أو رصيد افتتاحي.</value>
+  </data>
+  <data name="Purchasing_NoRefundsHint" xml:space="preserve">
+    <value>عند وجود رصيد دائن لك لدى المورد، يمكنك استخدام زر «تسجيل استرداد» أعلى الصفحة لتوثيق أي مبلغ استلمته فعلياً.</value>
+  </data>
+  <data name="Purchasing_OpenInvoicesCountHint" xml:space="preserve">
+    <value>عدد الفواتير غير المسددة بالكامل</value>
+  </data>
+  <data name="Purchasing_SupplierRefundsCountHint" xml:space="preserve">
+    <value>عدد مستندات الاسترداد المسجلة</value>
+  </data>
   <data name="Purchasing_CreditDirection" xml:space="preserve">
     <value>الاتجاه</value>
   </data>
