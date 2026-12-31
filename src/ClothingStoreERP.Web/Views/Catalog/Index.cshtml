@@ -511,9 +511,18 @@
                                                             </td>
                                                             <td><span class="erp-price">@variant.SellingPrice.ToString("N2")<span class="erp-price-currency">@Localizer["Common_CurrencyEGP"]</span></span></td>
                                                             <td>
-                                                                <span class="erp-status-badge @(variant.IsActive ? "is-active" : "is-inactive")">
-                                                                    @(variant.IsActive ? Localizer["Common_Active"] : Localizer["Common_Inactive"])
-                                                                </span>
+                                                                @if (!variant.IsActive)
+                                                                {
+                                                                    <span class="erp-status-badge is-inactive">@Localizer["Common_Inactive"]</span>
+                                                                }
+                                                                else if (!product.IsActive)
+                                                                {
+                                                                    <span class="erp-status-badge is-inactive-by-product" title="@Localizer["Catalog_VariantInactiveByProductHint"]">@Localizer["Catalog_VariantInactiveByProduct"]</span>
+                                                                }
+                                                                else
+                                                                {
+                                                                    <span class="erp-status-badge is-active">@Localizer["Common_Active"]</span>
+                                                                }
                                                             </td>
                                                             <td class="text-end">
                                                                 <div class="erp-row-actions">

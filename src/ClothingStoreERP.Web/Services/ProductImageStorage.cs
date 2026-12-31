@@ -13,7 +13,6 @@ public interface IProductImageStorage
 
 public sealed class ProductImageStorage : IProductImageStorage
 {
-    public const long MaxFileSizeBytes = 5L * 1024L * 1024L;
     private const string UploadRelativeFolder = "uploads/catalog";
 
     private static readonly Dictionary<string, string[]> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
@@ -39,11 +38,6 @@ public sealed class ProductImageStorage : IProductImageStorage
         if (file.Length == 0)
         {
             return new ProductImageSaveResult(false, ErrorKey: "Catalog_Image_Invalid");
-        }
-
-        if (file.Length > MaxFileSizeBytes)
-        {
-            return new ProductImageSaveResult(false, ErrorKey: "Catalog_Image_TooLarge");
         }
 
         var extension = Path.GetExtension(file.FileName);

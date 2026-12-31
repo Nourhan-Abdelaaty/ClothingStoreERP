@@ -6427,7 +6427,7 @@
     <value>صورة المتغير</value>
   </data>
   <data name="Catalog_ImageHint" xml:space="preserve">
-    <value>صيغ JPG أو PNG أو WebP بحد أقصى 5 ميجابايت. المتغير بدون صورة يعتمد تلقائياً على صورة المنتج.</value>
+    <value>صيغ JPG أو PNG أو WebP. المتغير بدون صورة يعتمد تلقائياً على صورة المنتج.</value>
   </data>
   <data name="Catalog_ImageRemove" xml:space="preserve">
     <value>حذف الصورة الحالية</value>
@@ -6497,5 +6497,11 @@
   </data>
   <data name="Catalog_VariantUnits_BaseUnitNote" xml:space="preserve">
     <value>يجب أن يحتفظ كل متغير بوحدة أساسية واحدة (معامل التحويل = 1). لا يمكن حذف أو تعطيل الوحدة الأساسية أو إلغاء صفتها الأساسية. تعديل سعر بيع الوحدة الأساسية يحدّث سعر بيع المتغير تلقائياً.</value>
+  </data>
+  <data name="Catalog_VariantInactiveByProduct" xml:space="preserve">
+    <value>موقوف بسبب المنتج</value>
+  </data>
+  <data name="Catalog_VariantInactiveByProductHint" xml:space="preserve">
+    <value>هذا المتغير نشط، لكنه موقوف عن البيع لأن المنتج الرئيسي غير نشط.</value>
   </data>
 </root>

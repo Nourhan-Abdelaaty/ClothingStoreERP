@@ -6427,7 +6427,7 @@
     <value>Variant Image</value>
   </data>
   <data name="Catalog_ImageHint" xml:space="preserve">
-    <value>JPG, PNG, or WebP up to 5 MB. Variants without an image automatically use the product image.</value>
+    <value>JPG, PNG, or WebP. Variants without an image automatically use the product image.</value>
   </data>
   <data name="Catalog_ImageRemove" xml:space="preserve">
     <value>Remove current image</value>
@@ -6497,5 +6497,11 @@
   </data>
   <data name="Catalog_VariantUnits_BaseUnitNote" xml:space="preserve">
     <value>Every variant must keep its base unit (factor = 1). The base unit cannot be deleted, deactivated, or unmarked as base. Editing the base unit selling price automatically updates the variant selling price.</value>
+  </data>
+  <data name="Catalog_VariantInactiveByProduct" xml:space="preserve">
+    <value>Inactive (product inactive)</value>
+  </data>
+  <data name="Catalog_VariantInactiveByProductHint" xml:space="preserve">
+    <value>This variant is active, but it cannot be sold because its parent product is inactive.</value>
   </data>
 </root>

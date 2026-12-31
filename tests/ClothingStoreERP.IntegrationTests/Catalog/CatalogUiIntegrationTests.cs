@@ -146,6 +146,43 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
     }
 
     [Fact]
+    public async Task InactiveProductHighlightsActiveVariantAsInactiveByProduct()
+    {
+        var productId = Guid.NewGuid();
+        var activeVariantId = Guid.NewGuid();
+        var inactiveVariantId = Guid.NewGuid();
+        _factory.Catalog.Products.Add(new CatalogProductResult(
+            productId,
+            "Winter Jacket",
+            "Heavy",
+            Guid.NewGuid(),
+            "Outerwear",
+            null,
+            null,
+            false,
+            [
+                new CatalogVariantResult(activeVariantId, "SKU-ACTIVE-IN-INACTIVE-PROD", 500m, null, "L", "Black", true),
+                new CatalogVariantResult(inactiveVariantId, "SKU-INACTIVE-IN-INACTIVE-PROD", 500m, null, "M", "Gray", false)
+            ]));
+
+        using var client = CreateClient();
+
+        using var indexResponse = await client.GetAsync("/Catalog?IncludeInactive=true");
+        var indexHtml = WebUtility.HtmlDecode(await indexResponse.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, indexResponse.StatusCode);
+        Assert.Contains("is-inactive-by-product", indexHtml);
+        Assert.Contains("موقوف بسبب المنتج", indexHtml);
+        Assert.Contains("هذا المتغير نشط، لكنه موقوف عن البيع لأن المنتج الرئيسي غير نشط.", indexHtml);
+
+        using var detailsResponse = await client.GetAsync($"/Catalog/Details/{productId}");
+        var detailsHtml = WebUtility.HtmlDecode(await detailsResponse.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, detailsResponse.StatusCode);
+        Assert.Contains("is-inactive-by-product", detailsHtml);
+        Assert.Contains("موقوف بسبب المنتج", detailsHtml);
+        Assert.Contains("غير نشط", detailsHtml);
+    }
+
+    [Fact]
     public async Task CreateProductPageRendersRequiredFieldsAndAntiforgery()
     {
         _factory.Catalog.Categories.Add(new CatalogCategoryResult(Guid.NewGuid(), "Clothing", null, null));
