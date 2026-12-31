@@ -879,9 +879,10 @@ public sealed class InventoryAccountingSqlTests
         var catalog = scope.ServiceProvider.GetRequiredService<ICatalogUseCases>();
         var catId = (await catalog.CreateCategoryAsync($"S9Cat-{suffix}-{tracker.Tag}")).Value;
         tracker.CategoryIds.Add(catId);
+        var baseUnitId = await ClothingStoreERP.IntegrationTests.Catalog.CatalogTestBaseUnit.EnsureActiveUnitIdAsync(catalog);
         var prodId = (await catalog.CreateProductAsync(new CreateProductInput(
             $"S9Prod-{suffix}-{tracker.Tag}", catId, null, null,
-            [new CreateVariantInput($"S9-{suffix}-{tracker.Tag}", 150m, null, "M", "Black")]))).Value;
+            [new CreateVariantInput($"S9-{suffix}-{tracker.Tag}", 150m, null, "M", "Black", BaseUnitId: baseUnitId)]))).Value;
         tracker.ProductIds.Add(prodId);
         var variantId = (await catalog.GetProductAsync(prodId)).Value!.Variants.Single().Id;
         tracker.VariantIds.Add(variantId);

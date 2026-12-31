@@ -458,12 +458,13 @@ public sealed class PurchasingPersistenceSqlTests
         var catalog = scope.ServiceProvider.GetRequiredService<ICatalogUseCases>();
         var cat = await catalog.CreateCategoryAsync($"PurCat-{suffix}");
         Assert.Equal(CatalogOutcome.Succeeded, cat.Outcome);
+        var baseUnitId = await ClothingStoreERP.IntegrationTests.Catalog.CatalogTestBaseUnit.EnsureActiveUnitIdAsync(catalog);
         var prod = await catalog.CreateProductAsync(new CreateProductInput(
             $"PurProd-{suffix}",
             cat.Value,
             null,
             null,
-            [new CreateVariantInput($"PUR-SKU-{suffix}", 250m, null, "L", "Black")]));
+            [new CreateVariantInput($"PUR-SKU-{suffix}", 250m, null, "L", "Black", BaseUnitId: baseUnitId)]));
         Assert.Equal(CatalogOutcome.Succeeded, prod.Outcome);
         var detail = (await catalog.GetProductAsync(prod.Value)).Value!;
 

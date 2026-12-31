@@ -611,15 +611,16 @@ public sealed class SalesPersistenceSqlTests
         var catalog = scope.ServiceProvider.GetRequiredService<ICatalogUseCases>();
         var cat = await catalog.CreateCategoryAsync($"Cat-{suffix}");
         Assert.Equal(CatalogOutcome.Succeeded, cat.Outcome);
+        var baseUnitId = await ClothingStoreERP.IntegrationTests.Catalog.CatalogTestBaseUnit.EnsureActiveUnitIdAsync(catalog);
         var prod = await catalog.CreateProductAsync(new CreateProductInput(
             $"Prod-{suffix}",
             cat.Value,
             null,
             null,
             [
-                new CreateVariantInput($"SKU-A-{suffix}", 200m, $"BC-A-{suffix}", "L", "Black"),
-                new CreateVariantInput($"SKU-B-{suffix}", 200m, $"BC-B-{suffix}", "M", "Blue"),
-                new CreateVariantInput($"SKU-C-{suffix}", 150m, $"BC-C-{suffix}", "S", "White")
+                new CreateVariantInput($"SKU-A-{suffix}", 200m, $"BC-A-{suffix}", "L", "Black", BaseUnitId: baseUnitId),
+                new CreateVariantInput($"SKU-B-{suffix}", 200m, $"BC-B-{suffix}", "M", "Blue", BaseUnitId: baseUnitId),
+                new CreateVariantInput($"SKU-C-{suffix}", 150m, $"BC-C-{suffix}", "S", "White", BaseUnitId: baseUnitId)
             ]));
         Assert.Equal(CatalogOutcome.Succeeded, prod.Outcome);
         var detail = (await catalog.GetProductAsync(prod.Value)).Value!;

@@ -80,8 +80,9 @@ public sealed class InventoryUiIntegrationTests
                 var suffix = Guid.NewGuid().ToString("N")[..8];
                 var cat = await catalog.CreateCategoryAsync($"UiCat-{suffix}");
                 Assert.Equal(CatalogOutcome.Succeeded, cat.Outcome);
+                var baseUnitId = await ClothingStoreERP.IntegrationTests.Catalog.CatalogTestBaseUnit.EnsureActiveUnitIdAsync(catalog);
                 var variants = Enumerable.Range(1, 27 - activeCount)
-                    .Select(i => new CreateVariantInput($"UIPG-{suffix}-{i:D2}", 50m, null, "M", "White"))
+                    .Select(i => new CreateVariantInput($"UIPG-{suffix}-{i:D2}", 50m, null, "M", "White", BaseUnitId: baseUnitId))
                     .ToList();
                 var prod = await catalog.CreateProductAsync(new CreateProductInput($"UiPageProd-{suffix}", cat.Value, null, null, variants));
                 Assert.Equal(CatalogOutcome.Succeeded, prod.Outcome);
@@ -138,12 +139,13 @@ public sealed class InventoryUiIntegrationTests
             var catalog = scope.ServiceProvider.GetRequiredService<ICatalogUseCases>();
             var cat = await catalog.CreateCategoryAsync($"UiFlowCat-{suffix}");
             Assert.Equal(CatalogOutcome.Succeeded, cat.Outcome);
+            var baseUnitId = await ClothingStoreERP.IntegrationTests.Catalog.CatalogTestBaseUnit.EnsureActiveUnitIdAsync(catalog);
             var prod = await catalog.CreateProductAsync(new CreateProductInput(
                 $"UiFlowProd-{suffix}",
                 cat.Value,
                 "UI integration",
                 null,
-                [new CreateVariantInput(sku, 120m, null, "L", "Navy")]));
+                [new CreateVariantInput(sku, 120m, null, "L", "Navy", BaseUnitId: baseUnitId)]));
             Assert.Equal(CatalogOutcome.Succeeded, prod.Outcome);
             productId = prod.Value;
 

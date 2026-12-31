@@ -488,18 +488,19 @@ public sealed class InventoryPersistenceSqlTests
         var cat = await catalog.CreateCategoryAsync($"InvCat-{suffix}");
         Assert.Equal(CatalogOutcome.Succeeded, cat.Outcome);
 
+        var baseUnitId = await ClothingStoreERP.IntegrationTests.Catalog.CatalogTestBaseUnit.EnsureActiveUnitIdAsync(catalog);
         var skuA = $"INV-A-{suffix[..10]}";
         var skuB = $"INV-B-{suffix[..10]}";
         var variants = new List<CreateVariantInput>
         {
-            new(skuA, 150m, null, "M", "Blue"),
-            new(skuB, 175m, null, "L", "Black")
+            new(skuA, 150m, null, "M", "Blue", BaseUnitId: baseUnitId),
+            new(skuB, 175m, null, "L", "Black", BaseUnitId: baseUnitId)
         };
         string? inactiveSku = null;
         if (includeInactiveVariant)
         {
             inactiveSku = $"INV-X-{suffix[..10]}";
-            variants.Add(new CreateVariantInput(inactiveSku, 100m, null, "S", "Gray"));
+            variants.Add(new CreateVariantInput(inactiveSku, 100m, null, "S", "Gray", BaseUnitId: baseUnitId));
         }
 
         var prod = await catalog.CreateProductAsync(new CreateProductInput($"InvProd-{suffix[..10]}", cat.Value, "Test", null, variants));

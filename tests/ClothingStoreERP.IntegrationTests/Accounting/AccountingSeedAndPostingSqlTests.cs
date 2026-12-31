@@ -646,9 +646,10 @@ public sealed class AccountingSeedAndPostingSqlTests
         var catalog = services.GetRequiredService<ICatalogUseCases>();
         var cat = await catalog.CreateCategoryAsync($"AccCat-{tag}");
         Assert.Equal(CatalogOutcome.Succeeded, cat.Outcome);
+        var baseUnitId = await ClothingStoreERP.IntegrationTests.Catalog.CatalogTestBaseUnit.EnsureActiveUnitIdAsync(catalog);
         var prod = await catalog.CreateProductAsync(new CreateProductInput(
             $"AccProd-{tag}", cat.Value, null, null,
-            [new CreateVariantInput($"ACC-SKU-{tag}", 200m, null, "M", "Blue")]));
+            [new CreateVariantInput($"ACC-SKU-{tag}", 200m, null, "M", "Blue", BaseUnitId: baseUnitId)]));
         Assert.Equal(CatalogOutcome.Succeeded, prod.Outcome);
         var detail = (await catalog.GetProductAsync(prod.Value)).Value!;
         return (detail.Id, detail.Variants.Single().Id);

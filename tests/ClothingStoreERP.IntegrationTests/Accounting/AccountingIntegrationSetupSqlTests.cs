@@ -115,12 +115,13 @@ public sealed class AccountingIntegrationSetupSqlTests
 
             var tag = Guid.NewGuid().ToString("N")[..8];
             var catId = (await catalog.CreateCategoryAsync($"Cat-{tag}")).Value;
+            var baseUnitId = await ClothingStoreERP.IntegrationTests.Catalog.CatalogTestBaseUnit.EnsureActiveUnitIdAsync(catalog);
             var prodId = (await catalog.CreateProductAsync(new CreateProductInput(
                 $"Prod-{tag}",
                 catId,
                 null,
                 null,
-                [new CreateVariantInput($"SKU-{tag}", 200m, null, "L", "Black")]))).Value;
+                [new CreateVariantInput($"SKU-{tag}", 200m, null, "L", "Black", BaseUnitId: baseUnitId)]))).Value;
             var product = (await catalog.GetProductAsync(prodId)).Value!;
             variantId = product.Variants.Single().Id;
 

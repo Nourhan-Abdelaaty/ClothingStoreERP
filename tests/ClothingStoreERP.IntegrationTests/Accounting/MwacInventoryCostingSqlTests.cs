@@ -45,9 +45,10 @@ public sealed class MwacInventoryCostingSqlTests
         Assert.NotNull(settings.CutoverDate);
 
         var catId = (await catalog.CreateCategoryAsync($"MwacCat-{tag}")).Value;
+        var baseUnitId = await ClothingStoreERP.IntegrationTests.Catalog.CatalogTestBaseUnit.EnsureActiveUnitIdAsync(catalog);
         var prodId = (await catalog.CreateProductAsync(new CreateProductInput(
             $"MwacProd-{tag}", catId, null, null,
-            [new CreateVariantInput($"MWAC-SKU-{tag}", 200m, null, "L", "Navy")]))).Value;
+            [new CreateVariantInput($"MWAC-SKU-{tag}", 200m, null, "L", "Navy", BaseUnitId: baseUnitId)]))).Value;
         var variantId = (await catalog.GetProductAsync(prodId)).Value!.Variants.Single().Id;
         var supId = (await purchasing.CreateSupplierAsync(new CreateSupplierInput($"MwacSup-{tag}"), adminId)).Value;
 
@@ -128,12 +129,13 @@ public sealed class MwacInventoryCostingSqlTests
         var inventory = scope.ServiceProvider.GetRequiredService<IInventoryUseCases>();
 
         var catId = (await catalog.CreateCategoryAsync($"InvCostCat-{tag}")).Value;
+        var baseUnitId = await ClothingStoreERP.IntegrationTests.Catalog.CatalogTestBaseUnit.EnsureActiveUnitIdAsync(catalog);
         var prodId = (await catalog.CreateProductAsync(new CreateProductInput(
             $"InvCostProd-{tag}", catId, null, null,
             [
-                new CreateVariantInput($"IC-OB-{tag}", 100m, null, "S", "White"),
-                new CreateVariantInput($"IC-ST-{tag}", 100m, null, "M", "Red"),
-                new CreateVariantInput($"IC-LG-{tag}", 100m, null, "L", "Gray")
+                new CreateVariantInput($"IC-OB-{tag}", 100m, null, "S", "White", BaseUnitId: baseUnitId),
+                new CreateVariantInput($"IC-ST-{tag}", 100m, null, "M", "Red", BaseUnitId: baseUnitId),
+                new CreateVariantInput($"IC-LG-{tag}", 100m, null, "L", "Gray", BaseUnitId: baseUnitId)
             ]))).Value;
         var variants = (await catalog.GetProductAsync(prodId)).Value!.Variants;
         var obVar = variants.Single(v => v.Sku.Contains("IC-OB")).Id;

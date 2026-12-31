@@ -959,9 +959,10 @@ public sealed class CrossModuleAccountingIntegrationSqlTests
 
     private static async Task<Guid> CreateVariantAsync(ICatalogUseCases catalog, Guid categoryId, string sku, decimal price)
     {
+        var baseUnitId = await ClothingStoreERP.IntegrationTests.Catalog.CatalogTestBaseUnit.EnsureActiveUnitIdAsync(catalog);
         var prod = await catalog.CreateProductAsync(new CreateProductInput(
             $"Prod-{sku}", categoryId, null, null,
-            [new CreateVariantInput(sku, price, null, "M", "Navy")]));
+            [new CreateVariantInput(sku, price, null, "M", "Navy", BaseUnitId: baseUnitId)]));
         Assert.Equal(CatalogOutcome.Succeeded, prod.Outcome);
         return (await catalog.GetProductAsync(prod.Value)).Value!.Variants.Single().Id;
     }

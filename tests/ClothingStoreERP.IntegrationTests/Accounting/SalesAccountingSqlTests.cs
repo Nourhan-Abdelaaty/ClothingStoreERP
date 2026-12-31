@@ -666,11 +666,12 @@ public sealed class SalesAccountingSqlTests
 
         var catId = (await catalog.CreateCategoryAsync($"S8Cat-{tracker.Tag}")).Value;
         tracker.CategoryIds.Add(catId);
+        var baseUnitId = await ClothingStoreERP.IntegrationTests.Catalog.CatalogTestBaseUnit.EnsureActiveUnitIdAsync(catalog);
         var prodId = (await catalog.CreateProductAsync(new CreateProductInput(
             $"S8Prod-{tracker.Tag}", catId, null, null,
             [
-                new CreateVariantInput($"S8-MAIN-{tracker.Tag}", mainPrice, null, "M", "Blue"),
-                new CreateVariantInput($"S8-SAMP-{tracker.Tag}", samplePrice, null, "S", "White")
+                new CreateVariantInput($"S8-MAIN-{tracker.Tag}", mainPrice, null, "M", "Blue", BaseUnitId: baseUnitId),
+                new CreateVariantInput($"S8-SAMP-{tracker.Tag}", samplePrice, null, "S", "White", BaseUnitId: baseUnitId)
             ]))).Value;
         tracker.ProductIds.Add(prodId);
 
@@ -703,12 +704,13 @@ public sealed class SalesAccountingSqlTests
 
         var catId = (await catalog.CreateCategoryAsync($"S8ExCat-{tracker.Tag}")).Value;
         tracker.CategoryIds.Add(catId);
+        var baseUnitId = await ClothingStoreERP.IntegrationTests.Catalog.CatalogTestBaseUnit.EnsureActiveUnitIdAsync(catalog);
         var prodId = (await catalog.CreateProductAsync(new CreateProductInput(
             $"S8ExProd-{tracker.Tag}", catId, null, null,
             [
-                new CreateVariantInput($"S8-600-{tracker.Tag}", 600m, null, "M", "Black"),
-                new CreateVariantInput($"S8-400-{tracker.Tag}", 400m, null, "S", "Gray"),
-                new CreateVariantInput($"S8-800-{tracker.Tag}", 800m, null, "L", "Navy")
+                new CreateVariantInput($"S8-600-{tracker.Tag}", 600m, null, "M", "Black", BaseUnitId: baseUnitId),
+                new CreateVariantInput($"S8-400-{tracker.Tag}", 400m, null, "S", "Gray", BaseUnitId: baseUnitId),
+                new CreateVariantInput($"S8-800-{tracker.Tag}", 800m, null, "L", "Navy", BaseUnitId: baseUnitId)
             ]))).Value;
         tracker.ProductIds.Add(prodId);
 

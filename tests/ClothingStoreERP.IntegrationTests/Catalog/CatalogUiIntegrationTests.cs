@@ -64,7 +64,7 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
         Assert.Contains("كتالوج الأصناف", arabicHtml);
         Assert.Contains("البحث في الأصناف", arabicHtml);
         Assert.Contains("تضمين غير النشط", arabicHtml);
-        Assert.Contains("إنشاء منتج", arabicHtml);
+        Assert.Contains("إنشاء صنف", arabicHtml);
         Assert.Contains("href=\"/Catalog\"", arabicHtml);
         Assert.Contains(">الأصناف</a>", arabicHtml);
 
@@ -171,14 +171,14 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
         var indexHtml = WebUtility.HtmlDecode(await indexResponse.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.OK, indexResponse.StatusCode);
         Assert.Contains("is-inactive-by-product", indexHtml);
-        Assert.Contains("موقوف بسبب المنتج", indexHtml);
-        Assert.Contains("هذا المتغير نشط، لكنه موقوف عن البيع لأن المنتج الرئيسي غير نشط.", indexHtml);
+        Assert.Contains("موقوف بسبب الصنف", indexHtml);
+        Assert.Contains("هذا المتغير نشط، لكنه موقوف عن البيع لأن الصنف الرئيسي غير نشط.", indexHtml);
 
         using var detailsResponse = await client.GetAsync($"/Catalog/Details/{productId}");
         var detailsHtml = WebUtility.HtmlDecode(await detailsResponse.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.OK, detailsResponse.StatusCode);
         Assert.Contains("is-inactive-by-product", detailsHtml);
-        Assert.Contains("موقوف بسبب المنتج", detailsHtml);
+        Assert.Contains("موقوف بسبب الصنف", detailsHtml);
         Assert.Contains("غير نشط", detailsHtml);
     }
 
@@ -196,11 +196,11 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
         Assert.DoesNotContain("name=\"InitialSku\"", html);
         Assert.Contains("id=\"InitialSku\"", html);
         Assert.Contains("disabled", html);
-        Assert.Contains("يتم توليد رمز المنتج (SKU) تلقائيًا بواسطة النظام ولا يمكن إدخاله يدويًا.", html);
+        Assert.Contains("يتم توليد رمز الصنف (SKU) تلقائيًا بواسطة النظام ولا يمكن إدخاله يدويًا.", html);
         Assert.Contains("name=\"InitialSellingPrice\"", html);
         Assert.Contains("name=\"InitialBaseUnitId\"", html);
         Assert.Contains("name=\"AdditionalVariants[0].BaseUnitId\"", html);
-        Assert.Contains("أنشئ وحدة قياس مفعّلة واحدة على الأقل قبل إضافة متغير للمنتج.", html);
+        Assert.Contains("أنشئ وحدة قياس مفعّلة واحدة على الأقل قبل إضافة متغير للصنف.", html);
         Assert.Contains("name=\"InitialBarcode\"", html);
         Assert.Contains("name=\"InitialSize\"", html);
         Assert.Contains("name=\"InitialColor\"", html);
@@ -238,7 +238,7 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
         var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("اسم المنتج مطلوب", html);
+        Assert.Contains("اسم الصنف مطلوب", html);
         Assert.Contains("اختر فئة", html);
         Assert.Contains("سعر البيع مطلوب", html);
         Assert.Contains("برجاء اختيار وحدة قياس أساسية للمتغير.", html);
@@ -268,7 +268,7 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
         var html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Contains("رمز المنتج مستخدم بالفعل في الكتالوج", html);
+        Assert.Contains("رمز الصنف مستخدم بالفعل في الكتالوج", html);
         Assert.Contains("id=\"InitialSku-error\"", html);
         Assert.Single(_factory.Catalog.CreateProductCalls);
     }
@@ -397,7 +397,7 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
         Assert.Equal(HttpStatusCode.OK, editVariantGet.StatusCode);
         Assert.DoesNotContain("name=\"Sku\"", editVariantHtml);
         Assert.Contains("value=\"SKU-1\"", editVariantHtml);
-        Assert.Contains("رمز المنتج (SKU) ثابت يتم توليده بواسطة النظام ولا يمكن تعديله.", editVariantHtml);
+        Assert.Contains("رمز الصنف (SKU) ثابت يتم توليده بواسطة النظام ولا يمكن تعديله.", editVariantHtml);
         Assert.Contains("value=\"BAR-1\"", editVariantHtml);
 
         var variantToken = await GetAntiforgeryTokenAsync(client, $"/Catalog/EditVariant?productId={productId}&variantId={variantId}");
@@ -565,7 +565,7 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
         var emptyUnitsHtml = WebUtility.HtmlDecode(await getEmptyUnits.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.OK, getEmptyUnits.StatusCode);
         Assert.Contains("name=\"BaseUnitId\"", emptyUnitsHtml);
-        Assert.Contains("أنشئ وحدة قياس مفعّلة واحدة على الأقل قبل إضافة متغير للمنتج.", emptyUnitsHtml);
+        Assert.Contains("أنشئ وحدة قياس مفعّلة واحدة على الأقل قبل إضافة متغير للصنف.", emptyUnitsHtml);
 
         _factory.Catalog.Units.Add(new UnitOfMeasureResult(pieceUnitId, "Piece", "pc", false, true));
 

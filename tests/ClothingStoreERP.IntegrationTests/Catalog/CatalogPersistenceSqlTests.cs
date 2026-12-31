@@ -67,6 +67,7 @@ public sealed class CatalogPersistenceSqlTests
             var categoryResult = await useCases.CreateCategoryAsync($"Cat-{suffix}");
             Assert.Equal(CatalogOutcome.Succeeded, categoryResult.Outcome);
             createdCategoryIds.Add(categoryResult.Value);
+            var baseUnitId = await CatalogTestBaseUnit.EnsureActiveUnitIdAsync(useCases);
 
             var validSku = $"SKU-VALID-{suffix}";
             var validResult = await useCases.CreateProductAsync(new CreateProductInput(
@@ -74,7 +75,7 @@ public sealed class CatalogPersistenceSqlTests
                 categoryResult.Value,
                 "Cotton",
                 null,
-                [new CreateVariantInput(validSku, 99.50m, $"BAR-{suffix}", "M", "Blue")]));
+                [new CreateVariantInput(validSku, 99.50m, $"BAR-{suffix}", "M", "Blue", BaseUnitId: baseUnitId)]));
 
             Assert.Equal(CatalogOutcome.Succeeded, validResult.Outcome);
             createdProductIds.Add(validResult.Value);
@@ -138,6 +139,8 @@ public sealed class CatalogPersistenceSqlTests
             var brandConflict = await useCases.CreateBrandAsync($" {sharedName.ToLowerInvariant()} ");
             Assert.Equal(CatalogOutcome.Conflict, brandConflict.Outcome);
 
+            var baseUnitId = await CatalogTestBaseUnit.EnsureActiveUnitIdAsync(useCases);
+
             // Multiple variants with null barcodes and identical Size/Color combinations are allowed.
             var productResult = await useCases.CreateProductAsync(new CreateProductInput(
                 $"Shirt-{suffix}",
@@ -145,8 +148,8 @@ public sealed class CatalogPersistenceSqlTests
                 $"Soft cotton {suffix}",
                 brandResult.Value,
                 [
-                    new CreateVariantInput($"SKU-A-{suffix}", 100m, null, "M", "Navy"),
-                    new CreateVariantInput($"SKU-B-{suffix}", 120m, null, "M", "Navy")
+                    new CreateVariantInput($"SKU-A-{suffix}", 100m, null, "M", "Navy", BaseUnitId: baseUnitId),
+                    new CreateVariantInput($"SKU-B-{suffix}", 120m, null, "M", "Navy", BaseUnitId: baseUnitId)
                 ]));
             Assert.Equal(CatalogOutcome.Succeeded, productResult.Outcome);
             createdProductIds.Add(productResult.Value);
@@ -156,7 +159,7 @@ public sealed class CatalogPersistenceSqlTests
                 categoryResult.Value,
                 null,
                 null,
-                [new CreateVariantInput($"SKU-C-{suffix}", 0m, $"BAR-C-{suffix}", "L", "Black")]));
+                [new CreateVariantInput($"SKU-C-{suffix}", 0m, $"BAR-C-{suffix}", "L", "Black", BaseUnitId: baseUnitId)]));
             Assert.Equal(CatalogOutcome.Succeeded, inactiveProductResult.Outcome);
             createdProductIds.Add(inactiveProductResult.Value);
             Assert.Equal(CatalogOutcome.Succeeded, (await useCases.DeactivateProductAsync(inactiveProductResult.Value)).Outcome);
@@ -194,7 +197,7 @@ public sealed class CatalogPersistenceSqlTests
                 accentedCategory.Value,
                 null,
                 null,
-                [new CreateVariantInput($"\tistanbul-{suffix}\u00A0", 50m)]));
+                [new CreateVariantInput($"\tistanbul-{suffix}\u00A0", 50m, BaseUnitId: baseUnitId)]));
             Assert.Equal(CatalogOutcome.Succeeded, turkishVariantProduct.Outcome);
             createdProductIds.Add(turkishVariantProduct.Value);
 
@@ -203,7 +206,7 @@ public sealed class CatalogPersistenceSqlTests
                 accentedCategory.Value,
                 null,
                 null,
-                [new CreateVariantInput($"ISTANBUL-{suffix.ToUpperInvariant()}", 50m)]));
+                [new CreateVariantInput($"ISTANBUL-{suffix.ToUpperInvariant()}", 50m, BaseUnitId: baseUnitId)]));
             Assert.Equal(CatalogOutcome.Conflict, turkishSkuConflict.Outcome);
         }
         finally

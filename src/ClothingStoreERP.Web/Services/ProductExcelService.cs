@@ -41,6 +41,8 @@ public sealed class ProductExcelService : IProductExcelService
         ["product"] = "ProductName",
         ["اسم المنتج"] = "ProductName",
         ["المنتج"] = "ProductName",
+        ["اسم الصنف"] = "ProductName",
+        ["الصنف"] = "ProductName",
         ["الاسم"] = "ProductName",
 
         // Description
@@ -305,7 +307,7 @@ public sealed class ProductExcelService : IProductExcelService
         var sampleUnit = activeUnits.FirstOrDefault()?.Name ?? (arabic ? "قطعة" : "Piece");
 
         var headers = arabic
-            ? new[] { "اسم المنتج", "الوصف", "التصنيف", "العلامة التجارية", "الوحدة الأساسية", "سعر البيع", "سعر الشراء الافتراضي", "الباركود", "المقاس", "اللون" }
+            ? new[] { "اسم الصنف", "الوصف", "التصنيف", "العلامة التجارية", "الوحدة الأساسية", "سعر البيع", "سعر الشراء الافتراضي", "الباركود", "المقاس", "اللون" }
             : new[] { "ProductName", "Description", "Category", "Brand", "BaseUnit", "SellingPrice", "DefaultPurchasePrice", "Barcode", "Size", "Color" };
 
         var sampleName = arabic ? "تيشيرت قطن كلاسيك" : "Classic Cotton T-Shirt";

@@ -174,9 +174,10 @@ public sealed class Mvp01To05IsolatedSqlTests
                 var purchasing = scope.ServiceProvider.GetRequiredService<IPurchasingUseCases>();
 
                 var catId = (await catalog.CreateCategoryAsync($"MVP02-Cat-{tag}")).Value;
+                var baseUnitId = await ClothingStoreERP.IntegrationTests.Catalog.CatalogTestBaseUnit.EnsureActiveUnitIdAsync(catalog);
                 var prodRes = await catalog.CreateProductAsync(new CreateProductInput(
                     $"MVP02-Prod-{tag}", catId, null, null,
-                    [new CreateVariantInput($"MVP02-{tag}", 50m, null, "M", "Navy")]));
+                    [new CreateVariantInput($"MVP02-{tag}", 50m, null, "M", "Navy", BaseUnitId: baseUnitId)]));
                 Assert.Equal(CatalogOutcome.Succeeded, prodRes.Outcome);
                 varId = (await catalog.GetProductAsync(prodRes.Value)).Value!.Variants.Single().Id;
 
