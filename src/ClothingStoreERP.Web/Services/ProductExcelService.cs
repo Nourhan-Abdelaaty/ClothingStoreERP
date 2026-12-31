@@ -58,6 +58,11 @@ public sealed class ProductExcelService : IProductExcelService
         ["التصنيف"] = "Category",
         ["الفئة"] = "Category",
         ["اسم التصنيف"] = "Category",
+        ["مجموعة الصنف"] = "Category",
+        ["مجموعة الأصناف"] = "Category",
+        ["مجموعة الاصناف"] = "Category",
+        ["المجموعة"] = "Category",
+        ["اسم المجموعة"] = "Category",
 
         // Brand
         ["brand"] = "Brand",
@@ -307,7 +312,7 @@ public sealed class ProductExcelService : IProductExcelService
         var sampleUnit = activeUnits.FirstOrDefault()?.Name ?? (arabic ? "قطعة" : "Piece");
 
         var headers = arabic
-            ? new[] { "اسم الصنف", "الوصف", "التصنيف", "العلامة التجارية", "الوحدة الأساسية", "سعر البيع", "سعر الشراء الافتراضي", "الباركود", "المقاس", "اللون" }
+            ? new[] { "اسم الصنف", "الوصف", "مجموعة الصنف", "العلامة التجارية", "الوحدة الأساسية", "سعر البيع", "سعر الشراء الافتراضي", "الباركود", "المقاس", "اللون" }
             : new[] { "ProductName", "Description", "Category", "Brand", "BaseUnit", "SellingPrice", "DefaultPurchasePrice", "Barcode", "Size", "Color" };
 
         var sampleName = arabic ? "تيشيرت قطن كلاسيك" : "Classic Cotton T-Shirt";
@@ -321,7 +326,7 @@ public sealed class ProductExcelService : IProductExcelService
         };
 
         var refHeaders = arabic
-            ? new[] { "التصنيفات المتاحة (استخدمي المسار الكامل)", "العلامات التجارية المتاحة", "الوحدات النشطة المتاحة" }
+            ? new[] { "مجموعات الأصناف المتاحة (استخدمي المسار الكامل)", "العلامات التجارية المتاحة", "الوحدات النشطة المتاحة" }
             : new[] { "Available Categories (use full path)", "Available Brands", "Available Active Units" };
 
         var refCount = Math.Max(orderedCategories.Count, Math.Max(brands.Count, activeUnits.Count));

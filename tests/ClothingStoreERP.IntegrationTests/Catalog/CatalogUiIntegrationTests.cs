@@ -239,7 +239,7 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("اسم الصنف مطلوب", html);
-        Assert.Contains("اختر فئة", html);
+        Assert.Contains("اختر مجموعة", html);
         Assert.Contains("سعر البيع مطلوب", html);
         Assert.Contains("برجاء اختيار وحدة قياس أساسية للمتغير.", html);
         Assert.Empty(_factory.Catalog.CreateProductCalls);
@@ -440,7 +440,7 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
         Assert.Equal(HttpStatusCode.OK, categoriesGet.StatusCode);
         Assert.Contains("Shirts", categoriesHtml);
         Assert.Contains("Clothing", categoriesHtml);
-        Assert.Contains("إنشاء فئة", categoriesHtml);
+        Assert.Contains("إنشاء مجموعة", categoriesHtml);
 
         var createCategoryToken = await GetAntiforgeryTokenAsync(client, "/Catalog/Categories");
         using var createCategory = await client.PostAsync("/Catalog/CreateCategory", new FormUrlEncodedContent(new Dictionary<string, string>

@@ -361,7 +361,7 @@
     <value>الأصناف</value>
   </data>
   <data name="Catalog_CategoriesTitle" xml:space="preserve">
-    <value>الفئات</value>
+    <value>مجموعات الأصناف</value>
   </data>
   <data name="Catalog_BrandsTitle" xml:space="preserve">
     <value>العلامات التجارية</value>
@@ -673,13 +673,13 @@
     <value>الباركود</value>
   </data>
   <data name="Catalog_CategoryFilter" xml:space="preserve">
-    <value>الفئة</value>
+    <value>مجموعة الصنف</value>
   </data>
   <data name="Catalog_BrandFilter" xml:space="preserve">
     <value>العلامة التجارية</value>
   </data>
   <data name="Catalog_AllCategories" xml:space="preserve">
-    <value>كل الفئات</value>
+    <value>كل مجموعات الأصناف</value>
   </data>
   <data name="Catalog_AllBrands" xml:space="preserve">
     <value>كل العلامات التجارية</value>
@@ -706,13 +706,13 @@
     <value>الوصف</value>
   </data>
   <data name="Catalog_Category" xml:space="preserve">
-    <value>الفئة</value>
+    <value>مجموعة الصنف</value>
   </data>
   <data name="Catalog_Brand" xml:space="preserve">
     <value>العلامة التجارية</value>
   </data>
   <data name="Catalog_SelectCategory" xml:space="preserve">
-    <value>اختر فئة</value>
+    <value>اختر مجموعة</value>
   </data>
   <data name="Catalog_NoBrand" xml:space="preserve">
     <value>بدون علامة تجارية</value>
@@ -760,25 +760,25 @@
     <value>الصنف</value>
   </data>
   <data name="Catalog_ParentCategory" xml:space="preserve">
-    <value>الفئة الأصلية</value>
+    <value>المجموعة الأصلية</value>
   </data>
   <data name="Catalog_NoParentCategory" xml:space="preserve">
-    <value>بدون فئة أصلية</value>
+    <value>بدون مجموعة أصلية</value>
   </data>
   <data name="Catalog_CategoryName" xml:space="preserve">
-    <value>اسم الفئة</value>
+    <value>اسم المجموعة</value>
   </data>
   <data name="Catalog_BrandName" xml:space="preserve">
     <value>اسم العلامة التجارية</value>
   </data>
   <data name="Catalog_CreateCategory" xml:space="preserve">
-    <value>إنشاء فئة</value>
+    <value>إنشاء مجموعة</value>
   </data>
   <data name="Catalog_CreateBrand" xml:space="preserve">
     <value>إنشاء علامة تجارية</value>
   </data>
   <data name="Catalog_NoCategories" xml:space="preserve">
-    <value>لا توجد فئات بعد.</value>
+    <value>لا توجد مجموعات أصناف بعد.</value>
   </data>
   <data name="Catalog_NoBrands" xml:space="preserve">
     <value>لا توجد علامات تجارية بعد.</value>
@@ -790,7 +790,7 @@
     <value>الاسم الجديد</value>
   </data>
   <data name="Catalog_RequiredCategoryMissing" xml:space="preserve">
-    <value>أنشئ فئة قبل إنشاء صنف.</value>
+    <value>أنشئ مجموعة أصناف قبل إنشاء صنف.</value>
   </data>
   <data name="Catalog_BackToProducts" xml:space="preserve">
     <value>العودة إلى الأصناف</value>
@@ -799,7 +799,7 @@
     <value>اسم الصنف مطلوب.</value>
   </data>
   <data name="Catalog_CategoryRequired" xml:space="preserve">
-    <value>اختر فئة.</value>
+    <value>اختر مجموعة.</value>
   </data>
   <data name="Catalog_SkuRequired" xml:space="preserve">
     <value>رمز الصنف مطلوب.</value>
@@ -808,7 +808,7 @@
     <value>سعر البيع مطلوب.</value>
   </data>
   <data name="Catalog_CategoryNameRequired" xml:space="preserve">
-    <value>اسم الفئة مطلوب.</value>
+    <value>اسم المجموعة مطلوب.</value>
   </data>
   <data name="Catalog_BrandNameRequired" xml:space="preserve">
     <value>اسم العلامة التجارية مطلوب.</value>
@@ -850,10 +850,10 @@
     <value>تم إلغاء تنشيط المتغير.</value>
   </data>
   <data name="Catalog_CategoryCreated" xml:space="preserve">
-    <value>تم إنشاء الفئة.</value>
+    <value>تم إنشاء المجموعة.</value>
   </data>
   <data name="Catalog_CategoryRenamed" xml:space="preserve">
-    <value>تمت إعادة تسمية الفئة.</value>
+    <value>تمت إعادة تسمية المجموعة.</value>
   </data>
   <data name="Catalog_BrandCreated" xml:space="preserve">
     <value>تم إنشاء العلامة التجارية.</value>
@@ -874,7 +874,7 @@
     <value>بيانات الصنف غير صالحة.</value>
   </data>
   <data name="Catalog_Error_InvalidCategory" xml:space="preserve">
-    <value>بيانات الفئة غير صالحة.</value>
+    <value>بيانات المجموعة غير صالحة.</value>
   </data>
   <data name="Catalog_Error_InvalidBrand" xml:space="preserve">
     <value>بيانات العلامة التجارية غير صالحة.</value>
@@ -895,7 +895,7 @@
     <value>لا يُسمح بباركودات مكررة.</value>
   </data>
   <data name="Catalog_Error_CategoryNameConflict" xml:space="preserve">
-    <value>اسم الفئة مستخدم بالفعل.</value>
+    <value>اسم المجموعة مستخدم بالفعل.</value>
   </data>
   <data name="Catalog_Error_BrandNameConflict" xml:space="preserve">
     <value>اسم العلامة التجارية مستخدم بالفعل.</value>
@@ -907,7 +907,7 @@
     <value>لم يتم العثور على المتغير.</value>
   </data>
   <data name="Catalog_Error_CategoryNotFound" xml:space="preserve">
-    <value>لم يتم العثور على الفئة المختارة.</value>
+    <value>لم يتم العثور على المجموعة المختارة.</value>
   </data>
   <data name="Catalog_Error_BrandNotFound" xml:space="preserve">
     <value>لم يتم العثور على العلامة التجارية المختارة.</value>
@@ -916,16 +916,16 @@
     <value>لا يمكن حذف هذه العلامة التجارية لأنها مرتبطة بصنف واحد أو أكثر (نشط أو غير نشط).</value>
   </data>
   <data name="Catalog_Error_CategoryInUse" xml:space="preserve">
-    <value>لا يمكن حذف هذه الفئة لأنها مرتبطة بصنف واحد أو أكثر (نشط أو غير نشط).</value>
+    <value>لا يمكن حذف هذه المجموعة لأنها مرتبطة بصنف واحد أو أكثر (نشط أو غير نشط).</value>
   </data>
   <data name="Catalog_Error_CategoryHasSubcategories" xml:space="preserve">
-    <value>لا يمكن حذف هذه الفئة لأنها تحتوي على فئات فرعية حالية. يرجى حذف الفئات الفرعية أولاً.</value>
+    <value>لا يمكن حذف هذه المجموعة لأنها تحتوي على مجموعات فرعية حالية. يرجى حذف المجموعات الفرعية أولاً.</value>
   </data>
   <data name="Catalog_BrandDeleted" xml:space="preserve">
     <value>تم حذف العلامة التجارية.</value>
   </data>
   <data name="Catalog_CategoryDeleted" xml:space="preserve">
-    <value>تم حذف الفئة.</value>
+    <value>تم حذف المجموعة.</value>
   </data>
   <data name="Common_Delete" xml:space="preserve">
     <value>حذف</value>
@@ -937,10 +937,10 @@
     <value>هل أنت متأكد من حذف العلامة التجارية "{0}"؟ سيتم الاحتفاظ بالسجلات التاريخية، وسيُمنع الحذف إذا كان هناك أي صنف مرتبط بها.</value>
   </data>
   <data name="Catalog_DeleteCategoryConfirmTitle" xml:space="preserve">
-    <value>حذف الفئة</value>
+    <value>حذف المجموعة</value>
   </data>
   <data name="Catalog_DeleteCategoryConfirmMessage" xml:space="preserve">
-    <value>هل أنت متأكد من حذف الفئة "{0}"؟ سيتم الاحتفاظ بالسجلات التاريخية، وسيُمنع الحذف إذا كانت مرتبطة بأي صنف أو تحتوي على فئات فرعية.</value>
+    <value>هل أنت متأكد من حذف المجموعة "{0}"؟ سيتم الاحتفاظ بالسجلات التاريخية، وسيُمنع الحذف إذا كانت مرتبطة بأي صنف أو تحتوي على مجموعات فرعية.</value>
   </data>
   <data name="Catalog_Error_Conflict" xml:space="preserve">
     <value>حدث تعارض في الكتالوج. تحقق من رمز الصنف والباركود والأسماء.</value>
@@ -1078,7 +1078,7 @@
     <value>أضف صنفًا جديدًا إلى الكتالوج مع متغير أولي واحد أو أكثر.</value>
   </data>
   <data name="Catalog_EditProductSubtitle" xml:space="preserve">
-    <value>حدّث البيانات الأساسية للصنف والفئة والعلامة التجارية والوصف.</value>
+    <value>حدّث البيانات الأساسية للصنف ومجموعة الصنف والعلامة التجارية والوصف.</value>
   </data>
   <data name="Catalog_SectionBasicInfo" xml:space="preserve">
     <value>المعلومات الأساسية</value>
@@ -1087,10 +1087,10 @@
     <value>أدخل اسم الصنف كما سيظهر ويبحث عنه الموظفون.</value>
   </data>
   <data name="Catalog_SectionClassification" xml:space="preserve">
-    <value>الفئة والعلامة التجارية</value>
+    <value>مجموعة الصنف والعلامة التجارية</value>
   </data>
   <data name="Catalog_SectionClassificationHint" xml:space="preserve">
-    <value>ينتمي كل صنف إلى فئة واحدة فقط. العلامة التجارية اختيارية.</value>
+    <value>ينتمي كل صنف إلى مجموعة واحدة فقط. العلامة التجارية اختيارية.</value>
   </data>
   <data name="Catalog_SectionDescriptionStatus" xml:space="preserve">
     <value>الوصف والحالة</value>
@@ -1153,70 +1153,70 @@
     <value>مثال: 6221234567890</value>
   </data>
   <data name="Catalog_ManageCategoriesLink" xml:space="preserve">
-    <value>إدارة الفئات</value>
+    <value>إدارة مجموعات الأصناف</value>
   </data>
   <data name="Catalog_ManageBrandsLink" xml:space="preserve">
     <value>إدارة العلامات التجارية</value>
   </data>
   <data name="Catalog_CategoriesSubtitle" xml:space="preserve">
-    <value>نظّم الكتالوج باستخدام الفئات الرئيسية والفئات الفرعية المتداخلة.</value>
+    <value>نظّم الكتالوج باستخدام المجموعات الرئيسية والمجموعات الفرعية المتداخلة.</value>
   </data>
   <data name="Catalog_CreateCategorySubtitle" xml:space="preserve">
-    <value>أنشئ فئة رئيسية جديدة أو أدرجها ضمن فئة أصلية حالية.</value>
+    <value>أنشئ مجموعة رئيسية جديدة أو أدرجها ضمن مجموعة أصلية حالية.</value>
   </data>
   <data name="Catalog_EditCategory" xml:space="preserve">
-    <value>تعديل الفئة</value>
+    <value>تعديل المجموعة</value>
   </data>
   <data name="Catalog_EditCategorySubtitle" xml:space="preserve">
-    <value>حدّث اسم الفئة مع الحفاظ على التسلسل الهرمي.</value>
+    <value>حدّث اسم المجموعة مع الحفاظ على التسلسل الهرمي.</value>
   </data>
   <data name="Catalog_CategoryUpdated" xml:space="preserve">
-    <value>تم تحديث الفئة.</value>
+    <value>تم تحديث المجموعة.</value>
   </data>
   <data name="Catalog_RootCategory" xml:space="preserve">
-    <value>فئة رئيسية</value>
+    <value>مجموعة رئيسية</value>
   </data>
   <data name="Catalog_Subcategory" xml:space="preserve">
-    <value>فئة فرعية</value>
+    <value>مجموعة فرعية</value>
   </data>
   <data name="Catalog_AddSubcategory" xml:space="preserve">
-    <value>إضافة فئة فرعية</value>
+    <value>إضافة مجموعة فرعية</value>
   </data>
   <data name="Catalog_CategoryLevel" xml:space="preserve">
     <value>مستوى التسلسل</value>
   </data>
   <data name="Catalog_SubcategoriesCount" xml:space="preserve">
-    <value>{0} فئة فرعية</value>
+    <value>{0} مجموعة فرعية</value>
   </data>
   <data name="Catalog_StatTotalCategories" xml:space="preserve">
-    <value>إجمالي الفئات</value>
+    <value>إجمالي المجموعات</value>
   </data>
   <data name="Catalog_StatRootCategories" xml:space="preserve">
-    <value>الفئات الرئيسية</value>
+    <value>المجموعات الرئيسية</value>
   </data>
   <data name="Catalog_StatSubcategories" xml:space="preserve">
-    <value>الفئات الفرعية</value>
+    <value>المجموعات الفرعية</value>
   </data>
   <data name="Catalog_ParentReadOnlyHint" xml:space="preserve">
-    <value>لا يمكن تغيير الفئة الأصلية بعد الإنشاء.</value>
+    <value>لا يمكن تغيير المجموعة الأصلية بعد الإنشاء.</value>
   </data>
   <data name="Catalog_NoCategoriesBody" xml:space="preserve">
-    <value>أنشئ أول فئة قبل إضافة أصناف إلى الكتالوج.</value>
+    <value>أنشئ أول مجموعة أصناف قبل إضافة أصناف إلى الكتالوج.</value>
   </data>
   <data name="Catalog_BackToCategories" xml:space="preserve">
-    <value>العودة إلى الفئات</value>
+    <value>العودة إلى مجموعات الأصناف</value>
   </data>
   <data name="Catalog_FilterCategoriesPlaceholder" xml:space="preserve">
-    <value>ابحث عن فئة بالاسم...</value>
+    <value>ابحث عن مجموعة بالاسم...</value>
   </data>
   <data name="Catalog_CategoryNamePlaceholder" xml:space="preserve">
     <value>مثال: أجهزة كهربائية، ملابس، هدايا</value>
   </data>
   <data name="Catalog_CategoryNameHint" xml:space="preserve">
-    <value>يجب أن يكون اسم الفئة فريدًا على مستوى الكتالوج بالكامل.</value>
+    <value>يجب أن يكون اسم المجموعة فريدًا على مستوى الكتالوج بالكامل.</value>
   </data>
   <data name="Catalog_CategoryDetailsSection" xml:space="preserve">
-    <value>تفاصيل الفئة</value>
+    <value>تفاصيل المجموعة</value>
   </data>
   <data name="Catalog_RecordsPreservedNote" xml:space="preserve">
     <value>يتم الاحتفاظ بالسجلات ولا يمكن حذفها نهائيًا.</value>
@@ -1660,7 +1660,7 @@
     <value>يرجى اختيار رمز الصنف.</value>
   </data>
   <data name="Inventory_Error_SubsetSelectionRequired" xml:space="preserve">
-    <value>اختر صنفًا أو فئة أو علامة تجارية أو رمز صنف واحدًا على الأقل لجرد مجموعة محددة.</value>
+    <value>اختر صنفًا أو مجموعة أو علامة تجارية أو رمز صنف واحدًا على الأقل لجرد نطاق محدد.</value>
   </data>
   <data name="Inventory_Error_NoMatchingSkus" xml:space="preserve">
     <value>لا توجد رموز أصناف مطابقة لنطاق الجرد المحدد.</value>
@@ -1771,7 +1771,7 @@
     <value>بحد أقصى 3 منازل عشرية (مثال: 1.000 أو 2.500).</value>
   </data>
   <data name="Inventory_SubsetHint" xml:space="preserve">
-    <value>اختر صنفًا أو فئة أو علامة تجارية أو أكثر، أو معرّفات رموز أصناف صريحة (GUIDs مفصولة بفاصلة أو سطر جديد).</value>
+    <value>اختر صنفًا أو مجموعة أصناف أو علامة تجارية أو أكثر، أو معرّفات رموز أصناف صريحة (GUIDs مفصولة بفاصلة أو سطر جديد).</value>
   </data>
   <data name="Inventory_SkuIdsLabel" xml:space="preserve">
     <value>معرّفات متغيرات SKU الصريحة</value>
@@ -1780,7 +1780,7 @@
     <value>ابحث عن صنف...</value>
   </data>
   <data name="Inventory_MultiSelect_SearchCategories" xml:space="preserve">
-    <value>ابحث عن فئة...</value>
+    <value>ابحث عن مجموعة...</value>
   </data>
   <data name="Inventory_MultiSelect_SearchBrands" xml:space="preserve">
     <value>ابحث عن علامة تجارية...</value>
@@ -5524,7 +5524,7 @@
     <value>الاسم أو الكود أو الباركود</value>
   </data>
   <data name="Reports_Category" xml:space="preserve">
-    <value>الفئة</value>
+    <value>مجموعة الصنف</value>
   </data>
   <data name="Reports_StockStatus" xml:space="preserve">
     <value>الحالة</value>
@@ -6607,10 +6607,10 @@
     <value>تعليمات تجهيز الملف</value>
   </data>
   <data name="Catalog_Import_Guide1" xml:space="preserve">
-    <value>حمّلي القالب أولاً — يحتوي على ورقة ثانية فيها كل التصنيفات (بالمسار الكامل) والعلامات التجارية والوحدات النشطة.</value>
+    <value>حمّلي القالب أولاً — يحتوي على ورقة ثانية فيها كل مجموعات الأصناف (بالمسار الكامل) والعلامات التجارية والوحدات النشطة.</value>
   </data>
   <data name="Catalog_Import_Guide2" xml:space="preserve">
-    <value>الصفوف التي لها نفس اسم الصنف والتصنيف والعلامة التجارية تُجمع في صنف واحد بعدة متغيرات. وإذا كان الصنف موجودًا بالفعل بنفس الاسم والتصنيف والعلامة التجارية يُضاف الصف كمتغير جديد عليه، أما إذا اختلف التصنيف أو الماركة فيُحفظ كصنف مستقل.</value>
+    <value>الصفوف التي لها نفس اسم الصنف ومجموعة الصنف والعلامة التجارية تُجمع في صنف واحد بعدة متغيرات. وإذا كان الصنف موجودًا بالفعل بنفس الاسم ومجموعة الصنف والعلامة التجارية يُضاف الصف كمتغير جديد عليه، أما إذا اختلفت المجموعة أو الماركة فيُحفظ كصنف مستقل.</value>
   </data>
   <data name="Catalog_Import_Guide3" xml:space="preserve">
     <value>يتم توليد رمز SKU تلقائيًا من النظام؛ لا حاجة لعمود SKU في الملف.</value>
@@ -6676,7 +6676,7 @@
     <value>عرض</value>
   </data>
   <data name="Catalog_Import_Err_LoadLookupsFailed" xml:space="preserve">
-    <value>تعذّر تحميل التصنيفات أو العلامات التجارية أو الوحدات من قاعدة البيانات.</value>
+    <value>تعذّر تحميل مجموعات الأصناف أو العلامات التجارية أو الوحدات من قاعدة البيانات.</value>
   </data>
   <data name="Catalog_Import_Err_ProductNameRequired" xml:space="preserve">
     <value>اسم الصنف مطلوب.</value>
@@ -6685,13 +6685,13 @@
     <value>اسم الصنف لا يمكن أن يتجاوز 200 حرف.</value>
   </data>
   <data name="Catalog_Import_Err_CategoryRequired" xml:space="preserve">
-    <value>التصنيف مطلوب.</value>
+    <value>مجموعة الصنف مطلوبة.</value>
   </data>
   <data name="Catalog_Import_Err_CategoryNotFound" xml:space="preserve">
-    <value>التصنيف "{0}" غير موجود.</value>
+    <value>المجموعة "{0}" غير موجودة.</value>
   </data>
   <data name="Catalog_Import_Err_CategoryAmbiguous" xml:space="preserve">
-    <value>اسم التصنيف "{0}" مكرر تحت أكثر من تصنيف رئيسي. اكتبي المسار الكامل (مثال: رئيسي / فرعي).</value>
+    <value>اسم المجموعة "{0}" مكرر تحت أكثر من مجموعة رئيسية. اكتبي المسار الكامل (مثال: رئيسي / فرعي).</value>
   </data>
   <data name="Catalog_Import_Err_BrandNotFound" xml:space="preserve">
     <value>العلامة التجارية "{0}" غير موجودة.</value>
@@ -6748,7 +6748,7 @@
     <value>تعذّر حفظ هذا الصنف بسبب خطأ في قاعدة البيانات.</value>
   </data>
   <data name="Catalog_Error_ProductNameConflict" xml:space="preserve">
-    <value>يوجد صنف بنفس الاسم والتصنيف والماركة بالفعل.</value>
+    <value>يوجد صنف بنفس الاسم ومجموعة الصنف والماركة بالفعل.</value>
   </data>
   <data name="Catalog_Import_StatUpdated" xml:space="preserve">
     <value>صنف موجود تم التحديث عليه</value>
@@ -6757,18 +6757,18 @@
     <value>أُضيف كمتغير لصنف موجود</value>
   </data>
   <data name="Catalog_Import_Err_ProductNameConflict" xml:space="preserve">
-    <value>يوجد صنف بهذا الاسم بالفعل بتصنيف أو ماركة مختلفة.</value>
+    <value>يوجد صنف بهذا الاسم بالفعل بمجموعة أو ماركة مختلفة.</value>
   </data>
   <data name="Catalog_Import_Err_ProductNameMismatchCategory" xml:space="preserve">
-    <value>يوجد صنف بهذا الاسم بالفعل تحت تصنيف مختلف ({0}). لم يُحفظ الصف — استخدمي نفس التصنيف لإضافته كمتغير.</value>
+    <value>يوجد صنف بهذا الاسم بالفعل تحت مجموعة مختلفة ({0}). لم يُحفظ الصف — استخدمي نفس المجموعة لإضافته كمتغير.</value>
   </data>
   <data name="Catalog_Import_Err_ProductNameMismatchBrand" xml:space="preserve">
     <value>يوجد صنف بهذا الاسم بالفعل تحت ماركة مختلفة ({0}). لم يُحفظ الصف — استخدمي نفس الماركة لإضافته كمتغير.</value>
   </data>
   <data name="Catalog_Import_Err_ProductNameMismatchBoth" xml:space="preserve">
-    <value>يوجد صنف بهذا الاسم بالفعل تحت تصنيف مختلف ({0}) وماركة مختلفة ({1}). لم يُحفظ الصف.</value>
+    <value>يوجد صنف بهذا الاسم بالفعل تحت مجموعة مختلفة ({0}) وماركة مختلفة ({1}). لم يُحفظ الصف.</value>
   </data>
   <data name="Catalog_Import_Err_ProductNameConflictInFile" xml:space="preserve">
-    <value>اسم الصنف تكرر من الصف {0} بتصنيف أو ماركة مختلفة. لم يُحفظ الصف.</value>
+    <value>اسم الصنف تكرر من الصف {0} بمجموعة أو ماركة مختلفة. لم يُحفظ الصف.</value>
   </data>
 </root>

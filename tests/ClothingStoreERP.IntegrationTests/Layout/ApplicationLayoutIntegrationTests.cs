@@ -99,7 +99,7 @@ public sealed class ApplicationLayoutIntegrationTests : IClassFixture<Applicatio
         Assert.Contains("href=\"/Catalog/Categories\"", html);
         Assert.Contains("href=\"/Catalog/Brands\"", html);
         Assert.Contains(">الأصناف</a>", html);
-        Assert.Contains(">الفئات</a>", html);
+        Assert.Contains(">مجموعات الأصناف</a>", html);
         Assert.Contains(">العلامات التجارية</a>", html);
         Assert.Contains("id=\"app-sidebar-search\"", html);
         Assert.Contains("role=\"combobox\"", html);
