@@ -6610,7 +6610,7 @@
     <value>حمّلي القالب أولاً — يحتوي على ورقة ثانية فيها كل التصنيفات (بالمسار الكامل) والعلامات التجارية والوحدات النشطة.</value>
   </data>
   <data name="Catalog_Import_Guide2" xml:space="preserve">
-    <value>الصفوف التي لها نفس اسم المنتج والتصنيف والعلامة التجارية تُجمع تلقائيًا في منتج واحد بعدة متغيرات.</value>
+    <value>الصفوف التي لها نفس اسم المنتج والتصنيف والعلامة التجارية تُجمع في منتج واحد بعدة متغيرات. وإذا كان المنتج موجودًا بالفعل بنفس الاسم والتصنيف والعلامة التجارية يُضاف الصف كمتغير جديد عليه، أما لو اختلف التصنيف أو الماركة فيُرفض الصف برسالة خطأ واضحة.</value>
   </data>
   <data name="Catalog_Import_Guide3" xml:space="preserve">
     <value>يتم توليد رمز SKU تلقائيًا من النظام؛ لا حاجة لعمود SKU في الملف.</value>
@@ -6746,5 +6746,29 @@
   </data>
   <data name="Catalog_Import_Err_PersistenceFailed" xml:space="preserve">
     <value>تعذّر حفظ هذا المنتج بسبب خطأ في قاعدة البيانات.</value>
+  </data>
+  <data name="Catalog_Error_ProductNameConflict" xml:space="preserve">
+    <value>يوجد منتج بهذا الاسم بالفعل. لا يمكن تكرار اسم المنتج.</value>
+  </data>
+  <data name="Catalog_Import_StatUpdated" xml:space="preserve">
+    <value>منتج موجود تم التحديث عليه</value>
+  </data>
+  <data name="Catalog_Import_AddedVariantBadge" xml:space="preserve">
+    <value>أُضيف كمتغير لمنتج موجود</value>
+  </data>
+  <data name="Catalog_Import_Err_ProductNameConflict" xml:space="preserve">
+    <value>يوجد منتج بهذا الاسم بالفعل بتصنيف أو ماركة مختلفة.</value>
+  </data>
+  <data name="Catalog_Import_Err_ProductNameMismatchCategory" xml:space="preserve">
+    <value>يوجد منتج بهذا الاسم بالفعل تحت تصنيف مختلف ({0}). لم يُحفظ الصف — استخدمي نفس التصنيف لإضافته كمتغير.</value>
+  </data>
+  <data name="Catalog_Import_Err_ProductNameMismatchBrand" xml:space="preserve">
+    <value>يوجد منتج بهذا الاسم بالفعل تحت ماركة مختلفة ({0}). لم يُحفظ الصف — استخدمي نفس الماركة لإضافته كمتغير.</value>
+  </data>
+  <data name="Catalog_Import_Err_ProductNameMismatchBoth" xml:space="preserve">
+    <value>يوجد منتج بهذا الاسم بالفعل تحت تصنيف مختلف ({0}) وماركة مختلفة ({1}). لم يُحفظ الصف.</value>
+  </data>
+  <data name="Catalog_Import_Err_ProductNameConflictInFile" xml:space="preserve">
+    <value>اسم المنتج تكرر من الصف {0} بتصنيف أو ماركة مختلفة. لم يُحفظ الصف.</value>
   </data>
 </root>

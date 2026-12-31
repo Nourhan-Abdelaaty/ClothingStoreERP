@@ -26,7 +26,7 @@ public sealed class ProductImportUseCase : IProductImportUseCase
 
         if (rows.Count == 0)
         {
-            return new ProductImportReport(0, 0, 0, 0, []);
+            return new ProductImportReport(0, 0, 0, 0, [], UpdatedProductsCount: 0);
         }
 
         var categoriesResult = await _catalog.ListCategoriesAsync(cancellationToken);
@@ -40,7 +40,7 @@ public sealed class ProductImportUseCase : IProductImportUseCase
             var failureRows = rows
                 .Select(r => BuildFailedRow(r, [new ProductImportErrorDetail("LoadLookupsFailed")]))
                 .ToList();
-            return new ProductImportReport(rows.Count, 0, failureRows.Count, 0, failureRows);
+            return new ProductImportReport(rows.Count, 0, failureRows.Count, 0, failureRows, UpdatedProductsCount: 0);
         }
 
         var categories = CategoryHierarchy.WithPathsAndHierarchy(categoriesResult.Value ?? []);
@@ -80,8 +80,14 @@ public sealed class ProductImportUseCase : IProductImportUseCase
 
         var resultsByRowNumber = new Dictionary<int, ProductImportRowResult>(rows.Count);
         var seenBarcodes = new Dictionary<string, int>(StringComparer.Ordinal);
-        var groups = new Dictionary<ImportProductKey, List<ValidatedRow>>();
-        var groupOrder = new List<ImportProductKey>();
+        var existingProductCache = new Dictionary<string, CatalogProductMatchResult?>(StringComparer.OrdinalIgnoreCase);
+        var fileGroupsByName = new Dictionary<string, (int FirstRowNumber, Guid CategoryId, Guid? BrandId)>(StringComparer.OrdinalIgnoreCase);
+
+        var newProductGroups = new Dictionary<string, List<ValidatedRow>>(StringComparer.OrdinalIgnoreCase);
+        var newProductGroupOrder = new List<string>();
+
+        var existingProductGroups = new Dictionary<Guid, List<ValidatedRow>>();
+        var existingProductOrder = new List<Guid>();
 
         foreach (var raw in rows)
         {
@@ -243,28 +249,25 @@ public sealed class ProductImportUseCase : IProductImportUseCase
                 continue;
             }
 
-            if (barcode is not null)
+            var nameKey = productName.ToUpperInvariant();
+            if (!existingProductCache.TryGetValue(nameKey, out var existingProduct))
             {
-                seenBarcodes[barcode] = raw.RowNumber;
+                var lookup = await _catalog.FindProductByNameAsync(productName, cancellationToken);
+                if (lookup.Outcome != CatalogOutcome.Succeeded)
+                {
+                    resultsByRowNumber[raw.RowNumber] = BuildFailedRow(raw, [new ProductImportErrorDetail("LoadLookupsFailed")]);
+                    continue;
+                }
+
+                existingProduct = lookup.Value;
+                existingProductCache[nameKey] = existingProduct;
             }
 
-            var key = new ImportProductKey(
-                productName.ToUpperInvariant(),
-                categoryId!.Value,
-                brandId);
-
-            if (!groups.TryGetValue(key, out var groupRows))
-            {
-                groupRows = [];
-                groups[key] = groupRows;
-                groupOrder.Add(key);
-            }
-
-            groupRows.Add(new ValidatedRow(
+            var validated = new ValidatedRow(
                 raw,
                 productName,
                 description,
-                categoryId.Value,
+                categoryId!.Value,
                 brandId,
                 new CreateVariantInput(
                     Sku: null,
@@ -273,16 +276,85 @@ public sealed class ProductImportUseCase : IProductImportUseCase
                     Size: size,
                     Color: color,
                     BaseUnitId: baseUnitId,
-                    DefaultPurchasePrice: defaultPurchasePrice)));
+                    DefaultPurchasePrice: defaultPurchasePrice));
+
+            if (existingProduct is not null)
+            {
+                var sameCategory = existingProduct.CategoryId == categoryId.Value;
+                var sameBrand = existingProduct.BrandId == brandId;
+
+                if (!sameCategory || !sameBrand)
+                {
+                    var brandDisplay = string.IsNullOrWhiteSpace(existingProduct.BrandName) ? "-" : existingProduct.BrandName;
+                    var mismatchCode = !sameCategory && !sameBrand
+                        ? "ProductNameMismatchBoth"
+                        : !sameCategory
+                            ? "ProductNameMismatchCategory"
+                            : "ProductNameMismatchBrand";
+
+                    var arg1 = mismatchCode == "ProductNameMismatchBrand" ? brandDisplay : existingProduct.CategoryDisplayPath;
+                    var arg2 = mismatchCode == "ProductNameMismatchBoth" ? brandDisplay : null;
+
+                    resultsByRowNumber[raw.RowNumber] = BuildFailedRow(raw, [new ProductImportErrorDetail(mismatchCode, arg1, arg2)]);
+                    continue;
+                }
+
+                if (barcode is not null)
+                {
+                    seenBarcodes[barcode] = raw.RowNumber;
+                }
+
+                if (!existingProductGroups.TryGetValue(existingProduct.Id, out var existingRows))
+                {
+                    existingRows = [];
+                    existingProductGroups[existingProduct.Id] = existingRows;
+                    existingProductOrder.Add(existingProduct.Id);
+                }
+
+                existingRows.Add(validated);
+                continue;
+            }
+
+            // New product: enforce consistent Category & Brand across all rows sharing the same Name in this file.
+            if (fileGroupsByName.TryGetValue(nameKey, out var firstGroup))
+            {
+                if (firstGroup.CategoryId != categoryId.Value || firstGroup.BrandId != brandId)
+                {
+                    resultsByRowNumber[raw.RowNumber] = BuildFailedRow(
+                        raw,
+                        [new ProductImportErrorDetail("ProductNameConflictInFile", firstGroup.FirstRowNumber.ToString(CultureInfo.InvariantCulture))]);
+                    continue;
+                }
+            }
+            else
+            {
+                fileGroupsByName[nameKey] = (raw.RowNumber, categoryId.Value, brandId);
+            }
+
+            if (barcode is not null)
+            {
+                seenBarcodes[barcode] = raw.RowNumber;
+            }
+
+            if (!newProductGroups.TryGetValue(nameKey, out var groupRows))
+            {
+                groupRows = [];
+                newProductGroups[nameKey] = groupRows;
+                newProductGroupOrder.Add(nameKey);
+            }
+
+            groupRows.Add(validated);
         }
 
         var createdProductsCount = 0;
+        var updatedProductsCount = 0;
 
-        foreach (var key in groupOrder)
+        // 1) Create new products (grouped variants atomically)
+        foreach (var nameKey in newProductGroupOrder)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var groupRows = groups[key];
+            var groupRows = newProductGroups[nameKey];
             var first = groupRows[0];
             var description = groupRows.Select(g => g.Description).FirstOrDefault(d => d is not null);
             var variantInputs = groupRows.Select(g => g.VariantInput).ToList();
@@ -302,7 +374,6 @@ public sealed class ProductImportUseCase : IProductImportUseCase
                     ? createdProduct.Value.Variants.ToList()
                     : [];
 
-                // Match generated SKUs back to rows by barcode when present, otherwise by size/color/price order.
                 var usedVariantIds = new HashSet<Guid>();
                 foreach (var item in groupRows)
                 {
@@ -338,7 +409,8 @@ public sealed class ProductImportUseCase : IProductImportUseCase
                         Succeeded: true,
                         CreatedProductId: createResult.Value,
                         GeneratedSku: matchedVariant?.Sku,
-                        Errors: []);
+                        Errors: [],
+                        AddedToExistingProduct: false);
                 }
             }
             else
@@ -358,6 +430,57 @@ public sealed class ProductImportUseCase : IProductImportUseCase
             }
         }
 
+        // 2) Add variants to existing matching products (per row so one failed variant doesn't block siblings)
+        foreach (var existingProductId in existingProductOrder)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var groupRows = existingProductGroups[existingProductId];
+            var addedAny = false;
+
+            foreach (var item in groupRows)
+            {
+                var addResult = await _catalog.AddVariantAsync(existingProductId, item.VariantInput, cancellationToken);
+                if (addResult.Outcome == CatalogOutcome.Succeeded)
+                {
+                    addedAny = true;
+                    var variantDetail = await _catalog.GetVariantAsync(existingProductId, addResult.Value, cancellationToken);
+                    var generatedSku = variantDetail.Outcome == CatalogOutcome.Succeeded
+                        ? variantDetail.Value?.Sku
+                        : null;
+
+                    resultsByRowNumber[item.Raw.RowNumber] = new ProductImportRowResult(
+                        item.Raw.RowNumber,
+                        item.Raw.ProductName?.Trim() ?? string.Empty,
+                        item.Raw.Category?.Trim() ?? string.Empty,
+                        NormalizeOptional(item.Raw.Brand),
+                        item.Raw.BaseUnit?.Trim() ?? string.Empty,
+                        item.VariantInput.SellingPrice.ToString("0.00", CultureInfo.InvariantCulture),
+                        item.VariantInput.Barcode,
+                        item.VariantInput.Size,
+                        item.VariantInput.Color,
+                        Succeeded: true,
+                        CreatedProductId: existingProductId,
+                        GeneratedSku: generatedSku,
+                        Errors: [],
+                        AddedToExistingProduct: true);
+                }
+                else
+                {
+                    var rowErrors = addResult.Errors is { Count: > 0 }
+                        ? addResult.Errors.Select(e => new ProductImportErrorDetail(e.Code, e.Field)).ToList()
+                        : [new ProductImportErrorDetail("PersistenceFailed")];
+
+                    resultsByRowNumber[item.Raw.RowNumber] = BuildFailedRow(item.Raw, rowErrors);
+                }
+            }
+
+            if (addedAny)
+            {
+                updatedProductsCount++;
+            }
+        }
+
         var orderedResults = rows
             .Select(r => resultsByRowNumber[r.RowNumber])
             .OrderBy(r => r.RowNumber)
@@ -369,7 +492,8 @@ public sealed class ProductImportUseCase : IProductImportUseCase
             succeededCount,
             orderedResults.Count - succeededCount,
             createdProductsCount,
-            orderedResults);
+            orderedResults,
+            UpdatedProductsCount: updatedProductsCount);
     }
 
     private static Dictionary<int, List<ProductImportErrorDetail>> MapCatalogErrors(
@@ -441,7 +565,8 @@ public sealed class ProductImportUseCase : IProductImportUseCase
             Succeeded: false,
             CreatedProductId: null,
             GeneratedSku: null,
-            Errors: errors);
+            Errors: errors,
+            AddedToExistingProduct: false);
 
     private static string? NormalizeOptional(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();
@@ -464,7 +589,6 @@ public sealed class ProductImportUseCase : IProductImportUseCase
         isMissing = false;
         var normalized = NormalizeDigits(raw.Trim());
 
-        // Single comma without dot (e.g. "125,50") treated as decimal separator when followed by 1-2 digits.
         if (normalized.Contains(',') && !normalized.Contains('.'))
         {
             var commaIndex = normalized.LastIndexOf(',');
@@ -505,8 +629,6 @@ public sealed class ProductImportUseCase : IProductImportUseCase
         var normalized = value / 1.0000000000000000000000000000m;
         return (decimal.GetBits(normalized)[3] >> 16) & 0xff;
     }
-
-    private sealed record ImportProductKey(string NormalizedName, Guid CategoryId, Guid? BrandId);
 
     private sealed record ValidatedRow(
         ProductImportRawRow Raw,

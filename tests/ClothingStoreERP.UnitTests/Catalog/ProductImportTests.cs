@@ -208,6 +208,56 @@ public sealed class ProductImportTests
         Assert.True(report.Rows[7].Succeeded);
     }
 
+    [Fact]
+    public async Task ImportAsync_AddsVariantWhenExistingMatchesAndRejectsMismatchOrFileConflict()
+    {
+        var fake = new StubCatalogUseCases();
+        var menCat = fake.AddCategory("Men");
+        var womenCat = fake.AddCategory("Women");
+        var zara = fake.AddBrand("Zara");
+        var nike = fake.AddBrand("Nike");
+        fake.AddUnit("Piece", "pc", isActive: true);
+
+        var existingId = fake.SeedExistingProduct("Classic Polo", menCat.Id, "Men", zara.Id, "Zara");
+        var useCase = new ProductImportUseCase(fake);
+
+        var rows = new List<ProductImportRawRow>
+        {
+            // Row 2: matches existing (Men + Zara) -> added as variant!
+            new(2, "  classic polo  ", null, "Men", "Zara", "pc", "300", null, "POLO-NEW-1", "XL", "Green"),
+            // Row 3: existing name, wrong Category -> rejected (ProductNameMismatchCategory)
+            new(3, "Classic Polo", null, "Women", "Zara", "pc", "300", null, null, "M", "Red"),
+            // Row 4: existing name, wrong Brand -> rejected (ProductNameMismatchBrand)
+            new(4, "Classic Polo", null, "Men", "Nike", "pc", "300", null, null, "M", "Blue"),
+            // Row 5: existing name, wrong Category AND Brand -> rejected (ProductNameMismatchBoth)
+            new(5, "Classic Polo", null, "Women", "Nike", "pc", "300", null, null, "S", "White"),
+            // Rows 6 & 7: new product name appears twice in same file with different Category -> row 6 succeeds, row 7 fails
+            new(6, "Summer Hat", null, "Men", "Zara", "pc", "90", null, null, null, "Beige"),
+            new(7, "summer hat", null, "Women", "Zara", "pc", "95", null, null, null, "Pink")
+        };
+
+        var report = await useCase.ImportAsync(rows);
+
+        Assert.Equal(6, report.TotalRows);
+        Assert.Equal(2, report.SucceededRows);
+        Assert.Equal(4, report.FailedRows);
+        Assert.Equal(1, report.CreatedProductsCount);
+        Assert.Equal(1, report.UpdatedProductsCount);
+
+        Assert.True(report.Rows[0].Succeeded);
+        Assert.True(report.Rows[0].AddedToExistingProduct);
+        Assert.Equal(existingId, report.Rows[0].CreatedProductId);
+        Assert.NotNull(report.Rows[0].GeneratedSku);
+
+        Assert.Contains(report.Rows[1].Errors, e => e.Code == "ProductNameMismatchCategory" && e.Argument == "Men");
+        Assert.Contains(report.Rows[2].Errors, e => e.Code == "ProductNameMismatchBrand" && e.Argument == "Zara");
+        Assert.Contains(report.Rows[3].Errors, e => e.Code == "ProductNameMismatchBoth" && e.Argument == "Men" && e.SecondaryArgument == "Zara");
+
+        Assert.True(report.Rows[4].Succeeded);
+        Assert.False(report.Rows[4].AddedToExistingProduct);
+        Assert.Contains(report.Rows[5].Errors, e => e.Code == "ProductNameConflictInFile" && e.Argument == "6");
+    }
+
     private static void WriteEntry(ZipArchive archive, string path, string content)
     {
         var entry = archive.CreateEntry(path);
@@ -230,9 +280,34 @@ public sealed class ProductImportTests
             return cat;
         }
 
-        public void AddBrand(string name) => _brands.Add(new CatalogBrandResult(Guid.NewGuid(), name));
+        public CatalogBrandResult AddBrand(string name)
+        {
+            var brand = new CatalogBrandResult(Guid.NewGuid(), name);
+            _brands.Add(brand);
+            return brand;
+        }
         public void AddUnit(string name, string? symbol, bool isActive) =>
             _units.Add(new UnitOfMeasureResult(Guid.NewGuid(), name, symbol, false, isActive));
+
+        public Guid SeedExistingProduct(string name, Guid categoryId, string categoryDisplayPath, Guid? brandId, string? brandName)
+        {
+            var id = Guid.NewGuid();
+            _products[id] = new CatalogProductResult(
+                id, name, null, categoryId, categoryDisplayPath, brandId, brandName, true,
+                [new CatalogVariantResult(Guid.NewGuid(), "EXIST-1", 250m, null, "M", "Black", true)],
+                CategoryPath: categoryDisplayPath);
+            return id;
+        }
+
+        public Task<CatalogResult<CatalogProductMatchResult?>> FindProductByNameAsync(string name, CancellationToken cancellationToken = default)
+        {
+            var key = name.Trim();
+            var match = _products.Values.FirstOrDefault(p => p.Name.Trim().Equals(key, StringComparison.OrdinalIgnoreCase));
+            return Task.FromResult(CatalogResult<CatalogProductMatchResult?>.Success(
+                match is null
+                    ? null
+                    : new CatalogProductMatchResult(match.Id, match.Name, match.CategoryId, match.CategoryDisplayPath, match.BrandId, match.BrandName)));
+        }
 
         public Task<CatalogResult<IReadOnlyList<CatalogCategoryResult>>> ListCategoriesAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(CatalogResult<IReadOnlyList<CatalogCategoryResult>>.Success(_categories));
@@ -282,8 +357,49 @@ public sealed class ProductImportTests
         public Task<CatalogResult> UpdateProductAsync(UpdateProductInput input, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<CatalogResult> ActivateProductAsync(Guid productId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<CatalogResult> DeactivateProductAsync(Guid productId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<CatalogResult<Guid>> AddVariantAsync(Guid productId, CreateVariantInput input, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task<CatalogResult<CatalogVariantDetailResult>> GetVariantAsync(Guid productId, Guid variantId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<CatalogResult<Guid>> AddVariantAsync(Guid productId, CreateVariantInput input, CancellationToken cancellationToken = default)
+        {
+            if (!_products.TryGetValue(productId, out var existing))
+            {
+                return Task.FromResult(CatalogResult<Guid>.NotFound("ProductNotFound"));
+            }
+
+            if (!string.IsNullOrWhiteSpace(input.Barcode) && ExistingBarcodes.Contains(input.Barcode.Trim()))
+            {
+                return Task.FromResult(CatalogResult<Guid>.Conflict("BarcodeConflict", "Barcode", "Duplicate barcode"));
+            }
+
+            var variant = new CatalogVariantResult(
+                Guid.NewGuid(),
+                $"VAR{existing.Variants.Count + 1:D3}",
+                input.SellingPrice,
+                input.Barcode,
+                input.Size,
+                input.Color,
+                true,
+                input.DefaultPurchasePrice);
+
+            _products[productId] = existing with { Variants = [.. existing.Variants, variant] };
+            return Task.FromResult(CatalogResult<Guid>.Success(variant.Id));
+        }
+
+        public Task<CatalogResult<CatalogVariantDetailResult>> GetVariantAsync(Guid productId, Guid variantId, CancellationToken cancellationToken = default)
+        {
+            if (!_products.TryGetValue(productId, out var product))
+            {
+                return Task.FromResult(CatalogResult<CatalogVariantDetailResult>.NotFound("ProductNotFound"));
+            }
+
+            var variant = product.Variants.FirstOrDefault(v => v.Id == variantId);
+            if (variant is null)
+            {
+                return Task.FromResult(CatalogResult<CatalogVariantDetailResult>.NotFound("VariantNotFound"));
+            }
+
+            return Task.FromResult(CatalogResult<CatalogVariantDetailResult>.Success(new CatalogVariantDetailResult(
+                variant.Id, product.Id, product.Name, product.IsActive, variant.Sku, variant.SellingPrice,
+                variant.Barcode, variant.Size, variant.Color, variant.IsActive, variant.DefaultPurchasePrice)));
+        }
         public Task<CatalogResult> UpdateVariantAsync(UpdateVariantInput input, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<CatalogResult> ActivateVariantAsync(Guid productId, Guid variantId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<CatalogResult> DeactivateVariantAsync(Guid productId, Guid variantId, CancellationToken cancellationToken = default) => throw new NotSupportedException();

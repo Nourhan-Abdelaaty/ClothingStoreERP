@@ -440,6 +440,7 @@ public sealed class ProductImportRowViewModel
     public bool Succeeded { get; set; }
     public Guid? CreatedProductId { get; set; }
     public string? GeneratedSku { get; set; }
+    public bool AddedToExistingProduct { get; set; }
     public IReadOnlyList<string> FailureReasons { get; set; } = [];
 }
 
@@ -449,6 +450,7 @@ public sealed class ProductImportReportViewModel
     public int SucceededRows { get; set; }
     public int FailedRows { get; set; }
     public int CreatedProductsCount { get; set; }
+    public int UpdatedProductsCount { get; set; }
     public IReadOnlyList<ProductImportRowViewModel> Rows { get; set; } = [];
 }
 

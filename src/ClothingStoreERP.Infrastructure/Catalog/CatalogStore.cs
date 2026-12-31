@@ -563,6 +563,61 @@ internal sealed class CatalogStore : ICatalogStore
                 cancellationToken);
     }
 
+    public async Task<bool> ProductNameExistsAsync(string name, Guid? excludingProductId, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+        var normalizedKey = name.Trim().ToUpperInvariant();
+        var query = _dbContext.Products.AsNoTracking();
+        if (excludingProductId.HasValue)
+        {
+            var excludedId = excludingProductId.Value;
+            query = query.Where(product => product.Id != excludedId);
+        }
+
+        return await query.AnyAsync(
+            product => product.Name.Trim().ToUpper() == normalizedKey,
+            cancellationToken);
+    }
+
+    public async Task<CatalogProductMatchResult?> FindProductByNameAsync(string name, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(name);
+
+        var normalizedKey = name.Trim().ToUpperInvariant();
+        var match = await _dbContext.Products
+            .AsNoTracking()
+            .Where(product => product.Name.Trim().ToUpper() == normalizedKey)
+            .OrderBy(product => product.Id)
+            .Select(product => new
+            {
+                product.Id,
+                product.Name,
+                CategoryId = EF.Property<Guid>(product, CatalogModelConstants.CategoryIdProperty),
+                CategoryName = product.Category.Name,
+                BrandId = EF.Property<Guid?>(product, CatalogModelConstants.BrandIdProperty),
+                BrandName = product.Brand != null ? product.Brand.Name : null
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (match is null)
+        {
+            return null;
+        }
+
+        var categoryNodes = await CategoryHierarchyQueries.LoadActiveNodesAsync(_dbContext, cancellationToken);
+        var pathLookup = CategoryHierarchy.BuildPathLookup(categoryNodes);
+        var categoryDisplayPath = pathLookup.GetValueOrDefault(match.CategoryId, match.CategoryName);
+
+        return new CatalogProductMatchResult(
+            match.Id,
+            match.Name,
+            match.CategoryId,
+            categoryDisplayPath,
+            match.BrandId,
+            match.BrandName);
+    }
+
     public async Task<Category?> GetCategoryAsync(Guid categoryId, CancellationToken cancellationToken)
     {
         return await _dbContext.Categories
@@ -817,6 +872,24 @@ internal sealed class CatalogStore : ICatalogStore
         {
             try
             {
+                var nameLock = await AcquireResourceLocksAsync(
+                    transaction,
+                    [$"Catalog:ProductName:{product.Name.Trim().ToUpperInvariant()}"],
+                    cancellationToken);
+                if (nameLock.Outcome != CatalogOutcome.Succeeded)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return nameLock;
+                }
+
+                if (await ProductNameExistsAsync(product.Name, null, cancellationToken))
+                {
+                    await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return CatalogResult.Conflict("ProductNameConflict", "Name", "A Product with this Name already exists.");
+                }
+
                 var barcodesToCheck = product.Variants
                     .Where(v => !string.IsNullOrWhiteSpace(v.Barcode))
                     .Select(v => (VariantId: (Guid?)v.Id, Barcode: v.Barcode!.Trim()))
@@ -975,7 +1048,11 @@ internal sealed class CatalogStore : ICatalogStore
                         && _dbContext.Entry(v).Property(x => x.Barcode).IsModified)))
             .ToList();
 
-        if (variantsWithBarcodes.Count == 0)
+        var nameModified = _dbContext.Entry(product).State is EntityState.Detached or EntityState.Added
+            || (_dbContext.Entry(product).State == EntityState.Modified
+                && _dbContext.Entry(product).Property(p => p.Name).IsModified);
+
+        if (variantsWithBarcodes.Count == 0 && !nameModified)
         {
             try
             {
@@ -1034,6 +1111,27 @@ internal sealed class CatalogStore : ICatalogStore
         {
             try
             {
+                if (nameModified)
+                {
+                    var nameLock = await AcquireResourceLocksAsync(
+                        transaction,
+                        [$"Catalog:ProductName:{product.Name.Trim().ToUpperInvariant()}"],
+                        cancellationToken);
+                    if (nameLock.Outcome != CatalogOutcome.Succeeded)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return nameLock;
+                    }
+
+                    if (await ProductNameExistsAsync(product.Name, product.Id, cancellationToken))
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return CatalogResult.Conflict("ProductNameConflict", "Name", "A Product with this Name already exists.");
+                    }
+                }
+
                 var barcodeValidation = await LockAndValidateVariantBarcodesAsync(transaction, variantsWithBarcodes, cancellationToken);
                 if (barcodeValidation.Outcome != CatalogOutcome.Succeeded)
                 {
@@ -1551,9 +1649,20 @@ internal sealed class CatalogStore : ICatalogStore
         return CatalogResult.Success();
     }
 
-    private async Task<CatalogResult> AcquireBarcodeLocksAsync(
+    private Task<CatalogResult> AcquireBarcodeLocksAsync(
         IDbContextTransaction transaction,
         IEnumerable<string> barcodes,
+        CancellationToken cancellationToken)
+    {
+        var resources = barcodes
+            .Where(b => !string.IsNullOrWhiteSpace(b))
+            .Select(b => $"Catalog:Barcode:{b.Trim().ToUpperInvariant()}");
+        return AcquireResourceLocksAsync(transaction, resources, cancellationToken);
+    }
+
+    private async Task<CatalogResult> AcquireResourceLocksAsync(
+        IDbContextTransaction transaction,
+        IEnumerable<string> resources,
         CancellationToken cancellationToken)
     {
         if (_dbContext.Database.GetDbConnection() is not SqlConnection sqlConnection
@@ -1562,9 +1671,8 @@ internal sealed class CatalogStore : ICatalogStore
             return CatalogResult.Success();
         }
 
-        var lockKeys = barcodes
-            .Where(b => !string.IsNullOrWhiteSpace(b))
-            .Select(b => $"Catalog:Barcode:{b.Trim().ToUpperInvariant()}")
+        var lockKeys = resources
+            .Where(r => !string.IsNullOrWhiteSpace(r))
             .Distinct(StringComparer.Ordinal)
             .OrderBy(k => k, StringComparer.Ordinal)
             .ToList();
@@ -1591,7 +1699,7 @@ internal sealed class CatalogStore : ICatalogStore
             var code = rawResult is int intResult ? intResult : Convert.ToInt32(rawResult);
             if (code < 0)
             {
-                _logger.LogWarning("Failed to acquire barcode application lock for resource with code {Code}.", code);
+                _logger.LogWarning("Failed to acquire application lock for resource with code {Code}.", code);
                 return CatalogResult.Failure("CatalogPersistenceFailure");
             }
         }

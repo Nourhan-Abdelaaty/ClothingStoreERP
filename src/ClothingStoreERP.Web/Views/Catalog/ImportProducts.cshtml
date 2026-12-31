@@ -109,6 +109,10 @@
                 <div class="erp-panel p-3 h-100 border-start border-4 border-primary">
                     <div class="small text-muted">@Localizer["Catalog_Import_StatProducts"]</div>
                     <div class="fs-3 fw-bold text-primary">@report.CreatedProductsCount</div>
+                    @if (report.UpdatedProductsCount > 0)
+                    {
+                        <div class="small text-muted">+@report.UpdatedProductsCount @Localizer["Catalog_Import_StatUpdated"]</div>
+                    }
                 </div>
             </div>
         </div>
@@ -197,6 +201,10 @@
                                     @if (row.Succeeded)
                                     {
                                         <div class="d-flex flex-wrap align-items-center gap-2">
+                                            @if (row.AddedToExistingProduct)
+                                            {
+                                                <span class="badge text-bg-info text-dark">@Localizer["Catalog_Import_AddedVariantBadge"]</span>
+                                            }
                                             @if (!string.IsNullOrWhiteSpace(row.GeneratedSku))
                                             {
                                                 <span class="erp-code" dir="ltr">@row.GeneratedSku</span>

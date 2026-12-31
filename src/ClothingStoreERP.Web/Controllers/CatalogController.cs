@@ -1104,6 +1104,7 @@ public sealed class CatalogController : Controller
         return error.Code switch
         {
             "Required" => LocalizeRequired(error.Field),
+            "ProductNameConflict" => _localizer["Catalog_Error_ProductNameConflict"].Value,
             "SkuConflict" => _localizer["Catalog_Error_SkuConflict"].Value,
             "DuplicateSku" => _localizer["Catalog_Error_DuplicateSku"].Value,
             "BarcodeConflict" => _localizer["Catalog_Error_BarcodeConflict"].Value,
@@ -1678,6 +1679,7 @@ public sealed class CatalogController : Controller
             SucceededRows = report.SucceededRows,
             FailedRows = report.FailedRows,
             CreatedProductsCount = report.CreatedProductsCount,
+            UpdatedProductsCount = report.UpdatedProductsCount,
             Rows = report.Rows.Select(r => new ProductImportRowViewModel
             {
                 RowNumber = r.RowNumber,
@@ -1692,6 +1694,7 @@ public sealed class CatalogController : Controller
                 Succeeded = r.Succeeded,
                 CreatedProductId = r.CreatedProductId,
                 GeneratedSku = r.GeneratedSku,
+                AddedToExistingProduct = r.AddedToExistingProduct,
                 FailureReasons = r.Errors.Select(LocalizeImportError).ToList()
             }).ToList()
         };
@@ -1724,10 +1727,20 @@ public sealed class CatalogController : Controller
             "DuplicateBarcodeInFile" => "Catalog_Import_Err_DuplicateBarcodeInFile",
             "SizeTooLong" => "Catalog_Import_Err_SizeTooLong",
             "ColorTooLong" => "Catalog_Import_Err_ColorTooLong",
+            "ProductNameConflict" => "Catalog_Import_Err_ProductNameConflict",
+            "ProductNameMismatchCategory" => "Catalog_Import_Err_ProductNameMismatchCategory",
+            "ProductNameMismatchBrand" => "Catalog_Import_Err_ProductNameMismatchBrand",
+            "ProductNameMismatchBoth" => "Catalog_Import_Err_ProductNameMismatchBoth",
+            "ProductNameConflictInFile" => "Catalog_Import_Err_ProductNameConflictInFile",
             "BarcodeConflict" or "DuplicateBarcode" => "Catalog_Import_Err_BarcodeConflict",
             "SkuConflict" or "DuplicateSku" => "Catalog_Import_Err_SkuConflict",
             _ => "Catalog_Import_Err_PersistenceFailed"
         };
+
+        if (error.Argument is not null && error.SecondaryArgument is not null)
+        {
+            return _localizer[key, error.Argument, error.SecondaryArgument].Value;
+        }
 
         return error.Argument is not null
             ? _localizer[key, error.Argument].Value

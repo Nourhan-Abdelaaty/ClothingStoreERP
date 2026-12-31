@@ -6610,7 +6610,7 @@
     <value>Download the template first — it includes a Reference sheet with your existing Categories (full paths), Brands, and active Units.</value>
   </data>
   <data name="Catalog_Import_Guide2" xml:space="preserve">
-    <value>Rows with the same Product Name, Category, and Brand are grouped into one product with multiple variants.</value>
+    <value>Rows with the same Product Name, Category, and Brand are grouped into one product with multiple variants. If a product with the same name already exists with the exact same Category and Brand, the row is added as a new variant; otherwise it is rejected with a clear error.</value>
   </data>
   <data name="Catalog_Import_Guide3" xml:space="preserve">
     <value>SKUs are generated automatically by the system; no SKU column is needed.</value>
@@ -6746,5 +6746,29 @@
   </data>
   <data name="Catalog_Import_Err_PersistenceFailed" xml:space="preserve">
     <value>Failed to save this product due to a database error.</value>
+  </data>
+  <data name="Catalog_Error_ProductNameConflict" xml:space="preserve">
+    <value>A product with this name already exists. Product names must be unique.</value>
+  </data>
+  <data name="Catalog_Import_StatUpdated" xml:space="preserve">
+    <value>existing updated</value>
+  </data>
+  <data name="Catalog_Import_AddedVariantBadge" xml:space="preserve">
+    <value>Added to existing product</value>
+  </data>
+  <data name="Catalog_Import_Err_ProductNameConflict" xml:space="preserve">
+    <value>A product with this name already exists with a different category or brand.</value>
+  </data>
+  <data name="Catalog_Import_Err_ProductNameMismatchCategory" xml:space="preserve">
+    <value>A product with this name already exists under a different category ({0}). It was not saved; use the matching category to add a variant.</value>
+  </data>
+  <data name="Catalog_Import_Err_ProductNameMismatchBrand" xml:space="preserve">
+    <value>A product with this name already exists under a different brand ({0}). It was not saved; use the matching brand to add a variant.</value>
+  </data>
+  <data name="Catalog_Import_Err_ProductNameMismatchBoth" xml:space="preserve">
+    <value>A product with this name already exists under a different category ({0}) and brand ({1}). It was not saved.</value>
+  </data>
+  <data name="Catalog_Import_Err_ProductNameConflictInFile" xml:space="preserve">
+    <value>This product name already appeared on row {0} with a different category or brand. It was not saved.</value>
   </data>
 </root>
