@@ -28,9 +28,9 @@ public sealed class CatalogUseCases : ICatalogUseCases
             {
                 errors.Add(new CatalogError("Required", nameof(input.Name), "Product Name is required."));
             }
-            else if (await _store.ProductNameExistsAsync(input.Name, null, cancellationToken))
+            else if (await _store.ProductNameExistsAsync(input.Name, input.CategoryId, input.BrandId, null, cancellationToken))
             {
-                errors.Add(new CatalogError("ProductNameConflict", nameof(input.Name), "A Product with this Name already exists."));
+                errors.Add(new CatalogError("ProductNameConflict", nameof(input.Name), "A Product with the same Name, Category, and Brand already exists."));
             }
 
             if (input.InitialVariants is null || input.InitialVariants.Count == 0)
@@ -208,7 +208,7 @@ public sealed class CatalogUseCases : ICatalogUseCases
         }
     }
 
-    public async Task<CatalogResult<CatalogProductMatchResult?>> FindProductByNameAsync(string name, CancellationToken cancellationToken = default)
+    public async Task<CatalogResult<CatalogProductMatchResult?>> FindProductByNameAsync(string name, Guid categoryId, Guid? brandId, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -217,7 +217,7 @@ public sealed class CatalogUseCases : ICatalogUseCases
                 return CatalogResult<CatalogProductMatchResult?>.Success(null);
             }
 
-            var match = await _store.FindProductByNameAsync(name.Trim(), cancellationToken);
+            var match = await _store.FindProductByNameAsync(name.Trim(), categoryId, brandId, cancellationToken);
             return CatalogResult<CatalogProductMatchResult?>.Success(match);
         }
         catch (OperationCanceledException)
@@ -265,9 +265,9 @@ public sealed class CatalogUseCases : ICatalogUseCases
                 return CatalogResult.Validation(errors.ToArray());
             }
 
-            if (await _store.ProductNameExistsAsync(input.Name, product.Id, cancellationToken))
+            if (await _store.ProductNameExistsAsync(input.Name, input.CategoryId, input.BrandId, product.Id, cancellationToken))
             {
-                return CatalogResult.Conflict("ProductNameConflict", nameof(input.Name), "A Product with this Name already exists.");
+                return CatalogResult.Conflict("ProductNameConflict", nameof(input.Name), "A Product with the same Name, Category, and Brand already exists.");
             }
 
             try

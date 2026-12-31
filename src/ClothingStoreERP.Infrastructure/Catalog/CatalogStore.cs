@@ -563,12 +563,14 @@ internal sealed class CatalogStore : ICatalogStore
                 cancellationToken);
     }
 
-    public async Task<bool> ProductNameExistsAsync(string name, Guid? excludingProductId, CancellationToken cancellationToken)
+    public async Task<bool> ProductNameExistsAsync(string name, Guid categoryId, Guid? brandId, Guid? excludingProductId, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
         var normalizedKey = name.Trim().ToUpperInvariant();
-        var query = _dbContext.Products.AsNoTracking();
+        var query = _dbContext.Products.AsNoTracking()
+            .Where(product => EF.Property<Guid>(product, CatalogModelConstants.CategoryIdProperty) == categoryId
+                && EF.Property<Guid?>(product, CatalogModelConstants.BrandIdProperty) == brandId);
         if (excludingProductId.HasValue)
         {
             var excludedId = excludingProductId.Value;
@@ -580,14 +582,16 @@ internal sealed class CatalogStore : ICatalogStore
             cancellationToken);
     }
 
-    public async Task<CatalogProductMatchResult?> FindProductByNameAsync(string name, CancellationToken cancellationToken)
+    public async Task<CatalogProductMatchResult?> FindProductByNameAsync(string name, Guid categoryId, Guid? brandId, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
         var normalizedKey = name.Trim().ToUpperInvariant();
         var match = await _dbContext.Products
             .AsNoTracking()
-            .Where(product => product.Name.Trim().ToUpper() == normalizedKey)
+            .Where(product => product.Name.Trim().ToUpper() == normalizedKey
+                && EF.Property<Guid>(product, CatalogModelConstants.CategoryIdProperty) == categoryId
+                && EF.Property<Guid?>(product, CatalogModelConstants.BrandIdProperty) == brandId)
             .OrderBy(product => product.Id)
             .Select(product => new
             {
@@ -617,6 +621,9 @@ internal sealed class CatalogStore : ICatalogStore
             match.BrandId,
             match.BrandName);
     }
+
+    private static string BuildProductIdentityLockKey(string name, Guid categoryId, Guid? brandId) =>
+        $"Catalog:ProductKey:{name.Trim().ToUpperInvariant()}:{categoryId:N}:{brandId?.ToString("N") ?? "none"}";
 
     public async Task<Category?> GetCategoryAsync(Guid categoryId, CancellationToken cancellationToken)
     {
@@ -874,7 +881,7 @@ internal sealed class CatalogStore : ICatalogStore
             {
                 var nameLock = await AcquireResourceLocksAsync(
                     transaction,
-                    [$"Catalog:ProductName:{product.Name.Trim().ToUpperInvariant()}"],
+                    [BuildProductIdentityLockKey(product.Name, product.CategoryId, product.BrandId)],
                     cancellationToken);
                 if (nameLock.Outcome != CatalogOutcome.Succeeded)
                 {
@@ -883,11 +890,11 @@ internal sealed class CatalogStore : ICatalogStore
                     return nameLock;
                 }
 
-                if (await ProductNameExistsAsync(product.Name, null, cancellationToken))
+                if (await ProductNameExistsAsync(product.Name, product.CategoryId, product.BrandId, null, cancellationToken))
                 {
                     await RollbackSafelyAsync(transaction);
                     _dbContext.ChangeTracker.Clear();
-                    return CatalogResult.Conflict("ProductNameConflict", "Name", "A Product with this Name already exists.");
+                    return CatalogResult.Conflict("ProductNameConflict", "Name", "A Product with the same Name, Category, and Brand already exists.");
                 }
 
                 var barcodesToCheck = product.Variants
@@ -1048,11 +1055,13 @@ internal sealed class CatalogStore : ICatalogStore
                         && _dbContext.Entry(v).Property(x => x.Barcode).IsModified)))
             .ToList();
 
-        var nameModified = _dbContext.Entry(product).State is EntityState.Detached or EntityState.Added
+        var identityModified = _dbContext.Entry(product).State is EntityState.Detached or EntityState.Added
             || (_dbContext.Entry(product).State == EntityState.Modified
-                && _dbContext.Entry(product).Property(p => p.Name).IsModified);
+                && (_dbContext.Entry(product).Property(p => p.Name).IsModified
+                    || _dbContext.Entry(product).Property(CatalogModelConstants.CategoryIdProperty).IsModified
+                    || _dbContext.Entry(product).Property(CatalogModelConstants.BrandIdProperty).IsModified));
 
-        if (variantsWithBarcodes.Count == 0 && !nameModified)
+        if (variantsWithBarcodes.Count == 0 && !identityModified)
         {
             try
             {
@@ -1111,11 +1120,11 @@ internal sealed class CatalogStore : ICatalogStore
         {
             try
             {
-                if (nameModified)
+                if (identityModified)
                 {
                     var nameLock = await AcquireResourceLocksAsync(
                         transaction,
-                        [$"Catalog:ProductName:{product.Name.Trim().ToUpperInvariant()}"],
+                        [BuildProductIdentityLockKey(product.Name, product.CategoryId, product.BrandId)],
                         cancellationToken);
                     if (nameLock.Outcome != CatalogOutcome.Succeeded)
                     {
@@ -1124,11 +1133,11 @@ internal sealed class CatalogStore : ICatalogStore
                         return nameLock;
                     }
 
-                    if (await ProductNameExistsAsync(product.Name, product.Id, cancellationToken))
+                    if (await ProductNameExistsAsync(product.Name, product.CategoryId, product.BrandId, product.Id, cancellationToken))
                     {
                         await RollbackSafelyAsync(transaction);
                         _dbContext.ChangeTracker.Clear();
-                        return CatalogResult.Conflict("ProductNameConflict", "Name", "A Product with this Name already exists.");
+                        return CatalogResult.Conflict("ProductNameConflict", "Name", "A Product with the same Name, Category, and Brand already exists.");
                     }
                 }
 

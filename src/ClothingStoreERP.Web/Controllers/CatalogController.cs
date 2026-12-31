@@ -1639,7 +1639,7 @@ public sealed class CatalogController : Controller
             brandsResult.Outcome == CatalogOutcome.Succeeded ? (brandsResult.Value ?? []) : [],
             unitsResult.Outcome == CatalogOutcome.Succeeded ? (unitsResult.Value ?? []) : []);
 
-        var fileName = isArabic ? "قالب_استيراد_المنتجات.xlsx" : "product_import_template.xlsx";
+        var fileName = isArabic ? "قالب_استيراد_الأصناف.xlsx" : "product_import_template.xlsx";
         return File(
             bytes,
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

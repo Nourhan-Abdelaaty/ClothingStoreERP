@@ -339,7 +339,7 @@ public sealed class ProductExcelService : IProductExcelService
             WriteZipEntry(archive, "[Content_Types].xml", BuildContentTypesXml());
             WriteZipEntry(archive, "_rels/.rels", BuildRootRelsXml());
             WriteZipEntry(archive, "xl/workbook.xml", BuildWorkbookXml(
-                arabic ? "المنتجات" : "Products",
+                arabic ? "الأصناف" : "Products",
                 arabic ? "مرجع البيانات" : "Reference"));
             WriteZipEntry(archive, "xl/_rels/workbook.xml.rels", BuildWorkbookRelsXml());
             WriteZipEntry(archive, "xl/styles.xml", BuildStylesXml());

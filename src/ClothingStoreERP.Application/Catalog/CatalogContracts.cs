@@ -251,9 +251,9 @@ public interface ICatalogStore
     Task<bool> CategoryHasProductsAsync(Guid categoryId, CancellationToken cancellationToken);
     Task<bool> CategoryHasSubcategoriesAsync(Guid categoryId, CancellationToken cancellationToken);
     Task<bool> BrandHasProductsAsync(Guid brandId, CancellationToken cancellationToken);
-    Task<bool> ProductNameExistsAsync(string name, Guid? excludingProductId, CancellationToken cancellationToken) =>
+    Task<bool> ProductNameExistsAsync(string name, Guid categoryId, Guid? brandId, Guid? excludingProductId, CancellationToken cancellationToken) =>
         Task.FromResult(false);
-    Task<CatalogProductMatchResult?> FindProductByNameAsync(string name, CancellationToken cancellationToken) =>
+    Task<CatalogProductMatchResult?> FindProductByNameAsync(string name, Guid categoryId, Guid? brandId, CancellationToken cancellationToken) =>
         Task.FromResult<CatalogProductMatchResult?>(null);
 
     Task<Category?> GetCategoryAsync(Guid categoryId, CancellationToken cancellationToken);
@@ -297,7 +297,7 @@ public interface ICatalogUseCases
 {
     Task<CatalogResult<Guid>> CreateProductAsync(CreateProductInput input, CancellationToken cancellationToken = default);
     Task<CatalogResult<CatalogProductResult>> GetProductAsync(Guid productId, CancellationToken cancellationToken = default);
-    Task<CatalogResult<CatalogProductMatchResult?>> FindProductByNameAsync(string name, CancellationToken cancellationToken = default) =>
+    Task<CatalogResult<CatalogProductMatchResult?>> FindProductByNameAsync(string name, Guid categoryId, Guid? brandId, CancellationToken cancellationToken = default) =>
         Task.FromResult(CatalogResult<CatalogProductMatchResult?>.Success(null));
     Task<CatalogResult> UpdateProductAsync(UpdateProductInput input, CancellationToken cancellationToken = default);
     Task<CatalogResult> ActivateProductAsync(Guid productId, CancellationToken cancellationToken = default);

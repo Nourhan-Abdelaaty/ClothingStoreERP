@@ -319,7 +319,7 @@
     <value>لا ينبغي تفعيل بيئة التطوير للتطبيقات المنشورة؛ فقد تكشف تفاصيل استثنائية حساسة.</value>
   </data>
   <data name="Navigation_Catalog" xml:space="preserve">
-    <value>المنتجات</value>
+    <value>الأصناف</value>
   </data>
   <data name="Common_Save" xml:space="preserve">
     <value>حفظ</value>
@@ -355,10 +355,10 @@
     <value>ج.م</value>
   </data>
   <data name="Catalog_Title" xml:space="preserve">
-    <value>كتالوج المنتجات</value>
+    <value>كتالوج الأصناف</value>
   </data>
   <data name="Catalog_ProductsTitle" xml:space="preserve">
-    <value>المنتجات</value>
+    <value>الأصناف</value>
   </data>
   <data name="Catalog_CategoriesTitle" xml:space="preserve">
     <value>الفئات</value>
@@ -370,7 +370,7 @@
     <value>وحدات القياس</value>
   </data>
   <data name="Catalog_Units_BackToProducts" xml:space="preserve">
-    <value>العودة للمنتجات</value>
+    <value>العودة للأصناف</value>
   </data>
   <data name="Catalog_Units_BackToProduct" xml:space="preserve">
     <value>العودة للمنتج</value>
@@ -535,10 +535,10 @@
     <value>يجب ألا يتجاوز هذا الحقل 20 حرفًا.</value>
   </data>
   <data name="Catalog_Units_Subtitle" xml:space="preserve">
-    <value>إدارة وحدات القياس المستخدمة في المنتجات والمبيعات والمشتريات.</value>
+    <value>إدارة وحدات القياس المستخدمة في الأصناف والمبيعات والمشتريات.</value>
   </data>
   <data name="Catalog_Units_CreateSubtitle" xml:space="preserve">
-    <value>أضف وحدة قياس جديدة لتصبح متاحة لمتغيرات المنتجات والفواتير.</value>
+    <value>أضف وحدة قياس جديدة لتصبح متاحة لمتغيرات الأصناف والفواتير.</value>
   </data>
   <data name="Catalog_Units_EditSubtitle" xml:space="preserve">
     <value>حدّث بيانات وحدة القياس مع الحفاظ على تفرد اسمها في الكتالوج.</value>
@@ -568,13 +568,13 @@
     <value>ابحث عن وحدة بالاسم أو الرمز...</value>
   </data>
   <data name="Catalog_Units_ListSubtitle" xml:space="preserve">
-    <value>لا يمكن حذف الوحدات المرتبطة بمنتجات أو فواتير، ولكن يمكن تعطيلها.</value>
+    <value>لا يمكن حذف الوحدات المرتبطة بأصناف أو فواتير، ولكن يمكن تعطيلها.</value>
   </data>
   <data name="Catalog_Units_EmptyBody" xml:space="preserve">
-    <value>أضف أول وحدة قياس (مثل: قطعة، كرتونة، أو كيلو) لتتمكن من ربطها بالمنتجات.</value>
+    <value>أضف أول وحدة قياس (مثل: قطعة، كرتونة، أو كيلو) لتتمكن من ربطها بالأصناف.</value>
   </data>
   <data name="Catalog_Units_DeleteConfirmMessage" xml:space="preserve">
-    <value>هل أنت متأكد من حذف الوحدة "{0}"؟ لا يمكن التراجع عن هذه العملية، ويُسمح بالحذف فقط للوحدات غير المرتبطة بمنتجات أو فواتير.</value>
+    <value>هل أنت متأكد من حذف الوحدة "{0}"؟ لا يمكن التراجع عن هذه العملية، ويُسمح بالحذف فقط للوحدات غير المرتبطة بأصناف أو فواتير.</value>
   </data>
   <data name="Catalog_BaseUnitLabel" xml:space="preserve">
     <value>الوحدة الأساسية للمنتج</value>
@@ -652,7 +652,7 @@
     <value>الوحدة</value>
   </data>
   <data name="Catalog_SearchHeading" xml:space="preserve">
-    <value>البحث في المنتجات</value>
+    <value>البحث في الأصناف</value>
   </data>
   <data name="Catalog_NameFilter" xml:space="preserve">
     <value>اسم المنتج</value>
@@ -688,7 +688,7 @@
     <value>تضمين غير النشط</value>
   </data>
   <data name="Catalog_NoProducts" xml:space="preserve">
-    <value>لم يتم العثور على منتجات.</value>
+    <value>لم يتم العثور على أصناف.</value>
   </data>
   <data name="Catalog_CreateProduct" xml:space="preserve">
     <value>إنشاء منتج</value>
@@ -793,7 +793,7 @@
     <value>أنشئ فئة قبل إنشاء منتج.</value>
   </data>
   <data name="Catalog_BackToProducts" xml:space="preserve">
-    <value>العودة إلى المنتجات</value>
+    <value>العودة إلى الأصناف</value>
   </data>
   <data name="Catalog_NameRequired" xml:space="preserve">
     <value>اسم المنتج مطلوب.</value>
@@ -994,7 +994,7 @@
     <value>إغلاق</value>
   </data>
   <data name="Catalog_ProductsSubtitle" xml:space="preserve">
-    <value>إدارة منتجات المتجر والأسعار والمتغيرات وحالة التوفر.</value>
+    <value>إدارة أصناف المتجر والأسعار والمتغيرات وحالة التوفر.</value>
   </data>
   <data name="Catalog_AdvancedFilters" xml:space="preserve">
     <value>تصفية متقدمة</value>
@@ -1009,13 +1009,13 @@
     <value>ابحث باسم المنتج...</value>
   </data>
   <data name="Catalog_StatTotalProducts" xml:space="preserve">
-    <value>إجمالي المنتجات</value>
+    <value>إجمالي الأصناف</value>
   </data>
   <data name="Catalog_StatActiveProducts" xml:space="preserve">
-    <value>المنتجات النشطة</value>
+    <value>الأصناف النشطة</value>
   </data>
   <data name="Catalog_StatInactiveProducts" xml:space="preserve">
-    <value>المنتجات غير النشطة</value>
+    <value>الأصناف غير النشطة</value>
   </data>
   <data name="Catalog_StatTotalVariants" xml:space="preserve">
     <value>إجمالي المتغيرات</value>
@@ -1030,13 +1030,13 @@
     <value>عرض المتغيرات</value>
   </data>
   <data name="Catalog_NoProductsEmptyTitle" xml:space="preserve">
-    <value>لا توجد منتجات في الكتالوج بعد</value>
+    <value>لا توجد أصناف في الكتالوج بعد</value>
   </data>
   <data name="Catalog_NoProductsEmptyBody" xml:space="preserve">
     <value>أضف أول منتج مع متغير أولي لبدء بناء الكتالوج.</value>
   </data>
   <data name="Catalog_NoProductsSearchTitle" xml:space="preserve">
-    <value>لا توجد منتجات مطابقة لبحثك</value>
+    <value>لا توجد أصناف مطابقة لبحثك</value>
   </data>
   <data name="Catalog_NoProductsSearchBody" xml:space="preserve">
     <value>جرّب تعديل كلمات البحث أو مسح عوامل التصفية النشطة.</value>
@@ -1105,7 +1105,7 @@
     <value>أضف متغيرًا واحدًا قابلًا للبيع على الأقل. يتم توليد رمز المنتج (SKU) تلقائيًا بواسطة النظام لكل متغير.</value>
   </data>
   <data name="Catalog_NewProductActiveNote" xml:space="preserve">
-    <value>يتم إنشاء المنتجات الجديدة بحالة نشط. يمكنك تغيير الحالة لاحقًا من صفحة تفاصيل المنتج.</value>
+    <value>يتم إنشاء الأصناف الجديدة بحالة نشط. يمكنك تغيير الحالة لاحقًا من صفحة تفاصيل المنتج.</value>
   </data>
   <data name="Catalog_ManageStatusOnDetails" xml:space="preserve">
     <value>لتنشيط أو إلغاء تنشيط هذا المنتج، استخدم أزرار الحالة أدناه أو من صفحة تفاصيل المنتج.</value>
@@ -1201,7 +1201,7 @@
     <value>لا يمكن تغيير الفئة الأصلية بعد الإنشاء.</value>
   </data>
   <data name="Catalog_NoCategoriesBody" xml:space="preserve">
-    <value>أنشئ أول فئة قبل إضافة منتجات إلى الكتالوج.</value>
+    <value>أنشئ أول فئة قبل إضافة أصناف إلى الكتالوج.</value>
   </data>
   <data name="Catalog_BackToCategories" xml:space="preserve">
     <value>العودة إلى الفئات</value>
@@ -1222,10 +1222,10 @@
     <value>يتم الاحتفاظ بالسجلات ولا يمكن حذفها نهائيًا.</value>
   </data>
   <data name="Catalog_BrandsSubtitle" xml:space="preserve">
-    <value>إدارة العلامات التجارية الاختيارية التي يمكن ربطها بمنتجات الكتالوج.</value>
+    <value>إدارة العلامات التجارية الاختيارية التي يمكن ربطها بأصناف الكتالوج.</value>
   </data>
   <data name="Catalog_CreateBrandSubtitle" xml:space="preserve">
-    <value>أضف علامة تجارية جديدة لتصبح متاحة عند إنشاء المنتجات أو تعديلها.</value>
+    <value>أضف علامة تجارية جديدة لتصبح متاحة عند إنشاء الأصناف أو تعديلها.</value>
   </data>
   <data name="Catalog_BrandDetailsSection" xml:space="preserve">
     <value>تفاصيل العلامة التجارية</value>
@@ -1237,7 +1237,7 @@
     <value>يجب أن يكون اسم العلامة التجارية فريدًا على مستوى الكتالوج بالكامل.</value>
   </data>
   <data name="Catalog_NoBrandsBody" xml:space="preserve">
-    <value>العلامات التجارية اختيارية. أضف علامة تجارية متى أردت تصنيف المنتجات بها.</value>
+    <value>العلامات التجارية اختيارية. أضف علامة تجارية متى أردت تصنيف الأصناف بها.</value>
   </data>
   <data name="Catalog_BackToBrands" xml:space="preserve">
     <value>العودة إلى العلامات التجارية</value>
@@ -1279,7 +1279,7 @@
     <value>خصائص المتغير</value>
   </data>
   <data name="Catalog_VariantAttributesHint" xml:space="preserve">
-    <value>حقول ثابتة اختيارية مثل المقاس/المواصفة واللون. اتركها فارغة للمنتجات البسيطة.</value>
+    <value>حقول ثابتة اختيارية مثل المقاس/المواصفة واللون. اتركها فارغة للأصناف البسيطة.</value>
   </data>
   <data name="Catalog_SkuEditHint" xml:space="preserve">
     <value>رمز المنتج (SKU) ثابت يتم توليده بواسطة النظام ولا يمكن تعديله.</value>
@@ -1330,7 +1330,7 @@
     <value>الأرصدة الافتتاحية</value>
   </data>
   <data name="Inventory_OpeningBalancesSubtitle" xml:space="preserve">
-    <value>عرض دفعات الأرصدة الافتتاحية المرحّلة لعدة رموز منتجات.</value>
+    <value>عرض دفعات الأرصدة الافتتاحية المرحّلة لعدة رموز أصناف.</value>
   </data>
   <data name="Inventory_CreateOpeningBalanceTitle" xml:space="preserve">
     <value>إنشاء دفعة رصيد افتتاحي</value>
@@ -1351,7 +1351,7 @@
     <value>جلسة جرد جديدة</value>
   </data>
   <data name="Inventory_CreateStocktakeSubtitle" xml:space="preserve">
-    <value>ابدأ جردًا فعليًا لجميع رموز المنتجات النشطة أو لمجموعة محددة.</value>
+    <value>ابدأ جردًا فعليًا لجميع رموز الأصناف النشطة أو لمجموعة محددة.</value>
   </data>
   <data name="Inventory_StocktakeDetailsTitle" xml:space="preserve">
     <value>تفاصيل جلسة الجرد</value>
@@ -1432,10 +1432,10 @@
     <value>حالة الرصيد</value>
   </data>
   <data name="Inventory_IncludeInactive" xml:space="preserve">
-    <value>تضمين المنتجات والمتغيرات غير النشطة</value>
+    <value>تضمين الأصناف والمتغيرات غير النشطة</value>
   </data>
   <data name="Inventory_StocktakeScope_AllActive" xml:space="preserve">
-    <value>جميع رموز المنتجات النشطة</value>
+    <value>جميع رموز الأصناف النشطة</value>
   </data>
   <data name="Inventory_StocktakeScope_Subset" xml:space="preserve">
     <value>مجموعة محددة</value>
@@ -1453,7 +1453,7 @@
     <value>المجرود</value>
   </data>
   <data name="Inventory_ProductTotals" xml:space="preserve">
-    <value>إجماليات المنتجات</value>
+    <value>إجماليات الأصناف</value>
   </data>
   <data name="Inventory_Direction_Increase" xml:space="preserve">
     <value>زيادة</value>
@@ -1624,7 +1624,7 @@
     <value>تم تسجيل رصيد افتتاحي بالفعل لرمز المنتج '{0}'.</value>
   </data>
   <data name="Inventory_Error_InactiveSkuNotAllowedForOpeningBalance" xml:space="preserve">
-    <value>لا يمكن استخدام منتجات أو متغيرات غير نشطة في دفعة الرصيد الافتتاحي.</value>
+    <value>لا يمكن استخدام أصناف أو متغيرات غير نشطة في دفعة الرصيد الافتتاحي.</value>
   </data>
   <data name="Inventory_Error_StocktakeNotDraft" xml:space="preserve">
     <value>يمكن تعديل أو ترحيل أو إلغاء جلسات الجرد في حالة المسودة فقط.</value>
@@ -1663,7 +1663,7 @@
     <value>اختر منتجًا أو فئة أو علامة تجارية أو رمز منتج واحدًا على الأقل لجرد مجموعة محددة.</value>
   </data>
   <data name="Inventory_Error_NoMatchingSkus" xml:space="preserve">
-    <value>لا توجد رموز منتجات مطابقة لنطاق الجرد المحدد.</value>
+    <value>لا توجد رموز أصناف مطابقة لنطاق الجرد المحدد.</value>
   </data>
   <data name="Inventory_Error_SessionNotFound" xml:space="preserve">
     <value>لم يتم العثور على جلسة الجرد.</value>
@@ -1756,13 +1756,13 @@
     <value>سجل حركات المخزون للإضافة فقط وللقراءة فقط. تتم التصحيحات عبر تسويات يدوية جديدة.</value>
   </data>
   <data name="Inventory_ProductTotalHint" xml:space="preserve">
-    <value>يتم حساب إجماليات المنتجات ديناميكيًا بجمع أرصدة رموز المنتج.</value>
+    <value>يتم حساب إجماليات الأصناف ديناميكيًا بجمع أرصدة رموز المنتج.</value>
   </data>
   <data name="Inventory_StocktakeVarianceHint" xml:space="preserve">
     <value>يتم الاحتفاظ بالبنود ذات الفرق الصفري للمراجعة دون إنشاء حركات. وتُنشئ الفروق غير الصفرية حركات تسوية يدوية عند الترحيل.</value>
   </data>
   <data name="Inventory_StocktakeDriftHint" xml:space="preserve">
-    <value>تغيّر رصيد واحد أو أكثر من رموز المنتجات بعد الالتقاط. راجع كميات النظام الحالية أدناه، واضغط تحديث كميات النظام وأعد الجرد إذا لزم الأمر ثم أعد الترحيل.</value>
+    <value>تغيّر رصيد واحد أو أكثر من رموز الأصناف بعد الالتقاط. راجع كميات النظام الحالية أدناه، واضغط تحديث كميات النظام وأعد الجرد إذا لزم الأمر ثم أعد الترحيل.</value>
   </data>
   <data name="Inventory_DefaultWarehouseMissingHint" xml:space="preserve">
     <value>لا يوجد مخزن افتراضي نشط بعد. قم بتهيئة المخزن الافتراضي من صفحة إدارة التهيئة المركزية (/seed) قبل عرض المخزون أو تحديثه.</value>
@@ -1771,7 +1771,7 @@
     <value>بحد أقصى 3 منازل عشرية (مثال: 1.000 أو 2.500).</value>
   </data>
   <data name="Inventory_SubsetHint" xml:space="preserve">
-    <value>اختر منتجًا أو فئة أو علامة تجارية أو أكثر، أو معرّفات رموز منتجات صريحة (GUIDs مفصولة بفاصلة أو سطر جديد).</value>
+    <value>اختر منتجًا أو فئة أو علامة تجارية أو أكثر، أو معرّفات رموز أصناف صريحة (GUIDs مفصولة بفاصلة أو سطر جديد).</value>
   </data>
   <data name="Inventory_SkuIdsLabel" xml:space="preserve">
     <value>معرّفات متغيرات SKU الصريحة</value>
@@ -3034,7 +3034,7 @@
     <value>اختر منتجاً</value>
   </data>
   <data name="Sales_NoMatchingProducts" xml:space="preserve">
-    <value>لا توجد منتجات نشطة مطابقة للبحث.</value>
+    <value>لا توجد أصناف نشطة مطابقة للبحث.</value>
   </data>
   <data name="Sales_CatalogPreloadFallbackNote" xml:space="preserve">
     <value>يتم استخدام البحث المباشر نظراً لكبر حجم الكتالوج. اكتب للبحث بالاسم أو الكود أو الباركود أو المقاس/المواصفة أو اللون.</value>
@@ -4396,7 +4396,7 @@
     <value>الوحدات المتوفرة</value>
   </data>
   <data name="Dashboard_Inventory_ActiveProducts" xml:space="preserve">
-    <value>المنتجات النشطة</value>
+    <value>الأصناف النشطة</value>
   </data>
   <data name="Dashboard_Inventory_ActiveVariants" xml:space="preserve">
     <value>المتغيرات النشطة</value>
@@ -6484,7 +6484,7 @@
     <value>توليد المتغيرات</value>
   </data>
   <data name="Catalog_PaginationAriaLabel" xml:space="preserve">
-    <value>ترقيم صفحات المنتجات</value>
+    <value>ترقيم صفحات الأصناف</value>
   </data>
   <data name="Catalog_VariantUnits_EditTitle" xml:space="preserve">
     <value>تعديل وحدة المتغير</value>
@@ -6505,7 +6505,7 @@
     <value>هذا المتغير نشط، لكنه موقوف عن البيع لأن المنتج الرئيسي غير نشط.</value>
   </data>
   <data name="Catalog_Units_CannotDeactivateInUse" xml:space="preserve">
-    <value>لا يمكن تعطيل وحدة قياس مرتبطة بمنتجات أو مستخدمة في حركات.</value>
+    <value>لا يمكن تعطيل وحدة قياس مرتبطة بأصناف أو مستخدمة في حركات.</value>
   </data>
   <data name="Catalog_Units_CannotDisableFractionsInUse" xml:space="preserve">
     <value>لا يمكن إيقاف الكسور العشرية لوحدة قياس تم استخدامها بكميات عشرية بالفعل.</value>
@@ -6583,10 +6583,10 @@
     <value>استيراد من إكسل</value>
   </data>
   <data name="Catalog_Import_Title" xml:space="preserve">
-    <value>استيراد المنتجات من ملف إكسل</value>
+    <value>استيراد الأصناف من ملف إكسل</value>
   </data>
   <data name="Catalog_Import_Subtitle" xml:space="preserve">
-    <value>ارفعي ملف إكسل (.xlsx) أو CSV لإضافة المنتجات والمتغيرات دفعة واحدة مع عرض تقرير كامل بالنتائج وأسباب الفشل.</value>
+    <value>ارفعي ملف إكسل (.xlsx) أو CSV لإضافة الأصناف والمتغيرات دفعة واحدة مع عرض تقرير كامل بالنتائج وأسباب الفشل.</value>
   </data>
   <data name="Catalog_Import_DownloadTemplate" xml:space="preserve">
     <value>تحميل قالب إكسل</value>
@@ -6610,13 +6610,13 @@
     <value>حمّلي القالب أولاً — يحتوي على ورقة ثانية فيها كل التصنيفات (بالمسار الكامل) والعلامات التجارية والوحدات النشطة.</value>
   </data>
   <data name="Catalog_Import_Guide2" xml:space="preserve">
-    <value>الصفوف التي لها نفس اسم المنتج والتصنيف والعلامة التجارية تُجمع في منتج واحد بعدة متغيرات. وإذا كان المنتج موجودًا بالفعل بنفس الاسم والتصنيف والعلامة التجارية يُضاف الصف كمتغير جديد عليه، أما لو اختلف التصنيف أو الماركة فيُرفض الصف برسالة خطأ واضحة.</value>
+    <value>الصفوف التي لها نفس اسم الصنف والتصنيف والعلامة التجارية تُجمع في صنف واحد بعدة متغيرات. وإذا كان الصنف موجودًا بالفعل بنفس الاسم والتصنيف والعلامة التجارية يُضاف الصف كمتغير جديد عليه، أما إذا اختلف التصنيف أو الماركة فيُحفظ كصنف مستقل.</value>
   </data>
   <data name="Catalog_Import_Guide3" xml:space="preserve">
     <value>يتم توليد رمز SKU تلقائيًا من النظام؛ لا حاجة لعمود SKU في الملف.</value>
   </data>
   <data name="Catalog_Import_Guide4" xml:space="preserve">
-    <value>المنتجات السليمة تُحفظ حتى لو فشلت صفوف أخرى، ويظهر كل صف فاشل مع سبب الفشل الدقيق في التقرير.</value>
+    <value>الأصناف السليمة تُحفظ حتى لو فشلت صفوف أخرى، ويظهر كل صف فاشل مع سبب الفشل الدقيق في التقرير.</value>
   </data>
   <data name="Catalog_Import_InvalidFileType" xml:space="preserve">
     <value>صيغة الملف غير مدعومة. من فضلك ارفعي ملف بصيغة .xlsx أو .csv.</value>
@@ -6625,7 +6625,7 @@
     <value>تعذّر قراءة الملف. تأكدي أنه ملف Excel (.xlsx) أو CSV سليم.</value>
   </data>
   <data name="Catalog_Import_EmptyFile" xml:space="preserve">
-    <value>الملف المرفوع لا يحتوي على أي صفوف منتجات.</value>
+    <value>الملف المرفوع لا يحتوي على أي صفوف أصناف.</value>
   </data>
   <data name="Catalog_Import_InvalidHeaders" xml:space="preserve">
     <value>الأعمدة المطلوبة غير موجودة في الملف. من فضلك استخدمي قالب الإكسل المخصص.</value>
@@ -6646,7 +6646,7 @@
     <value>صفوف فاشلة</value>
   </data>
   <data name="Catalog_Import_StatProducts" xml:space="preserve">
-    <value>منتجات تم إنشاؤها</value>
+    <value>أصناف تم إنشاؤها</value>
   </data>
   <data name="Catalog_Import_FilterAll" xml:space="preserve">
     <value>الكل</value>
@@ -6748,7 +6748,7 @@
     <value>تعذّر حفظ هذا المنتج بسبب خطأ في قاعدة البيانات.</value>
   </data>
   <data name="Catalog_Error_ProductNameConflict" xml:space="preserve">
-    <value>يوجد منتج بهذا الاسم بالفعل. لا يمكن تكرار اسم المنتج.</value>
+    <value>يوجد صنف بنفس الاسم والتصنيف والماركة بالفعل.</value>
   </data>
   <data name="Catalog_Import_StatUpdated" xml:space="preserve">
     <value>منتج موجود تم التحديث عليه</value>

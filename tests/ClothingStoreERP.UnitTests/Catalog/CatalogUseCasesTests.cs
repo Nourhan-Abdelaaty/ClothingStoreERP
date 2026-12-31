@@ -830,37 +830,48 @@ public sealed class CatalogUseCasesTests
     }
 
     [Fact]
-    public async Task CreateAndUpdateProductRejectDuplicateNameCatalogWide()
+    public async Task CreateAndUpdateProductRejectDuplicateNameCategoryBrandCombinationOnly()
     {
         var store = new FakeCatalogStore();
         var useCases = new CatalogUseCases(store);
-        var cat1 = await CreateCategoryAsync(useCases, store, "Men");
-        var cat2 = await CreateCategoryAsync(useCases, store, "Women");
+        var men = await CreateCategoryAsync(useCases, store, "Men");
+        var women = await CreateCategoryAsync(useCases, store, "Women");
+        var zaraId = (await useCases.CreateBrandAsync("Zara")).Value;
+        var nikeId = (await useCases.CreateBrandAsync("Nike")).Value;
 
         var firstId = (await useCases.CreateProductAsync(new CreateProductInput(
-            "Classic Tee", cat1.Id, null, null,
+            "Classic Tee", men.Id, null, zaraId,
             [new CreateVariantInput("SKU-CT1", 100m, BaseUnitId: store.DefaultBaseUnitId)]))).Value;
 
-        var duplicateCreate = await useCases.CreateProductAsync(new CreateProductInput(
-            "  classic tee  ", cat2.Id, null, null,
+        // Same Name + SAME Category + SAME Brand -> rejected
+        var exactDuplicate = await useCases.CreateProductAsync(new CreateProductInput(
+            "  classic tee  ", men.Id, null, zaraId,
             [new CreateVariantInput("SKU-CT2", 120m, BaseUnitId: store.DefaultBaseUnitId)]));
-        Assert.Equal(CatalogOutcome.Conflict, duplicateCreate.Outcome);
-        Assert.Contains(duplicateCreate.Errors!, e => e.Code == "ProductNameConflict" && e.Field == "Name");
+        Assert.Equal(CatalogOutcome.Conflict, exactDuplicate.Outcome);
+        Assert.Contains(exactDuplicate.Errors!, e => e.Code == "ProductNameConflict" && e.Field == "Name");
 
-        var secondId = (await useCases.CreateProductAsync(new CreateProductInput(
-            "Polo Tee", cat2.Id, null, null,
-            [new CreateVariantInput("SKU-PT1", 150m, BaseUnitId: store.DefaultBaseUnitId)]))).Value;
+        // Same Name + DIFFERENT Category -> allowed
+        var differentCategory = await useCases.CreateProductAsync(new CreateProductInput(
+            "Classic Tee", women.Id, null, zaraId,
+            [new CreateVariantInput("SKU-CT3", 110m, BaseUnitId: store.DefaultBaseUnitId)]));
+        Assert.Equal(CatalogOutcome.Succeeded, differentCategory.Outcome);
 
-        // Updating product with its own name (different casing/whitespace) succeeds
+        // Same Name + DIFFERENT Brand -> allowed
+        var differentBrand = await useCases.CreateProductAsync(new CreateProductInput(
+            "Classic Tee", men.Id, null, nikeId,
+            [new CreateVariantInput("SKU-CT4", 130m, BaseUnitId: store.DefaultBaseUnitId)]));
+        Assert.Equal(CatalogOutcome.Succeeded, differentBrand.Outcome);
+
+        // Updating product with its own identity (different casing/whitespace) succeeds
         var selfUpdate = await useCases.UpdateProductAsync(new UpdateProductInput(
-            firstId, "  CLASSIC TEE  ", cat1.Id, "Updated", null));
+            firstId, "  CLASSIC TEE  ", men.Id, "Updated", zaraId));
         Assert.Equal(CatalogOutcome.Succeeded, selfUpdate.Outcome);
 
-        // Renaming second product to match first product's name fails
-        var duplicateUpdate = await useCases.UpdateProductAsync(new UpdateProductInput(
-            secondId, "classic tee", cat2.Id, null, null));
-        Assert.Equal(CatalogOutcome.Conflict, duplicateUpdate.Outcome);
-        Assert.Contains(duplicateUpdate.Errors!, e => e.Code == "ProductNameConflict" && e.Field == "Name");
+        // Updating second product to collide with first product's (Name, Category, Brand) fails
+        var collidingUpdate = await useCases.UpdateProductAsync(new UpdateProductInput(
+            differentCategory.Value, "classic tee", men.Id, null, zaraId));
+        Assert.Equal(CatalogOutcome.Conflict, collidingUpdate.Outcome);
+        Assert.Contains(collidingUpdate.Errors!, e => e.Code == "ProductNameConflict" && e.Field == "Name");
     }
 
     private static async Task<Category> CreateCategoryAsync(CatalogUseCases useCases, FakeCatalogStore store, string name)
@@ -953,11 +964,13 @@ public sealed class CatalogUseCasesTests
         public Task<bool> BrandHasProductsAsync(Guid brandId, CancellationToken cancellationToken) =>
             Task.FromResult(Products.Any(product => product.BrandId == brandId));
 
-        public Task<bool> ProductNameExistsAsync(string name, Guid? excludingProductId, CancellationToken cancellationToken)
+        public Task<bool> ProductNameExistsAsync(string name, Guid categoryId, Guid? brandId, Guid? excludingProductId, CancellationToken cancellationToken)
         {
             var key = name.Trim();
             return Task.FromResult(Products.Any(product =>
                 product.Id != excludingProductId
+                && product.CategoryId == categoryId
+                && product.BrandId == brandId
                 && product.Name.Trim().Equals(key, StringComparison.OrdinalIgnoreCase)));
         }
 

@@ -209,7 +209,7 @@ public sealed class ProductImportTests
     }
 
     [Fact]
-    public async Task ImportAsync_AddsVariantWhenExistingMatchesAndRejectsMismatchOrFileConflict()
+    public async Task ImportAsync_AddsVariantWhenTripleMatchesAndCreatesSeparateProductWhenCategoryOrBrandDiffers()
     {
         var fake = new StubCatalogUseCases();
         var menCat = fake.AddCategory("Men");
@@ -225,23 +225,21 @@ public sealed class ProductImportTests
         {
             // Row 2: matches existing (Men + Zara) -> added as variant!
             new(2, "  classic polo  ", null, "Men", "Zara", "pc", "300", null, "POLO-NEW-1", "XL", "Green"),
-            // Row 3: existing name, wrong Category -> rejected (ProductNameMismatchCategory)
+            // Row 3: same name, different Category -> NEW separate product!
             new(3, "Classic Polo", null, "Women", "Zara", "pc", "300", null, null, "M", "Red"),
-            // Row 4: existing name, wrong Brand -> rejected (ProductNameMismatchBrand)
+            // Row 4: same name, different Brand -> NEW separate product!
             new(4, "Classic Polo", null, "Men", "Nike", "pc", "300", null, null, "M", "Blue"),
-            // Row 5: existing name, wrong Category AND Brand -> rejected (ProductNameMismatchBoth)
-            new(5, "Classic Polo", null, "Women", "Nike", "pc", "300", null, null, "S", "White"),
-            // Rows 6 & 7: new product name appears twice in same file with different Category -> row 6 succeeds, row 7 fails
-            new(6, "Summer Hat", null, "Men", "Zara", "pc", "90", null, null, null, "Beige"),
-            new(7, "summer hat", null, "Women", "Zara", "pc", "95", null, null, null, "Pink")
+            // Rows 5 & 6: new product name with two different Categories in same file -> TWO separate products!
+            new(5, "Summer Hat", null, "Men", "Zara", "pc", "90", null, null, null, "Beige"),
+            new(6, "summer hat", null, "Women", "Zara", "pc", "95", null, null, null, "Pink")
         };
 
         var report = await useCase.ImportAsync(rows);
 
-        Assert.Equal(6, report.TotalRows);
-        Assert.Equal(2, report.SucceededRows);
-        Assert.Equal(4, report.FailedRows);
-        Assert.Equal(1, report.CreatedProductsCount);
+        Assert.Equal(5, report.TotalRows);
+        Assert.Equal(5, report.SucceededRows);
+        Assert.Equal(0, report.FailedRows);
+        Assert.Equal(4, report.CreatedProductsCount);
         Assert.Equal(1, report.UpdatedProductsCount);
 
         Assert.True(report.Rows[0].Succeeded);
@@ -249,13 +247,12 @@ public sealed class ProductImportTests
         Assert.Equal(existingId, report.Rows[0].CreatedProductId);
         Assert.NotNull(report.Rows[0].GeneratedSku);
 
-        Assert.Contains(report.Rows[1].Errors, e => e.Code == "ProductNameMismatchCategory" && e.Argument == "Men");
-        Assert.Contains(report.Rows[2].Errors, e => e.Code == "ProductNameMismatchBrand" && e.Argument == "Zara");
-        Assert.Contains(report.Rows[3].Errors, e => e.Code == "ProductNameMismatchBoth" && e.Argument == "Men" && e.SecondaryArgument == "Zara");
-
-        Assert.True(report.Rows[4].Succeeded);
-        Assert.False(report.Rows[4].AddedToExistingProduct);
-        Assert.Contains(report.Rows[5].Errors, e => e.Code == "ProductNameConflictInFile" && e.Argument == "6");
+        Assert.False(report.Rows[1].AddedToExistingProduct);
+        Assert.NotEqual(existingId, report.Rows[1].CreatedProductId);
+        Assert.False(report.Rows[2].AddedToExistingProduct);
+        Assert.NotEqual(existingId, report.Rows[2].CreatedProductId);
+        Assert.NotEqual(report.Rows[1].CreatedProductId, report.Rows[2].CreatedProductId);
+        Assert.NotEqual(report.Rows[3].CreatedProductId, report.Rows[4].CreatedProductId);
     }
 
     private static void WriteEntry(ZipArchive archive, string path, string content)
@@ -299,10 +296,13 @@ public sealed class ProductImportTests
             return id;
         }
 
-        public Task<CatalogResult<CatalogProductMatchResult?>> FindProductByNameAsync(string name, CancellationToken cancellationToken = default)
+        public Task<CatalogResult<CatalogProductMatchResult?>> FindProductByNameAsync(string name, Guid categoryId, Guid? brandId, CancellationToken cancellationToken = default)
         {
             var key = name.Trim();
-            var match = _products.Values.FirstOrDefault(p => p.Name.Trim().Equals(key, StringComparison.OrdinalIgnoreCase));
+            var match = _products.Values.FirstOrDefault(p =>
+                p.CategoryId == categoryId
+                && p.BrandId == brandId
+                && p.Name.Trim().Equals(key, StringComparison.OrdinalIgnoreCase));
             return Task.FromResult(CatalogResult<CatalogProductMatchResult?>.Success(
                 match is null
                     ? null

@@ -57,7 +57,7 @@ Only Admin users manage the Product Catalog in the initial release. No catalog-c
 
 ## 5. Business Concepts and Definitions
 
-- **Product:** The general item maintained in the retailer's assortment, such as a Basic T-Shirt, Washing Machine, or Belt. A Product has a required catalog-wide unique Name (case-insensitive after trimming), an optional Description, exactly one required Category, and zero or one optional Brand. A Product groups one or more Variants.
+- **Product:** The general item maintained in the retailer's assortment, such as a Basic T-Shirt, Washing Machine, or Belt. A Product has a required Name (unique together with Category and Brand, case-insensitive after trimming), an optional Description, exactly one required Category, and zero or one optional Brand. A Product groups one or more Variants.
 - **Product Variant (Variant):** An independently sellable configuration belonging to one Product. A Variant has a required unique SKU, a required current selling price, an optional Barcode, and optional fixed Size and Color fields. Each Product must have at least one Variant.
 - **Size:** An optional fixed Variant field used to distinguish sellable configurations. It is not required for every Variant.
 - **Color:** An optional fixed Variant field used to distinguish sellable configurations. It is not required for every Variant.
@@ -73,7 +73,7 @@ Only Admin users manage the Product Catalog in the initial release. No catalog-c
 ### FR-1: Product creation and maintenance
 
 - An Admin user must be able to create, view, and edit a Product.
-- The Product Name is required and must be unique across the catalog (case-insensitive after trimming leading and trailing whitespace). Duplicate Product Names are rejected on create/edit screens. During Excel import, rows matching an existing Product Name are added as new Variants only when both Category and Brand match; otherwise the row is rejected with a clear mismatch error.
+- The Product Name is required. Duplicate `(Name, Category, Brand)` combinations are prohibited (case-insensitive after trimming leading and trailing whitespace); the same Name is permitted when Category or Brand differs. During Excel import, rows matching an existing `(Name, Category, Brand)` are added as new Variants to that existing Product.
 - Description is optional.
 - Exactly one Category is required for every Product; a Product cannot be assigned to multiple Categories.
 - Brand is optional. A Product may have zero or one Brand, and a Brand may be associated with multiple Products. Brand rename and deactivation lifecycle questions remain governed by unresolved OBD-5. Hard deletion of Brands is prohibited.
@@ -118,7 +118,7 @@ Only Admin users manage the Product Catalog in the initial release. No catalog-c
 ### 7.1 Approved decisions
 
 1. A product may have multiple variants. Creating a product includes creating its initial variant in the same business creation flow; a product must not be persisted as a standalone catalog record without at least one variant.
-2. A Product Name is required and must be unique across the catalog (case-insensitive after trimming leading and trailing whitespace). Duplicate Product Names are rejected on Product create/edit. During Excel import, matching rows are merged as Variants only when both Category and Brand match the existing Product; mismatched Category or Brand rows are rejected.
+2. A Product Name is required. The combination `(Name, Category, Brand)` must be unique (case-insensitive after trimming leading and trailing whitespace); reusing the same Name under a different Category or Brand is allowed. During Excel import, rows matching an existing `(Name, Category, Brand)` are added as Variants on that Product.
 3. Product Description is optional. The initial release has no customer-defined or dynamic Product fields.
 4. Every Product belongs to exactly one required Category. A Category has a required Name; Category Names must be unique within the same Parent Category among non-deleted categories (`(ParentCategoryId, NormalizedName)`). Comparison is case-insensitive after trimming leading and trailing whitespace. Categories cannot be moved/reparented after creation. A Category may contain multiple Products, and a Product cannot belong to multiple Categories.
 5. Brand is optional. A Product may have zero or one Brand, and a Brand may be associated with multiple Products. A Brand has a required Name; Brand Names must be unique across all Brands. Comparison is case-insensitive after trimming leading and trailing whitespace. Brand lifecycle decisions remain subject to OBD-5.
@@ -232,7 +232,7 @@ Hard deletion is not allowed for Products, Variants, Categories, or Brands. Use 
 
 The catalog must validate, at minimum:
 
-- A Product Name must be provided and must be unique across the catalog (case-insensitive after trimming).
+- A Product Name must be provided; the combination `(Name, Category, Brand)` must be unique (case-insensitive after trimming).
 - Description is optional.
 - Exactly one Category must be provided for every Product; a Product must not be assigned to multiple Categories.
 - Every Category has a required Name that must not be null, empty, or whitespace-only. Category Names must be unique within the same Parent Category among non-deleted categories (`(ParentCategoryId, NormalizedName)`). Category Name comparison is case-insensitive after trimming leading and trailing whitespace; internal whitespace handling remains unspecified.
@@ -258,7 +258,7 @@ The catalog must validate, at minimum:
 - Catalog changes require no approval workflow in the initial release.
 - Input must be validated on the server. Invalid data must be reported to the user as a clear validation error and must not be accepted as a successful catalog change.
 
-The following validation policy must not be invented in the technical plan: dynamic attribute types/ranges/units or dynamic attribute storage; Barcode format, normalization, case-sensitivity, and reuse; additional Selling Price rounding or precision rules beyond two decimal places; category hierarchy constraints; Brand rename/deactivation lifecycle policy; and lifecycle transition policy. Resolve the associated Open Business Decisions first. Product Name uniqueness is resolved: Names are unique catalog-wide (trimmed, case-insensitive). Category and Brand Name uniqueness are resolved within their separate scopes as specified above. Internal whitespace normalization for Category or Brand Names is not approved. Size/Color combination uniqueness is not unresolved: identical combinations are allowed.
+The following validation policy must not be invented in the technical plan: dynamic attribute types/ranges/units or dynamic attribute storage; Barcode format, normalization, case-sensitivity, and reuse; additional Selling Price rounding or precision rules beyond two decimal places; category hierarchy constraints; Brand rename/deactivation lifecycle policy; and lifecycle transition policy. Resolve the associated Open Business Decisions first. Product identity uniqueness is resolved: the combination `(Name, Category, Brand)` is unique (trimmed, case-insensitive). Category and Brand Name uniqueness are resolved within their separate scopes as specified above. Internal whitespace normalization for Category or Brand Names is not approved. Size/Color combination uniqueness is not unresolved: identical combinations are allowed.
 
 ## 14. Search and Filtering Requirements
 
@@ -291,12 +291,12 @@ The following questions are unresolved and must be answered by the Product Owner
 
 ### OBD-1: Required descriptive product information
 
-**Approved decision:** A Product Name is required and must be unique across the catalog (case-insensitive after trimming). On Product create/edit screens, duplicate Product Names are rejected. On Excel import, rows with an existing Product Name are added as new Variants only if both Category and Brand match; otherwise they are rejected with a clear mismatch error. Description is optional. The initial release does not support customer-defined descriptive fields; its fixed Product fields are Name, Description, exactly one Category, and zero or one optional Brand.
+**Approved decision:** A Product Name is required. The combination `(Name, Category, Brand)` must be unique (case-insensitive after trimming), while reusing the same Name under a different Category or Brand is permitted. On Excel import, rows matching an existing `(Name, Category, Brand)` are added as new Variants on that existing Product. Description is optional. The initial release does not support customer-defined descriptive fields; its fixed Product fields are Name, Description, exactly one Category, and zero or one optional Brand.
 
 Every Product must also have at least one Variant. Product creation includes its initial variant in the same business creation flow, and a product must not be persisted as a standalone catalog record. This applies even when the product has no variant-defining attributes. No separate draft-product lifecycle is defined by this specification.
 
-**Scenario:** Staff create or edit a Product and need a unique required Name while retaining a fixed optional Description for the initial release.  
-**Implications:** Catalog-wide unique Product Names prevent accidental duplicates on manual creation and reporting splits, while Excel import safely extends existing Products with new Variants when Category and Brand match. Customer-defined descriptive fields are excluded from the initial release.  
+**Scenario:** Staff create or edit a Product and may legitimately reuse a generic Name (e.g. Basic T-Shirt) across different Categories or Brands, while preventing duplicate Products with identical `(Name, Category, Brand)`.  
+**Implications:** Composite uniqueness prevents accidental duplicates and reporting splits without forcing artificial suffixes into Product Names, and allows Excel import to cleanly extend matching Products with new Variants. Customer-defined descriptive fields are excluded from the initial release.  
 **Status:** Approved.
 
 ### OBD-2: Simplified fixed Product and Variant fields
@@ -418,7 +418,7 @@ Additional rounding or precision rules beyond two decimal places remain deferred
 The CAT-001 specification is ready for review when:
 
 - It defines a general-purpose retail Product Catalog and clearly treats Size and Color as optional fixed Variant fields rather than universal requirements.
-- It captures all approved decisions for Products and Variants, including a required catalog-wide unique Product Name (with Excel variant-merge when Category and Brand match), optional Description, exactly one required Category, zero or one optional Brand, required nonblank Category/Brand Names, separate per-parent Category and catalog-wide Brand Name uniqueness, the fixed optional Size and Color Variant fields, independent activation statuses, and the active-both sale-eligibility rule.
+- It captures all approved decisions for Products and Variants, including a required Product Name unique together with Category and Brand (with Excel variant-merge when all three match), optional Description, exactly one required Category, zero or one optional Brand, required nonblank Category/Brand Names, separate per-parent Category and catalog-wide Brand Name uniqueness, the fixed optional Size and Color Variant fields, independent activation statuses, and the active-both sale-eligibility rule.
 - It captures the minimum-one-Variant requirement with initial Variant creation in the same business flow and no standalone persisted Product, exactly one required current Selling Price per Variant that is zero or greater with two decimal places, automatically generated and manually editable catalog-wide unique SKUs, case-insensitive SKU comparison after trimming leading and trailing whitespace, non-reuse after deactivation, zero-or-one optional globally unique Barcode per Variant that may be replaced or removed, category hierarchy, independent customer installations, and the absence of Multi-Tenant implementation.
 - It defines the expected fixed-field Product, Variant, Category, Brand, identifier, price, activation, lookup, and validation behaviors without inventing unresolved policy or dynamic attributes.
 - It does not impose uniqueness on Product Names or identical Size/Color combinations. It preserves inactive and historical records through deactivation and does not allow hard deletion.

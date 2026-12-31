@@ -61,12 +61,12 @@ public sealed class CatalogUiIntegrationTests : IClassFixture<CatalogUiWebApplic
 
         Assert.Equal(HttpStatusCode.OK, arabic.StatusCode);
         Assert.Contains("<html lang=\"ar-EG\" dir=\"rtl\">", arabicHtml, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("كتالوج المنتجات", arabicHtml);
-        Assert.Contains("البحث في المنتجات", arabicHtml);
+        Assert.Contains("كتالوج الأصناف", arabicHtml);
+        Assert.Contains("البحث في الأصناف", arabicHtml);
         Assert.Contains("تضمين غير النشط", arabicHtml);
         Assert.Contains("إنشاء منتج", arabicHtml);
         Assert.Contains("href=\"/Catalog\"", arabicHtml);
-        Assert.Contains(">المنتجات</a>", arabicHtml);
+        Assert.Contains(">الأصناف</a>", arabicHtml);
 
         using var englishRequest = new HttpRequestMessage(HttpMethod.Get, "/Catalog");
         englishRequest.Headers.TryAddWithoutValidation("Cookie", "ClothingStoreERP.Language=en-US");

@@ -70,7 +70,7 @@ public sealed class ApplicationLayoutIntegrationTests : IClassFixture<Applicatio
         Assert.DoesNotContain("href=\"/Catalog\"", html);
         Assert.DoesNotContain("href=\"/Catalog/Categories\"", html);
         Assert.DoesNotContain("href=\"/Catalog/Brands\"", html);
-        Assert.DoesNotContain("كتالوج المنتجات", html);
+        Assert.DoesNotContain("كتالوج الأصناف", html);
         Assert.DoesNotContain("data-nav-module=", html);
         Assert.DoesNotContain("data-search-ar=\"دليل الحسابات\"", html);
         Assert.DoesNotContain("data-search-en=\"Point of Sale\"", html);
@@ -98,7 +98,7 @@ public sealed class ApplicationLayoutIntegrationTests : IClassFixture<Applicatio
         Assert.Contains("href=\"/Catalog\"", html);
         Assert.Contains("href=\"/Catalog/Categories\"", html);
         Assert.Contains("href=\"/Catalog/Brands\"", html);
-        Assert.Contains(">المنتجات</a>", html);
+        Assert.Contains(">الأصناف</a>", html);
         Assert.Contains(">الفئات</a>", html);
         Assert.Contains(">العلامات التجارية</a>", html);
         Assert.Contains("id=\"app-sidebar-search\"", html);
