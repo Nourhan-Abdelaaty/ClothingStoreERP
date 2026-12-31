@@ -1,3 +1,4 @@
+@using System.Globalization
 @model SupplierDetailsViewModel
 @inject IStringLocalizer<SharedResource> Localizer
 @{
@@ -5,6 +6,7 @@
     ViewData["Title"] = $"{Localizer["Purchasing_SupplierDetailsTitle"]} — {supplier.Name}";
     var hasPayable = Model.UnpaidPayableBalance > 0m;
     var hasCredit = Model.SupplierCreditBalance > 0m;
+    var isArabic = CultureInfo.CurrentUICulture.Name == "ar-EG";
 }
 
 <header class="erp-page-header">
@@ -294,7 +296,7 @@
                                     <span>-</span>
                                 }
                             </td>
-                            <td>@(entry.Notes ?? "-")</td>
+                            <td>@SupplierCreditNoteLocalizer.Localize(Localizer, entry.Notes, isArabic)</td>
                         </tr>
                     }
                 }

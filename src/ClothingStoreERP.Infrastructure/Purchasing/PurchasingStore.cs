@@ -3402,48 +3402,9 @@ internal sealed class PurchasingStore : IPurchasingStore
     {
         try
         {
-            var query = _dbContext.SupplierRefunds.AsNoTracking();
-            if (criteria.SupplierId.HasValue)
-            {
-                query = query.Where(r => r.SupplierId == criteria.SupplierId.Value);
-            }
-
-            if (criteria.FromDate.HasValue)
-            {
-                query = query.Where(r => r.RefundDate >= criteria.FromDate.Value);
-            }
-
-            if (criteria.ToDate.HasValue)
-            {
-                query = query.Where(r => r.RefundDate <= criteria.ToDate.Value);
-            }
-
-            var totalCount = await query.CountAsync(cancellationToken);
-            var skip = (criteria.PageNumber - 1) * criteria.PageSize;
-
-            var items = await query
-                .Join(
-                    _dbContext.Suppliers.AsNoTracking(),
-                    r => r.SupplierId,
-                    s => s.Id,
-                    (r, s) => new SupplierRefundResult(
-                        r.Id,
-                        r.RefundNumber,
-                        r.SupplierId,
-                        s.Name,
-                        r.PurchaseReturnId,
-                        r.Amount,
-                        r.Currency,
-                        r.RefundDate,
-                        r.PaymentMethod,
-                        r.ReferenceNumber,
-                        r.Notes,
-                        r.CreatedAtUtc,
-                        r.CreatedByUserId))
-                .OrderByDescending(r => r.RefundDate)
-                .ThenByDescending(r => r.CreatedAtUtc)
-                .Skip(skip)
-                .Take(criteria.PageSize)
+            var filtered = FilterSupplierRefunds(_dbContext, criteria);
+            var totalCount = await filtered.CountAsync(cancellationToken);
+            var items = await BuildSupplierRefundsQuery(_dbContext, criteria)
                 .ToListAsync(cancellationToken);
 
             return PurchasingResult<PagedResult<SupplierRefundResult>>.Success(
@@ -3458,6 +3419,61 @@ internal sealed class PurchasingStore : IPurchasingStore
             LogPersistenceFailure("SearchSupplierRefunds", exception);
             return PurchasingResult<PagedResult<SupplierRefundResult>>.Failure("PurchasingPersistenceFailure");
         }
+    }
+
+    private static IQueryable<SupplierRefund> FilterSupplierRefunds(
+        ApplicationDbContext dbContext,
+        SupplierRefundSearchCriteria criteria)
+    {
+        var query = dbContext.SupplierRefunds.AsNoTracking();
+        if (criteria.SupplierId.HasValue)
+        {
+            query = query.Where(r => r.SupplierId == criteria.SupplierId.Value);
+        }
+
+        if (criteria.FromDate.HasValue)
+        {
+            query = query.Where(r => r.RefundDate >= criteria.FromDate.Value);
+        }
+
+        if (criteria.ToDate.HasValue)
+        {
+            query = query.Where(r => r.RefundDate <= criteria.ToDate.Value);
+        }
+
+        return query;
+    }
+
+    internal static IQueryable<SupplierRefundResult> BuildSupplierRefundsQuery(
+        ApplicationDbContext dbContext,
+        SupplierRefundSearchCriteria criteria)
+    {
+        var skip = (criteria.PageNumber - 1) * criteria.PageSize;
+
+        return FilterSupplierRefunds(dbContext, criteria)
+            .Join(
+                dbContext.Suppliers.AsNoTracking(),
+                r => r.SupplierId,
+                s => s.Id,
+                (r, s) => new { r, SupplierName = s.Name })
+            .OrderByDescending(x => x.r.RefundDate)
+            .ThenByDescending(x => x.r.CreatedAtUtc)
+            .Skip(skip)
+            .Take(criteria.PageSize)
+            .Select(x => new SupplierRefundResult(
+                x.r.Id,
+                x.r.RefundNumber,
+                x.r.SupplierId,
+                x.SupplierName,
+                x.r.PurchaseReturnId,
+                x.r.Amount,
+                x.r.Currency,
+                x.r.RefundDate,
+                x.r.PaymentMethod,
+                x.r.ReferenceNumber,
+                x.r.Notes,
+                x.r.CreatedAtUtc,
+                x.r.CreatedByUserId));
     }
 
     private async Task<bool> IsPurchasingAccountingActiveAsync(CancellationToken cancellationToken)

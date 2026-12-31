@@ -1,0 +1,39 @@
+using ClothingStoreERP.Web.Resources;
+using Microsoft.Extensions.Localization;
+
+namespace ClothingStoreERP.Web.Localization;
+
+public static class SupplierCreditNoteLocalizer
+{
+    private static readonly (string Prefix, string ResourceKey)[] PrefixPatterns =
+    [
+        ("Credit from purchase return ", "Purchasing_CreditNote_ReturnCredit"),
+        ("Refund payout ", "Purchasing_CreditNote_RefundPayout"),
+        ("Opening balance on ", "Purchasing_CreditNote_OpeningBalance"),
+    ];
+
+    public static string Localize(IStringLocalizer<SharedResource> localizer, string? notes, bool isArabic)
+    {
+        if (string.IsNullOrWhiteSpace(notes))
+        {
+            return "-";
+        }
+
+        if (!isArabic)
+        {
+            return notes;
+        }
+
+        foreach (var (prefix, resourceKey) in PrefixPatterns)
+        {
+            if (notes.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            {
+                var arg = notes[prefix.Length..];
+                var localized = localizer[resourceKey];
+                return localized.ResourceNotFound ? notes : string.Format(localized.Value, arg);
+            }
+        }
+
+        return notes;
+    }
+}

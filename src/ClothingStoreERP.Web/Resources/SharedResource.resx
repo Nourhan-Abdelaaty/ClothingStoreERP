@@ -4734,6 +4734,15 @@
   <data name="Purchasing_CreditEntryType_OpeningBalance" xml:space="preserve">
     <value>Opening Balance</value>
   </data>
+  <data name="Purchasing_CreditNote_ReturnCredit" xml:space="preserve">
+    <value>Credit from purchase return {0}</value>
+  </data>
+  <data name="Purchasing_CreditNote_RefundPayout" xml:space="preserve">
+    <value>Refund payout {0}</value>
+  </data>
+  <data name="Purchasing_CreditNote_OpeningBalance" xml:space="preserve">
+    <value>Opening balance on {0}</value>
+  </data>
   <data name="Purchasing_UnpaidPayableHint" xml:space="preserve">
     <value>Amounts you owe on approved invoices not yet fully paid</value>
   </data>

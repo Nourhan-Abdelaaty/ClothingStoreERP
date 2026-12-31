@@ -276,6 +276,58 @@ public sealed class PurchasingSupplierCreditControllerTests
         }
     }
 
+    [Fact]
+    public void SupplierCreditNoteLocalizer_TranslatesSystemNotesInArabic_AndPreservesCustomOrEnglish()
+    {
+        var originalCulture = System.Globalization.CultureInfo.CurrentUICulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = new System.Globalization.CultureInfo("ar-EG");
+            var localizer = CreateLocalizer();
+
+            Assert.Equal(
+                "صرف استرداد رقم SREF-20261231-EF64B0F4",
+                ClothingStoreERP.Web.Localization.SupplierCreditNoteLocalizer.Localize(
+                    localizer,
+                    "Refund payout SREF-20261231-EF64B0F4",
+                    isArabic: true));
+            Assert.Equal(
+                "رصيد دائن من مرتجع المشتريات PRET-20261231-0EE2A28F",
+                ClothingStoreERP.Web.Localization.SupplierCreditNoteLocalizer.Localize(
+                    localizer,
+                    "Credit from purchase return PRET-20261231-0EE2A28F",
+                    isArabic: true));
+            Assert.Equal(
+                "رصيد افتتاحي بتاريخ 2026-12-01",
+                ClothingStoreERP.Web.Localization.SupplierCreditNoteLocalizer.Localize(
+                    localizer,
+                    "Opening balance on 2026-12-01",
+                    isArabic: true));
+            Assert.Equal(
+                "Custom Arabic note",
+                ClothingStoreERP.Web.Localization.SupplierCreditNoteLocalizer.Localize(
+                    localizer,
+                    "Custom Arabic note",
+                    isArabic: true));
+            Assert.Equal(
+                "-",
+                ClothingStoreERP.Web.Localization.SupplierCreditNoteLocalizer.Localize(
+                    localizer,
+                    null,
+                    isArabic: true));
+            Assert.Equal(
+                "Refund payout SREF-20261231-EF64B0F4",
+                ClothingStoreERP.Web.Localization.SupplierCreditNoteLocalizer.Localize(
+                    localizer,
+                    "Refund payout SREF-20261231-EF64B0F4",
+                    isArabic: false));
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = originalCulture;
+        }
+    }
+
     private sealed class TestTempDataProvider : ITempDataProvider
     {
         private Dictionary<string, object?> _data = new();

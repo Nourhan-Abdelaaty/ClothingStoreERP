@@ -151,4 +151,23 @@ public sealed class PurchasingPersistenceModelTests
         Assert.Equal("SUP-01", context.Entry(invWithNum).Property<string?>("NormalizedSupplierInvoiceNumber").CurrentValue);
         Assert.Null(context.Entry(invWithoutNum).Property<string?>("NormalizedSupplierInvoiceNumber").CurrentValue);
     }
+
+    [Fact]
+    public void SearchSupplierRefundsQuery_TranslatesToSql()
+    {
+        using var context = CreateDbContext();
+        var criteria = new ClothingStoreERP.Application.Purchasing.SupplierRefundSearchCriteria(
+            Guid.NewGuid(),
+            null,
+            null,
+            1,
+            25);
+
+        var sql = ClothingStoreERP.Infrastructure.Purchasing.PurchasingStore
+            .BuildSupplierRefundsQuery(context, criteria)
+            .ToQueryString();
+
+        Assert.Contains("SupplierRefunds", sql);
+        Assert.Contains("ORDER BY", sql, StringComparison.OrdinalIgnoreCase);
+    }
 }

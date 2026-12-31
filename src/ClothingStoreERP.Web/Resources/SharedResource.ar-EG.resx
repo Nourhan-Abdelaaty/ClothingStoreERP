@@ -4734,6 +4734,15 @@
   <data name="Purchasing_CreditEntryType_OpeningBalance" xml:space="preserve">
     <value>رصيد افتتاحي</value>
   </data>
+  <data name="Purchasing_CreditNote_ReturnCredit" xml:space="preserve">
+    <value>رصيد دائن من مرتجع المشتريات {0}</value>
+  </data>
+  <data name="Purchasing_CreditNote_RefundPayout" xml:space="preserve">
+    <value>صرف استرداد رقم {0}</value>
+  </data>
+  <data name="Purchasing_CreditNote_OpeningBalance" xml:space="preserve">
+    <value>رصيد افتتاحي بتاريخ {0}</value>
+  </data>
   <data name="Purchasing_UnpaidPayableHint" xml:space="preserve">
     <value>مبالغ عليك للمورد في فواتير معتمدة لم تُسدَّد بالكامل</value>
   </data>
