@@ -45,6 +45,14 @@
             <a class="btn btn-outline-secondary erp-btn-icon" asp-controller="Inventory" asp-action="Product" asp-route-id="@Model.Id">
                 <span>@Localizer["Catalog_ViewInventory"]</span>
             </a>
+            <a class="btn btn-outline-secondary erp-btn-icon" asp-controller="Catalog" asp-action="PrintLabels" asp-route-productId="@Model.Id">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M6 9V2h12v7" />
+                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                    <rect x="6" y="14" width="12" height="8" />
+                </svg>
+                <span>@Localizer["Catalog_Labels_Button"]</span>
+            </a>
             <a class="btn btn-outline-secondary erp-btn-icon" asp-controller="Catalog" asp-action="AddVariant" asp-route-productId="@Model.Id">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                     <path d="M12 5v14M5 12h14" />
@@ -353,6 +361,7 @@
                             </td>
                             <td class="text-end text-nowrap">
                                 <div class="erp-row-actions">
+                                    <a class="btn btn-sm btn-outline-secondary py-1 px-2" asp-controller="Catalog" asp-action="PrintLabels" asp-route-productId="@Model.Id" asp-route-variantId="@variant.Id">@Localizer["Catalog_Labels_Button"]</a>
                                     <a class="btn btn-sm btn-outline-primary py-1 px-2" asp-controller="Catalog" asp-action="VariantUnits" asp-route-productId="@Model.Id" asp-route-variantId="@variant.Id">@Localizer["Catalog_Units_Button"]</a>
                                     <a class="btn btn-sm btn-outline-secondary py-1 px-2" asp-controller="Catalog" asp-action="EditVariant" asp-route-productId="@Model.Id" asp-route-variantId="@variant.Id">@Localizer["Common_Edit"]</a>
                                     <form asp-controller="Catalog" asp-action="@(variant.IsActive ? "DeactivateVariant" : "ActivateVariant")" asp-route-productId="@Model.Id" asp-route-variantId="@variant.Id" method="post" class="d-inline">

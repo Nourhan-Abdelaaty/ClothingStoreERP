@@ -1,0 +1,365 @@
+@model ClothingStoreERP.Web.Models.PrintBarcodeLabelsViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = $"{Localizer["Catalog_Labels_Title"]} - {Model.ProductName}";
+}
+
+<style>
+    .labels-sheet {
+        display: grid;
+        gap: 10px;
+        justify-content: start;
+        align-items: start;
+    }
+
+    .labels-sheet.size-38x25 {
+        grid-template-columns: repeat(auto-fill, 38mm);
+    }
+
+    .labels-sheet.size-50x25 {
+        grid-template-columns: repeat(auto-fill, 50mm);
+    }
+
+    .labels-sheet.size-58x40 {
+        grid-template-columns: repeat(auto-fill, 58mm);
+    }
+
+    .labels-sheet.size-a4 {
+        grid-template-columns: repeat(auto-fill, 48mm);
+    }
+
+    .barcode-label-card {
+        box-sizing: border-box;
+        background: #fff;
+        color: #000;
+        border: 1px dashed #adb5bd;
+        border-radius: 3px;
+        padding: 1.8mm 2.2mm;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        text-align: center;
+        overflow: hidden;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        direction: ltr;
+    }
+
+    .size-38x25 .barcode-label-card {
+        width: 38mm;
+        height: 25mm;
+        font-size: 6.5pt;
+        padding: 1.2mm 1.5mm;
+    }
+
+    .size-50x25 .barcode-label-card {
+        width: 50mm;
+        height: 25mm;
+        font-size: 7.5pt;
+    }
+
+    .size-58x40 .barcode-label-card {
+        width: 58mm;
+        height: 40mm;
+        font-size: 9pt;
+        padding: 2.5mm 3mm;
+    }
+
+    .size-a4 .barcode-label-card {
+        width: 48mm;
+        height: 28mm;
+        font-size: 7.5pt;
+    }
+
+    .lbl-store {
+        font-weight: 700;
+        font-size: 0.9em;
+        line-height: 1.1;
+        max-width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .lbl-product {
+        font-weight: 600;
+        line-height: 1.15;
+        max-width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .lbl-attrs {
+        font-size: 0.85em;
+        color: #222;
+        line-height: 1.1;
+        max-width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .lbl-barcode {
+        width: 100%;
+        flex: 1 1 auto;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin: 0.5mm 0;
+    }
+
+    .barcode-svg {
+        width: 100%;
+        height: 100%;
+        max-height: 14mm;
+    }
+
+    .size-58x40 .barcode-svg {
+        max-height: 22mm;
+    }
+
+    .lbl-footer {
+        width: 100%;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 2mm;
+        font-size: 0.9em;
+        line-height: 1.1;
+    }
+
+    .lbl-sku {
+        font-family: monospace;
+        font-size: 0.85em;
+        white-space: nowrap;
+    }
+
+    .lbl-price {
+        font-weight: 800;
+        margin-left: auto;
+        white-space: nowrap;
+    }
+
+    @@media print {
+        body * {
+            visibility: hidden;
+        }
+
+        #labels-preview-wrapper,
+        #labels-preview-wrapper * {
+            visibility: visible;
+        }
+
+        #labels-preview-wrapper {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            border: 0 !important;
+            box-shadow: none !important;
+            background: #fff !important;
+        }
+
+        .no-print {
+            display: none !important;
+        }
+
+        .barcode-label-card {
+            border: none;
+            border-radius: 0;
+        }
+
+        .labels-sheet.size-38x25,
+        .labels-sheet.size-50x25,
+        .labels-sheet.size-58x40 {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        .labels-sheet.size-38x25 .barcode-label-card,
+        .labels-sheet.size-50x25 .barcode-label-card,
+        .labels-sheet.size-58x40 .barcode-label-card {
+            page-break-after: always;
+            break-after: page;
+        }
+
+        .labels-sheet.size-a4 {
+            gap: 2mm;
+            justify-content: center;
+        }
+
+        .labels-sheet.size-a4 .barcode-label-card {
+            border: 0.2mm solid #ccc;
+        }
+    }
+</style>
+
+<div id="barcode-labels-app" data-currency="@Localizer["Common_CurrencyEGP"]">
+    <header class="erp-page-header no-print">
+        <nav aria-label="breadcrumb">
+            <ol class="erp-breadcrumb">
+                <li class="erp-breadcrumb-item">
+                    <a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a>
+                </li>
+                <li class="erp-breadcrumb-item">
+                    <a asp-controller="Catalog" asp-action="Index">@Localizer["Catalog_ProductsTitle"]</a>
+                </li>
+                <li class="erp-breadcrumb-item">
+                    <a asp-controller="Catalog" asp-action="Details" asp-route-id="@Model.ProductId">@Model.ProductName</a>
+                </li>
+                <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Catalog_Labels_Title"]</li>
+            </ol>
+        </nav>
+        <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+            <div>
+                <h1 class="erp-page-title">@Localizer["Catalog_Labels_Title"]</h1>
+                <p class="erp-page-subtitle">@Localizer["Catalog_Labels_Subtitle"]</p>
+            </div>
+            <div class="erp-page-actions">
+                <a class="btn btn-outline-secondary" asp-controller="Catalog" asp-action="Details" asp-route-id="@Model.ProductId">
+                    @Localizer["Catalog_Units_BackToProduct"]
+                </a>
+                <button type="button" id="print-labels-btn" class="btn btn-primary erp-btn-icon">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                        <path d="M6 9V2h12v7" />
+                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                        <rect x="6" y="14" width="12" height="8" />
+                    </svg>
+                    <span>@Localizer["Catalog_Labels_Print"]</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="row g-4 no-print mb-4">
+        <div class="col-lg-4">
+            <section class="erp-panel h-100">
+                <div class="erp-panel-header">
+                    <h2 class="erp-panel-title">@Localizer["Catalog_Labels_Settings"]</h2>
+                </div>
+                <div class="erp-panel-body d-flex flex-column gap-3">
+                    <div>
+                        <label for="label-size-select" class="form-label">@Localizer["Catalog_Labels_LabelSize"]</label>
+                        <select id="label-size-select" class="form-select">
+                            <option value="38x25">@Localizer["Catalog_Labels_Size38x25"]</option>
+                            <option value="50x25" selected>@Localizer["Catalog_Labels_Size50x25"]</option>
+                            <option value="58x40">@Localizer["Catalog_Labels_Size58x40"]</option>
+                            <option value="a4">@Localizer["Catalog_Labels_SizeA4"]</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="label-store-name" class="form-label">@Localizer["Catalog_Labels_StoreName"]</label>
+                        <input id="label-store-name" type="text" class="form-control" maxlength="60" />
+                    </div>
+                    <div class="d-flex flex-column gap-2 pt-1">
+                        <div class="form-check">
+                            <input id="toggle-product-name" class="form-check-input" type="checkbox" checked />
+                            <label for="toggle-product-name" class="form-check-label">@Localizer["Catalog_Labels_ShowProductName"]</label>
+                        </div>
+                        <div class="form-check">
+                            <input id="toggle-attributes" class="form-check-input" type="checkbox" checked />
+                            <label for="toggle-attributes" class="form-check-label">@Localizer["Catalog_Labels_ShowAttributes"]</label>
+                        </div>
+                        <div class="form-check">
+                            <input id="toggle-price" class="form-check-input" type="checkbox" checked />
+                            <label for="toggle-price" class="form-check-label">@Localizer["Catalog_Labels_ShowPrice"]</label>
+                        </div>
+                        <div class="form-check">
+                            <input id="toggle-sku" class="form-check-input" type="checkbox" checked />
+                            <label for="toggle-sku" class="form-check-label">@Localizer["Catalog_Labels_ShowSku"]</label>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="col-lg-8">
+            <section class="erp-panel h-100">
+                <div class="erp-panel-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <h2 class="erp-panel-title">@Localizer["Catalog_Labels_Items"]</h2>
+                    <div class="d-flex align-items-center gap-2">
+                        <input id="bulk-copies-input" type="number" class="form-control form-control-sm" style="width: 80px;" min="0" max="500" value="1" dir="ltr" />
+                        <button type="button" id="bulk-copies-btn" class="btn btn-sm btn-outline-secondary">@Localizer["Catalog_Labels_SetAllCopies"]</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table erp-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>@Localizer["Catalog_Labels_CodeCol"]</th>
+                                <th>@Localizer["Catalog_Labels_ShowAttributes"]</th>
+                                <th>@Localizer["Catalog_SellingPrice"]</th>
+                                <th style="width: 120px;">@Localizer["Catalog_Labels_Copies"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var item in Model.Items)
+                            {
+                                <tr>
+                                    <td>
+                                        <span class="erp-code d-block" dir="ltr">@item.CodeToEncode</span>
+                                        @if (!item.UsesBarcode)
+                                        {
+                                            <span class="badge text-bg-light border small">@Localizer["Catalog_Labels_UsesSkuFallback"]</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="small text-muted" dir="ltr">@item.Sku</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @{
+                                            var attrs = string.Join(" · ", new[] { item.Size, item.Color, item.UnitName }.Where(s => !string.IsNullOrWhiteSpace(s)));
+                                        }
+                                        @(string.IsNullOrWhiteSpace(attrs) ? "-" : attrs)
+                                    </td>
+                                    <td dir="ltr">@item.SellingPrice.ToString("0.00") @Localizer["Common_CurrencyEGP"]</td>
+                                    <td>
+                                        <input type="number"
+                                               class="form-control form-control-sm"
+                                               min="0"
+                                               max="500"
+                                               value="@item.Copies"
+                                               dir="ltr"
+                                               data-label-copies
+                                               data-product-name="@item.ProductName"
+                                               data-sku="@item.Sku"
+                                               data-code="@item.CodeToEncode"
+                                               data-size="@item.Size"
+                                               data-color="@item.Color"
+                                               data-unit="@item.UnitName"
+                                               data-price="@item.SellingPrice.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)" />
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <section class="erp-panel" id="labels-preview-wrapper">
+        <div class="erp-panel-header no-print d-flex justify-content-between align-items-center">
+            <h2 class="erp-panel-title">@Localizer["Catalog_Labels_Preview"]</h2>
+            <span class="badge rounded-pill text-bg-secondary">
+                @Localizer["Catalog_Labels_TotalLabels"]: <span id="labels-total-count">0</span>
+            </span>
+        </div>
+        <div class="erp-panel-body">
+            <div id="labels-empty-preview" class="text-muted text-center py-4 no-print d-none">
+                @Localizer["Catalog_Labels_EmptyPreview"]
+            </div>
+            <div id="labels-preview" class="labels-sheet size-50x25"></div>
+        </div>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/barcode-labels.js" asp-append-version="true"></script>
+}

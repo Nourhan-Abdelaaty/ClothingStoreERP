@@ -6504,4 +6504,247 @@
   <data name="Catalog_VariantInactiveByProductHint" xml:space="preserve">
     <value>This variant is active, but it cannot be sold because its parent product is inactive.</value>
   </data>
+  <data name="Catalog_Units_CannotDeactivateInUse" xml:space="preserve">
+    <value>Cannot deactivate a unit of measure that is already assigned to products or used in transactions.</value>
+  </data>
+  <data name="Catalog_Units_CannotDisableFractionsInUse" xml:space="preserve">
+    <value>Cannot disable fractional quantities for a unit that already has fractional transactions.</value>
+  </data>
+  <data name="Catalog_Labels_Title" xml:space="preserve">
+    <value>Print Barcode Labels</value>
+  </data>
+  <data name="Catalog_Labels_Button" xml:space="preserve">
+    <value>Labels</value>
+  </data>
+  <data name="Catalog_Labels_Subtitle" xml:space="preserve">
+    <value>Configure label size, copies, and fields, then print directly to a thermal or A4 printer.</value>
+  </data>
+  <data name="Catalog_Labels_Settings" xml:space="preserve">
+    <value>Label Settings</value>
+  </data>
+  <data name="Catalog_Labels_StoreName" xml:space="preserve">
+    <value>Store Name (Optional)</value>
+  </data>
+  <data name="Catalog_Labels_LabelSize" xml:space="preserve">
+    <value>Label Size</value>
+  </data>
+  <data name="Catalog_Labels_Size38x25" xml:space="preserve">
+    <value>38 x 25 mm (Small Thermal)</value>
+  </data>
+  <data name="Catalog_Labels_Size50x25" xml:space="preserve">
+    <value>50 x 25 mm (Standard Thermal)</value>
+  </data>
+  <data name="Catalog_Labels_Size58x40" xml:space="preserve">
+    <value>58 x 40 mm (Large Thermal)</value>
+  </data>
+  <data name="Catalog_Labels_SizeA4" xml:space="preserve">
+    <value>A4 Sheet Grid</value>
+  </data>
+  <data name="Catalog_Labels_ShowProductName" xml:space="preserve">
+    <value>Product Name</value>
+  </data>
+  <data name="Catalog_Labels_ShowAttributes" xml:space="preserve">
+    <value>Size / Color / Unit</value>
+  </data>
+  <data name="Catalog_Labels_ShowPrice" xml:space="preserve">
+    <value>Selling Price</value>
+  </data>
+  <data name="Catalog_Labels_ShowSku" xml:space="preserve">
+    <value>SKU</value>
+  </data>
+  <data name="Catalog_Labels_Items" xml:space="preserve">
+    <value>Variants &amp; Copies</value>
+  </data>
+  <data name="Catalog_Labels_CodeCol" xml:space="preserve">
+    <value>Barcode / SKU</value>
+  </data>
+  <data name="Catalog_Labels_Copies" xml:space="preserve">
+    <value>Copies</value>
+  </data>
+  <data name="Catalog_Labels_SetAllCopies" xml:space="preserve">
+    <value>Apply to all</value>
+  </data>
+  <data name="Catalog_Labels_Print" xml:space="preserve">
+    <value>Print Labels</value>
+  </data>
+  <data name="Catalog_Labels_Preview" xml:space="preserve">
+    <value>Print Preview</value>
+  </data>
+  <data name="Catalog_Labels_TotalLabels" xml:space="preserve">
+    <value>Total labels</value>
+  </data>
+  <data name="Catalog_Labels_EmptyPreview" xml:space="preserve">
+    <value>Set copies greater than 0 for at least one variant to preview labels.</value>
+  </data>
+  <data name="Catalog_Labels_UsesSkuFallback" xml:space="preserve">
+    <value>SKU fallback</value>
+  </data>
+  <data name="Catalog_Import_Button" xml:space="preserve">
+    <value>Import Excel</value>
+  </data>
+  <data name="Catalog_Import_Title" xml:space="preserve">
+    <value>Import Products from Excel</value>
+  </data>
+  <data name="Catalog_Import_Subtitle" xml:space="preserve">
+    <value>Upload an Excel (.xlsx) or CSV file to create products and variants in bulk, then review the import results report.</value>
+  </data>
+  <data name="Catalog_Import_DownloadTemplate" xml:space="preserve">
+    <value>Download Excel Template</value>
+  </data>
+  <data name="Catalog_Import_UploadHeader" xml:space="preserve">
+    <value>Upload File</value>
+  </data>
+  <data name="Catalog_Import_FileLabel" xml:space="preserve">
+    <value>Excel (.xlsx) or CSV file</value>
+  </data>
+  <data name="Catalog_Import_FileRequired" xml:space="preserve">
+    <value>Please select an Excel (.xlsx) or CSV file to upload.</value>
+  </data>
+  <data name="Catalog_Import_Start" xml:space="preserve">
+    <value>Import Products</value>
+  </data>
+  <data name="Catalog_Import_GuideTitle" xml:space="preserve">
+    <value>File Instructions</value>
+  </data>
+  <data name="Catalog_Import_Guide1" xml:space="preserve">
+    <value>Download the template first — it includes a Reference sheet with your existing Categories (full paths), Brands, and active Units.</value>
+  </data>
+  <data name="Catalog_Import_Guide2" xml:space="preserve">
+    <value>Rows with the same Product Name, Category, and Brand are grouped into one product with multiple variants.</value>
+  </data>
+  <data name="Catalog_Import_Guide3" xml:space="preserve">
+    <value>SKUs are generated automatically by the system; no SKU column is needed.</value>
+  </data>
+  <data name="Catalog_Import_Guide4" xml:space="preserve">
+    <value>Valid products are imported even if other rows fail. Every failed row is listed with its exact reason below.</value>
+  </data>
+  <data name="Catalog_Import_InvalidFileType" xml:space="preserve">
+    <value>Unsupported file type. Please upload an .xlsx or .csv file.</value>
+  </data>
+  <data name="Catalog_Import_InvalidFile" xml:space="preserve">
+    <value>The uploaded file could not be read. Please verify it is a valid Excel (.xlsx) or CSV file.</value>
+  </data>
+  <data name="Catalog_Import_EmptyFile" xml:space="preserve">
+    <value>The uploaded file contains no product rows.</value>
+  </data>
+  <data name="Catalog_Import_InvalidHeaders" xml:space="preserve">
+    <value>Required columns were not found. Please use the provided Excel template.</value>
+  </data>
+  <data name="Catalog_Import_TooManyRows" xml:space="preserve">
+    <value>The file exceeds the maximum limit of 5,000 rows per import.</value>
+  </data>
+  <data name="Catalog_Import_ReportTitle" xml:space="preserve">
+    <value>Import Results Report</value>
+  </data>
+  <data name="Catalog_Import_StatTotal" xml:space="preserve">
+    <value>Total Rows</value>
+  </data>
+  <data name="Catalog_Import_StatSucceeded" xml:space="preserve">
+    <value>Imported Rows</value>
+  </data>
+  <data name="Catalog_Import_StatFailed" xml:space="preserve">
+    <value>Failed Rows</value>
+  </data>
+  <data name="Catalog_Import_StatProducts" xml:space="preserve">
+    <value>Created Products</value>
+  </data>
+  <data name="Catalog_Import_FilterAll" xml:space="preserve">
+    <value>All</value>
+  </data>
+  <data name="Catalog_Import_FilterSucceeded" xml:space="preserve">
+    <value>Succeeded</value>
+  </data>
+  <data name="Catalog_Import_FilterFailed" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Catalog_Import_ExportFailed" xml:space="preserve">
+    <value>Export Failed Rows (CSV)</value>
+  </data>
+  <data name="Catalog_Import_RowCol" xml:space="preserve">
+    <value>Row #</value>
+  </data>
+  <data name="Catalog_Import_ResultCol" xml:space="preserve">
+    <value>Result / Failure Reason</value>
+  </data>
+  <data name="Catalog_Import_SuccessBadge" xml:space="preserve">
+    <value>Imported</value>
+  </data>
+  <data name="Catalog_Import_FailedBadge" xml:space="preserve">
+    <value>Failed</value>
+  </data>
+  <data name="Catalog_Import_ViewProduct" xml:space="preserve">
+    <value>View</value>
+  </data>
+  <data name="Catalog_Import_Err_LoadLookupsFailed" xml:space="preserve">
+    <value>Failed to load categories, brands, or units from the database.</value>
+  </data>
+  <data name="Catalog_Import_Err_ProductNameRequired" xml:space="preserve">
+    <value>Product name is required.</value>
+  </data>
+  <data name="Catalog_Import_Err_ProductNameTooLong" xml:space="preserve">
+    <value>Product name cannot exceed 200 characters.</value>
+  </data>
+  <data name="Catalog_Import_Err_CategoryRequired" xml:space="preserve">
+    <value>Category is required.</value>
+  </data>
+  <data name="Catalog_Import_Err_CategoryNotFound" xml:space="preserve">
+    <value>Category "{0}" was not found.</value>
+  </data>
+  <data name="Catalog_Import_Err_CategoryAmbiguous" xml:space="preserve">
+    <value>Category name "{0}" exists under multiple parents. Please enter the full path (e.g. Parent / Child).</value>
+  </data>
+  <data name="Catalog_Import_Err_BrandNotFound" xml:space="preserve">
+    <value>Brand "{0}" was not found.</value>
+  </data>
+  <data name="Catalog_Import_Err_BaseUnitRequired" xml:space="preserve">
+    <value>Base unit is required.</value>
+  </data>
+  <data name="Catalog_Import_Err_BaseUnitNotFound" xml:space="preserve">
+    <value>Unit "{0}" was not found.</value>
+  </data>
+  <data name="Catalog_Import_Err_BaseUnitInactive" xml:space="preserve">
+    <value>Unit "{0}" is inactive.</value>
+  </data>
+  <data name="Catalog_Import_Err_SellingPriceRequired" xml:space="preserve">
+    <value>Selling price is required.</value>
+  </data>
+  <data name="Catalog_Import_Err_SellingPriceInvalid" xml:space="preserve">
+    <value>Selling price is not a valid number.</value>
+  </data>
+  <data name="Catalog_Import_Err_SellingPriceNegative" xml:space="preserve">
+    <value>Selling price cannot be negative.</value>
+  </data>
+  <data name="Catalog_Import_Err_SellingPricePrecision" xml:space="preserve">
+    <value>Selling price supports at most 2 decimal places.</value>
+  </data>
+  <data name="Catalog_Import_Err_PurchasePriceInvalid" xml:space="preserve">
+    <value>Default purchase price is not a valid number.</value>
+  </data>
+  <data name="Catalog_Import_Err_PurchasePriceNegative" xml:space="preserve">
+    <value>Default purchase price cannot be negative.</value>
+  </data>
+  <data name="Catalog_Import_Err_PurchasePricePrecision" xml:space="preserve">
+    <value>Default purchase price supports at most 2 decimal places.</value>
+  </data>
+  <data name="Catalog_Import_Err_BarcodeTooLong" xml:space="preserve">
+    <value>Barcode cannot exceed 200 characters.</value>
+  </data>
+  <data name="Catalog_Import_Err_DuplicateBarcodeInFile" xml:space="preserve">
+    <value>Duplicate barcode in file (already used on row {0}).</value>
+  </data>
+  <data name="Catalog_Import_Err_SizeTooLong" xml:space="preserve">
+    <value>Size cannot exceed 100 characters.</value>
+  </data>
+  <data name="Catalog_Import_Err_ColorTooLong" xml:space="preserve">
+    <value>Color cannot exceed 100 characters.</value>
+  </data>
+  <data name="Catalog_Import_Err_BarcodeConflict" xml:space="preserve">
+    <value>Barcode is already assigned to another variant or unit in the catalog.</value>
+  </data>
+  <data name="Catalog_Import_Err_SkuConflict" xml:space="preserve">
+    <value>Generated SKU conflicted with an existing SKU. Please retry.</value>
+  </data>
+  <data name="Catalog_Import_Err_PersistenceFailed" xml:space="preserve">
+    <value>Failed to save this product due to a database error.</value>
+  </data>
 </root>

@@ -11,7 +11,7 @@
 - Execute one task at a time, in dependency order. Do not start a dependent task until its prerequisite acceptance criteria are met.
 - The approved CAT-001 specification and plan are authoritative. Do not infer business policy from implementation convenience.
 - Open Business Decisions remain open unless the Product Owner approves a decision. For any behavior this delivery depends on, record the decision through the specification review process before implementing it. Otherwise, explicitly defer the behavior and do not implement an unapproved default.
-- Preserve the approved invariants: Product creation includes its initial Variant in the same business creation flow; no standalone Product may be persisted; exactly one required Category and zero-or-one Brand per Product; required nonblank Category and Brand Names; catalog-wide unique Category Names and all-Brand unique Brand Names in separate scopes with trimmed, case-insensitive comparison; every Variant has exactly one non-negative two-decimal Selling Price; every Variant has a catalog-wide unique SKU with the approved comparison/non-reuse rules; identical Size/Color combinations are allowed; and each Variant has zero or one globally unique Barcode that may be replaced or removed.
+- Preserve the approved invariants: Product creation includes its initial Variant in the same business creation flow; no standalone Product may be persisted; exactly one required Category and zero-or-one Brand per Product; required nonblank Category and Brand Names; per-parent unique Category Names (among non-deleted categories) and all-Brand unique Brand Names in separate scopes with trimmed, case-insensitive comparison; every Variant has exactly one non-negative two-decimal Selling Price; every Variant has a catalog-wide unique SKU with the approved comparison/non-reuse rules; identical Size/Color combinations are allowed; and each Variant has zero or one globally unique Barcode that may be replaced or removed.
 - Implement independent Product/Variant statuses, deactivation and record retention, Admin-only catalog management, no approval workflow, and default-active search with `Include Inactive` and approved matching rules.
 - Do not add a Generic Repository, generic `IUnitOfWork`, speculative abstraction, project, package, provider, or Multi-Tenant infrastructure.
 - Do not add inventory, stock movements, purchasing, POS/sales, transaction-history, inventory valuation, accounting-cost, or serial-number tracking behavior.
@@ -36,7 +36,7 @@
 - A concise scope record confirms OBD-1 through OBD-12 and identifies only the genuinely deferred Category hierarchy lifecycle, Brand rename/deactivation lifecycle, Barcode-format/Selling-Price-rounding details.
 - No open detail is silently converted into a business rule or technical default.
 - Deferred behavior is excluded from subsequent implementation tasks.
-- The fixed-field scope, minimum-one-Variant, required Category, zero-or-one Brand, required nonblank Category/Brand Names, separate catalog-wide Category/Brand Name uniqueness, catalog-wide SKU/non-reuse, globally unique optional Barcode, two-decimal non-negative price, independent statuses, hard-deletion prohibition, and approved search/role rules remain unchanged.
+- The fixed-field scope, minimum-one-Variant, required Category, zero-or-one Brand, required nonblank Category/Brand Names, separate per-parent Category and catalog-wide Brand Name uniqueness, catalog-wide SKU/non-reuse, globally unique optional Barcode, two-decimal non-negative price, independent statuses, hard-deletion prohibition, and approved search/role rules remain unchanged.
 
 **Depends on:** Approved CAT-001 specification
 
@@ -51,7 +51,7 @@
 - Add all four Domain entities: Product, ProductVariant, Category, and Brand, with their approved fields and relationships.
 - Represent Category's approved Parent/Child relationship and require exactly one Category association per Product. Give Category a required Name that rejects null, empty, and whitespace-only values and uses trimmed, case-insensitive comparison only for its resolved Name comparison key; do not assume hierarchy depth, moving, or lifecycle behavior.
 - Represent Brand as a distinct entity; support zero or one Brand per Product and one Brand associated with multiple Products. Give Brand a required Name that rejects null, empty, and whitespace-only values and uses trimmed, case-insensitive comparison only for its resolved Name comparison key; do not assume Brand rename or deactivation policy.
-- Keep catalog-wide Category and Brand Name uniqueness in Application/Infrastructure; Domain may enforce only local invariants and must not claim global uniqueness.
+- Keep per-parent Category and catalog-wide Brand Name uniqueness in Application/Infrastructure; Domain may enforce only local invariants and must not claim global uniqueness.
 - Add the fixed Product fields Name/Description and fixed ProductVariant fields SKU, Selling Price, optional Barcode, Size, and Color.
 - Make Product creation include at least one initial Variant in the same domain/business creation flow; do not allow a standalone Product catalog record.
 - Require exactly one non-negative Selling Price with two-decimal-place support when any Variant is created. Do not define an unpriced or draft Variant lifecycle.
@@ -69,7 +69,7 @@
 - Domain does not enforce catalog-wide SKU uniqueness across Products and Variants. Application performs that validation, and Infrastructure/database enforces the approved catalog-wide constraint using the OBD-6 comparison policy in the corresponding tasks.
 - Tests demonstrate that two Variants with identical Size/Color values are allowed when each has its own unique SKU.
 - Tests demonstrate fixed optional Size/Color fields; a distinct Category entity with the approved Parent/Child relationship and required nonblank, trimmed Name validation; exactly one Category association per Product; a distinct Brand entity with a required nonblank, trimmed Name, zero-or-one Brand per Product and one Brand associated with multiple Products; independent statuses; deactivation/retention; and optional Barcode cardinality.
-- Domain tests do not enforce catalog-wide Category or Brand Name uniqueness. Category/Brand relationship tests do not assert unresolved hierarchy depth, moving or lifecycle rules, or Brand rename/deactivation policy. No tests assert deferred Barcode format/reuse or additional price rounding. Generated SKU tests use only the approved `SKU-{GUID}` format and do not invent another format or sequence. Domain has no EF Core or Infrastructure dependency.
+- Domain tests do not enforce per-parent Category or catalog-wide Brand Name uniqueness. Category/Brand relationship tests do not assert unresolved hierarchy depth or deactivation lifecycle rules, or Brand rename/deactivation policy. Moving/reparenting a category after creation is not supported. No tests assert deferred Barcode format/reuse or additional price rounding. Generated SKU tests use only the approved `SKU-{GUID}` format and do not invent another format or sequence. Domain has no EF Core or Infrastructure dependency.
 
 **Depends on:** Task 1
 
@@ -82,7 +82,7 @@
 ### Work
 
 - Add focused application operations and input/output contracts for Product creation with one or more initial Variants in one business operation, fixed Product/Variant viewing and maintenance, approved Category (create, list, Name edit) and Brand (create, list) operations, independent activation/deactivation, and catalog queries.
-- Validate required fixed fields, exactly-one Category, zero-or-one Brand, required nonblank Category and Brand Names, catalog-wide Category Name and Brand Name uniqueness in separate scopes, exactly one non-negative two-decimal Selling Price, catalog-wide unique SKU and globally unique Barcode, and independent statuses.
+- Validate required fixed fields, exactly-one Category, zero-or-one Brand, required nonblank Category and Brand Names, per-parent Category Name and catalog-wide Brand Name uniqueness in separate scopes, exactly one non-negative two-decimal Selling Price, catalog-wide unique SKU and globally unique Barcode, and independent statuses.
 - Implement approved search: active records by default, `Include Inactive`, partial Name/Description/Size/Color matching, exact SKU (trimmed leading/trailing whitespace)/Barcode matching, selected Category/Brand filtering, and explicit store failure representation.
 - Do not add dynamic attributes or custom-field behavior.
 - Coordinate Product and initial Variant writes as one use case with Infrastructure so a failure cannot report success or leave a persisted standalone Product, while preserving store conflict, validation, not-found, failure, and cancellation outcomes.
@@ -113,7 +113,7 @@
 ### Work
 
 - Extend the existing `ApplicationDbContext` and Infrastructure-owned EF Core configurations for the approved catalog Domain model.
-- Map constraints supported by approved decisions: catalog-wide case-insensitive SKU uniqueness with leading/trailing whitespace trimming; catalog-wide case-insensitive Category Name uniqueness and separate all-Brand case-insensitive Brand Name uniqueness, both with leading/trailing whitespace trimming and no internal whitespace normalization; no Size/Color-combination uniqueness; zero-or-one globally unique Barcode per Variant; and non-negative two-decimal Selling Price support.
+- Map constraints supported by approved decisions: catalog-wide case-insensitive SKU uniqueness with leading/trailing whitespace trimming; per-parent case-insensitive Category Name uniqueness (among non-deleted categories) and separate all-Brand case-insensitive Brand Name uniqueness, both with leading/trailing whitespace trimming and no internal whitespace normalization; no Size/Color-combination uniqueness; zero-or-one globally unique Barcode per Variant; and non-negative two-decimal Selling Price support.
 - Implement the approved `SKU-{GUID}` automatic SKU format and keep internal SKU whitespace unspecified. Store application-computed invariant comparison keys (`NormalizedName`, `NormalizedSku`) on `Categories`, `Brands`, and `ProductVariants` with `Latin1_General_100_BIN2` collation so SQL Server uniqueness constraints and lookup queries match Domain/Application `Trim().ToUpperInvariant()` comparison instead of relying on T-SQL `UPPER(LTRIM(RTRIM(...)))` or the database default collation. Keep Barcode format/normalization/case/reuse and additional price rounding/precision deferred (OBD-7 remains deferred; `IX_ProductVariants_Barcode` and Barcode equality queries currently inherit the SQL Server database collation as a temporary unresolved behavior).
 - Persist Product and its initial Variant(s) atomically using the existing context and an explicit transaction when required by the multi-step operation, and clear `ChangeTracker` on cancellation or persistence failure. Preserve Identity behavior and migration history.
 - Register any justified feature-specific persistence services through the existing Infrastructure DI extension; do not add a Generic Repository or generic Unit of Work.
@@ -123,7 +123,7 @@
 ### Acceptance
 
 - EF model/configuration reflects only approved catalog rules and preserves the existing Identity model and migration baseline.
-- Tests or reviewed model evidence confirm case-insensitive catalog-wide SKU uniqueness, separate case-insensitive catalog-wide Category and Brand Name uniqueness with trimmed leading/trailing whitespace, no Size/Color-combination uniqueness, globally unique zero-or-one Barcodes, non-negative two-decimal Selling Prices, and no hard-deletion mapping.
+- Tests or reviewed model evidence confirm case-insensitive catalog-wide SKU uniqueness, separate case-insensitive per-parent Category and catalog-wide Brand Name uniqueness with trimmed leading/trailing whitespace, no Size/Color-combination uniqueness, globally unique zero-or-one Barcodes, non-negative two-decimal Selling Prices, and no hard-deletion mapping.
 - Atomic Product/initial-Variant persistence is verified; SQL Server-dependent behavior is verified only against an explicitly approved isolated test target.
 - Any migration is additive, reviewed with its designer and model snapshot, and kept unapplied unless exact database target and application action are separately approved.
 - No automatic migration, `EnsureCreated`, Seed, or database-mutating test-host startup is introduced.
@@ -142,7 +142,7 @@
 ### Work
 
 - Add MVC controllers, dedicated view models, and views for Product creation with its initial Variant in the same business flow; fixed Product/Variant fields; Category and approved Brand management; Selling Price entry; optional Barcode entry/replacement/removal; independent activation/deactivation; and Product/Variant search.
-- Delegate business behavior and validation to Application. Restrict catalog management to Admin users; require no catalog-change approval workflow; and do not add detailed catalog audit history.
+- Delegate business behavior and validation to Application. Restrict catalog management to Admin users and require no catalog-change approval workflow.
 - Display Product-to-Variant relationships, SKU, fixed Size/Color fields, current Selling Price, and status.
 - Implement active-by-default search, `Include Inactive`, partial Name/Description/Size/Color matching, exact SKU/Barcode matching, and selected Category/Brand filtering.
 - Do not implement dynamic attributes or Attribute Management.

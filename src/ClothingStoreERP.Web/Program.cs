@@ -73,6 +73,8 @@ builder.Services.Configure<RequestLocalizationOptions>(options =>
 builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationPolicyProvider, ScreenPermissionPolicyProvider>();
 builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, ScreenPermissionAuthorizationHandler>();
 builder.Services.AddSingleton<ClothingStoreERP.Web.Services.IProductImageStorage, ClothingStoreERP.Web.Services.ProductImageStorage>();
+builder.Services.AddSingleton<ClothingStoreERP.Web.Services.IProductExcelService, ClothingStoreERP.Web.Services.ProductExcelService>();
+builder.Services.AddScoped<ClothingStoreERP.Application.Catalog.IProductImportUseCase, ClothingStoreERP.Application.Catalog.ProductImportUseCase>();
 builder.Services.AddAuthorization(options =>
 {
     options.AddPolicy("AdminOnly", policy =>

@@ -9,7 +9,10 @@
         <h1 class="h3 mb-0">@Localizer["Catalog_VariantUnits_Title"]</h1>
         <div class="text-muted">@Model.ProductName — SKU: <strong>@Model.Sku</strong> (@Localizer["Catalog_VariantUnits_BasePrice"]: @Model.BaseSellingPrice.ToString("0.00"))</div>
     </div>
-    <a asp-action="Details" asp-route-id="@Model.ProductId" class="btn btn-outline-secondary">@Localizer["Catalog_Units_BackToProduct"]</a>
+    <div class="d-flex gap-2">
+        <a asp-action="PrintLabels" asp-route-productId="@Model.ProductId" asp-route-variantId="@Model.ProductVariantId" class="btn btn-outline-primary">@Localizer["Catalog_Labels_Button"]</a>
+        <a asp-action="Details" asp-route-id="@Model.ProductId" class="btn btn-outline-secondary">@Localizer["Catalog_Units_BackToProduct"]</a>
+    </div>
 </div>
 
 @if (TempData["Success"] is string success)
@@ -52,7 +55,10 @@
             </div>
             <div class="col-md-3">
                 <label asp-for="NewBarcode" class="form-label">@Localizer["Catalog_VariantUnits_BarcodeOptional"]</label>
-                <input asp-for="NewBarcode" class="form-control" />
+                <div class="input-group">
+                    <input asp-for="NewBarcode" class="form-control" dir="ltr" />
+                    <button type="button" class="btn btn-outline-secondary" data-generate-barcode>@Localizer["Catalog_GenerateBarcode"]</button>
+                </div>
             </div>
             <div class="col-md-2">
                 <button type="submit" class="btn btn-primary w-100">@Localizer["Catalog_VariantUnits_Add"]</button>
@@ -119,6 +125,13 @@
                                 }
                             </td>
                             <td class="text-end text-nowrap">
+                                <a asp-action="PrintLabels"
+                                   asp-route-productId="@Model.ProductId"
+                                   asp-route-variantId="@Model.ProductVariantId"
+                                   asp-route-variantUnitId="@item.Id"
+                                   class="btn btn-sm btn-outline-secondary me-1">
+                                    @Localizer["Catalog_Labels_Button"]
+                                </a>
                                 <button type="button"
                                         class="btn btn-sm btn-outline-primary me-1"
                                         data-bs-toggle="modal"
@@ -187,7 +200,10 @@
                         </div>
                         <div class="col-12">
                             <label for="editBarcode" class="form-label">@Localizer["Catalog_VariantUnits_BarcodeOptional"]</label>
-                            <input type="text" maxlength="200" class="form-control" id="editBarcode" name="Barcode" dir="ltr" />
+                            <div class="input-group">
+                                <input type="text" maxlength="200" class="form-control" id="editBarcode" name="Barcode" dir="ltr" />
+                                <button type="button" class="btn btn-outline-secondary" data-generate-barcode>@Localizer["Catalog_GenerateBarcode"]</button>
+                            </div>
                         </div>
                         <div class="col-12 d-flex flex-wrap gap-4">
                             <div class="form-check">
@@ -251,6 +267,7 @@
 </div>
 
 @section Scripts {
+    <script src="~/js/catalog.js" asp-append-version="true"></script>
     <script>
         (function () {
             var basePrice = @Model.BaseSellingPrice.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture);

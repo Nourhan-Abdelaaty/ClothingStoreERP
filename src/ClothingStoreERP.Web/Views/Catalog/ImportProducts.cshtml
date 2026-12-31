@@ -1,0 +1,295 @@
+@model ClothingStoreERP.Web.Models.ImportProductsViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    ViewData["Title"] = Localizer["Catalog_Import_Title"];
+    var report = Model.Report;
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item">
+                <a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a>
+            </li>
+            <li class="erp-breadcrumb-item">
+                <a asp-controller="Catalog" asp-action="Index">@Localizer["Catalog_ProductsTitle"]</a>
+            </li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Catalog_Import_Title"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">@Localizer["Catalog_Import_Title"]</h1>
+            <p class="erp-page-subtitle">@Localizer["Catalog_Import_Subtitle"]</p>
+        </div>
+        <div class="erp-page-actions">
+            <a class="btn btn-outline-secondary erp-btn-icon" asp-controller="Catalog" asp-action="Index">
+                <span>@Localizer["Catalog_BackToProducts"]</span>
+            </a>
+            <a class="btn btn-outline-primary erp-btn-icon" asp-controller="Catalog" asp-action="DownloadImportTemplate">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>@Localizer["Catalog_Import_DownloadTemplate"]</span>
+            </a>
+        </div>
+    </div>
+</header>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <section class="erp-panel h-100">
+            <div class="erp-panel-header">
+                <h2 class="erp-panel-title">@Localizer["Catalog_Import_UploadHeader"]</h2>
+            </div>
+            <div class="erp-panel-body">
+                <form asp-action="ImportProducts" method="post" enctype="multipart/form-data" class="d-flex flex-column gap-3">
+                    <div>
+                        <label asp-for="ExcelFile" class="form-label">@Localizer["Catalog_Import_FileLabel"]</label>
+                        <input asp-for="ExcelFile" type="file" class="form-control" accept=".xlsx,.csv" required />
+                        <span asp-validation-for="ExcelFile" class="field-validation-error small d-block mt-1"></span>
+                    </div>
+                    <div>
+                        <button type="submit" class="btn btn-primary erp-btn-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                                <polyline points="17 8 12 3 7 8" />
+                                <line x1="12" y1="3" x2="12" y2="15" />
+                            </svg>
+                            <span>@Localizer["Catalog_Import_Start"]</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-lg-6">
+        <section class="erp-panel h-100">
+            <div class="erp-panel-header">
+                <h2 class="erp-panel-title">@Localizer["Catalog_Import_GuideTitle"]</h2>
+            </div>
+            <div class="erp-panel-body">
+                <ul class="mb-0 small d-flex flex-column gap-2 ps-3">
+                    <li>@Localizer["Catalog_Import_Guide1"]</li>
+                    <li>@Localizer["Catalog_Import_Guide2"]</li>
+                    <li>@Localizer["Catalog_Import_Guide3"]</li>
+                    <li>@Localizer["Catalog_Import_Guide4"]</li>
+                </ul>
+            </div>
+        </section>
+    </div>
+</div>
+
+@if (report is not null)
+{
+    <section class="mb-4" aria-labelledby="import-report-heading">
+        <div class="row g-3 mb-4">
+            <div class="col-6 col-md-3">
+                <div class="erp-panel p-3 h-100">
+                    <div class="small text-muted">@Localizer["Catalog_Import_StatTotal"]</div>
+                    <div class="fs-3 fw-bold">@report.TotalRows</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="erp-panel p-3 h-100 border-start border-4 border-success">
+                    <div class="small text-muted">@Localizer["Catalog_Import_StatSucceeded"]</div>
+                    <div class="fs-3 fw-bold text-success">@report.SucceededRows</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="erp-panel p-3 h-100 border-start border-4 border-danger">
+                    <div class="small text-muted">@Localizer["Catalog_Import_StatFailed"]</div>
+                    <div class="fs-3 fw-bold text-danger">@report.FailedRows</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-3">
+                <div class="erp-panel p-3 h-100 border-start border-4 border-primary">
+                    <div class="small text-muted">@Localizer["Catalog_Import_StatProducts"]</div>
+                    <div class="fs-3 fw-bold text-primary">@report.CreatedProductsCount</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="erp-panel">
+            <div class="erp-panel-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h2 id="import-report-heading" class="erp-panel-title">@Localizer["Catalog_Import_ReportTitle"]</h2>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <div class="btn-group btn-group-sm" role="group" aria-label="@Localizer["Catalog_Import_ReportTitle"]">
+                        <button type="button" class="btn btn-outline-secondary active" data-import-filter="all">
+                            @Localizer["Catalog_Import_FilterAll"] (@report.TotalRows)
+                        </button>
+                        <button type="button" class="btn btn-outline-success" data-import-filter="success">
+                            @Localizer["Catalog_Import_FilterSucceeded"] (@report.SucceededRows)
+                        </button>
+                        <button type="button" class="btn btn-outline-danger" data-import-filter="failed">
+                            @Localizer["Catalog_Import_FilterFailed"] (@report.FailedRows)
+                        </button>
+                    </div>
+                    @if (report.FailedRows > 0)
+                    {
+                        <button type="button" id="export-failed-rows-btn" class="btn btn-sm btn-outline-danger">
+                            @Localizer["Catalog_Import_ExportFailed"]
+                        </button>
+                    }
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table erp-table align-middle mb-0" id="import-report-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 80px;">@Localizer["Catalog_Import_RowCol"]</th>
+                            <th>@Localizer["Catalog_ProductName"]</th>
+                            <th>@Localizer["Catalog_Category"] / @Localizer["Catalog_Brand"]</th>
+                            <th>@Localizer["Catalog_Size"] / @Localizer["Catalog_Color"] / @Localizer["Catalog_Units_Button"]</th>
+                            <th>@Localizer["Catalog_SellingPrice"]</th>
+                            <th>@Localizer["Catalog_Barcode"]</th>
+                            <th>@Localizer["Catalog_Status"]</th>
+                            <th>@Localizer["Catalog_Import_ResultCol"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in report.Rows)
+                        {
+                            var statusKey = row.Succeeded ? "success" : "failed";
+                            var reasonsText = string.Join(" | ", row.FailureReasons);
+                            <tr data-row-status="@statusKey"
+                                data-csv-row="@row.RowNumber"
+                                data-csv-name="@row.ProductName"
+                                data-csv-category="@row.Category"
+                                data-csv-brand="@(row.Brand ?? "")"
+                                data-csv-unit="@row.BaseUnit"
+                                data-csv-price="@row.SellingPrice"
+                                data-csv-barcode="@(row.Barcode ?? "")"
+                                data-csv-size="@(row.Size ?? "")"
+                                data-csv-color="@(row.Color ?? "")"
+                                data-csv-reason="@reasonsText">
+                                <td class="fw-semibold" dir="ltr">#@row.RowNumber</td>
+                                <td class="fw-medium">@(string.IsNullOrWhiteSpace(row.ProductName) ? "-" : row.ProductName)</td>
+                                <td>
+                                    <span class="d-block small">@(string.IsNullOrWhiteSpace(row.Category) ? "-" : row.Category)</span>
+                                    @if (!string.IsNullOrWhiteSpace(row.Brand))
+                                    {
+                                        <span class="small text-muted">@row.Brand</span>
+                                    }
+                                </td>
+                                <td class="small">
+                                    @{
+                                        var attrs = string.Join(" · ", new[] { row.Size, row.Color, row.BaseUnit }.Where(s => !string.IsNullOrWhiteSpace(s)));
+                                    }
+                                    @(string.IsNullOrWhiteSpace(attrs) ? "-" : attrs)
+                                </td>
+                                <td dir="ltr">@(string.IsNullOrWhiteSpace(row.SellingPrice) ? "-" : row.SellingPrice)</td>
+                                <td dir="ltr" class="small">@(string.IsNullOrWhiteSpace(row.Barcode) ? "-" : row.Barcode)</td>
+                                <td>
+                                    @if (row.Succeeded)
+                                    {
+                                        <span class="erp-status-badge is-active">@Localizer["Catalog_Import_SuccessBadge"]</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="erp-status-badge is-inactive">@Localizer["Catalog_Import_FailedBadge"]</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (row.Succeeded)
+                                    {
+                                        <div class="d-flex flex-wrap align-items-center gap-2">
+                                            @if (!string.IsNullOrWhiteSpace(row.GeneratedSku))
+                                            {
+                                                <span class="erp-code" dir="ltr">@row.GeneratedSku</span>
+                                            }
+                                            @if (row.CreatedProductId.HasValue)
+                                            {
+                                                <a class="btn btn-sm btn-outline-primary py-0 px-2"
+                                                   asp-controller="Catalog"
+                                                   asp-action="Details"
+                                                   asp-route-id="@row.CreatedProductId.Value">
+                                                    @Localizer["Catalog_Import_ViewProduct"]
+                                                </a>
+                                            }
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <ul class="mb-0 ps-3 small text-danger">
+                                            @foreach (var reason in row.FailureReasons)
+                                            {
+                                                <li>@reason</li>
+                                            }
+                                        </ul>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    @section Scripts {
+        <script>
+            (() => {
+                const table = document.getElementById("import-report-table");
+                if (!table) return;
+                const rows = Array.from(table.querySelectorAll("tbody tr[data-row-status]"));
+                const filterButtons = Array.from(document.querySelectorAll("[data-import-filter]"));
+
+                filterButtons.forEach((btn) => {
+                    btn.addEventListener("click", () => {
+                        const mode = btn.getAttribute("data-import-filter");
+                        filterButtons.forEach((b) => b.classList.remove("active"));
+                        btn.classList.add("active");
+                        rows.forEach((row) => {
+                            const status = row.getAttribute("data-row-status");
+                            const show = mode === "all" || status === mode;
+                            row.classList.toggle("d-none", !show);
+                        });
+                    });
+                });
+
+                const exportBtn = document.getElementById("export-failed-rows-btn");
+                if (exportBtn) {
+                    const csvEscape = (v) => {
+                        const s = String(v ?? "");
+                        return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+                    };
+
+                    exportBtn.addEventListener("click", () => {
+                        const failed = rows.filter((r) => r.getAttribute("data-row-status") === "failed");
+                        const lines = [
+                            ["Row", "ProductName", "Category", "Brand", "BaseUnit", "SellingPrice", "Barcode", "Size", "Color", "FailureReason"].join(",")
+                        ];
+                        failed.forEach((r) => {
+                            lines.push([
+                                r.dataset.csvRow,
+                                r.dataset.csvName,
+                                r.dataset.csvCategory,
+                                r.dataset.csvBrand,
+                                r.dataset.csvUnit,
+                                r.dataset.csvPrice,
+                                r.dataset.csvBarcode,
+                                r.dataset.csvSize,
+                                r.dataset.csvColor,
+                                r.dataset.csvReason
+                            ].map(csvEscape).join(","));
+                        });
+                        // UTF-8 BOM so Microsoft Excel displays Arabic text properly
+                        const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement("a");
+                        a.href = url;
+                        a.download = "failed_product_imports.csv";
+                        document.body.appendChild(a);
+                        a.click();
+                        a.remove();
+                        URL.revokeObjectURL(url);
+                    });
+                }
+            })();
+        </script>
+    }
+}

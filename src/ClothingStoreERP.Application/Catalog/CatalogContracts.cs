@@ -236,6 +236,8 @@ public interface ICatalogStore
     Task<bool> ProductVariantUnitExistsAsync(Guid productVariantId, Guid unitOfMeasureId, CancellationToken cancellationToken);
     Task<bool> IsVariantUnitUsedInTransactionsAsync(Guid productVariantId, Guid unitOfMeasureId, CancellationToken cancellationToken);
     Task<bool> IsUnitOfMeasureUsedAsync(Guid unitOfMeasureId, CancellationToken cancellationToken);
+    Task<bool> IsUnitOfMeasureUsedWithFractionsAsync(Guid unitOfMeasureId, CancellationToken cancellationToken) =>
+        Task.FromResult(false);
     Task<bool> CategoryNameExistsAsync(string name, Guid? parentCategoryId, Guid? excludingCategoryId, CancellationToken cancellationToken);
     Task<bool> BrandNameExistsAsync(string name, Guid? excludingBrandId, CancellationToken cancellationToken);
     Task<bool> CategoryHasProductsAsync(Guid categoryId, CancellationToken cancellationToken);
@@ -267,6 +269,12 @@ public interface ICatalogStore
     Task<CatalogResult> SaveUnitOfMeasureAsync(UnitOfMeasure unitOfMeasure, CancellationToken cancellationToken);
     Task<CatalogResult> DeleteUnitOfMeasureAsync(UnitOfMeasure unitOfMeasure, CancellationToken cancellationToken);
     Task<CatalogResult> SaveVariantUnitAsync(ProductVariantUnit variantUnit, CancellationToken cancellationToken);
+    Task<CatalogResult> SaveVariantUnitWithDefaultsAsync(
+        ProductVariantUnit variantUnit,
+        IReadOnlyList<ProductVariantUnit> unitsToUpdate,
+        ProductVariant? baseVariantToSync,
+        CancellationToken cancellationToken) =>
+        SaveVariantUnitAsync(variantUnit, cancellationToken);
     Task<CatalogResult> DeleteVariantUnitAsync(ProductVariantUnit variantUnit, CancellationToken cancellationToken);
     Task<CatalogResult<IReadOnlyList<CatalogProductResult>>> SearchAsync(CatalogSearchCriteria criteria, CancellationToken cancellationToken);
     Task<CatalogResult<CatalogPagedSearchResult>> SearchPagedAsync(CatalogSearchCriteria criteria, int pageNumber, int pageSize, CancellationToken cancellationToken) =>

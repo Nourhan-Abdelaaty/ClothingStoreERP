@@ -127,6 +127,33 @@ internal sealed class CatalogStore : ICatalogStore
             .AnyAsync(l => l.UnitOfMeasureId == unitOfMeasureId, cancellationToken);
     }
 
+    public async Task<bool> IsUnitOfMeasureUsedWithFractionsAsync(Guid unitOfMeasureId, CancellationToken cancellationToken)
+    {
+        if (await _dbContext.SalesInvoiceLines.AsNoTracking()
+            .AnyAsync(l => l.UnitOfMeasureId == unitOfMeasureId && l.Quantity != Math.Floor(l.Quantity), cancellationToken))
+        {
+            return true;
+        }
+
+        if (await _dbContext.PurchaseInvoiceLines.AsNoTracking()
+            .AnyAsync(l => l.UnitOfMeasureId == unitOfMeasureId
+                && (l.Quantity != Math.Floor(l.Quantity)
+                    || l.AcceptedQuantity != Math.Floor(l.AcceptedQuantity)
+                    || l.RejectedQuantity != Math.Floor(l.RejectedQuantity)), cancellationToken))
+        {
+            return true;
+        }
+
+        if (await _dbContext.SalesReturnLines.AsNoTracking()
+            .AnyAsync(l => l.UnitOfMeasureId == unitOfMeasureId && l.Quantity != Math.Floor(l.Quantity), cancellationToken))
+        {
+            return true;
+        }
+
+        return await _dbContext.PurchaseReturnLines.AsNoTracking()
+            .AnyAsync(l => l.UnitOfMeasureId == unitOfMeasureId && l.ReturnQuantity != Math.Floor(l.ReturnQuantity), cancellationToken);
+    }
+
     public async Task<CatalogResult> DeleteUnitOfMeasureAsync(UnitOfMeasure unitOfMeasure, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(unitOfMeasure);
@@ -346,6 +373,101 @@ internal sealed class CatalogStore : ICatalogStore
         {
             LogPersistenceFailure("SaveVariantUnit", exception);
             return CatalogResult.Failure("CatalogPersistenceFailure");
+        }
+    }
+
+    public async Task<CatalogResult> SaveVariantUnitWithDefaultsAsync(
+        ProductVariantUnit variantUnit,
+        IReadOnlyList<ProductVariantUnit> unitsToUpdate,
+        ProductVariant? baseVariantToSync,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(variantUnit);
+        ArgumentNullException.ThrowIfNull(unitsToUpdate);
+
+        IDbContextTransaction transaction;
+        try
+        {
+            transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult(CatalogOutcome.Cancelled);
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure("SaveVariantUnitWithDefaults.BeginTransaction", exception);
+            return CatalogResult.Failure("CatalogPersistenceFailure");
+        }
+
+        await using (transaction)
+        {
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(variantUnit.Barcode))
+                {
+                    var trimmedBarcode = variantUnit.Barcode.Trim();
+                    var lockResult = await AcquireBarcodeLocksAsync(transaction, [trimmedBarcode], cancellationToken);
+                    if (lockResult.Outcome != CatalogOutcome.Succeeded)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return lockResult;
+                    }
+
+                    if (await BarcodeExistsAsync(trimmedBarcode, null, cancellationToken)
+                        || await VariantUnitBarcodeExistsAsync(trimmedBarcode, variantUnit.Id, cancellationToken))
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return CatalogResult.Conflict("BarcodeConflict", "Barcode", "The Barcode is already assigned.");
+                    }
+                }
+
+                var entry = _dbContext.Entry(variantUnit);
+                if (entry.State == EntityState.Detached)
+                {
+                    _dbContext.ProductVariantUnits.Add(variantUnit);
+                }
+
+                foreach (var other in unitsToUpdate)
+                {
+                    if (_dbContext.Entry(other).State == EntityState.Detached)
+                    {
+                        _dbContext.ProductVariantUnits.Attach(other);
+                        _dbContext.Entry(other).State = EntityState.Modified;
+                    }
+                }
+
+                if (baseVariantToSync is not null && _dbContext.Entry(baseVariantToSync).State == EntityState.Detached)
+                {
+                    _dbContext.ProductVariants.Attach(baseVariantToSync);
+                    _dbContext.Entry(baseVariantToSync).Property(v => v.SellingPrice).IsModified = true;
+                }
+
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return CatalogResult.Success();
+            }
+            catch (OperationCanceledException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return new CatalogResult(CatalogOutcome.Cancelled);
+            }
+            catch (DbUpdateException exception)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return MapDbUpdateException("SaveVariantUnitWithDefaults", exception);
+            }
+            catch (Exception exception) when (exception is DbException or InvalidOperationException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                LogPersistenceFailure("SaveVariantUnitWithDefaults", exception);
+                return CatalogResult.Failure("CatalogPersistenceFailure");
+            }
         }
     }
 
@@ -695,6 +817,36 @@ internal sealed class CatalogStore : ICatalogStore
         {
             try
             {
+                var barcodesToCheck = product.Variants
+                    .Where(v => !string.IsNullOrWhiteSpace(v.Barcode))
+                    .Select(v => (VariantId: (Guid?)v.Id, Barcode: v.Barcode!.Trim()))
+                    .ToList();
+
+                if (barcodesToCheck.Count > 0)
+                {
+                    var lockResult = await AcquireBarcodeLocksAsync(
+                        transaction,
+                        barcodesToCheck.Select(x => x.Barcode),
+                        cancellationToken);
+                    if (lockResult.Outcome != CatalogOutcome.Succeeded)
+                    {
+                        await RollbackSafelyAsync(transaction);
+                        _dbContext.ChangeTracker.Clear();
+                        return lockResult;
+                    }
+
+                    foreach (var item in barcodesToCheck)
+                    {
+                        if (await VariantUnitBarcodeExistsAsync(item.Barcode, null, cancellationToken)
+                            || await BarcodeExistsAsync(item.Barcode, item.VariantId, cancellationToken))
+                        {
+                            await RollbackSafelyAsync(transaction);
+                            _dbContext.ChangeTracker.Clear();
+                            return CatalogResult.Conflict("BarcodeConflict", "Barcode", "The Barcode is already assigned to another Variant or unit.");
+                        }
+                    }
+                }
+
                 _dbContext.Products.Add(product);
                 if (baseUnits.Count > 0)
                 {
@@ -735,46 +887,80 @@ internal sealed class CatalogStore : ICatalogStore
         ArgumentNullException.ThrowIfNull(product);
         ArgumentNullException.ThrowIfNull(baseUnit);
 
+        IDbContextTransaction transaction;
         try
         {
-            if (_dbContext.Entry(product).State == EntityState.Detached)
-            {
-                _dbContext.Products.Add(product);
-            }
-            else
-            {
-                foreach (var variant in product.Variants)
-                {
-                    if (_dbContext.Entry(variant).State == EntityState.Detached)
-                    {
-                        _dbContext.ProductVariants.Add(variant);
-                    }
-                }
-            }
-
-            if (_dbContext.Entry(baseUnit).State == EntityState.Detached)
-            {
-                _dbContext.ProductVariantUnits.Add(baseUnit);
-            }
-
-            await _dbContext.SaveChangesAsync(cancellationToken);
-            return CatalogResult.Success();
+            transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
         }
         catch (OperationCanceledException)
         {
-            _dbContext.ChangeTracker.Clear();
             return new CatalogResult(CatalogOutcome.Cancelled);
-        }
-        catch (DbUpdateException exception)
-        {
-            _dbContext.ChangeTracker.Clear();
-            return MapDbUpdateException("AddVariantWithBaseUnit", exception);
         }
         catch (Exception exception) when (exception is DbException or InvalidOperationException)
         {
-            _dbContext.ChangeTracker.Clear();
-            LogPersistenceFailure("AddVariantWithBaseUnit", exception);
+            LogPersistenceFailure("AddVariantWithBaseUnit.BeginTransaction", exception);
             return CatalogResult.Failure("CatalogPersistenceFailure");
+        }
+
+        await using (transaction)
+        {
+            try
+            {
+                var addedVariants = product.Variants
+                    .Where(v => _dbContext.Entry(v).State == EntityState.Detached || _dbContext.Entry(v).State == EntityState.Added)
+                    .ToList();
+
+                var barcodeValidation = await LockAndValidateVariantBarcodesAsync(transaction, addedVariants, cancellationToken);
+                if (barcodeValidation.Outcome != CatalogOutcome.Succeeded)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return barcodeValidation;
+                }
+
+                if (_dbContext.Entry(product).State == EntityState.Detached)
+                {
+                    _dbContext.Products.Add(product);
+                }
+                else
+                {
+                    foreach (var variant in product.Variants)
+                    {
+                        if (_dbContext.Entry(variant).State == EntityState.Detached)
+                        {
+                            _dbContext.ProductVariants.Add(variant);
+                        }
+                    }
+                }
+
+                if (_dbContext.Entry(baseUnit).State == EntityState.Detached)
+                {
+                    _dbContext.ProductVariantUnits.Add(baseUnit);
+                }
+
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return CatalogResult.Success();
+            }
+            catch (OperationCanceledException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return new CatalogResult(CatalogOutcome.Cancelled);
+            }
+            catch (DbUpdateException exception)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return MapDbUpdateException("AddVariantWithBaseUnit", exception);
+            }
+            catch (Exception exception) when (exception is DbException or InvalidOperationException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                LogPersistenceFailure("AddVariantWithBaseUnit", exception);
+                return CatalogResult.Failure("CatalogPersistenceFailure");
+            }
         }
     }
 
@@ -782,41 +968,118 @@ internal sealed class CatalogStore : ICatalogStore
     {
         ArgumentNullException.ThrowIfNull(product);
 
-        try
+        var variantsWithBarcodes = product.Variants
+            .Where(v => !string.IsNullOrWhiteSpace(v.Barcode)
+                && (_dbContext.Entry(v).State is EntityState.Detached or EntityState.Added
+                    || (_dbContext.Entry(v).State == EntityState.Modified
+                        && _dbContext.Entry(v).Property(x => x.Barcode).IsModified)))
+            .ToList();
+
+        if (variantsWithBarcodes.Count == 0)
         {
-            if (_dbContext.Entry(product).State == EntityState.Detached)
+            try
             {
-                _dbContext.Products.Add(product);
-            }
-            else
-            {
-                foreach (var variant in product.Variants)
+                if (_dbContext.Entry(product).State == EntityState.Detached)
                 {
-                    if (_dbContext.Entry(variant).State == EntityState.Detached)
+                    _dbContext.Products.Add(product);
+                }
+                else
+                {
+                    foreach (var variant in product.Variants)
                     {
-                        _dbContext.ProductVariants.Add(variant);
+                        if (_dbContext.Entry(variant).State == EntityState.Detached)
+                        {
+                            _dbContext.ProductVariants.Add(variant);
+                        }
                     }
                 }
-            }
 
-            await _dbContext.SaveChangesAsync(cancellationToken);
-            return CatalogResult.Success();
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                return CatalogResult.Success();
+            }
+            catch (OperationCanceledException)
+            {
+                _dbContext.ChangeTracker.Clear();
+                return new CatalogResult(CatalogOutcome.Cancelled);
+            }
+            catch (DbUpdateException exception)
+            {
+                _dbContext.ChangeTracker.Clear();
+                return MapDbUpdateException("SaveProduct", exception);
+            }
+            catch (Exception exception) when (exception is DbException or InvalidOperationException)
+            {
+                _dbContext.ChangeTracker.Clear();
+                LogPersistenceFailure("SaveProduct", exception);
+                return CatalogResult.Failure("CatalogPersistenceFailure");
+            }
+        }
+
+        IDbContextTransaction transaction;
+        try
+        {
+            transaction = await _dbContext.Database.BeginTransactionAsync(cancellationToken);
         }
         catch (OperationCanceledException)
         {
-            _dbContext.ChangeTracker.Clear();
             return new CatalogResult(CatalogOutcome.Cancelled);
-        }
-        catch (DbUpdateException exception)
-        {
-            _dbContext.ChangeTracker.Clear();
-            return MapDbUpdateException("SaveProduct", exception);
         }
         catch (Exception exception) when (exception is DbException or InvalidOperationException)
         {
-            _dbContext.ChangeTracker.Clear();
-            LogPersistenceFailure("SaveProduct", exception);
+            LogPersistenceFailure("SaveProduct.BeginTransaction", exception);
             return CatalogResult.Failure("CatalogPersistenceFailure");
+        }
+
+        await using (transaction)
+        {
+            try
+            {
+                var barcodeValidation = await LockAndValidateVariantBarcodesAsync(transaction, variantsWithBarcodes, cancellationToken);
+                if (barcodeValidation.Outcome != CatalogOutcome.Succeeded)
+                {
+                    await RollbackSafelyAsync(transaction);
+                    _dbContext.ChangeTracker.Clear();
+                    return barcodeValidation;
+                }
+
+                if (_dbContext.Entry(product).State == EntityState.Detached)
+                {
+                    _dbContext.Products.Add(product);
+                }
+                else
+                {
+                    foreach (var variant in product.Variants)
+                    {
+                        if (_dbContext.Entry(variant).State == EntityState.Detached)
+                        {
+                            _dbContext.ProductVariants.Add(variant);
+                        }
+                    }
+                }
+
+                await _dbContext.SaveChangesAsync(cancellationToken);
+                await transaction.CommitAsync(cancellationToken);
+                return CatalogResult.Success();
+            }
+            catch (OperationCanceledException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return new CatalogResult(CatalogOutcome.Cancelled);
+            }
+            catch (DbUpdateException exception)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                return MapDbUpdateException("SaveProduct", exception);
+            }
+            catch (Exception exception) when (exception is DbException or InvalidOperationException)
+            {
+                await RollbackSafelyAsync(transaction);
+                _dbContext.ChangeTracker.Clear();
+                LogPersistenceFailure("SaveProduct", exception);
+                return CatalogResult.Failure("CatalogPersistenceFailure");
+            }
         }
     }
 
@@ -1248,6 +1511,92 @@ internal sealed class CatalogStore : ICatalogStore
         }
 
         return null;
+    }
+
+    private const int BarcodeAppLockTimeoutMs = 10_000;
+
+    private async Task<CatalogResult> LockAndValidateVariantBarcodesAsync(
+        IDbContextTransaction transaction,
+        IReadOnlyList<ProductVariant> variants,
+        CancellationToken cancellationToken)
+    {
+        var barcodesToCheck = variants
+            .Where(v => !string.IsNullOrWhiteSpace(v.Barcode))
+            .Select(v => (VariantId: (Guid?)v.Id, Barcode: v.Barcode!.Trim()))
+            .ToList();
+
+        if (barcodesToCheck.Count == 0)
+        {
+            return CatalogResult.Success();
+        }
+
+        var lockResult = await AcquireBarcodeLocksAsync(
+            transaction,
+            barcodesToCheck.Select(x => x.Barcode),
+            cancellationToken);
+        if (lockResult.Outcome != CatalogOutcome.Succeeded)
+        {
+            return lockResult;
+        }
+
+        foreach (var item in barcodesToCheck)
+        {
+            if (await VariantUnitBarcodeExistsAsync(item.Barcode, null, cancellationToken)
+                || await BarcodeExistsAsync(item.Barcode, item.VariantId, cancellationToken))
+            {
+                return CatalogResult.Conflict("BarcodeConflict", "Barcode", "The Barcode is already assigned to another Variant or unit.");
+            }
+        }
+
+        return CatalogResult.Success();
+    }
+
+    private async Task<CatalogResult> AcquireBarcodeLocksAsync(
+        IDbContextTransaction transaction,
+        IEnumerable<string> barcodes,
+        CancellationToken cancellationToken)
+    {
+        if (_dbContext.Database.GetDbConnection() is not SqlConnection sqlConnection
+            || transaction.GetDbTransaction() is not SqlTransaction sqlTransaction)
+        {
+            return CatalogResult.Success();
+        }
+
+        var lockKeys = barcodes
+            .Where(b => !string.IsNullOrWhiteSpace(b))
+            .Select(b => $"Catalog:Barcode:{b.Trim().ToUpperInvariant()}")
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(k => k, StringComparer.Ordinal)
+            .ToList();
+
+        foreach (var resource in lockKeys)
+        {
+            var truncatedResource = resource.Length <= 255 ? resource : resource[..255];
+            await using var command = sqlConnection.CreateCommand();
+            command.Transaction = sqlTransaction;
+            command.CommandTimeout = 30;
+            command.CommandText = """
+                DECLARE @result int;
+                EXEC @result = sp_getapplock
+                    @Resource = @resource,
+                    @LockMode = 'Exclusive',
+                    @LockOwner = 'Transaction',
+                    @LockTimeout = @lockTimeout;
+                SELECT @result;
+                """;
+            command.Parameters.Add(new SqlParameter("@resource", truncatedResource));
+            command.Parameters.Add(new SqlParameter("@lockTimeout", BarcodeAppLockTimeoutMs));
+
+            var rawResult = await command.ExecuteScalarAsync(cancellationToken);
+            var code = rawResult is int intResult ? intResult : Convert.ToInt32(rawResult);
+            if (code < 0)
+            {
+                _logger.LogWarning("Failed to acquire barcode application lock for resource with code {Code}.", code);
+                return CatalogResult.Failure("CatalogPersistenceFailure");
+            }
+        }
+
+        return CatalogResult.Success();
     }
 
     private static async Task RollbackSafelyAsync(IDbContextTransaction transaction)

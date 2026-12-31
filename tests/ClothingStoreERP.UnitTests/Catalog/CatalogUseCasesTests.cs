@@ -18,7 +18,7 @@ public sealed class CatalogUseCasesTests
             category.Id,
             null,
             null,
-            [new CreateVariantInput(null, 100m, null, "M", "Blue")]));
+            [new CreateVariantInput(null, 100m, null, "M", "Blue", BaseUnitId: store.DefaultBaseUnitId)]));
 
         Assert.Equal(CatalogOutcome.Succeeded, result.Outcome);
         var product = Assert.Single(store.Products);
@@ -36,7 +36,7 @@ public sealed class CatalogUseCasesTests
         store.ExistingSkus.Add("ABC-123");
         var result = await useCases.CreateProductAsync(new CreateProductInput(
             "T-Shirt", category.Id, null, null,
-            [new CreateVariantInput("  abc-123  ", 100m)]));
+            [new CreateVariantInput("  abc-123  ", 100m, BaseUnitId: store.DefaultBaseUnitId)]));
 
         Assert.Equal(CatalogOutcome.Conflict, result.Outcome);
         Assert.Empty(store.Products);
@@ -52,8 +52,8 @@ public sealed class CatalogUseCasesTests
         var result = await useCases.CreateProductAsync(new CreateProductInput(
             "T-Shirt", category.Id, null, null,
             [
-                new CreateVariantInput("SKU-001", 100m, null, "M", "Blue"),
-                new CreateVariantInput("SKU-002", 110m, null, "M", "Blue")
+                new CreateVariantInput("SKU-001", 100m, null, "M", "Blue", BaseUnitId: store.DefaultBaseUnitId),
+                new CreateVariantInput("SKU-002", 110m, null, "M", "Blue", BaseUnitId: store.DefaultBaseUnitId)
             ]));
 
         Assert.Equal(CatalogOutcome.Succeeded, result.Outcome);
@@ -69,10 +69,10 @@ public sealed class CatalogUseCasesTests
 
         var negative = await useCases.CreateProductAsync(new CreateProductInput(
             "Negative", category.Id, null, null,
-            [new CreateVariantInput("SKU-NEG", -0.01m)]));
+            [new CreateVariantInput("SKU-NEG", -0.01m, BaseUnitId: store.DefaultBaseUnitId)]));
         var precision = await useCases.CreateProductAsync(new CreateProductInput(
             "Precision", category.Id, null, null,
-            [new CreateVariantInput("SKU-PREC", 10.001m)]));
+            [new CreateVariantInput("SKU-PREC", 10.001m, BaseUnitId: store.DefaultBaseUnitId)]));
 
         Assert.Equal(CatalogOutcome.ValidationFailed, negative.Outcome);
         Assert.Equal(CatalogOutcome.ValidationFailed, precision.Outcome);
@@ -89,13 +89,13 @@ public sealed class CatalogUseCasesTests
 
         var conflict = await useCases.CreateProductAsync(new CreateProductInput(
             "One", category.Id, null, null,
-            [new CreateVariantInput("SKU-1", 100m, "BAR-1")]));
+            [new CreateVariantInput("SKU-1", 100m, "BAR-1", BaseUnitId: store.DefaultBaseUnitId)]));
 
         var duplicate = await useCases.CreateProductAsync(new CreateProductInput(
             "Two", category.Id, null, null,
             [
-                new CreateVariantInput("SKU-2", 100m, "BAR-2"),
-                new CreateVariantInput("SKU-3", 100m, "BAR-2")
+                new CreateVariantInput("SKU-2", 100m, "BAR-2", BaseUnitId: store.DefaultBaseUnitId),
+                new CreateVariantInput("SKU-3", 100m, "BAR-2", BaseUnitId: store.DefaultBaseUnitId)
             ]));
 
         Assert.Equal(CatalogOutcome.Conflict, conflict.Outcome);
@@ -112,7 +112,7 @@ public sealed class CatalogUseCasesTests
 
         var result = await useCases.CreateProductAsync(new CreateProductInput(
             "T-Shirt", category.Id, null, null,
-            [new CreateVariantInput("SKU-001", 100m)]));
+            [new CreateVariantInput("SKU-001", 100m, BaseUnitId: store.DefaultBaseUnitId)]));
 
         Assert.Equal(CatalogOutcome.Failure, result.Outcome);
         Assert.Empty(store.Products);
@@ -145,7 +145,7 @@ public sealed class CatalogUseCasesTests
         var category = await CreateCategoryAsync(useCases, store, "Clothing");
         var created = await useCases.CreateProductAsync(new CreateProductInput(
             "T-Shirt", category.Id, null, null,
-            [new CreateVariantInput("SKU-1", 100m)]));
+            [new CreateVariantInput("SKU-1", 100m, BaseUnitId: store.DefaultBaseUnitId)]));
         var product = store.Products.Single();
         var variant = product.Variants.Single();
 
@@ -170,7 +170,7 @@ public sealed class CatalogUseCasesTests
         var category = await CreateCategoryAsync(useCases, store, "Clothing");
         await useCases.CreateProductAsync(new CreateProductInput(
             "T-Shirt", category.Id, null, null,
-            [new CreateVariantInput("SKU-1", 100m)]));
+            [new CreateVariantInput("SKU-1", 100m, BaseUnitId: store.DefaultBaseUnitId)]));
         var product = store.Products.Single();
         var variant = product.Variants.Single();
 
@@ -199,8 +199,8 @@ public sealed class CatalogUseCasesTests
             "Cotton",
             brandId,
             [
-                new CreateVariantInput("SKU-1", 100m, "BAR-1", "M", "Blue"),
-                new CreateVariantInput("SKU-2", 120m, null, "L", "Red")
+                new CreateVariantInput("SKU-1", 100m, "BAR-1", "M", "Blue", BaseUnitId: store.DefaultBaseUnitId),
+                new CreateVariantInput("SKU-2", 120m, null, "L", "Red", BaseUnitId: store.DefaultBaseUnitId)
             ]));
 
         var criteria = new CatalogSearchCriteria(
@@ -242,10 +242,10 @@ public sealed class CatalogUseCasesTests
 
         var activeProduct = (await useCases.CreateProductAsync(new CreateProductInput(
             "Active Shirt", category.Id, null, null,
-            [new CreateVariantInput("SKU-ACT", 100m)]))).Value;
+            [new CreateVariantInput("SKU-ACT", 100m, BaseUnitId: store.DefaultBaseUnitId)]))).Value;
         var inactiveProduct = (await useCases.CreateProductAsync(new CreateProductInput(
             "Inactive Shirt", category.Id, null, null,
-            [new CreateVariantInput("SKU-INACT", 100m)]))).Value;
+            [new CreateVariantInput("SKU-INACT", 100m, BaseUnitId: store.DefaultBaseUnitId)]))).Value;
         await useCases.DeactivateProductAsync(inactiveProduct);
 
         var defaultResult = await useCases.SearchAsync(new CatalogSearchCriteria(
@@ -273,19 +273,19 @@ public sealed class CatalogUseCasesTests
         var brandId = (await useCases.CreateBrandAsync("Example Brand")).Value;
 
         var blankName = await useCases.CreateProductAsync(new CreateProductInput(
-            "   ", category.Id, null, null, [new CreateVariantInput("SKU-1", 100m)]));
+            "   ", category.Id, null, null, [new CreateVariantInput("SKU-1", 100m, BaseUnitId: store.DefaultBaseUnitId)]));
         var emptyVariants = await useCases.CreateProductAsync(new CreateProductInput(
             "Shirt", category.Id, null, null, []));
         var duplicateInitialSkus = await useCases.CreateProductAsync(new CreateProductInput(
             "Shirt", category.Id, null, null,
             [
-                new CreateVariantInput("SKU-DUP", 100m),
-                new CreateVariantInput("  sku-dup  ", 120m)
+                new CreateVariantInput("SKU-DUP", 100m, BaseUnitId: store.DefaultBaseUnitId),
+                new CreateVariantInput("  sku-dup  ", 120m, BaseUnitId: store.DefaultBaseUnitId)
             ]));
         var missingCategory = await useCases.CreateProductAsync(new CreateProductInput(
-            "Shirt", Guid.NewGuid(), null, null, [new CreateVariantInput("SKU-2", 100m)]));
+            "Shirt", Guid.NewGuid(), null, null, [new CreateVariantInput("SKU-2", 100m, BaseUnitId: store.DefaultBaseUnitId)]));
         var missingBrand = await useCases.CreateProductAsync(new CreateProductInput(
-            "Shirt", category.Id, null, Guid.NewGuid(), [new CreateVariantInput("SKU-3", 100m)]));
+            "Shirt", category.Id, null, Guid.NewGuid(), [new CreateVariantInput("SKU-3", 100m, BaseUnitId: store.DefaultBaseUnitId)]));
 
         Assert.Equal(CatalogOutcome.ValidationFailed, blankName.Outcome);
         Assert.Equal(CatalogOutcome.ValidationFailed, emptyVariants.Outcome);
@@ -296,7 +296,7 @@ public sealed class CatalogUseCasesTests
 
         var createdWithZeroPriceAndBrand = await useCases.CreateProductAsync(new CreateProductInput(
             "Promo Item", category.Id, "Free sample", brandId,
-            [new CreateVariantInput("SKU-FREE", 0m)]));
+            [new CreateVariantInput("SKU-FREE", 0m, BaseUnitId: store.DefaultBaseUnitId)]));
 
         Assert.Equal(CatalogOutcome.Succeeded, createdWithZeroPriceAndBrand.Outcome);
         var saved = Assert.Single(store.Products);
@@ -315,7 +315,7 @@ public sealed class CatalogUseCasesTests
 
         var productId = (await useCases.CreateProductAsync(new CreateProductInput(
             "Jacket", initialCategory.Id, "Light", brandId,
-            [new CreateVariantInput("SKU-JKT", 250m)]))).Value;
+            [new CreateVariantInput("SKU-JKT", 250m, BaseUnitId: store.DefaultBaseUnitId)]))).Value;
 
         var updated = await useCases.UpdateProductAsync(new UpdateProductInput(
             productId, "Winter Jacket", targetCategory.Id, "Heavy", null));
@@ -350,17 +350,17 @@ public sealed class CatalogUseCasesTests
         var category = await CreateCategoryAsync(useCases, store, "Clothing");
 
         var missingProduct = await useCases.AddVariantAsync(
-            Guid.NewGuid(), new CreateVariantInput(null, 100m));
+            Guid.NewGuid(), new CreateVariantInput(null, 100m, BaseUnitId: store.DefaultBaseUnitId));
         Assert.Equal(CatalogOutcome.NotFound, missingProduct.Outcome);
 
         var productId = (await useCases.CreateProductAsync(new CreateProductInput(
             "T-Shirt", category.Id, null, null,
-            [new CreateVariantInput("SKU-BASE", 100m, "BAR-BASE")]))).Value;
+            [new CreateVariantInput("SKU-BASE", 100m, "BAR-BASE", BaseUnitId: store.DefaultBaseUnitId)]))).Value;
 
         var autoGenerated = await useCases.AddVariantAsync(
-            productId, new CreateVariantInput(null, 110m, null, "L", "Black"));
+            productId, new CreateVariantInput(null, 110m, null, "L", "Black", BaseUnitId: store.DefaultBaseUnitId));
         var manualTrimmed = await useCases.AddVariantAsync(
-            productId, new CreateVariantInput("  SKU-MAN  ", 120m, "BAR-MAN", "XL", "White"));
+            productId, new CreateVariantInput("  SKU-MAN  ", 120m, "BAR-MAN", "XL", "White", BaseUnitId: store.DefaultBaseUnitId));
 
         Assert.Equal(CatalogOutcome.Succeeded, autoGenerated.Outcome);
         Assert.Equal(CatalogOutcome.Succeeded, manualTrimmed.Outcome);
@@ -372,11 +372,11 @@ public sealed class CatalogUseCasesTests
         Assert.Equal("SKU-MAN", manualVariant.Sku);
 
         var skuConflict = await useCases.AddVariantAsync(
-            productId, new CreateVariantInput(" sku-base ", 130m));
+            productId, new CreateVariantInput(" sku-base ", 130m, BaseUnitId: store.DefaultBaseUnitId));
         var barcodeConflict = await useCases.AddVariantAsync(
-            productId, new CreateVariantInput("SKU-NEW", 130m, "BAR-BASE"));
+            productId, new CreateVariantInput("SKU-NEW", 130m, "BAR-BASE", BaseUnitId: store.DefaultBaseUnitId));
         var invalidPrice = await useCases.AddVariantAsync(
-            productId, new CreateVariantInput("SKU-BADP", -5m));
+            productId, new CreateVariantInput("SKU-BADP", -5m, BaseUnitId: store.DefaultBaseUnitId));
 
         Assert.Equal(CatalogOutcome.Conflict, skuConflict.Outcome);
         Assert.Equal(CatalogOutcome.Conflict, barcodeConflict.Outcome);
@@ -394,8 +394,8 @@ public sealed class CatalogUseCasesTests
         var productId = (await useCases.CreateProductAsync(new CreateProductInput(
             "T-Shirt", category.Id, null, null,
             [
-                new CreateVariantInput("SKU-1", 100m, "BAR-1", "S", "Red"),
-                new CreateVariantInput("SKU-2", 120m, "BAR-2", "M", "Blue")
+                new CreateVariantInput("SKU-1", 100m, "BAR-1", "S", "Red", BaseUnitId: store.DefaultBaseUnitId),
+                new CreateVariantInput("SKU-2", 120m, "BAR-2", "M", "Blue", BaseUnitId: store.DefaultBaseUnitId)
             ]))).Value;
         var product = store.Products.Single();
         var variant1 = product.Variants.Single(v => v.Sku == "SKU-1");
@@ -525,7 +525,7 @@ public sealed class CatalogUseCasesTests
 
         var productId = (await useCases.CreateProductAsync(new CreateProductInput(
             "Polo", category.Id, "Pique", brandId,
-            [new CreateVariantInput("SKU-POLO", 180m, "BAR-POLO", "M", "Navy")]))).Value;
+            [new CreateVariantInput("SKU-POLO", 180m, "BAR-POLO", "M", "Navy", BaseUnitId: store.DefaultBaseUnitId)]))).Value;
         var variantId = store.Products.Single().Variants.Single().Id;
 
         var productDetails = await useCases.GetProductAsync(productId);
@@ -557,15 +557,15 @@ public sealed class CatalogUseCasesTests
 
         store.NextCreateResult = CatalogResult.Conflict("SkuConflict", "Sku", "Concurrent conflict");
         var createConflict = await useCases.CreateProductAsync(new CreateProductInput(
-            "T-Shirt", category.Id, null, null, [new CreateVariantInput("SKU-1", 100m)]));
+            "T-Shirt", category.Id, null, null, [new CreateVariantInput("SKU-1", 100m, BaseUnitId: store.DefaultBaseUnitId)]));
         Assert.Equal(CatalogOutcome.Conflict, createConflict.Outcome);
         Assert.Equal("SkuConflict", Assert.Single(createConflict.Errors!).Code);
 
         var productId = (await useCases.CreateProductAsync(new CreateProductInput(
-            "T-Shirt", category.Id, null, null, [new CreateVariantInput("SKU-1", 100m)]))).Value;
+            "T-Shirt", category.Id, null, null, [new CreateVariantInput("SKU-1", 100m, BaseUnitId: store.DefaultBaseUnitId)]))).Value;
 
         store.NextSaveProductResult = CatalogResult.Validation(new CatalogError("Invalid", "Sku", "Store validation"));
-        var addVariantValidation = await useCases.AddVariantAsync(productId, new CreateVariantInput("SKU-2", 100m));
+        var addVariantValidation = await useCases.AddVariantAsync(productId, new CreateVariantInput("SKU-2", 100m, BaseUnitId: store.DefaultBaseUnitId));
         Assert.Equal(CatalogOutcome.ValidationFailed, addVariantValidation.Outcome);
 
         store.NextSaveCategoryResult = new CatalogResult(CatalogOutcome.Cancelled);
@@ -587,7 +587,7 @@ public sealed class CatalogUseCasesTests
         var category = await CreateCategoryAsync(useCases, store, "Clothing");
         await useCases.CreateProductAsync(new CreateProductInput(
             "T-Shirt", category.Id, null, null,
-            [new CreateVariantInput("SKU-1", 100m)]));
+            [new CreateVariantInput("SKU-1", 100m, BaseUnitId: store.DefaultBaseUnitId)]));
 
         var variantResult = await useCases.ActivateVariantAsync(store.Products.Single().Id, Guid.NewGuid());
 
@@ -608,8 +608,8 @@ public sealed class CatalogUseCasesTests
             null,
             null,
             [
-                new CreateVariantInput(null, 200m, null, "M", "Black"),
-                new CreateVariantInput("   ", 220m, null, "L", "Navy")
+                new CreateVariantInput(null, 200m, null, "M", "Black", BaseUnitId: store.DefaultBaseUnitId),
+                new CreateVariantInput("   ", 220m, null, "L", "Navy", BaseUnitId: store.DefaultBaseUnitId)
             ]));
 
         Assert.Equal(CatalogOutcome.Succeeded, result.Outcome);
@@ -707,10 +707,9 @@ public sealed class CatalogUseCasesTests
 
         var productId = (await useCases.CreateProductAsync(new CreateProductInput(
             "T-Shirt", category.Id, null, null,
-            [new CreateVariantInput("SKU-SYNC", 100m)]))).Value;
+            [new CreateVariantInput("SKU-SYNC", 100m, BaseUnitId: unit.Id)]))).Value;
         var variant = store.Products.Single().Variants.Single();
-        var baseUnit = ProductVariantUnit.Create(variant.Id, unit.Id, 1m, 100m, isBaseUnit: true, isDefaultSalesUnit: true, isDefaultPurchaseUnit: true);
-        store.VariantUnits.Add(baseUnit);
+        var baseUnit = store.VariantUnits.Single(u => u.ProductVariantId == variant.Id && u.IsBaseUnit);
 
         var updateVariant = await useCases.UpdateVariantAsync(new UpdateVariantInput(
             productId, variant.Id, "SKU-SYNC", 145.50m, null, null, null));
@@ -723,6 +722,7 @@ public sealed class CatalogUseCasesTests
         Assert.Equal(CatalogOutcome.Succeeded, updateBaseUnit.Outcome);
         Assert.Equal(199.00m, baseUnit.SellingPrice);
         Assert.Equal(199.00m, variant.SellingPrice);
+        Assert.True(store.SaveVariantUnitWithDefaultsCallCount > 0);
     }
 
     [Fact]
@@ -735,26 +735,98 @@ public sealed class CatalogUseCasesTests
         store.Units.Add(unit);
 
         var baseProduct = await useCases.CreateProductAsync(new CreateProductInput(
-            "Base", category.Id, null, null, [new CreateVariantInput("SKU-B1", 50m)]));
+            "Base", category.Id, null, null, [new CreateVariantInput("SKU-B1", 50m, BaseUnitId: store.DefaultBaseUnitId)]));
         var baseVariant = store.Products.Single().Variants.Single();
         store.VariantUnits.Add(ProductVariantUnit.Create(baseVariant.Id, unit.Id, 12m, 500m, barcode: "UNIT-BAR-99"));
 
         var createConflict = await useCases.CreateProductAsync(new CreateProductInput(
             "Second", category.Id, null, null,
             [
-                new CreateVariantInput("SKU-B2", 60m),
-                new CreateVariantInput("SKU-B3", 70m, Barcode: "  UNIT-BAR-99  ")
+                new CreateVariantInput("SKU-B2", 60m, BaseUnitId: store.DefaultBaseUnitId),
+                new CreateVariantInput("SKU-B3", 70m, Barcode: "  UNIT-BAR-99  ", BaseUnitId: store.DefaultBaseUnitId)
             ]));
 
         Assert.Equal(CatalogOutcome.Conflict, createConflict.Outcome);
         Assert.Contains(createConflict.Errors!, e => e.Code == "BarcodeConflict" && e.Field == "AdditionalVariants[0].Barcode");
 
-        var addConflict = await useCases.AddVariantAsync(baseProduct.Value, new CreateVariantInput("SKU-B4", 60m, Barcode: "UNIT-BAR-99"));
+        var addConflict = await useCases.AddVariantAsync(baseProduct.Value, new CreateVariantInput("SKU-B4", 60m, Barcode: "UNIT-BAR-99", BaseUnitId: store.DefaultBaseUnitId));
         Assert.Equal(CatalogOutcome.Conflict, addConflict.Outcome);
 
         var updateConflict = await useCases.UpdateVariantAsync(new UpdateVariantInput(
             baseProduct.Value, baseVariant.Id, "SKU-B1", 50m, "UNIT-BAR-99", null, null));
         Assert.Equal(CatalogOutcome.Conflict, updateConflict.Outcome);
+    }
+
+    [Fact]
+    public async Task CreateProductAndAddVariantRequireBaseUnitId()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+        var category = await CreateCategoryAsync(useCases, store, "Clothing");
+
+        var createMissing = await useCases.CreateProductAsync(new CreateProductInput(
+            "Shirt", category.Id, null, null, [new CreateVariantInput("SKU-NOBU", 100m)]));
+        Assert.Equal(CatalogOutcome.ValidationFailed, createMissing.Outcome);
+        Assert.Contains(createMissing.Errors!, e => e.Code == "Required" && e.Field == "BaseUnitId");
+        Assert.Empty(store.Products);
+
+        var created = await useCases.CreateProductAsync(new CreateProductInput(
+            "Shirt", category.Id, null, null, [new CreateVariantInput("SKU-OK", 100m, BaseUnitId: store.DefaultBaseUnitId)]));
+        Assert.Equal(CatalogOutcome.Succeeded, created.Outcome);
+
+        var addMissing = await useCases.AddVariantAsync(created.Value, new CreateVariantInput("SKU-NOBU2", 120m));
+        Assert.Equal(CatalogOutcome.ValidationFailed, addMissing.Outcome);
+        Assert.Contains(addMissing.Errors!, e => e.Code == "Required" && e.Field == "BaseUnitId");
+    }
+
+    [Fact]
+    public async Task UnitDeactivationAndFractionDisableGuardsBlockUnsafeChanges()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+        var unit = UnitOfMeasure.Create("Meter", "m", allowFractions: true);
+        store.Units.Add(unit);
+
+        store.UsedUnitIds.Add(unit.Id);
+        var deactivateResult = await useCases.DeactivateUnitOfMeasureAsync(unit.Id);
+        Assert.Equal(CatalogOutcome.Conflict, deactivateResult.Outcome);
+        Assert.Equal("UnitCannotDeactivateInUse", Assert.Single(deactivateResult.Errors!).Code);
+        Assert.True(unit.IsActive);
+
+        store.FractionalUnitIds.Add(unit.Id);
+        var disableFractionsResult = await useCases.UpdateUnitOfMeasureAsync(new UpdateUnitOfMeasureInput(
+            unit.Id, "Meter", "m", AllowFractions: false));
+        Assert.Equal(CatalogOutcome.Conflict, disableFractionsResult.Outcome);
+        Assert.Equal("UnitFractionsInUse", Assert.Single(disableFractionsResult.Errors!).Code);
+        Assert.True(unit.AllowFractions);
+
+        var keepFractionsResult = await useCases.UpdateUnitOfMeasureAsync(new UpdateUnitOfMeasureInput(
+            unit.Id, "Meter Updated", "m", AllowFractions: true));
+        Assert.Equal(CatalogOutcome.Succeeded, keepFractionsResult.Outcome);
+        Assert.Equal("Meter Updated", unit.Name);
+    }
+
+    [Fact]
+    public async Task AddVariantUnitUsesAtomicStoreCallForDefaults()
+    {
+        var store = new FakeCatalogStore();
+        var useCases = new CatalogUseCases(store);
+        var category = await CreateCategoryAsync(useCases, store, "Clothing");
+        var pack = UnitOfMeasure.Create("Pack", "pk");
+        store.Units.Add(pack);
+
+        await useCases.CreateProductAsync(new CreateProductInput(
+            "Socks", category.Id, null, null,
+            [new CreateVariantInput("SKU-SOCK", 50m, BaseUnitId: store.DefaultBaseUnitId)]));
+        var variant = store.Products.Single().Variants.Single();
+        var baseUnit = store.VariantUnits.Single();
+
+        var addPack = await useCases.AddVariantUnitAsync(new CreateProductVariantUnitInput(
+            variant.Id, pack.Id, 6m, 280m, "PACK-BAR-1", IsBaseUnit: false, IsDefaultSalesUnit: true, IsDefaultPurchaseUnit: true));
+        Assert.Equal(CatalogOutcome.Succeeded, addPack.Outcome);
+        Assert.Equal(1, store.SaveVariantUnitWithDefaultsCallCount);
+        Assert.False(baseUnit.IsDefaultSalesUnit);
+        Assert.False(baseUnit.IsDefaultPurchaseUnit);
     }
 
     private static async Task<Category> CreateCategoryAsync(CatalogUseCases useCases, FakeCatalogStore store, string name)
@@ -766,11 +838,22 @@ public sealed class CatalogUseCasesTests
 
     private sealed class FakeCatalogStore : ICatalogStore
     {
+        public FakeCatalogStore()
+        {
+            var defaultUnit = UnitOfMeasure.Create("Piece", "pc");
+            Units.Add(defaultUnit);
+            DefaultBaseUnitId = defaultUnit.Id;
+        }
+
+        public Guid DefaultBaseUnitId { get; }
         public List<Category> Categories { get; } = [];
         public List<Brand> Brands { get; } = [];
         public List<Product> Products { get; } = [];
         public List<UnitOfMeasure> Units { get; } = [];
         public List<ProductVariantUnit> VariantUnits { get; } = [];
+        public HashSet<Guid> UsedUnitIds { get; } = [];
+        public HashSet<Guid> FractionalUnitIds { get; } = [];
+        public int SaveVariantUnitWithDefaultsCallCount { get; private set; }
         public HashSet<string> ExistingSkus { get; } = new(StringComparer.OrdinalIgnoreCase);
         public HashSet<string> ExistingBarcodes { get; } = new(StringComparer.Ordinal);
         public bool NextCreateFailure { get; set; }
@@ -1128,7 +1211,10 @@ public sealed class CatalogUseCasesTests
         public Task<bool> ProductVariantUnitExistsAsync(Guid productVariantId, Guid unitOfMeasureId, CancellationToken cancellationToken) =>
             Task.FromResult(VariantUnits.Any(u => u.ProductVariantId == productVariantId && u.UnitOfMeasureId == unitOfMeasureId));
         public Task<bool> IsVariantUnitUsedInTransactionsAsync(Guid productVariantId, Guid unitOfMeasureId, CancellationToken cancellationToken) => Task.FromResult(false);
-        public Task<bool> IsUnitOfMeasureUsedAsync(Guid unitOfMeasureId, CancellationToken cancellationToken) => Task.FromResult(false);
+        public Task<bool> IsUnitOfMeasureUsedAsync(Guid unitOfMeasureId, CancellationToken cancellationToken) =>
+            Task.FromResult(UsedUnitIds.Contains(unitOfMeasureId));
+        public Task<bool> IsUnitOfMeasureUsedWithFractionsAsync(Guid unitOfMeasureId, CancellationToken cancellationToken) =>
+            Task.FromResult(FractionalUnitIds.Contains(unitOfMeasureId));
         public Task<CatalogResult> DeleteUnitOfMeasureAsync(UnitOfMeasure unitOfMeasure, CancellationToken cancellationToken) => Task.FromResult(CatalogResult.Success());
         public Task<UnitOfMeasure?> GetUnitOfMeasureAsync(Guid unitOfMeasureId, CancellationToken cancellationToken) =>
             Task.FromResult(Units.SingleOrDefault(u => u.Id == unitOfMeasureId));
@@ -1143,6 +1229,21 @@ public sealed class CatalogUseCasesTests
         public Task<CatalogResult> SaveUnitOfMeasureAsync(UnitOfMeasure unitOfMeasure, CancellationToken cancellationToken) => Task.FromResult(CatalogResult.Success());
         public Task<CatalogResult> SaveVariantUnitAsync(ProductVariantUnit variantUnit, CancellationToken cancellationToken)
         {
+            if (!VariantUnits.Contains(variantUnit))
+            {
+                VariantUnits.Add(variantUnit);
+            }
+
+            return Task.FromResult(CatalogResult.Success());
+        }
+
+        public Task<CatalogResult> SaveVariantUnitWithDefaultsAsync(
+            ProductVariantUnit variantUnit,
+            IReadOnlyList<ProductVariantUnit> unitsToUpdate,
+            ProductVariant? baseVariantToSync,
+            CancellationToken cancellationToken)
+        {
+            SaveVariantUnitWithDefaultsCallCount++;
             if (!VariantUnits.Contains(variantUnit))
             {
                 VariantUnits.Add(variantUnit);

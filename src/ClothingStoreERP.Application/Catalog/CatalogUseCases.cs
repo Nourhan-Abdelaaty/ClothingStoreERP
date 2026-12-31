@@ -99,29 +99,26 @@ public sealed class CatalogUseCases : ICatalogUseCases
                     }
 
                     Guid? validatedBaseUnitId = null;
-                    if (variantInput.BaseUnitId.HasValue)
+                    if (!variantInput.BaseUnitId.HasValue || variantInput.BaseUnitId.Value == Guid.Empty)
+                    {
+                        errors.Add(new CatalogError("Required", FieldKey(nameof(variantInput.BaseUnitId)), "A base unit of measure is required."));
+                    }
+                    else
                     {
                         var baseUnitId = variantInput.BaseUnitId.Value;
-                        if (baseUnitId == Guid.Empty)
+                        if (!unitCache.TryGetValue(baseUnitId, out var unit))
                         {
-                            errors.Add(new CatalogError("Required", FieldKey(nameof(variantInput.BaseUnitId)), "A base unit of measure is required."));
+                            unit = await _store.GetUnitOfMeasureAsync(baseUnitId, cancellationToken);
+                            unitCache[baseUnitId] = unit;
+                        }
+
+                        if (unit is null || !unit.IsActive)
+                        {
+                            errors.Add(new CatalogError("UnitNotFound", FieldKey(nameof(variantInput.BaseUnitId)), "The selected unit of measure was not found."));
                         }
                         else
                         {
-                            if (!unitCache.TryGetValue(baseUnitId, out var unit))
-                            {
-                                unit = await _store.GetUnitOfMeasureAsync(baseUnitId, cancellationToken);
-                                unitCache[baseUnitId] = unit;
-                            }
-
-                            if (unit is null || !unit.IsActive)
-                            {
-                                errors.Add(new CatalogError("UnitNotFound", FieldKey(nameof(variantInput.BaseUnitId)), "The selected unit of measure was not found."));
-                            }
-                            else
-                            {
-                                validatedBaseUnitId = baseUnitId;
-                            }
+                            validatedBaseUnitId = baseUnitId;
                         }
                     }
 
@@ -339,18 +336,15 @@ public sealed class CatalogUseCases : ICatalogUseCases
                 }
             }
 
-            if (input.BaseUnitId.HasValue)
+            if (!input.BaseUnitId.HasValue || input.BaseUnitId.Value == Guid.Empty)
             {
-                if (input.BaseUnitId.Value == Guid.Empty)
-                {
-                    return CatalogResult<Guid>.Validation(new CatalogError("Required", nameof(input.BaseUnitId), "A base unit of measure is required."));
-                }
+                return CatalogResult<Guid>.Validation(new CatalogError("Required", nameof(input.BaseUnitId), "A base unit of measure is required."));
+            }
 
-                var unit = await _store.GetUnitOfMeasureAsync(input.BaseUnitId.Value, cancellationToken);
-                if (unit is null || !unit.IsActive)
-                {
-                    return CatalogResult<Guid>.Validation(new CatalogError("UnitNotFound", nameof(input.BaseUnitId), "The selected unit of measure was not found."));
-                }
+            var unit = await _store.GetUnitOfMeasureAsync(input.BaseUnitId.Value, cancellationToken);
+            if (unit is null || !unit.IsActive)
+            {
+                return CatalogResult<Guid>.Validation(new CatalogError("UnitNotFound", nameof(input.BaseUnitId), "The selected unit of measure was not found."));
             }
 
             try
@@ -1010,6 +1004,15 @@ public sealed class CatalogUseCases : ICatalogUseCases
                 return CatalogResult.Conflict("UnitNameConflict", nameof(input.Name), "A unit of measure with this name already exists.");
             }
 
+            if (unit.AllowFractions && !input.AllowFractions
+                && await _store.IsUnitOfMeasureUsedWithFractionsAsync(input.UnitOfMeasureId, cancellationToken))
+            {
+                return CatalogResult.Conflict(
+                    "UnitFractionsInUse",
+                    nameof(input.AllowFractions),
+                    "Cannot disable fractional quantities for a unit that already has fractional transactions.");
+            }
+
             try
             {
                 unit.Update(input.Name, input.Symbol, input.AllowFractions);
@@ -1054,6 +1057,14 @@ public sealed class CatalogUseCases : ICatalogUseCases
             if (unit is null)
             {
                 return CatalogResult.NotFound("UnitNotFound");
+            }
+
+            if (await _store.IsUnitOfMeasureUsedAsync(unitOfMeasureId, cancellationToken))
+            {
+                return CatalogResult.Conflict(
+                    "UnitCannotDeactivateInUse",
+                    null,
+                    "Cannot deactivate a unit of measure that is already assigned or used.");
             }
 
             unit.Deactivate();
@@ -1137,13 +1148,7 @@ public sealed class CatalogUseCases : ICatalogUseCases
                 return CatalogResult<Guid>.Conflict("BaseUnitAlreadyExists", nameof(input.IsBaseUnit), "This variant already has a base unit.");
             }
 
-            // Save the new unit FIRST so a persistence/uniqueness error never leaves the variant without defaults.
-            var result = await _store.SaveVariantUnitAsync(variantUnit, cancellationToken);
-            if (result.Outcome != CatalogOutcome.Succeeded)
-            {
-                return MapNonSuccessResult<Guid>(result);
-            }
-
+            var unitsToUpdate = new List<ProductVariantUnit>();
             foreach (var existing in existingUnits)
             {
                 var clearSales = input.IsDefaultSalesUnit && existing.IsDefaultSalesUnit;
@@ -1153,8 +1158,15 @@ public sealed class CatalogUseCases : ICatalogUseCases
                     existing.SetDefaults(
                         clearSales ? false : existing.IsDefaultSalesUnit,
                         clearPurchase ? false : existing.IsDefaultPurchaseUnit);
-                    await _store.SaveVariantUnitAsync(existing, cancellationToken);
+                    unitsToUpdate.Add(existing);
                 }
+            }
+
+            // Persist the new unit and cleared default flags atomically in a single transaction.
+            var result = await _store.SaveVariantUnitWithDefaultsAsync(variantUnit, unitsToUpdate, baseVariantToSync: null, cancellationToken);
+            if (result.Outcome != CatalogOutcome.Succeeded)
+            {
+                return MapNonSuccessResult<Guid>(result);
             }
 
             return CatalogResult<Guid>.Success(variantUnit.Id);
@@ -1210,27 +1222,19 @@ public sealed class CatalogUseCases : ICatalogUseCases
                 return CatalogResult.Validation(new CatalogError("InvalidVariantUnit", null, ex.Message));
             }
 
-            // Save the updated unit FIRST so a persistence/uniqueness error never clears existing defaults.
-            var updateResult = await _store.SaveVariantUnitAsync(variantUnit, cancellationToken);
-            if (updateResult.Outcome != CatalogOutcome.Succeeded)
-            {
-                return updateResult;
-            }
-
             // Keep ProductVariant.SellingPrice strictly in sync when the base unit's price changes.
+            ProductVariant? baseVariantToSync = null;
             if (variantUnit.IsBaseUnit)
             {
                 var variant = await _store.GetVariantAsync(variantUnit.ProductVariantId, cancellationToken);
                 if (variant is not null && variant.SellingPrice != input.SellingPrice)
                 {
                     variant.ChangeSellingPrice(input.SellingPrice);
-                    if (variant.Product is not null)
-                    {
-                        await _store.SaveProductAsync(variant.Product, cancellationToken);
-                    }
+                    baseVariantToSync = variant;
                 }
             }
 
+            var unitsToUpdate = new List<ProductVariantUnit>();
             if (input.IsDefaultSalesUnit || input.IsDefaultPurchaseUnit)
             {
                 var existingUnits = await _store.GetVariantUnitsForUpdateAsync(variantUnit.ProductVariantId, cancellationToken);
@@ -1248,12 +1252,13 @@ public sealed class CatalogUseCases : ICatalogUseCases
                         existing.SetDefaults(
                             clearSales ? false : existing.IsDefaultSalesUnit,
                             clearPurchase ? false : existing.IsDefaultPurchaseUnit);
-                        await _store.SaveVariantUnitAsync(existing, cancellationToken);
+                        unitsToUpdate.Add(existing);
                     }
                 }
             }
 
-            return updateResult;
+            // Persist the updated unit, synced base variant price, and cleared default flags atomically.
+            return await _store.SaveVariantUnitWithDefaultsAsync(variantUnit, unitsToUpdate, baseVariantToSync, cancellationToken);
         }
         catch (OperationCanceledException)
         {

@@ -53,7 +53,7 @@ The existing project requirements describe a clothing-store use case. CAT-001 es
 - **Product lookup user:** Searches the catalog to identify products and variants. Future POS, inventory, and purchasing users are consumers of catalog information, not owners of those workflows in CAT-001.
 - **Future business modules:** Consume stable product and variant identities and catalog data through approved interfaces. They must not treat a mutable current catalog price as the price of an already completed transaction.
 
-Only Admin users manage the Product Catalog in the initial release. No catalog-change approval workflow is required. Detailed catalog audit history is deferred to a future feature, while normal application and system error logging remains in effect.
+Only Admin users manage the Product Catalog in the initial release. No catalog-change approval workflow is required. Normal application and system error logging remains in effect.
 
 ## 5. Business Concepts and Definitions
 
@@ -64,7 +64,7 @@ Only Admin users manage the Product Catalog in the initial release. No catalog-c
 - **SKU:** The catalog's unique stock-keeping identifier assigned to a Variant. The system automatically generates a SKU in the format `SKU-{GUID}` for each new Variant when no SKU is manually supplied, and users may manually enter or edit it. SKU uniqueness is catalog-wide and applies to active and inactive Variants.
 - **Barcode:** An optional identifier associated with a Variant. A Variant may have zero or one Barcode, and each assigned Barcode is globally unique across all Variants in the customer's catalog. A Barcode may be replaced or removed.
 - **Current selling price:** The one required current selling price maintained for a Variant. It must be zero or greater and supports two decimal places. It is not a purchase price, inventory valuation, or historical transaction price.
-- **Category:** A product classification with a required Name and an optional parent/child relationship with other categories. Category Names are unique across the catalog regardless of Parent Category.
+- **Category:** A product classification with a required Name and an optional parent/child relationship with other categories. Category Names are unique within the same Parent Category among non-deleted categories (`(ParentCategoryId, NormalizedName)`). Categories cannot be moved/reparented after creation.
 - **Brand:** Optional brand information associated with a Product, with a required Name. A Product has zero or one Brand, and a Brand may be associated with multiple Products. Brand Names are unique across all Brands.
 - **Active / inactive:** Independent catalog availability statuses for Products and Variants. Deactivating a Product does not deactivate its Variants, and deactivating a Variant does not deactivate its parent Product.
 
@@ -120,7 +120,7 @@ Only Admin users manage the Product Catalog in the initial release. No catalog-c
 1. A product may have multiple variants. Creating a product includes creating its initial variant in the same business creation flow; a product must not be persisted as a standalone catalog record without at least one variant.
 2. A Product Name is required. Duplicate Product Names are allowed, and Product Name uniqueness must not be enforced.
 3. Product Description is optional. The initial release has no customer-defined or dynamic Product fields.
-4. Every Product belongs to exactly one required Category. A Category has a required Name; Category Names must be unique across the catalog regardless of Parent Category. Comparison is case-insensitive after trimming leading and trailing whitespace. A Category may contain multiple Products, and a Product cannot belong to multiple Categories.
+4. Every Product belongs to exactly one required Category. A Category has a required Name; Category Names must be unique within the same Parent Category among non-deleted categories (`(ParentCategoryId, NormalizedName)`). Comparison is case-insensitive after trimming leading and trailing whitespace. Categories cannot be moved/reparented after creation. A Category may contain multiple Products, and a Product cannot belong to multiple Categories.
 5. Brand is optional. A Product may have zero or one Brand, and a Brand may be associated with multiple Products. A Brand has a required Name; Brand Names must be unique across all Brands. Comparison is case-insensitive after trimming leading and trailing whitespace. Brand lifecycle decisions remain subject to OBD-5.
 6. Every Variant has a required unique SKU and exactly one required current selling price. The system generates a SKU for every new Variant, but users may manually enter or edit it.
 7. Barcode is optional; a Variant may have zero or one Barcode. Every assigned Barcode is globally unique across all Variants in the customer's catalog. A Barcode may be replaced or removed. Barcode format, normalization, case-sensitivity, and reuse remain deferred.
@@ -135,7 +135,7 @@ Only Admin users manage the Product Catalog in the initial release. No catalog-c
 16. Product and Variant statuses are independent. Deactivating one does not automatically deactivate the other. An active Product may have all inactive Variants.
 17. In future sales workflows, both the Product and the selected Variant must be active for sale eligibility.
 18. Hard deletion is not allowed for Products, Variants, Categories, or Brands; deactivation preserves records and relationships for future references and historical data.
-19. In the initial release, only Admin users manage the Product Catalog. No approval workflow is required for catalog changes, and detailed catalog audit history is deferred to a future feature.
+19. In the initial release, only Admin users manage the Product Catalog. No approval workflow is required for catalog changes.
 20. Default search results include active records. `Include Inactive` includes inactive records. Partial matching applies to Product Name, Description, Size, and Color; exact matching applies to SKU and Barcode; Category and Brand use selected-value filtering.
 
 ### 7.2 Catalog integrity and future records
@@ -164,12 +164,12 @@ Hard deletion is not allowed for Products, Variants, Categories, or Brands. Use 
 
 - Users must be able to create, view, and edit categories and establish parent/child relationships.
 - Every Category has a required Name that must not be null, empty, or whitespace-only.
-- Category Names are unique across the entire catalog regardless of Parent Category.
+- Category Names are unique within the same Parent Category among non-deleted categories (`(ParentCategoryId, NormalizedName)`).
 - Category Name comparison is case-insensitive after trimming leading and trailing whitespace. Internal whitespace handling remains unspecified.
 - Every Product belongs to exactly one Category.
 - A Category may contain multiple Products.
 - A Product cannot be assigned to multiple Categories.
-- Maximum hierarchy depth and rules for moving or deactivating a category remain Open Business Decisions. Hard deletion is not allowed.
+- Maximum hierarchy depth and deactivation lifecycle rules remain Open Business Decisions. Moving/reparenting a category after creation is not supported; each category remains under its assigned parent. Hard deletion is not allowed.
 - A category change must not alter historical sales data.
 
 ### 9.2 Brands
@@ -235,7 +235,7 @@ The catalog must validate, at minimum:
 - A Product Name must be provided; duplicate Product Names must be accepted.
 - Description is optional.
 - Exactly one Category must be provided for every Product; a Product must not be assigned to multiple Categories.
-- Every Category has a required Name that must not be null, empty, or whitespace-only. Category Names must be unique across the entire catalog regardless of Parent Category. Category Name comparison is case-insensitive after trimming leading and trailing whitespace; internal whitespace handling remains unspecified.
+- Every Category has a required Name that must not be null, empty, or whitespace-only. Category Names must be unique within the same Parent Category among non-deleted categories (`(ParentCategoryId, NormalizedName)`). Category Name comparison is case-insensitive after trimming leading and trailing whitespace; internal whitespace handling remains unspecified.
 - A Brand is optional for a Product. A Product may have no more than one Brand, and a Brand may be associated with multiple Products.
 - Every Brand has a required Name that must not be null, empty, or whitespace-only. Brand Names must be unique across all Brands. Brand Name comparison is case-insensitive after trimming leading and trailing whitespace; internal whitespace handling remains unspecified. Category and Brand have separate uniqueness scopes, so one may use the same Name as the other.
 - Brand lifecycle validation remains governed by unresolved OBD-5.
@@ -255,7 +255,7 @@ The catalog must validate, at minimum:
 - Negative Selling Prices are not allowed. Additional rounding or precision rules remain deferred.
 - Product and Variant status changes must preserve independent statuses and the Product's minimum-one-Variant rule. Future sale eligibility requires both statuses to be active.
 - Hard deletion is not allowed for Products, Variants, Categories, or Brands; deactivation and record retention are required.
-- Catalog changes, including Selling Price changes, require no approval workflow in the initial release.
+- Catalog changes require no approval workflow in the initial release.
 - Input must be validated on the server. Invalid data must be reported to the user as a clear validation error and must not be accepted as a successful catalog change.
 
 The following validation policy must not be invented in the technical plan: dynamic attribute types/ranges/units or dynamic attribute storage; Barcode format, normalization, case-sensitivity, and reuse; additional Selling Price rounding or precision rules beyond two decimal places; category hierarchy constraints; Brand rename/deactivation lifecycle policy; and lifecycle transition policy. Resolve the associated Open Business Decisions first. Product Name uniqueness is not unresolved: duplicate Names are allowed. Category and Brand Name uniqueness are resolved within their separate scopes as specified above. Internal whitespace normalization for Category or Brand Names is not approved. Size/Color combination uniqueness is not unresolved: identical combinations are allowed.
@@ -317,7 +317,7 @@ The fixed Variant fields are:
 - Color: optional.
 
 The fixed Category and Brand fields are:
-- Category Name: required; catalog-wide unique regardless of Parent Category.
+- Category Name: required; unique within the same Parent Category among non-deleted categories (`(ParentCategoryId, NormalizedName)`).
 - Brand Name: required; unique across all Brands.
 - Category and Brand Name comparison is case-insensitive after trimming leading and trailing whitespace.
 - Category and Brand have separate uniqueness scopes.
@@ -340,9 +340,9 @@ Identical Size/Color combinations remain allowed across different Variants. The 
 
 **Approved decision:** Categories support Parent/Child hierarchy. Every Product belongs to exactly one Category, and a Category may contain multiple Products. A Product cannot belong to multiple Categories.
 
-Every Category has a required Name that must not be null, empty, or whitespace-only. Category Names are unique across the entire catalog regardless of Parent Category. Category Name comparison is case-insensitive after trimming leading and trailing whitespace; internal whitespace handling remains unspecified.
+Every Category has a required Name that must not be null, empty, or whitespace-only. Category Names are unique within the same Parent Category among non-deleted categories (`(ParentCategoryId, NormalizedName)`). Category Name comparison is case-insensitive after trimming leading and trailing whitespace; internal whitespace handling remains unspecified.
 
-Maximum hierarchy depth and category moving or deactivation lifecycle behavior remain open and must not be invented in the initial implementation. Hard deletion is not allowed.
+Maximum hierarchy depth and category deactivation lifecycle behavior remain open and must not be invented in the initial implementation. Moving/reparenting a category after creation is not supported; each category remains under its assigned parent. Hard deletion is not allowed.
 
 **Status:** Resolved for Category cardinality and Category Name requirements/uniqueness. Remaining hierarchy and lifecycle policy questions remain Open Business Decisions.
 
@@ -401,9 +401,9 @@ Additional rounding or precision rules beyond two decimal places remain deferred
 
 **Status:** Approved and resolved.
 
-### OBD-11: Catalog roles, approvals, and audit history
+### OBD-11: Catalog roles and approvals
 
-**Approved decision:** In the initial release, only Admin users manage the Product Catalog. No approval workflow is required for catalog changes, including Selling Price changes. Detailed catalog audit history is deferred to a future feature. This decision does not remove normal application or system error logging.
+**Approved decision:** In the initial release, only Admin users manage the Product Catalog. No approval workflow is required for catalog changes. This decision does not remove normal application or system error logging.
 
 **Status:** Approved and resolved.
 
@@ -418,7 +418,7 @@ Additional rounding or precision rules beyond two decimal places remain deferred
 The CAT-001 specification is ready for review when:
 
 - It defines a general-purpose retail Product Catalog and clearly treats Size and Color as optional fixed Variant fields rather than universal requirements.
-- It captures all approved decisions for Products and Variants, including a required Product Name, permitted duplicate Product Names, optional Description, exactly one required Category, zero or one optional Brand, required nonblank Category/Brand Names, separate catalog-wide Category/Brand Name uniqueness, the fixed optional Size and Color Variant fields, independent activation statuses, and the active-both sale-eligibility rule.
+- It captures all approved decisions for Products and Variants, including a required Product Name, permitted duplicate Product Names, optional Description, exactly one required Category, zero or one optional Brand, required nonblank Category/Brand Names, separate per-parent Category and catalog-wide Brand Name uniqueness, the fixed optional Size and Color Variant fields, independent activation statuses, and the active-both sale-eligibility rule.
 - It captures the minimum-one-Variant requirement with initial Variant creation in the same business flow and no standalone persisted Product, exactly one required current Selling Price per Variant that is zero or greater with two decimal places, automatically generated and manually editable catalog-wide unique SKUs, case-insensitive SKU comparison after trimming leading and trailing whitespace, non-reuse after deactivation, zero-or-one optional globally unique Barcode per Variant that may be replaced or removed, category hierarchy, independent customer installations, and the absence of Multi-Tenant implementation.
 - It defines the expected fixed-field Product, Variant, Category, Brand, identifier, price, activation, lookup, and validation behaviors without inventing unresolved policy or dynamic attributes.
 - It does not impose uniqueness on Product Names or identical Size/Color combinations. It preserves inactive and historical records through deactivation and does not allow hard deletion.
@@ -427,7 +427,7 @@ The CAT-001 specification is ready for review when:
 - It lists each important unresolved business decision with its scenario, options, implications, and explicit Open Business Decision status.
 - It does not create or imply approval of an implementation plan, tasks, technical architecture change, source code, tests, migration, or database action.
 
-The following acceptance details remain blocked on the relevant Open Business Decisions: remaining category hierarchy depth/moving/deactivation details; Brand rename/deactivation lifecycle details; Barcode format, normalization, case-sensitivity, and reuse; and additional Selling Price rounding or precision rules.
+The following acceptance details remain blocked on the relevant Open Business Decisions: remaining category hierarchy depth/deactivation details; Brand rename/deactivation lifecycle details; Barcode format, normalization, case-sensitivity, and reuse; and additional Selling Price rounding or precision rules.
 
 ## 18. Product Enhancements Amendment (2026-12-30)
 
@@ -441,7 +441,7 @@ The following approved enhancements supersede earlier conflicting clauses above 
    - `Product.ImagePath` (optional, max 500 chars) stores the main product image.
    - `ProductVariant.ImagePath` (optional, max 500 chars) stores an optional variant-specific image.
    - **Fallback Rule:** When displaying a variant, the effective image is `variant.ImagePath ?? product.ImagePath`.
-   - Images are stored locally on the server under `wwwroot/uploads/catalog/` using server-generated GUID filenames. Allowed formats: `.jpg`, `.jpeg`, `.png`, `.webp` (verified by extension, MIME type, and magic bytes), maximum size 5 MB. Replacing or removing an image deletes the previous file only after the database update succeeds.
+   - Images are stored locally on the server under `wwwroot/uploads/catalog/` using server-generated GUID filenames. Allowed formats: `.jpg`, `.jpeg`, `.png`, `.webp` (verified by extension, MIME type, and magic bytes). Replacing or removing an image deletes the previous file only after the database update succeeds.
 
 3. **Reference Default Purchase Price (`DefaultPurchasePrice`):**
    - `ProductVariant.DefaultPurchasePrice` (`decimal(18,2)?`, nullable, `>= 0` when set, max 2 decimal places) is an **optional reference value only**.
@@ -462,7 +462,8 @@ The following approved enhancements supersede earlier conflicting clauses above 
    - `Catalog/Index` uses server-side pagination (`PageNumber`, `PageSize`, default 20, max 100) via the shared `_Pagination` component while KPI summary cards reflect the full filtered result set.
    - Product list and details views display **read-only** Stock On Hand and Moving Weighted Average Cost (MWAC) aggregated from `StockBalances` (plus Estimated Margin and a direct link to `Inventory/Product`) without modifying catalog ownership of inventory operations.
 
-7. **UX Helpers:**
+7. **UX Helpers & Barcode Label Printing:**
    - `CreateProduct` provides a client-side **Size × Color Matrix Generator** to generate variant cards in bulk using Variant #1's price and base unit.
-   - Variant barcode inputs provide an optional one-click internal EAN-13 barcode generator (prefix `200`, valid check digit).
+   - Variant and `VariantUnits` barcode inputs provide an optional one-click internal EAN-13 barcode generator (prefix `200`, valid check digit).
    - `Catalog/Index` variants drawer includes a direct shortcut to `VariantUnits`.
+   - `Catalog/PrintLabels` renders offline printable barcode labels (EAN-13 / Code 128B SVG) for a product's variants and their assigned units with configurable copies, label size presets, and display toggles.

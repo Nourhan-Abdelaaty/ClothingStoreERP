@@ -394,3 +394,66 @@ public sealed class EditVariantUnitViewModel
     public bool IsDefaultSalesUnit { get; set; }
     public bool IsDefaultPurchaseUnit { get; set; }
 }
+
+public sealed class BarcodeLabelItemViewModel
+{
+    public Guid VariantId { get; set; }
+    public Guid? VariantUnitId { get; set; }
+    public string ProductName { get; set; } = string.Empty;
+    public string Sku { get; set; } = string.Empty;
+    public string CodeToEncode { get; set; } = string.Empty;
+    public bool UsesBarcode { get; set; }
+    public string? Size { get; set; }
+    public string? Color { get; set; }
+    public string? UnitName { get; set; }
+    public decimal SellingPrice { get; set; }
+    public bool IsActive { get; set; }
+    public int Copies { get; set; } = 1;
+}
+
+public sealed class PrintBarcodeLabelsViewModel
+{
+    public Guid ProductId { get; set; }
+    public string ProductName { get; set; } = string.Empty;
+    public Guid? SelectedVariantId { get; set; }
+    public Guid? SelectedVariantUnitId { get; set; }
+    public string? StoreName { get; set; }
+    public string LabelSize { get; set; } = "50x25";
+    public bool ShowProductName { get; set; } = true;
+    public bool ShowAttributes { get; set; } = true;
+    public bool ShowPrice { get; set; } = true;
+    public bool ShowSku { get; set; } = true;
+    public List<BarcodeLabelItemViewModel> Items { get; set; } = [];
+}
+
+public sealed class ProductImportRowViewModel
+{
+    public int RowNumber { get; set; }
+    public string ProductName { get; set; } = string.Empty;
+    public string Category { get; set; } = string.Empty;
+    public string? Brand { get; set; }
+    public string BaseUnit { get; set; } = string.Empty;
+    public string SellingPrice { get; set; } = string.Empty;
+    public string? Barcode { get; set; }
+    public string? Size { get; set; }
+    public string? Color { get; set; }
+    public bool Succeeded { get; set; }
+    public Guid? CreatedProductId { get; set; }
+    public string? GeneratedSku { get; set; }
+    public IReadOnlyList<string> FailureReasons { get; set; } = [];
+}
+
+public sealed class ProductImportReportViewModel
+{
+    public int TotalRows { get; set; }
+    public int SucceededRows { get; set; }
+    public int FailedRows { get; set; }
+    public int CreatedProductsCount { get; set; }
+    public IReadOnlyList<ProductImportRowViewModel> Rows { get; set; } = [];
+}
+
+public sealed class ImportProductsViewModel
+{
+    public IFormFile? ExcelFile { get; set; }
+    public ProductImportReportViewModel? Report { get; set; }
+}

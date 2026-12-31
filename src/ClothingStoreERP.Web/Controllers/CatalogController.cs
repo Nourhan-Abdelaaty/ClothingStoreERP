@@ -86,18 +86,26 @@ public sealed class CatalogController : Controller
     private readonly ICatalogUseCases _catalog;
     private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly IProductImageStorage _imageStorage;
+    private readonly IProductExcelService _excelService;
+    private readonly IProductImportUseCase _productImport;
 
     public CatalogController(
         ICatalogUseCases catalog,
         IStringLocalizer<SharedResource> localizer,
-        IProductImageStorage imageStorage)
+        IProductImageStorage imageStorage,
+        IProductExcelService excelService,
+        IProductImportUseCase productImport)
     {
         ArgumentNullException.ThrowIfNull(catalog);
         ArgumentNullException.ThrowIfNull(localizer);
         ArgumentNullException.ThrowIfNull(imageStorage);
+        ArgumentNullException.ThrowIfNull(excelService);
+        ArgumentNullException.ThrowIfNull(productImport);
         _catalog = catalog;
         _localizer = localizer;
         _imageStorage = imageStorage;
+        _excelService = excelService;
+        _productImport = productImport;
     }
 
     [HttpGet]
@@ -1125,6 +1133,8 @@ public sealed class CatalogController : Controller
             "CannotDeleteBaseUnit" => _localizer["Catalog_VariantUnits_CannotDeleteBase"].Value,
             "VariantUnitInUse" => _localizer["Catalog_VariantUnits_CannotDeleteInUse"].Value,
             "UnitInUse" => _localizer["Catalog_Units_CannotDeleteInUse"].Value,
+            "UnitCannotDeactivateInUse" => _localizer["Catalog_Units_CannotDeactivateInUse"].Value,
+            "UnitFractionsInUse" => _localizer["Catalog_Units_CannotDisableFractionsInUse"].Value,
             "UnitNotFound" => _localizer["Catalog_Error_UnitNotFound"].Value,
             "InvalidUnit" => _localizer["Catalog_Error_InvalidUnit"].Value,
             "InvalidVariantUnit" => LocalizeVariantUnitError(error.Message),
@@ -1493,5 +1503,234 @@ public sealed class CatalogController : Controller
         }
 
         return RedirectToAction(nameof(VariantUnits), new { productId, variantId });
+    }
+
+    [HttpGet]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
+    public async Task<IActionResult> PrintLabels(
+        Guid productId,
+        Guid? variantId = null,
+        Guid? variantUnitId = null,
+        CancellationToken cancellationToken = default)
+    {
+        var productResult = await _catalog.GetProductAsync(productId, cancellationToken);
+        if (productResult.Outcome == CatalogOutcome.NotFound)
+        {
+            return NotFound();
+        }
+
+        if (productResult.Outcome != CatalogOutcome.Succeeded || productResult.Value is null)
+        {
+            TempData["Error"] = LocalizeFirstError(productResult.Errors);
+            return RedirectToAction(nameof(Index));
+        }
+
+        var product = productResult.Value;
+        var items = new List<BarcodeLabelItemViewModel>();
+        var variants = variantId.HasValue
+            ? product.Variants.Where(v => v.Id == variantId.Value).ToList()
+            : product.Variants.ToList();
+
+        if (variantId.HasValue && variants.Count == 0)
+        {
+            return NotFound();
+        }
+
+        foreach (var variant in variants)
+        {
+            var unitsResult = await _catalog.ListVariantUnitsAsync(variant.Id, includeInactive: false, cancellationToken);
+            var activeUnits = unitsResult.Outcome == CatalogOutcome.Succeeded
+                ? (unitsResult.Value ?? [])
+                : [];
+
+            var baseUnit = activeUnits.FirstOrDefault(u => u.IsBaseUnit);
+            var variantCode = !string.IsNullOrWhiteSpace(variant.Barcode) ? variant.Barcode.Trim() : variant.Sku;
+            var hasVariantBarcode = !string.IsNullOrWhiteSpace(variant.Barcode);
+
+            if (!variantUnitId.HasValue || (baseUnit is not null && baseUnit.Id == variantUnitId.Value))
+            {
+                items.Add(new BarcodeLabelItemViewModel
+                {
+                    VariantId = variant.Id,
+                    VariantUnitId = baseUnit?.Id,
+                    ProductName = product.Name,
+                    Sku = variant.Sku,
+                    CodeToEncode = !string.IsNullOrWhiteSpace(baseUnit?.Barcode) ? baseUnit.Barcode.Trim() : variantCode,
+                    UsesBarcode = hasVariantBarcode || !string.IsNullOrWhiteSpace(baseUnit?.Barcode),
+                    Size = variant.Size,
+                    Color = variant.Color,
+                    UnitName = baseUnit?.UnitName,
+                    SellingPrice = baseUnit?.SellingPrice ?? variant.SellingPrice,
+                    IsActive = product.IsActive && variant.IsActive,
+                    Copies = variantUnitId.HasValue
+                        ? (baseUnit is not null && baseUnit.Id == variantUnitId.Value ? 1 : 0)
+                        : (variant.IsActive ? 1 : 0)
+                });
+            }
+
+            foreach (var unit in activeUnits.Where(u => !u.IsBaseUnit))
+            {
+                if (variantUnitId.HasValue && unit.Id != variantUnitId.Value)
+                {
+                    continue;
+                }
+
+                var unitHasBarcode = !string.IsNullOrWhiteSpace(unit.Barcode);
+                if (!variantUnitId.HasValue && !unitHasBarcode)
+                {
+                    continue;
+                }
+
+                items.Add(new BarcodeLabelItemViewModel
+                {
+                    VariantId = variant.Id,
+                    VariantUnitId = unit.Id,
+                    ProductName = product.Name,
+                    Sku = variant.Sku,
+                    CodeToEncode = unitHasBarcode ? unit.Barcode!.Trim() : variantCode,
+                    UsesBarcode = unitHasBarcode || hasVariantBarcode,
+                    Size = variant.Size,
+                    Color = variant.Color,
+                    UnitName = unit.UnitName,
+                    SellingPrice = unit.SellingPrice,
+                    IsActive = product.IsActive && variant.IsActive && unit.IsActive,
+                    Copies = variantUnitId.HasValue ? 1 : 0
+                });
+            }
+        }
+
+        if (variantUnitId.HasValue && items.Count == 0)
+        {
+            return NotFound();
+        }
+
+        return View(new PrintBarcodeLabelsViewModel
+        {
+            ProductId = product.Id,
+            ProductName = product.Name,
+            SelectedVariantId = variantId,
+            SelectedVariantUnitId = variantUnitId,
+            Items = items
+        });
+    }
+
+    [HttpGet]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
+    public IActionResult ImportProducts()
+    {
+        return View(new ImportProductsViewModel());
+    }
+
+    [HttpGet]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
+    public async Task<IActionResult> DownloadImportTemplate(CancellationToken cancellationToken = default)
+    {
+        var categoriesResult = await _catalog.ListCategoriesAsync(cancellationToken);
+        var brandsResult = await _catalog.ListBrandsAsync(cancellationToken);
+        var unitsResult = await _catalog.ListUnitsOfMeasureAsync(includeInactive: false, cancellationToken);
+
+        var isArabic = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName
+            .Equals("ar", StringComparison.OrdinalIgnoreCase);
+
+        var bytes = _excelService.BuildTemplate(
+            isArabic,
+            categoriesResult.Outcome == CatalogOutcome.Succeeded ? (categoriesResult.Value ?? []) : [],
+            brandsResult.Outcome == CatalogOutcome.Succeeded ? (brandsResult.Value ?? []) : [],
+            unitsResult.Outcome == CatalogOutcome.Succeeded ? (unitsResult.Value ?? []) : []);
+
+        var fileName = isArabic ? "قالب_استيراد_المنتجات.xlsx" : "product_import_template.xlsx";
+        return File(
+            bytes,
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            fileName);
+    }
+
+    [HttpPost]
+    [HasScreenPermission(ScreenPermissions.CatalogProducts)]
+    public async Task<IActionResult> ImportProducts(ImportProductsViewModel model, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        if (model.ExcelFile is null || model.ExcelFile.Length == 0)
+        {
+            ModelState.AddModelError(nameof(model.ExcelFile), _localizer["Catalog_Import_FileRequired"].Value);
+            return View(model);
+        }
+
+        ProductSpreadsheetParseResult parseResult;
+        await using (var stream = model.ExcelFile.OpenReadStream())
+        {
+            parseResult = _excelService.Parse(stream, model.ExcelFile.FileName);
+        }
+
+        if (!parseResult.Succeeded)
+        {
+            ModelState.AddModelError(
+                nameof(model.ExcelFile),
+                _localizer[parseResult.ErrorKey ?? "Catalog_Import_InvalidFile"].Value);
+            return View(model);
+        }
+
+        var report = await _productImport.ImportAsync(parseResult.Rows, cancellationToken);
+        model.Report = new ProductImportReportViewModel
+        {
+            TotalRows = report.TotalRows,
+            SucceededRows = report.SucceededRows,
+            FailedRows = report.FailedRows,
+            CreatedProductsCount = report.CreatedProductsCount,
+            Rows = report.Rows.Select(r => new ProductImportRowViewModel
+            {
+                RowNumber = r.RowNumber,
+                ProductName = r.ProductName,
+                Category = r.Category,
+                Brand = r.Brand,
+                BaseUnit = r.BaseUnit,
+                SellingPrice = r.SellingPrice,
+                Barcode = r.Barcode,
+                Size = r.Size,
+                Color = r.Color,
+                Succeeded = r.Succeeded,
+                CreatedProductId = r.CreatedProductId,
+                GeneratedSku = r.GeneratedSku,
+                FailureReasons = r.Errors.Select(LocalizeImportError).ToList()
+            }).ToList()
+        };
+
+        return View(model);
+    }
+
+    private string LocalizeImportError(ProductImportErrorDetail error)
+    {
+        var key = error.Code switch
+        {
+            "LoadLookupsFailed" => "Catalog_Import_Err_LoadLookupsFailed",
+            "ProductNameRequired" => "Catalog_Import_Err_ProductNameRequired",
+            "ProductNameTooLong" => "Catalog_Import_Err_ProductNameTooLong",
+            "CategoryRequired" => "Catalog_Import_Err_CategoryRequired",
+            "CategoryNotFound" => "Catalog_Import_Err_CategoryNotFound",
+            "CategoryAmbiguous" => "Catalog_Import_Err_CategoryAmbiguous",
+            "BrandNotFound" => "Catalog_Import_Err_BrandNotFound",
+            "BaseUnitRequired" => "Catalog_Import_Err_BaseUnitRequired",
+            "BaseUnitNotFound" => "Catalog_Import_Err_BaseUnitNotFound",
+            "BaseUnitInactive" => "Catalog_Import_Err_BaseUnitInactive",
+            "SellingPriceRequired" => "Catalog_Import_Err_SellingPriceRequired",
+            "SellingPriceInvalid" => "Catalog_Import_Err_SellingPriceInvalid",
+            "SellingPriceNegative" => "Catalog_Import_Err_SellingPriceNegative",
+            "SellingPricePrecision" => "Catalog_Import_Err_SellingPricePrecision",
+            "PurchasePriceInvalid" => "Catalog_Import_Err_PurchasePriceInvalid",
+            "PurchasePriceNegative" => "Catalog_Import_Err_PurchasePriceNegative",
+            "PurchasePricePrecision" => "Catalog_Import_Err_PurchasePricePrecision",
+            "BarcodeTooLong" => "Catalog_Import_Err_BarcodeTooLong",
+            "DuplicateBarcodeInFile" => "Catalog_Import_Err_DuplicateBarcodeInFile",
+            "SizeTooLong" => "Catalog_Import_Err_SizeTooLong",
+            "ColorTooLong" => "Catalog_Import_Err_ColorTooLong",
+            "BarcodeConflict" or "DuplicateBarcode" => "Catalog_Import_Err_BarcodeConflict",
+            "SkuConflict" or "DuplicateSku" => "Catalog_Import_Err_SkuConflict",
+            _ => "Catalog_Import_Err_PersistenceFailed"
+        };
+
+        return error.Argument is not null
+            ? _localizer[key, error.Argument].Value
+            : _localizer[key].Value;
     }
 }

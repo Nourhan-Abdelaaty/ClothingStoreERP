@@ -6504,4 +6504,247 @@
   <data name="Catalog_VariantInactiveByProductHint" xml:space="preserve">
     <value>هذا المتغير نشط، لكنه موقوف عن البيع لأن المنتج الرئيسي غير نشط.</value>
   </data>
+  <data name="Catalog_Units_CannotDeactivateInUse" xml:space="preserve">
+    <value>لا يمكن تعطيل وحدة قياس مرتبطة بمنتجات أو مستخدمة في حركات.</value>
+  </data>
+  <data name="Catalog_Units_CannotDisableFractionsInUse" xml:space="preserve">
+    <value>لا يمكن إيقاف الكسور العشرية لوحدة قياس تم استخدامها بكميات عشرية بالفعل.</value>
+  </data>
+  <data name="Catalog_Labels_Title" xml:space="preserve">
+    <value>طباعة ملصقات الباركود</value>
+  </data>
+  <data name="Catalog_Labels_Button" xml:space="preserve">
+    <value>ملصقات</value>
+  </data>
+  <data name="Catalog_Labels_Subtitle" xml:space="preserve">
+    <value>اختاري مقاس الملصق وعدد النسخ والبيانات الظاهرة ثم اطبعي مباشرة على طابعة حرارية أو ورق A4.</value>
+  </data>
+  <data name="Catalog_Labels_Settings" xml:space="preserve">
+    <value>إعدادات الملصق</value>
+  </data>
+  <data name="Catalog_Labels_StoreName" xml:space="preserve">
+    <value>اسم المتجر (اختياري)</value>
+  </data>
+  <data name="Catalog_Labels_LabelSize" xml:space="preserve">
+    <value>مقاس الملصق</value>
+  </data>
+  <data name="Catalog_Labels_Size38x25" xml:space="preserve">
+    <value>38 × 25 مم (حراري صغير)</value>
+  </data>
+  <data name="Catalog_Labels_Size50x25" xml:space="preserve">
+    <value>50 × 25 مم (حراري قياسي)</value>
+  </data>
+  <data name="Catalog_Labels_Size58x40" xml:space="preserve">
+    <value>58 × 40 مم (حراري كبير)</value>
+  </data>
+  <data name="Catalog_Labels_SizeA4" xml:space="preserve">
+    <value>شبكة ورق A4</value>
+  </data>
+  <data name="Catalog_Labels_ShowProductName" xml:space="preserve">
+    <value>اسم المنتج</value>
+  </data>
+  <data name="Catalog_Labels_ShowAttributes" xml:space="preserve">
+    <value>المقاس / اللون / الوحدة</value>
+  </data>
+  <data name="Catalog_Labels_ShowPrice" xml:space="preserve">
+    <value>سعر البيع</value>
+  </data>
+  <data name="Catalog_Labels_ShowSku" xml:space="preserve">
+    <value>رمز SKU</value>
+  </data>
+  <data name="Catalog_Labels_Items" xml:space="preserve">
+    <value>المتغيرات وعدد النسخ</value>
+  </data>
+  <data name="Catalog_Labels_CodeCol" xml:space="preserve">
+    <value>الباركود / SKU</value>
+  </data>
+  <data name="Catalog_Labels_Copies" xml:space="preserve">
+    <value>عدد النسخ</value>
+  </data>
+  <data name="Catalog_Labels_SetAllCopies" xml:space="preserve">
+    <value>تطبيق على الكل</value>
+  </data>
+  <data name="Catalog_Labels_Print" xml:space="preserve">
+    <value>طباعة الملصقات</value>
+  </data>
+  <data name="Catalog_Labels_Preview" xml:space="preserve">
+    <value>معاينة الطباعة</value>
+  </data>
+  <data name="Catalog_Labels_TotalLabels" xml:space="preserve">
+    <value>إجمالي الملصقات</value>
+  </data>
+  <data name="Catalog_Labels_EmptyPreview" xml:space="preserve">
+    <value>حددي عدد نسخ أكبر من 0 لمتغير واحد على الأقل لعرض المعاينة.</value>
+  </data>
+  <data name="Catalog_Labels_UsesSkuFallback" xml:space="preserve">
+    <value>SKU بديل للباركود</value>
+  </data>
+  <data name="Catalog_Import_Button" xml:space="preserve">
+    <value>استيراد من إكسل</value>
+  </data>
+  <data name="Catalog_Import_Title" xml:space="preserve">
+    <value>استيراد المنتجات من ملف إكسل</value>
+  </data>
+  <data name="Catalog_Import_Subtitle" xml:space="preserve">
+    <value>ارفعي ملف إكسل (.xlsx) أو CSV لإضافة المنتجات والمتغيرات دفعة واحدة مع عرض تقرير كامل بالنتائج وأسباب الفشل.</value>
+  </data>
+  <data name="Catalog_Import_DownloadTemplate" xml:space="preserve">
+    <value>تحميل قالب إكسل</value>
+  </data>
+  <data name="Catalog_Import_UploadHeader" xml:space="preserve">
+    <value>رفع الملف</value>
+  </data>
+  <data name="Catalog_Import_FileLabel" xml:space="preserve">
+    <value>ملف Excel (.xlsx) أو CSV</value>
+  </data>
+  <data name="Catalog_Import_FileRequired" xml:space="preserve">
+    <value>من فضلك اختاري ملف إكسل (.xlsx) أو CSV للرفع.</value>
+  </data>
+  <data name="Catalog_Import_Start" xml:space="preserve">
+    <value>بدء الاستيراد</value>
+  </data>
+  <data name="Catalog_Import_GuideTitle" xml:space="preserve">
+    <value>تعليمات تجهيز الملف</value>
+  </data>
+  <data name="Catalog_Import_Guide1" xml:space="preserve">
+    <value>حمّلي القالب أولاً — يحتوي على ورقة ثانية فيها كل التصنيفات (بالمسار الكامل) والعلامات التجارية والوحدات النشطة.</value>
+  </data>
+  <data name="Catalog_Import_Guide2" xml:space="preserve">
+    <value>الصفوف التي لها نفس اسم المنتج والتصنيف والعلامة التجارية تُجمع تلقائيًا في منتج واحد بعدة متغيرات.</value>
+  </data>
+  <data name="Catalog_Import_Guide3" xml:space="preserve">
+    <value>يتم توليد رمز SKU تلقائيًا من النظام؛ لا حاجة لعمود SKU في الملف.</value>
+  </data>
+  <data name="Catalog_Import_Guide4" xml:space="preserve">
+    <value>المنتجات السليمة تُحفظ حتى لو فشلت صفوف أخرى، ويظهر كل صف فاشل مع سبب الفشل الدقيق في التقرير.</value>
+  </data>
+  <data name="Catalog_Import_InvalidFileType" xml:space="preserve">
+    <value>صيغة الملف غير مدعومة. من فضلك ارفعي ملف بصيغة .xlsx أو .csv.</value>
+  </data>
+  <data name="Catalog_Import_InvalidFile" xml:space="preserve">
+    <value>تعذّر قراءة الملف. تأكدي أنه ملف Excel (.xlsx) أو CSV سليم.</value>
+  </data>
+  <data name="Catalog_Import_EmptyFile" xml:space="preserve">
+    <value>الملف المرفوع لا يحتوي على أي صفوف منتجات.</value>
+  </data>
+  <data name="Catalog_Import_InvalidHeaders" xml:space="preserve">
+    <value>الأعمدة المطلوبة غير موجودة في الملف. من فضلك استخدمي قالب الإكسل المخصص.</value>
+  </data>
+  <data name="Catalog_Import_TooManyRows" xml:space="preserve">
+    <value>عدد الصفوف يتجاوز الحد الأقصى المسموح به (5,000 صف في المرة الواحدة).</value>
+  </data>
+  <data name="Catalog_Import_ReportTitle" xml:space="preserve">
+    <value>تقرير نتائج الاستيراد</value>
+  </data>
+  <data name="Catalog_Import_StatTotal" xml:space="preserve">
+    <value>إجمالي الصفوف</value>
+  </data>
+  <data name="Catalog_Import_StatSucceeded" xml:space="preserve">
+    <value>صفوف ناجحة</value>
+  </data>
+  <data name="Catalog_Import_StatFailed" xml:space="preserve">
+    <value>صفوف فاشلة</value>
+  </data>
+  <data name="Catalog_Import_StatProducts" xml:space="preserve">
+    <value>منتجات تم إنشاؤها</value>
+  </data>
+  <data name="Catalog_Import_FilterAll" xml:space="preserve">
+    <value>الكل</value>
+  </data>
+  <data name="Catalog_Import_FilterSucceeded" xml:space="preserve">
+    <value>الناجحة</value>
+  </data>
+  <data name="Catalog_Import_FilterFailed" xml:space="preserve">
+    <value>الفاشلة</value>
+  </data>
+  <data name="Catalog_Import_ExportFailed" xml:space="preserve">
+    <value>تصدير الصفوف الفاشلة (CSV)</value>
+  </data>
+  <data name="Catalog_Import_RowCol" xml:space="preserve">
+    <value>رقم الصف</value>
+  </data>
+  <data name="Catalog_Import_ResultCol" xml:space="preserve">
+    <value>النتيجة / سبب الفشل</value>
+  </data>
+  <data name="Catalog_Import_SuccessBadge" xml:space="preserve">
+    <value>تم الاستيراد</value>
+  </data>
+  <data name="Catalog_Import_FailedBadge" xml:space="preserve">
+    <value>فشل</value>
+  </data>
+  <data name="Catalog_Import_ViewProduct" xml:space="preserve">
+    <value>عرض</value>
+  </data>
+  <data name="Catalog_Import_Err_LoadLookupsFailed" xml:space="preserve">
+    <value>تعذّر تحميل التصنيفات أو العلامات التجارية أو الوحدات من قاعدة البيانات.</value>
+  </data>
+  <data name="Catalog_Import_Err_ProductNameRequired" xml:space="preserve">
+    <value>اسم المنتج مطلوب.</value>
+  </data>
+  <data name="Catalog_Import_Err_ProductNameTooLong" xml:space="preserve">
+    <value>اسم المنتج لا يمكن أن يتجاوز 200 حرف.</value>
+  </data>
+  <data name="Catalog_Import_Err_CategoryRequired" xml:space="preserve">
+    <value>التصنيف مطلوب.</value>
+  </data>
+  <data name="Catalog_Import_Err_CategoryNotFound" xml:space="preserve">
+    <value>التصنيف "{0}" غير موجود.</value>
+  </data>
+  <data name="Catalog_Import_Err_CategoryAmbiguous" xml:space="preserve">
+    <value>اسم التصنيف "{0}" مكرر تحت أكثر من تصنيف رئيسي. اكتبي المسار الكامل (مثال: رئيسي / فرعي).</value>
+  </data>
+  <data name="Catalog_Import_Err_BrandNotFound" xml:space="preserve">
+    <value>العلامة التجارية "{0}" غير موجودة.</value>
+  </data>
+  <data name="Catalog_Import_Err_BaseUnitRequired" xml:space="preserve">
+    <value>الوحدة الأساسية مطلوبة.</value>
+  </data>
+  <data name="Catalog_Import_Err_BaseUnitNotFound" xml:space="preserve">
+    <value>الوحدة "{0}" غير موجودة.</value>
+  </data>
+  <data name="Catalog_Import_Err_BaseUnitInactive" xml:space="preserve">
+    <value>الوحدة "{0}" غير نشطة.</value>
+  </data>
+  <data name="Catalog_Import_Err_SellingPriceRequired" xml:space="preserve">
+    <value>سعر البيع مطلوب.</value>
+  </data>
+  <data name="Catalog_Import_Err_SellingPriceInvalid" xml:space="preserve">
+    <value>سعر البيع غير صحيح (يجب أن يكون رقمًا).</value>
+  </data>
+  <data name="Catalog_Import_Err_SellingPriceNegative" xml:space="preserve">
+    <value>سعر البيع لا يمكن أن يكون سالبًا.</value>
+  </data>
+  <data name="Catalog_Import_Err_SellingPricePrecision" xml:space="preserve">
+    <value>سعر البيع يدعم خانتين عشريتين كحد أقصى.</value>
+  </data>
+  <data name="Catalog_Import_Err_PurchasePriceInvalid" xml:space="preserve">
+    <value>سعر الشراء الافتراضي غير صحيح (يجب أن يكون رقمًا).</value>
+  </data>
+  <data name="Catalog_Import_Err_PurchasePriceNegative" xml:space="preserve">
+    <value>سعر الشراء الافتراضي لا يمكن أن يكون سالبًا.</value>
+  </data>
+  <data name="Catalog_Import_Err_PurchasePricePrecision" xml:space="preserve">
+    <value>سعر الشراء الافتراضي يدعم خانتين عشريتين كحد أقصى.</value>
+  </data>
+  <data name="Catalog_Import_Err_BarcodeTooLong" xml:space="preserve">
+    <value>الباركود لا يمكن أن يتجاوز 200 حرف.</value>
+  </data>
+  <data name="Catalog_Import_Err_DuplicateBarcodeInFile" xml:space="preserve">
+    <value>الباركود مكرر داخل نفس الملف (مستخدم في الصف {0}).</value>
+  </data>
+  <data name="Catalog_Import_Err_SizeTooLong" xml:space="preserve">
+    <value>المقاس لا يمكن أن يتجاوز 100 حرف.</value>
+  </data>
+  <data name="Catalog_Import_Err_ColorTooLong" xml:space="preserve">
+    <value>اللون لا يمكن أن يتجاوز 100 حرف.</value>
+  </data>
+  <data name="Catalog_Import_Err_BarcodeConflict" xml:space="preserve">
+    <value>الباركود مستخدم بالفعل لمتغير أو وحدة أخرى في الكاتلوج.</value>
+  </data>
+  <data name="Catalog_Import_Err_SkuConflict" xml:space="preserve">
+    <value>حدث تعارض في رمز SKU المولّد تلقائيًا. أعيدي المحاولة.</value>
+  </data>
+  <data name="Catalog_Import_Err_PersistenceFailed" xml:space="preserve">
+    <value>تعذّر حفظ هذا المنتج بسبب خطأ في قاعدة البيانات.</value>
+  </data>
 </root>

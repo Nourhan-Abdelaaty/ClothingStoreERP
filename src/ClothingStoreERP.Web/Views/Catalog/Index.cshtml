@@ -53,6 +53,14 @@
             <p class="erp-page-subtitle">@Localizer["Catalog_ProductsSubtitle"]</p>
         </div>
         <div class="erp-page-actions">
+            <a class="btn btn-outline-secondary erp-btn-icon" asp-controller="Catalog" asp-action="ImportProducts">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="17 8 12 3 7 8" />
+                    <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+                <span>@Localizer["Catalog_Import_Button"]</span>
+            </a>
             <a class="btn btn-primary erp-btn-icon" asp-controller="Catalog" asp-action="CreateProduct">
                 <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                     <path d="M12 5v14M5 12h14" />
