@@ -1893,11 +1893,17 @@
   <data name="Purchasing_InvoiceDetails" xml:space="preserve">
     <value>Purchase Invoice Details</value>
   </data>
+  <data name="Purchasing_InvoiceNumber" xml:space="preserve">
+    <value>Invoice Number</value>
+  </data>
   <data name="Purchasing_SystemInvoiceNumber" xml:space="preserve">
     <value>System Invoice Number</value>
   </data>
   <data name="Purchasing_SupplierInvoiceNumber" xml:space="preserve">
     <value>Supplier Invoice Number</value>
+  </data>
+  <data name="Purchasing_SupplierInvoiceShort" xml:space="preserve">
+    <value>Supplier Inv</value>
   </data>
   <data name="Purchasing_InvoiceDate" xml:space="preserve">
     <value>Invoice Date</value>

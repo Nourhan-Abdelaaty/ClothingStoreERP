@@ -2475,6 +2475,206 @@ html[dir="rtl"] .table > tfoot > tr > td[dir="ltr"].text-center {
     white-space: nowrap;
 }
 
+.erp-table-compact > thead > tr > th,
+.erp-table-compact > tbody > tr > td {
+    padding: 0.72rem 0.7rem;
+}
+
+.erp-table-compact > thead > tr > th:first-child,
+.erp-table-compact > tbody > tr > td:first-child {
+    padding-inline-start: 1rem;
+}
+
+.erp-table-compact > thead > tr > th:last-child,
+.erp-table-compact > tbody > tr > td:last-child {
+    padding-inline-end: 1rem;
+}
+
+:is(.erp-table-invoices, .erp-table-payments, .erp-table-returns) .erp-col-date,
+:is(.erp-table-invoices, .erp-table-payments, .erp-table-returns) .erp-col-num {
+    width: 1%;
+}
+
+:is(.erp-table-invoices, .erp-table-payments, .erp-table-returns) .erp-col-entity {
+    min-width: 9.5rem;
+    white-space: normal;
+}
+
+:is(.erp-table-invoices, .erp-table-payments, .erp-table-returns) .erp-col-code {
+    white-space: normal;
+}
+
+.erp-table-payments .erp-col-method {
+    white-space: nowrap;
+}
+
+.erp-table-payments .erp-col-status {
+    white-space: normal;
+    max-width: 11rem;
+}
+
+.erp-table-returns .erp-col-reason {
+    min-width: 8rem;
+    max-width: 14rem;
+    white-space: normal;
+}
+
+.erp-cell-wrap-text {
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.erp-badge-fit {
+    width: fit-content;
+}
+
+.erp-cell-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.18rem;
+}
+
+.erp-cell-stack-end {
+    align-items: flex-end;
+}
+
+.erp-cell-stack-end .erp-cell-meta {
+    justify-content: flex-end;
+}
+
+.erp-cell-primary {
+    color: var(--erp-ink);
+    font-weight: 500;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.erp-cell-meta {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--erp-muted);
+    font-size: 0.78rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.erp-cell-icon {
+    width: 0.75rem;
+    height: 0.75rem;
+    flex: 0 0 0.75rem;
+    opacity: 0.75;
+}
+
+.erp-invoice-link {
+    display: inline-block;
+    width: fit-content;
+    color: var(--erp-navy);
+    text-decoration: none;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.erp-invoice-link:hover,
+.erp-invoice-link:focus-visible {
+    color: var(--erp-terracotta-dark);
+    text-decoration: underline;
+}
+
+@media (max-width: 991.98px) {
+    :is(.erp-table-invoices, .erp-table-payments, .erp-table-returns) > thead > tr > th,
+    :is(.erp-table-invoices, .erp-table-payments, .erp-table-returns) > tbody > tr > td {
+        padding: 0.65rem 0.5rem;
+    }
+
+    :is(.erp-table-invoices, .erp-table-payments, .erp-table-returns) > thead > tr > th {
+        white-space: normal;
+        line-height: 1.25;
+    }
+
+    :is(.erp-table-invoices, .erp-table-payments, .erp-table-returns) .erp-col-entity {
+        min-width: 8rem;
+    }
+
+    .erp-table-payments .erp-col-method {
+        white-space: normal;
+    }
+}
+
+@media (max-width: 767.98px) {
+    .erp-table-stack-mobile,
+    .erp-table-stack-mobile tbody,
+    .erp-table-stack-mobile tr,
+    .erp-table-stack-mobile td {
+        display: block;
+        width: 100%;
+    }
+
+    .erp-table-stack-mobile thead {
+        display: none;
+    }
+
+    .erp-table-stack-mobile tbody tr:not(.erp-table-empty) {
+        padding: 0.85rem 1rem;
+        border-bottom: 1px solid var(--erp-line-subtle);
+    }
+
+    .erp-table-stack-mobile tbody tr:last-child {
+        border-bottom: 0;
+    }
+
+    .erp-table-stack-mobile tbody tr:not(.erp-table-empty) > td {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.75rem;
+        width: auto !important;
+        min-width: 0 !important;
+        padding: 0.35rem 0 !important;
+        border-bottom: 0;
+        text-align: end;
+    }
+
+    .erp-table-stack-mobile tbody tr:not(.erp-table-empty) > td::before {
+        content: attr(data-label);
+        flex: 0 0 auto;
+        color: var(--erp-muted);
+        font-size: 0.78rem;
+        font-weight: 600;
+        text-align: start;
+        padding-top: 0.1rem;
+    }
+
+    .erp-table-stack-mobile .erp-cell-stack {
+        align-items: flex-end;
+        text-align: end;
+    }
+
+    .erp-table-stack-mobile .erp-cell-meta {
+        justify-content: flex-end;
+    }
+
+    .erp-table-stack-mobile .erp-col-actions {
+        margin-top: 0.35rem;
+        padding-top: 0.55rem !important;
+        border-top: 1px dashed var(--erp-line-subtle);
+        align-items: center !important;
+    }
+
+    .erp-table-stack-mobile .erp-col-actions::before {
+        display: none;
+    }
+
+    .erp-table-stack-mobile .erp-row-actions {
+        width: 100%;
+    }
+
+    .erp-table-stack-mobile .erp-row-actions .btn {
+        width: 100%;
+    }
+}
+
 .erp-subtable-wrap {
     padding: 0.75rem 1.25rem 1rem;
     background-color: #f8f7f3;

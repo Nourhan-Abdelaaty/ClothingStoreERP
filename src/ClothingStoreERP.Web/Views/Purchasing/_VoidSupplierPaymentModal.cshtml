@@ -1,0 +1,37 @@
+@inject IStringLocalizer<SharedResource> Localizer
+
+<div class="modal fade" id="voidSupplierPaymentModal" tabindex="-1" aria-labelledby="voidSupplierPaymentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form asp-controller="Purchasing" asp-action="VoidPayment" method="post">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="voidSupplierPaymentModalLabel">
+                        @Localizer["Purchasing_VoidPayment"] — <span id="voidPaymentNumber" dir="ltr"></span>
+                    </h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Localizer["Common_Cancel"]"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning erp-alert small mb-3"
+                         id="voidPaymentConfirmMessage"
+                         data-default-message="@Localizer["Purchasing_ConfirmVoidPayment"]">@Localizer["Purchasing_ConfirmVoidPayment"]</div>
+                    <input type="hidden" name="PaymentId" id="voidPaymentId" value="" />
+                    <input type="hidden" name="ReturnInvoiceId" id="voidPaymentReturnInvoiceId" value="" />
+                    <div class="mb-2">
+                        <label for="voidPaymentReasonInput" class="form-label">@Localizer["Purchasing_VoidReason"] <span class="text-danger">*</span></label>
+                        <textarea name="Reason"
+                                  id="voidPaymentReasonInput"
+                                  class="form-control"
+                                  rows="3"
+                                  maxlength="@SupplierPayment.VoidReasonMaxLength"
+                                  placeholder="@Localizer["Purchasing_VoidReason"]"
+                                  required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@Localizer["Common_Cancel"]</button>
+                    <button type="submit" class="btn btn-danger">@Localizer["Purchasing_VoidPayment"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

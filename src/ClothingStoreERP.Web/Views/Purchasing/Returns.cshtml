@@ -78,16 +78,14 @@
 
 <div class="card erp-card">
     <div class="table-responsive">
-        <table class="table erp-table table-hover align-middle mb-0">
+        <table class="table erp-table erp-table-compact erp-table-returns erp-table-stack-mobile table-hover align-middle mb-0">
             <thead>
                 <tr>
                     <th scope="col" class="erp-col-code">@Localizer["Purchasing_ReturnNumber"]</th>
-                    <th scope="col" class="erp-col-code">@Localizer["Purchasing_SystemInvoiceNumber"]</th>
-                    <th scope="col">@Localizer["Purchasing_Supplier"]</th>
-                    <th scope="col">@Localizer["Inventory_Warehouse"]</th>
-                    <th scope="col" class="erp-col-date">@Localizer["Purchasing_ReturnDate"]</th>
+                    <th scope="col" class="erp-col-entity">@Localizer["Purchasing_Supplier"]</th>
+                    <th scope="col" class="erp-col-date">@Localizer["Purchasing_Date"]</th>
                     <th scope="col" class="erp-col-status">@Localizer["Purchasing_Status"]</th>
-                    <th scope="col">@Localizer["Purchasing_ReturnReason"]</th>
+                    <th scope="col" class="erp-col-reason">@Localizer["Purchasing_ReturnReason"]</th>
                     <th scope="col" class="erp-col-num">@Localizer["Purchasing_ReturnAmount"]</th>
                     <th scope="col" class="erp-col-actions">@Localizer["Common_Actions"]</th>
                 </tr>
@@ -95,7 +93,9 @@
             <tbody>
                 @if (Model.Results.Items.Count == 0)
                 {
-                    <tr><td colspan="9" class="text-center text-muted py-4">@Localizer["Purchasing_NoReturns"]</td></tr>
+                    <tr class="erp-table-empty">
+                        <td colspan="7" class="text-center text-muted py-4">@Localizer["Purchasing_NoReturns"]</td>
+                    </tr>
                 }
                 else
                 {
@@ -107,20 +107,43 @@
                             PurchaseReturnStatus.Cancelled => "bg-secondary-subtle text-secondary",
                             _ => "bg-warning-subtle text-warning-emphasis"
                         };
+                        var warehouseDisplay = ret.WarehouseName ?? ret.WarehouseCode ?? "-";
                         <tr>
-                            <td class="erp-col-code fw-semibold" dir="ltr">@ret.ReturnNumber</td>
-                            <td class="erp-col-code" dir="ltr">
-                                <a asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@ret.PurchaseInvoiceId">@ret.InvoiceNumber</a>
+                            <td class="erp-col-code" data-label="@Localizer["Purchasing_ReturnNumber"]">
+                                <div class="erp-cell-stack">
+                                    <a class="erp-invoice-link fw-semibold" dir="ltr" asp-controller="Purchasing" asp-action="ReturnDetails" asp-route-id="@ret.Id">@ret.ReturnNumber</a>
+                                    <div class="erp-cell-meta">
+                                        <span>@Localizer["Purchasing_InvoiceNumber"]:</span>
+                                        <a dir="ltr" asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@ret.PurchaseInvoiceId">@ret.InvoiceNumber</a>
+                                    </div>
+                                </div>
                             </td>
-                            <td>@ret.SupplierName</td>
-                            <td>@(ret.WarehouseName ?? ret.WarehouseCode ?? "-")</td>
-                            <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(ret.ReturnDate)</td>
-                            <td class="erp-col-status"><span class="badge @statusBadge">@Localizer[$"Purchasing_Status_{ret.Status}"]</span></td>
-                            <td>@ret.Reason</td>
-                            <td class="erp-col-num" dir="ltr">@ret.TotalReturnAmount.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
-                            <td class="erp-col-actions">
+                            <td class="erp-col-entity" data-label="@Localizer["Purchasing_Supplier"]">
+                                <div class="erp-cell-stack">
+                                    <div class="erp-cell-primary">@ret.SupplierName</div>
+                                    <div class="erp-cell-meta" title="@Localizer["Inventory_Warehouse"]">
+                                        <svg class="erp-cell-icon" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                                            <path d="M8.186 1.113a.5.5 0 0 0-.372 0L1.846 3.5 8 5.961 14.154 3.5zM15 4.239l-6.5 2.6v7.922l6.5-2.6V4.24zM7.5 14.762V6.838L1 4.239v7.923zM7.443.184a1.5 1.5 0 0 1 1.114 0l7.129 2.852A.5.5 0 0 1 16 3.5v8.662a1 1 0 0 1-.629.928l-7.185 2.874a.5.5 0 0 1-.372 0L.63 13.09a1 1 0 0 1-.63-.928V3.5a.5.5 0 0 1 .314-.464z" />
+                                        </svg>
+                                        <span>@warehouseDisplay</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="erp-col-date" data-label="@Localizer["Purchasing_Date"]">
+                                <span dir="ltr">@DateDisplayFormat.FormatDate(ret.ReturnDate)</span>
+                            </td>
+                            <td class="erp-col-status" data-label="@Localizer["Purchasing_Status"]">
+                                <span class="badge @statusBadge">@Localizer[$"Purchasing_Status_{ret.Status}"]</span>
+                            </td>
+                            <td class="erp-col-reason" data-label="@Localizer["Purchasing_ReturnReason"]">
+                                <div class="erp-cell-wrap-text">@(string.IsNullOrWhiteSpace(ret.Reason) ? "—" : ret.Reason)</div>
+                            </td>
+                            <td class="erp-col-num fw-semibold" data-label="@Localizer["Purchasing_ReturnAmount"]">
+                                <span class="text-nowrap" dir="ltr">@ret.TotalReturnAmount.ToString("F2") @Localizer["Common_CurrencyEGP"]</span>
+                            </td>
+                            <td class="erp-col-actions" data-label="@Localizer["Common_Actions"]">
                                 <div class="erp-row-actions">
-                                    <a class="btn btn-sm btn-outline-primary" asp-controller="Purchasing" asp-action="ReturnDetails" asp-route-id="@ret.Id">@Localizer["Common_ViewDetails"]</a>
+                                    <a class="btn btn-sm btn-outline-primary" asp-controller="Purchasing" asp-action="ReturnDetails" asp-route-id="@ret.Id">@Localizer["Common_Details"]</a>
                                 </div>
                             </td>
                         </tr>

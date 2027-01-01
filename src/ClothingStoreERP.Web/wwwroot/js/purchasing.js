@@ -583,6 +583,29 @@
         });
     }
 
+    function initVoidSupplierPaymentModal() {
+        var modal = document.getElementById("voidSupplierPaymentModal");
+        if (!modal) return;
+        modal.addEventListener("show.bs.modal", function (event) {
+            var trigger = event.relatedTarget;
+            if (!trigger) return;
+            var idEl = document.getElementById("voidPaymentId");
+            var returnInvoiceEl = document.getElementById("voidPaymentReturnInvoiceId");
+            var numberEl = document.getElementById("voidPaymentNumber");
+            var confirmEl = document.getElementById("voidPaymentConfirmMessage");
+            var reasonEl = document.getElementById("voidPaymentReasonInput");
+            if (idEl) idEl.value = trigger.getAttribute("data-payment-id") || "";
+            if (returnInvoiceEl) returnInvoiceEl.value = trigger.getAttribute("data-return-invoice-id") || "";
+            if (numberEl) numberEl.textContent = trigger.getAttribute("data-payment-number") || "";
+            if (confirmEl) {
+                confirmEl.textContent = trigger.getAttribute("data-confirm-message")
+                    || confirmEl.getAttribute("data-default-message")
+                    || "";
+            }
+            if (reasonEl) reasonEl.value = "";
+        });
+    }
+
     document.addEventListener("DOMContentLoaded", function () {
         document.querySelectorAll(".js-invoice-form").forEach(initInvoiceForm);
         document.querySelectorAll(".js-purchase-return-form").forEach(initPurchaseReturnForm);
@@ -591,5 +614,6 @@
         document.querySelectorAll("[data-create-payment-form]").forEach(initCreatePaymentForm);
         document.querySelectorAll('form[method="post" i]').forEach(initDuplicateSubmitGuard);
         initVoidSupplierRefundModal();
+        initVoidSupplierPaymentModal();
     });
 })();

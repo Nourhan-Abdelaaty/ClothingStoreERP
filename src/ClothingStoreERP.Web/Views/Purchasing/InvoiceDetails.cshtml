@@ -330,67 +330,87 @@
             </div>
         }
         <div class="table-responsive">
-            <table class="table erp-table align-middle mb-0">
+            <table class="table erp-table erp-table-compact erp-table-payments erp-table-stack-mobile table-hover align-middle mb-0">
                 <thead>
                     <tr>
                         <th scope="col" class="erp-col-code">@Localizer["Purchasing_PaymentNumber"]</th>
-                        <th scope="col" class="erp-col-date">@Localizer["Purchasing_PaymentDate"]</th>
-                        <th scope="col">@Localizer["Purchasing_PaymentMethod"]</th>
-                        <th scope="col" class="erp-col-num">@Localizer["Purchasing_PaymentAmount"]</th>
+                        <th scope="col" class="erp-col-date">@Localizer["Purchasing_Date"]</th>
+                        <th scope="col" class="erp-col-method">@Localizer["Purchasing_PaymentMethod"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Purchasing_Amount"]</th>
                         <th scope="col" class="erp-col-status">@Localizer["Purchasing_Status"]</th>
-                        <th scope="col" class="erp-col-code">@Localizer["Purchasing_ReferenceNumber"]</th>
                         <th scope="col" class="erp-col-actions no-print">@Localizer["Common_Actions"]</th>
                     </tr>
                 </thead>
                 <tbody>
                     @if (invoice.Payments.Count == 0)
                     {
-                        <tr><td colspan="7" class="text-center text-muted py-3">@Localizer["Purchasing_NoPayments"]</td></tr>
+                        <tr class="erp-table-empty">
+                            <td colspan="6" class="text-center text-muted py-3">@Localizer["Purchasing_NoPayments"]</td>
+                        </tr>
                     }
                     else
                     {
+                        var voidPaymentConfirm = invoice.TotalReturned > 0m
+                            ? Localizer["Purchasing_ConfirmVoidPaymentWithReturns"].Value
+                            : Localizer["Purchasing_ConfirmVoidPayment"].Value;
                         foreach (var payment in invoice.Payments)
                         {
                             <tr>
-                                <td class="erp-col-code" dir="ltr">
-                                    <a asp-controller="Accounting" asp-action="JournalEntries" asp-route-SourceModule="Purchasing" asp-route-SourceDocumentNumber="@payment.PaymentNumber" title="@Localizer["Accounting_ViewJournalEntries"]">@payment.PaymentNumber</a>
+                                <td class="erp-col-code" data-label="@Localizer["Purchasing_PaymentNumber"]">
+                                    <div class="erp-cell-stack">
+                                        <a class="erp-invoice-link fw-semibold" dir="ltr" asp-controller="Accounting" asp-action="JournalEntries" asp-route-SourceModule="Purchasing" asp-route-SourceDocumentNumber="@payment.PaymentNumber" title="@Localizer["Accounting_ViewJournalEntries"]">@payment.PaymentNumber</a>
+                                        @if (!string.IsNullOrWhiteSpace(payment.ReferenceNumber))
+                                        {
+                                            <div class="erp-cell-meta" title="@Localizer["Purchasing_ReferenceNumber"]">
+                                                <span>@Localizer["Purchasing_ReferenceNumber"]:</span>
+                                                <span dir="ltr">@payment.ReferenceNumber</span>
+                                            </div>
+                                        }
+                                    </div>
                                 </td>
-                                <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(payment.PaymentDate)</td>
-                                <td class="text-nowrap">@Localizer[$"Purchasing_PaymentMethod_{payment.PaymentMethod}"]</td>
-                                <td class="erp-col-num" dir="ltr">@payment.Amount.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
-                                <td class="erp-col-status">
+                                <td class="erp-col-date" data-label="@Localizer["Purchasing_Date"]">
+                                    <span dir="ltr">@DateDisplayFormat.FormatDate(payment.PaymentDate)</span>
+                                </td>
+                                <td class="erp-col-method" data-label="@Localizer["Purchasing_PaymentMethod"]">
+                                    <span>@Localizer[$"Purchasing_PaymentMethod_{payment.PaymentMethod}"]</span>
+                                </td>
+                                <td class="erp-col-num fw-semibold" data-label="@Localizer["Purchasing_Amount"]">
+                                    <span class="text-nowrap" dir="ltr">@payment.Amount.ToString("F2") @Localizer["Common_CurrencyEGP"]</span>
+                                </td>
+                                <td class="erp-col-status" data-label="@Localizer["Purchasing_Status"]">
                                     @if (payment.Status == SupplierPaymentStatus.Active)
                                     {
                                         <span class="badge bg-success-subtle text-success">@Localizer["Purchasing_PaymentStatus_Active"]</span>
                                     }
                                     else
                                     {
-                                        <span class="badge bg-danger-subtle text-danger">@Localizer["Purchasing_PaymentStatus_Voided"]</span>
-                                        <div class="small text-muted">@payment.VoidReason</div>
+                                        <div class="erp-cell-stack">
+                                            <span class="badge bg-danger-subtle text-danger erp-badge-fit">@Localizer["Purchasing_PaymentStatus_Voided"]</span>
+                                            @if (!string.IsNullOrWhiteSpace(payment.VoidReason))
+                                            {
+                                                <div class="erp-cell-meta" title="@payment.VoidReason">@payment.VoidReason</div>
+                                            }
+                                        </div>
                                     }
                                 </td>
-                                <td class="erp-col-code" dir="ltr">@(payment.ReferenceNumber ?? "-")</td>
-                                <td class="erp-col-actions no-print">
-                                    <div class="d-flex gap-1 justify-content-end align-items-center flex-wrap">
+                                <td class="erp-col-actions no-print" data-label="@Localizer["Common_Actions"]">
+                                    <div class="erp-row-actions">
                                         @if (canAccessPayments)
                                         {
-                                            <a class="btn btn-sm btn-outline-dark text-nowrap" asp-controller="Purchasing" asp-action="PaymentReceipt" asp-route-id="@payment.Id">@Localizer["Purchasing_Receipt"]</a>
+                                            <a class="btn btn-sm btn-outline-dark" asp-controller="Purchasing" asp-action="PaymentReceipt" asp-route-id="@payment.Id">@Localizer["Purchasing_Receipt"]</a>
                                         }
                                         @if (canAccessPayments && payment.Status == SupplierPaymentStatus.Active)
                                         {
-                                            var voidPaymentConfirm = invoice.TotalReturned > 0m
-                                                ? Localizer["Purchasing_ConfirmVoidPaymentWithReturns"].Value
-                                                : Localizer["Purchasing_ConfirmVoidPayment"].Value;
-                                            <form asp-controller="Purchasing" asp-action="VoidPayment" method="post" class="d-flex gap-1 justify-content-end"
-                                                  data-confirm-message="@voidPaymentConfirm"
-                                                  data-confirm-title="@Localizer["Purchasing_VoidPayment"]"
-                                                  data-confirm-ok-text="@Localizer["Purchasing_VoidPayment"]"
-                                                  data-confirm-variant="danger">
-                                                <input type="hidden" name="PaymentId" value="@payment.Id" />
-                                                <input type="hidden" name="ReturnInvoiceId" value="@invoice.Id" />
-                                                <input name="Reason" class="form-control form-control-sm" style="min-width: 9rem;" placeholder="@Localizer["Purchasing_VoidReason"]" maxlength="500" required />
-                                                <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap">@Localizer["Purchasing_VoidPayment"]</button>
-                                            </form>
+                                            <button type="button"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#voidSupplierPaymentModal"
+                                                    data-payment-id="@payment.Id"
+                                                    data-payment-number="@payment.PaymentNumber"
+                                                    data-return-invoice-id="@invoice.Id"
+                                                    data-confirm-message="@voidPaymentConfirm">
+                                                @Localizer["Purchasing_VoidPayment"]
+                                            </button>
                                         }
                                     </div>
                                 </td>
@@ -449,6 +469,10 @@
             </table>
         </div>
     </div>
+    @if (canAccessPayments && invoice.Payments.Any(p => p.Status == SupplierPaymentStatus.Active))
+    {
+        <partial name="_VoidSupplierPaymentModal" />
+    }
 }
 
 @section Scripts {

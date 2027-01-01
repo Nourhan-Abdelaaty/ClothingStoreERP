@@ -1893,11 +1893,17 @@
   <data name="Purchasing_InvoiceDetails" xml:space="preserve">
     <value>تفاصيل فاتورة المشتريات</value>
   </data>
+  <data name="Purchasing_InvoiceNumber" xml:space="preserve">
+    <value>رقم الفاتورة</value>
+  </data>
   <data name="Purchasing_SystemInvoiceNumber" xml:space="preserve">
     <value>رقم فاتورة النظام</value>
   </data>
   <data name="Purchasing_SupplierInvoiceNumber" xml:space="preserve">
     <value>رقم فاتورة المورد</value>
+  </data>
+  <data name="Purchasing_SupplierInvoiceShort" xml:space="preserve">
+    <value>فاتورة المورد</value>
   </data>
   <data name="Purchasing_InvoiceDate" xml:space="preserve">
     <value>تاريخ الفاتورة</value>
