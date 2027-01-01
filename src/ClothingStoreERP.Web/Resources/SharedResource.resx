@@ -7089,6 +7089,9 @@
   <data name="Purchasing_RecordedAt" xml:space="preserve">
     <value>Recorded At</value>
   </data>
+  <data name="Purchasing_VoidedAt" xml:space="preserve">
+    <value>Voided At</value>
+  </data>
   <data name="Purchasing_PrintedAt" xml:space="preserve">
     <value>Printed At</value>
   </data>

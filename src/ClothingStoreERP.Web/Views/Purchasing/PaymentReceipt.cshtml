@@ -1,15 +1,22 @@
+@using System.Globalization
 @model SupplierPaymentReceiptViewModel
 @inject IStringLocalizer<SharedResource> Localizer
+@inject IScreenPermissionService ScreenPermissionService
 @{
     var payment = Model.Payment!;
     var isVoided = payment.Status == SupplierPaymentStatus.Voided;
+    var allowedScreens = await ScreenPermissionService.GetAllowedScreensAsync(User);
+    var canAccessJournals = User.IsInRole("Admin") || allowedScreens.Contains(ScreenPermissions.AccountingJournals);
     ViewData["Title"] = $"{Localizer["Purchasing_PaymentReceiptTitle"]} — {payment.PaymentNumber}";
+    var amountFormatted = payment.Amount.ToString("N2", CultureInfo.InvariantCulture);
+    var hasReference = !string.IsNullOrWhiteSpace(payment.ReferenceNumber);
+    var hasNotes = !string.IsNullOrWhiteSpace(payment.Notes);
 }
 
-<link rel="stylesheet" href="~/css/purchasing-print.css" media="print" asp-append-version="true" />
+<link rel="stylesheet" href="~/css/purchasing-print.css" asp-append-version="true" />
 
-<header class="erp-page-header">
-    <nav aria-label="breadcrumb" class="no-print">
+<header class="erp-page-header no-print">
+    <nav aria-label="breadcrumb">
         <ol class="erp-breadcrumb">
             <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
             <li class="erp-breadcrumb-item"><a asp-controller="Purchasing" asp-action="Payments">@Localizer["Purchasing_PaymentsTitle"]</a></li>
@@ -18,102 +25,280 @@
     </nav>
     <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
         <div>
-            <h1 class="erp-page-title">
-                @Localizer["Purchasing_PaymentReceiptTitle"]
-                <span class="badge @(isVoided ? "bg-danger-subtle text-danger" : "bg-success-subtle text-success") fs-6 align-middle ms-2">
+            <h1 class="erp-page-title d-flex flex-wrap align-items-center gap-2">
+                <span>@Localizer["Purchasing_PaymentReceiptTitle"]</span>
+                <span class="erp-voucher-status @(isVoided ? "is-voided" : "is-active")">
                     @Localizer[$"Purchasing_PaymentStatus_{payment.Status}"]
                 </span>
             </h1>
             <p class="erp-page-subtitle mb-0" dir="ltr">@payment.PaymentNumber</p>
         </div>
-        <div class="erp-page-actions d-flex flex-wrap gap-2 no-print">
-            <button type="button" class="btn btn-outline-dark" onclick="window.print()">@Localizer["Purchasing_PrintOrSavePdf"]</button>
-            <a class="btn btn-outline-success" asp-controller="Purchasing" asp-action="ExportPaymentExcel" asp-route-id="@payment.Id">@Localizer["Purchasing_ExportExcel"]</a>
-            <a class="btn btn-outline-primary" asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@payment.PurchaseInvoiceId">@Localizer["Purchasing_InvoiceDetails"]</a>
-            <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="Payments">@Localizer["Common_Back"]</a>
+        <div class="erp-page-actions">
+            <button type="button" class="btn btn-primary erp-btn-icon" onclick="window.print()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M6 9V2h12v7" />
+                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                    <rect x="6" y="14" width="12" height="8" />
+                </svg>
+                <span>@Localizer["Purchasing_PrintOrSavePdf"]</span>
+            </button>
+            <a class="btn btn-outline-success erp-btn-icon" asp-controller="Purchasing" asp-action="ExportPaymentExcel" asp-route-id="@payment.Id">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <polyline points="7 10 12 15 17 10" />
+                    <line x1="12" y1="15" x2="12" y2="3" />
+                </svg>
+                <span>@Localizer["Purchasing_ExportExcel"]</span>
+            </a>
+            <a class="btn btn-outline-secondary erp-btn-icon" asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@payment.PurchaseInvoiceId">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="8" y1="13" x2="16" y2="13" />
+                    <line x1="8" y1="17" x2="13" y2="17" />
+                </svg>
+                <span>@Localizer["Purchasing_InvoiceDetails"]</span>
+            </a>
+            @if (canAccessJournals)
+            {
+                <a class="btn btn-outline-secondary erp-btn-icon"
+                   asp-controller="Accounting"
+                   asp-action="JournalEntries"
+                   asp-route-SourceModule="Purchasing"
+                   asp-route-SourceDocumentNumber="@payment.PaymentNumber">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                    </svg>
+                    <span>@Localizer["Accounting_ViewJournalEntries"]</span>
+                </a>
+            }
+            <a class="btn btn-outline-secondary erp-btn-icon" asp-controller="Purchasing" asp-action="Payments">
+                <span>@Localizer["Common_Back"]</span>
+            </a>
         </div>
     </div>
 </header>
 
-<div class="card erp-card purchasing-receipt-card">
-    <div class="card-header py-3 d-flex justify-content-between align-items-center">
-        <div>
-            <h2 class="h5 mb-0 fw-bold">@Localizer["Purchasing_PaymentReceiptTitle"]</h2>
-            <div class="small text-muted">@Localizer["Purchasing_PaymentReceiptSubtitle"]</div>
+<div class="erp-voucher-wrapper">
+    <article class="erp-voucher @(isVoided ? "is-voided" : "")">
+        <div class="erp-voucher-accent" aria-hidden="true"></div>
+
+        <div class="erp-voucher-header">
+            <div class="erp-voucher-brand">
+                <div class="erp-voucher-brand-mark" aria-hidden="true">
+                    <img src="~/images/nour-erp-mark.png" alt="" asp-append-version="true" />
+                </div>
+                <div class="erp-voucher-brand-text">
+                    <div class="erp-voucher-company">@Localizer["NourERP"]</div>
+                    <h2 class="erp-voucher-title">@Localizer["Purchasing_PaymentReceiptTitle"]</h2>
+                    <p class="erp-voucher-subtitle">@Localizer["Purchasing_PaymentReceiptSubtitle"]</p>
+                </div>
+            </div>
+
+            <div class="erp-voucher-docmeta">
+                <span class="erp-voucher-docmeta-label">@Localizer["Purchasing_PaymentNumber"]</span>
+                <span class="erp-voucher-docmeta-number" dir="ltr">@payment.PaymentNumber</span>
+                <span class="erp-voucher-status @(isVoided ? "is-voided" : "is-active")">
+                    @Localizer[$"Purchasing_PaymentStatus_{payment.Status}"]
+                </span>
+            </div>
         </div>
-        <div class="text-end">
-            <div class="small text-muted">@Localizer["Purchasing_PaymentNumber"]</div>
-            <div class="fw-bold" dir="ltr">@payment.PaymentNumber</div>
-        </div>
-    </div>
-    <div class="card-body p-4">
+
         @if (isVoided)
         {
-            <div class="alert alert-danger print-keep mb-4">
-                <strong>@Localizer["Purchasing_PaymentStatus_Voided"]</strong>
-                @if (!string.IsNullOrWhiteSpace(payment.VoidReason))
-                {
-                    <div class="small mt-1">@Localizer["Purchasing_VoidReason"]: @payment.VoidReason</div>
-                }
+            <div class="erp-voucher-void-banner" role="alert">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="12" y1="8" x2="12" y2="12" />
+                    <line x1="12" y1="16" x2="12.01" y2="16" />
+                </svg>
+                <div>
+                    <div class="erp-voucher-void-title">@Localizer["Purchasing_PaymentStatus_Voided"]</div>
+                    @if (!string.IsNullOrWhiteSpace(payment.VoidReason))
+                    {
+                        <div class="erp-voucher-void-meta">
+                            <strong>@Localizer["Purchasing_VoidReason"]:</strong> @payment.VoidReason
+                        </div>
+                    }
+                    @if (payment.VoidedAtUtc.HasValue)
+                    {
+                        <div class="erp-voucher-void-meta">
+                            <strong>@Localizer["Purchasing_VoidedAt"]:</strong>
+                            <span dir="ltr">@DateDisplayFormat.FormatDateTime(payment.VoidedAtUtc.Value)</span>
+                        </div>
+                    }
+                </div>
             </div>
         }
 
-        <div class="border rounded-3 bg-light-subtle p-3 mb-4 text-center">
-            <div class="small text-muted mb-1">@Localizer["Purchasing_PaymentAmount"]</div>
-            <div class="display-6 fw-bold @(isVoided ? "text-decoration-line-through text-muted" : "text-primary")" dir="ltr">
-                @payment.Amount.ToString("F2") <span class="fs-5">@Localizer["Common_CurrencyEGP"]</span>
+        <section class="erp-voucher-amount-band" aria-label="@Localizer["Purchasing_PaymentAmount"]">
+            <div class="erp-voucher-amount-block">
+                <div class="erp-voucher-amount-label">@Localizer["Purchasing_PaymentAmount"]</div>
+                <div class="erp-voucher-amount-row">
+                    <span class="erp-voucher-amount-value" dir="ltr">@amountFormatted</span>
+                    <span class="erp-voucher-currency-pill">@Localizer["Common_CurrencyEGP"]</span>
+                </div>
             </div>
-        </div>
 
-        <div class="row g-3">
-            <div class="col-6">
-                <div class="small text-muted">@Localizer["Purchasing_Supplier"]</div>
-                <div class="fw-semibold">
-                    <a asp-controller="Purchasing" asp-action="SupplierDetails" asp-route-id="@payment.SupplierId" class="text-decoration-none">@payment.SupplierName</a>
-                </div>
+            <div class="erp-voucher-amount-chips">
+                <span class="erp-voucher-chip">
+                    @switch (payment.PaymentMethod)
+                    {
+                        case PaymentMethod.BankTransfer:
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                <line x1="3" y1="22" x2="21" y2="22" />
+                                <line x1="6" y1="18" x2="6" y2="11" />
+                                <line x1="10" y1="18" x2="10" y2="11" />
+                                <line x1="14" y1="18" x2="14" y2="11" />
+                                <line x1="18" y1="18" x2="18" y2="11" />
+                                <polygon points="12 2 20 7 4 7" />
+                            </svg>
+                            break;
+                        case PaymentMethod.VodafoneCash:
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                <rect x="6" y="2" width="12" height="20" rx="2" ry="2" />
+                                <line x1="12" y1="18" x2="12.01" y2="18" />
+                            </svg>
+                            break;
+                        default:
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                                <rect x="2" y="6" width="20" height="12" rx="2" />
+                                <circle cx="12" cy="12" r="2.5" />
+                                <path d="M6 12h.01M18 12h.01" />
+                            </svg>
+                            break;
+                    }
+                    <span>@Localizer[$"Purchasing_PaymentMethod_{payment.PaymentMethod}"]</span>
+                </span>
+                <span class="erp-voucher-chip">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                        <line x1="16" y1="2" x2="16" y2="6" />
+                        <line x1="8" y1="2" x2="8" y2="6" />
+                        <line x1="3" y1="10" x2="21" y2="10" />
+                    </svg>
+                    <span dir="ltr">@DateDisplayFormat.FormatDate(payment.PaymentDate)</span>
+                </span>
             </div>
-            <div class="col-6">
-                <div class="small text-muted">@Localizer["Purchasing_SystemInvoiceNumber"]</div>
-                <div class="fw-semibold" dir="ltr">
-                    <a asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@payment.PurchaseInvoiceId" class="text-decoration-none">@payment.InvoiceNumber</a>
-                </div>
-            </div>
-            <div class="col-6">
-                <div class="small text-muted">@Localizer["Purchasing_PaymentDate"]</div>
-                <div class="fw-medium" dir="ltr">@DateDisplayFormat.FormatDate(payment.PaymentDate)</div>
-            </div>
-            <div class="col-6">
-                <div class="small text-muted">@Localizer["Purchasing_PaymentMethod"]</div>
-                <div class="fw-medium">@Localizer[$"Purchasing_PaymentMethod_{payment.PaymentMethod}"]</div>
-            </div>
-            <div class="col-6">
-                <div class="small text-muted">@Localizer["Purchasing_ReferenceNumber"]</div>
-                <div class="fw-medium" dir="ltr">@(payment.ReferenceNumber ?? "—")</div>
-            </div>
-            <div class="col-6">
-                <div class="small text-muted">@Localizer["Purchasing_RecordedAt"]</div>
-                <div class="fw-medium" dir="ltr">@DateDisplayFormat.FormatDateTime(payment.CreatedAtUtc)</div>
-            </div>
-            <div class="col-12">
-                <div class="small text-muted">@Localizer["Purchasing_Notes"]</div>
-                <div>@(string.IsNullOrWhiteSpace(payment.Notes) ? "—" : payment.Notes)</div>
-            </div>
-        </div>
 
-        <div class="print-only mt-5 pt-4 border-top">
-            <div class="row text-center">
-                <div class="col-6">
-                    <div class="small text-muted mb-4">@Localizer["Purchasing_SignaturePreparedBy"]</div>
-                    <div class="border-bottom mx-4"></div>
+            @if (isVoided)
+            {
+                <div class="erp-voucher-void-stamp" aria-hidden="true">@Localizer["Purchasing_PaymentStatus_Voided"]</div>
+            }
+        </section>
+
+        <div class="erp-voucher-divider" aria-hidden="true"></div>
+
+        <section class="erp-voucher-body">
+            <div class="erp-voucher-grid">
+                <div class="erp-voucher-field">
+                    <span class="erp-voucher-field-label">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                            <circle cx="12" cy="7" r="4" />
+                        </svg>
+                        <span>@Localizer["Purchasing_Supplier"]</span>
+                    </span>
+                    <span class="erp-voucher-field-value">
+                        <a asp-controller="Purchasing" asp-action="SupplierDetails" asp-route-id="@payment.SupplierId">@payment.SupplierName</a>
+                    </span>
                 </div>
-                <div class="col-6">
-                    <div class="small text-muted mb-4">@Localizer["Purchasing_SignatureReceivedBy"]</div>
-                    <div class="border-bottom mx-4"></div>
+
+                <div class="erp-voucher-field">
+                    <span class="erp-voucher-field-label">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                            <polyline points="14 2 14 8 20 8" />
+                        </svg>
+                        <span>@Localizer["Purchasing_SystemInvoiceNumber"]</span>
+                    </span>
+                    <span class="erp-voucher-field-value is-mono">
+                        <a asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@payment.PurchaseInvoiceId" dir="ltr">@payment.InvoiceNumber</a>
+                    </span>
+                </div>
+
+                <div class="erp-voucher-field">
+                    <span class="erp-voucher-field-label">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
+                            <line x1="16" y1="2" x2="16" y2="6" />
+                            <line x1="8" y1="2" x2="8" y2="6" />
+                            <line x1="3" y1="10" x2="21" y2="10" />
+                        </svg>
+                        <span>@Localizer["Purchasing_PaymentDate"]</span>
+                    </span>
+                    <span class="erp-voucher-field-value is-mono" dir="ltr">@DateDisplayFormat.FormatDate(payment.PaymentDate)</span>
+                </div>
+
+                <div class="erp-voucher-field">
+                    <span class="erp-voucher-field-label">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
+                            <line x1="1" y1="10" x2="23" y2="10" />
+                        </svg>
+                        <span>@Localizer["Purchasing_PaymentMethod"]</span>
+                    </span>
+                    <span class="erp-voucher-field-value">@Localizer[$"Purchasing_PaymentMethod_{payment.PaymentMethod}"]</span>
+                </div>
+
+                <div class="erp-voucher-field">
+                    <span class="erp-voucher-field-label">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <line x1="4" y1="9" x2="20" y2="9" />
+                            <line x1="4" y1="15" x2="20" y2="15" />
+                            <line x1="10" y1="3" x2="8" y2="21" />
+                            <line x1="16" y1="3" x2="14" y2="21" />
+                        </svg>
+                        <span>@Localizer["Purchasing_ReferenceNumber"]</span>
+                    </span>
+                    <span class="erp-voucher-field-value @(hasReference ? "is-mono" : "is-muted")" dir="ltr">@(hasReference ? payment.ReferenceNumber : "—")</span>
+                </div>
+
+                <div class="erp-voucher-field">
+                    <span class="erp-voucher-field-label">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                            <circle cx="12" cy="12" r="10" />
+                            <polyline points="12 6 12 12 16 14" />
+                        </svg>
+                        <span>@Localizer["Purchasing_RecordedAt"]</span>
+                    </span>
+                    <span class="erp-voucher-field-value is-mono" dir="ltr">@DateDisplayFormat.FormatDateTime(payment.CreatedAtUtc)</span>
                 </div>
             </div>
-            <div class="text-center small text-muted mt-4">
+
+            <div class="erp-voucher-notes">
+                <span class="erp-voucher-field-label">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                    </svg>
+                    <span>@Localizer["Purchasing_Notes"]</span>
+                </span>
+                <p class="erp-voucher-notes-text @(hasNotes ? "" : "is-empty")">@(hasNotes ? payment.Notes : "—")</p>
+            </div>
+        </section>
+
+        <section class="erp-voucher-signatures print-only">
+            <div class="erp-voucher-sig-grid">
+                <div>
+                    <div class="erp-voucher-sig-label">@Localizer["Purchasing_SignaturePreparedBy"]</div>
+                    <div class="erp-voucher-sig-space"></div>
+                    <div class="erp-voucher-sig-line"></div>
+                </div>
+                <div>
+                    <div class="erp-voucher-sig-label">@Localizer["Purchasing_SignatureReceivedBy"]</div>
+                    <div class="erp-voucher-sig-space"></div>
+                    <div class="erp-voucher-sig-line"></div>
+                </div>
+            </div>
+        </section>
+
+        <footer class="erp-voucher-footer">
+            <span>@Localizer["NourERP"]</span>
+            <span class="no-print" dir="ltr">@payment.PaymentNumber</span>
+            <span class="print-only">
                 @Localizer["Purchasing_PrintedAt"]: <span dir="ltr">@DateTime.Now.ToString("yyyy-MM-dd HH:mm")</span>
-            </div>
-        </div>
-    </div>
+            </span>
+        </footer>
+    </article>
 </div>

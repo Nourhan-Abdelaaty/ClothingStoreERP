@@ -7089,6 +7089,9 @@
   <data name="Purchasing_RecordedAt" xml:space="preserve">
     <value>تاريخ التسجيل</value>
   </data>
+  <data name="Purchasing_VoidedAt" xml:space="preserve">
+    <value>تاريخ الإلغاء</value>
+  </data>
   <data name="Purchasing_PrintedAt" xml:space="preserve">
     <value>تاريخ الطباعة</value>
   </data>
