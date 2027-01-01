@@ -293,10 +293,37 @@ public sealed class SupplierDetailsViewModel
     public int OpenInvoiceCount { get; set; }
     public decimal SupplierCreditBalance { get; set; }
     public IReadOnlyList<PurchaseInvoiceSummaryResult> OpenInvoices { get; set; } = [];
-    public IReadOnlyList<SupplierCreditEntryResult> CreditEntries { get; set; } = [];
+    public PagedResult<SupplierPaymentResult> Payments { get; set; } = new([], 1, PurchasingDefaults.DefaultPageSize, 0);
+    public PagedResult<SupplierCreditEntryResult> CreditEntries { get; set; } = new([], 1, PurchasingDefaults.DefaultPageSize, 0);
     public PagedResult<SupplierRefundResult> Refunds { get; set; } = new([], 1, PurchasingDefaults.DefaultPageSize, 0);
-    public int RefundPageNumber { get; set; } = 1;
-    public int RefundPageSize { get; set; } = PurchasingDefaults.DefaultPageSize;
+}
+
+public sealed class SupplierCreditLedgerSearchViewModel
+{
+    public Guid SupplierId { get; set; }
+    public SupplierResult? Supplier { get; set; }
+    public decimal SupplierCreditBalance { get; set; }
+    public SupplierCreditEntryType? EntryType { get; set; }
+    public SupplierCreditDirection? Direction { get; set; }
+    public DateOnly? FromDate { get; set; }
+    public DateOnly? ToDate { get; set; }
+    public int PageNumber { get; set; } = 1;
+    public int PageSize { get; set; } = PurchasingDefaults.DefaultPageSize;
+    public PagedResult<SupplierCreditEntryResult> Results { get; set; } = new([], 1, PurchasingDefaults.DefaultPageSize, 0);
+}
+
+public sealed class SupplierRefundSearchViewModel
+{
+    public Guid? SupplierId { get; set; }
+    public SupplierResult? SelectedSupplier { get; set; }
+    public decimal SelectedSupplierCreditBalance { get; set; }
+    public PaymentMethod? PaymentMethod { get; set; }
+    public DateOnly? FromDate { get; set; }
+    public DateOnly? ToDate { get; set; }
+    public int PageNumber { get; set; } = 1;
+    public int PageSize { get; set; } = PurchasingDefaults.DefaultPageSize;
+    public IReadOnlyList<SupplierResult> Suppliers { get; set; } = [];
+    public PagedResult<SupplierRefundResult> Results { get; set; } = new([], 1, PurchasingDefaults.DefaultPageSize, 0);
 }
 
 public sealed class SettleSupplierCreditFormViewModel

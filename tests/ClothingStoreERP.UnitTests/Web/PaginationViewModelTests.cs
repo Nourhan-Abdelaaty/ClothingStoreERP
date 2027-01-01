@@ -129,4 +129,37 @@ public sealed class PaginationViewModelTests
             CultureInfo.CurrentCulture = originalCulture;
         }
     }
+
+    [Fact]
+    public void BuildRouteValues_WithCustomParameterNames_PreservesSiblingTablePaginationAndFragment()
+    {
+        var model = PaginationViewModel.Create(
+            "Purchasing",
+            "SupplierDetails",
+            pageNumber: 1,
+            pageSize: 25,
+            totalCount: 60,
+            routeValues: new Dictionary<string, string?>
+            {
+                ["id"] = "11111111-1111-1111-1111-111111111111",
+                ["creditPageNumber"] = "3",
+                ["creditPageSize"] = "10",
+                ["refundPageNumber"] = "99",
+                ["refundPageSize"] = "999"
+            },
+            pageNumberParameterName: "refundPageNumber",
+            pageSizeParameterName: "refundPageSize",
+            fragment: "#supplier-refunds-section");
+
+        var routeValues = model.BuildRouteValues(2);
+
+        Assert.Equal("11111111-1111-1111-1111-111111111111", routeValues["id"]);
+        Assert.Equal("3", routeValues["creditPageNumber"]);
+        Assert.Equal("10", routeValues["creditPageSize"]);
+        Assert.Equal("2", routeValues["refundPageNumber"]);
+        Assert.Equal("25", routeValues["refundPageSize"]);
+        Assert.False(routeValues.ContainsKey("PageNumber"));
+        Assert.False(routeValues.ContainsKey("PageSize"));
+        Assert.Equal("supplier-refunds-section", model.Fragment);
+    }
 }

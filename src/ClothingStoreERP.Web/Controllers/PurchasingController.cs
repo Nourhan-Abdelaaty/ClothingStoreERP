@@ -1166,12 +1166,12 @@ public sealed class PurchasingController : Controller
 
     // --- Supplier Details, Credit Settlement & Refunds (MVP-02 / G-05) ---
 
+    private const int SupplierDetailsPreviewPageSize = 5;
+
     [HttpGet]
     [HasScreenPermission(ScreenPermissions.PurchasingSuppliers)]
     public async Task<IActionResult> SupplierDetails(
         Guid id,
-        int refundPageNumber = 1,
-        int refundPageSize = PurchasingDefaults.DefaultPageSize,
         CancellationToken cancellationToken = default)
     {
         var supplierResult = await _purchasing.GetSupplierAsync(id, cancellationToken);
@@ -1181,21 +1181,32 @@ public sealed class PurchasingController : Controller
             return RedirectToAction(nameof(Suppliers));
         }
 
-        var pageNumber = refundPageNumber < 1 ? 1 : refundPageNumber;
-        var pageSize = refundPageSize <= 0 ? PurchasingDefaults.DefaultPageSize : refundPageSize;
-
         var summaryResult = await _purchasing.GetSupplierPayableSummaryAsync(id, cancellationToken);
+        var paymentsResult = await _purchasing.SearchPaymentsAsync(
+            new SupplierPaymentSearchCriteria(
+                SupplierId: id,
+                PageNumber: 1,
+                PageSize: SupplierDetailsPreviewPageSize),
+            cancellationToken);
         var creditBalanceResult = await _purchasing.GetSupplierCreditBalanceAsync(id, cancellationToken);
-        var creditEntriesResult = await _purchasing.GetSupplierCreditEntriesAsync(id, cancellationToken);
+        var creditEntriesResult = await _purchasing.SearchSupplierCreditEntriesAsync(
+            new SupplierCreditEntrySearchCriteria(
+                SupplierId: id,
+                PageNumber: 1,
+                PageSize: SupplierDetailsPreviewPageSize),
+            cancellationToken);
         var refundsResult = await _purchasing.SearchSupplierRefundsAsync(
-            new SupplierRefundSearchCriteria(id, null, null, pageNumber, pageSize),
+            new SupplierRefundSearchCriteria(
+                SupplierId: id,
+                FromDate: null,
+                ToDate: null,
+                PageNumber: 1,
+                PageSize: SupplierDetailsPreviewPageSize),
             cancellationToken);
 
         var model = new SupplierDetailsViewModel
         {
-            Supplier = supplierResult.Value,
-            RefundPageNumber = pageNumber,
-            RefundPageSize = pageSize
+            Supplier = supplierResult.Value
         };
 
         if (summaryResult.Outcome == PurchasingOutcome.Succeeded && summaryResult.Value is not null)
@@ -1207,6 +1218,15 @@ public sealed class PurchasingController : Controller
         else
         {
             AddPurchasingErrors(summaryResult.Errors);
+        }
+
+        if (paymentsResult.Outcome == PurchasingOutcome.Succeeded && paymentsResult.Value is not null)
+        {
+            model.Payments = paymentsResult.Value;
+        }
+        else
+        {
+            AddPurchasingErrors(paymentsResult.Errors);
         }
 
         if (creditBalanceResult.Outcome == PurchasingOutcome.Succeeded)
@@ -1234,6 +1254,112 @@ public sealed class PurchasingController : Controller
         else
         {
             AddPurchasingErrors(refundsResult.Errors);
+        }
+
+        return View(model);
+    }
+
+    [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingSuppliers)]
+    public async Task<IActionResult> SupplierCreditLedger(
+        SupplierCreditLedgerSearchViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+
+        var supplierResult = await _purchasing.GetSupplierAsync(model.SupplierId, cancellationToken);
+        if (supplierResult.Outcome != PurchasingOutcome.Succeeded || supplierResult.Value is null)
+        {
+            TempData["Error"] = LocalizeFirstError(supplierResult.Errors);
+            return RedirectToAction(nameof(Suppliers));
+        }
+
+        model.Supplier = supplierResult.Value;
+
+        var creditBalanceResult = await _purchasing.GetSupplierCreditBalanceAsync(model.SupplierId, cancellationToken);
+        if (creditBalanceResult.Outcome == PurchasingOutcome.Succeeded)
+        {
+            model.SupplierCreditBalance = creditBalanceResult.Value;
+        }
+        else
+        {
+            AddPurchasingErrors(creditBalanceResult.Errors);
+        }
+
+        var pageNumber = model.PageNumber < 1 ? 1 : model.PageNumber;
+        var pageSize = model.PageSize <= 0 ? PurchasingDefaults.DefaultPageSize : model.PageSize;
+
+        var result = await _purchasing.SearchSupplierCreditEntriesAsync(
+            new SupplierCreditEntrySearchCriteria(
+                model.SupplierId,
+                pageNumber,
+                pageSize,
+                model.EntryType,
+                model.Direction,
+                model.FromDate,
+                model.ToDate),
+            cancellationToken);
+
+        if (result.Outcome == PurchasingOutcome.Succeeded && result.Value is not null)
+        {
+            model.Results = result.Value;
+        }
+        else
+        {
+            AddPurchasingErrors(result.Errors);
+        }
+
+        return View(model);
+    }
+
+    [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingSuppliers)]
+    public async Task<IActionResult> SupplierRefunds(
+        SupplierRefundSearchViewModel model,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        model.Suppliers = await LoadAllSuppliersAsync(onlyActive: false, cancellationToken);
+
+        if (model.SupplierId.HasValue && model.SupplierId.Value != Guid.Empty)
+        {
+            var supplierResult = await _purchasing.GetSupplierAsync(model.SupplierId.Value, cancellationToken);
+            if (supplierResult.Outcome == PurchasingOutcome.Succeeded && supplierResult.Value is not null)
+            {
+                model.SelectedSupplier = supplierResult.Value;
+                var creditBalanceResult = await _purchasing.GetSupplierCreditBalanceAsync(model.SupplierId.Value, cancellationToken);
+                if (creditBalanceResult.Outcome == PurchasingOutcome.Succeeded)
+                {
+                    model.SelectedSupplierCreditBalance = creditBalanceResult.Value;
+                }
+            }
+            else
+            {
+                AddPurchasingErrors(supplierResult.Errors);
+                model.SupplierId = null;
+            }
+        }
+
+        var pageNumber = model.PageNumber < 1 ? 1 : model.PageNumber;
+        var pageSize = model.PageSize <= 0 ? PurchasingDefaults.DefaultPageSize : model.PageSize;
+
+        var result = await _purchasing.SearchSupplierRefundsAsync(
+            new SupplierRefundSearchCriteria(
+                model.SupplierId,
+                model.FromDate,
+                model.ToDate,
+                pageNumber,
+                pageSize,
+                model.PaymentMethod),
+            cancellationToken);
+
+        if (result.Outcome == PurchasingOutcome.Succeeded && result.Value is not null)
+        {
+            model.Results = result.Value;
+        }
+        else
+        {
+            AddPurchasingErrors(result.Errors);
         }
 
         return View(model);

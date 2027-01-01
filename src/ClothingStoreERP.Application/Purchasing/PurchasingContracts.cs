@@ -600,6 +600,10 @@ public interface IPurchasingStore
         Guid supplierId,
         CancellationToken cancellationToken);
 
+    Task<PurchasingResult<PagedResult<SupplierCreditEntryResult>>> SearchSupplierCreditEntriesAsync(
+        SupplierCreditEntrySearchCriteria criteria,
+        CancellationToken cancellationToken);
+
     Task<PurchasingResult<Guid>> SettleSupplierCreditAsync(
         SettleSupplierCreditInput input,
         DateTimeOffset timestampUtc,
@@ -621,6 +625,15 @@ public sealed record SupplierPayableSummaryResult(
     decimal UnpaidPayableBalance,
     int OpenInvoiceCount,
     IReadOnlyList<PurchaseInvoiceSummaryResult> OpenInvoices);
+
+public sealed record SupplierCreditEntrySearchCriteria(
+    Guid SupplierId,
+    int PageNumber = 1,
+    int PageSize = PurchasingDefaults.DefaultPageSize,
+    SupplierCreditEntryType? EntryType = null,
+    SupplierCreditDirection? Direction = null,
+    DateOnly? FromDate = null,
+    DateOnly? ToDate = null);
 
 public sealed record SupplierCreditEntryResult(
     Guid Id,
@@ -656,7 +669,8 @@ public sealed record SupplierRefundSearchCriteria(
     DateOnly? FromDate = null,
     DateOnly? ToDate = null,
     int PageNumber = 1,
-    int PageSize = PurchasingDefaults.DefaultPageSize);
+    int PageSize = PurchasingDefaults.DefaultPageSize,
+    PaymentMethod? PaymentMethod = null);
 
 public sealed record SupplierRefundResult(
     Guid Id,
@@ -814,6 +828,10 @@ public interface IPurchasingUseCases
 
     Task<PurchasingResult<IReadOnlyList<SupplierCreditEntryResult>>> GetSupplierCreditEntriesAsync(
         Guid supplierId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult<PagedResult<SupplierCreditEntryResult>>> SearchSupplierCreditEntriesAsync(
+        SupplierCreditEntrySearchCriteria criteria,
         CancellationToken cancellationToken = default);
 
     Task<PurchasingResult<Guid>> SettleSupplierCreditAsync(

@@ -8,6 +8,7 @@ public static class SupplierCreditNoteLocalizer
     private static readonly (string Prefix, string ResourceKey)[] PrefixPatterns =
     [
         ("Credit from purchase return ", "Purchasing_CreditNote_ReturnCredit"),
+        ("Refund for purchase return ", "Purchasing_CreditNote_ReturnRefund"),
         ("Refund payout ", "Purchasing_CreditNote_RefundPayout"),
         ("Opening balance on ", "Purchasing_CreditNote_OpeningBalance"),
     ];

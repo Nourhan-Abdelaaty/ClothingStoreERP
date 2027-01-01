@@ -74,7 +74,7 @@
 <partial name="_PurchasingAlerts" />
 
 <section class="row g-3 mb-4" aria-label="@Localizer["Purchasing_SupplierDetailsTitle"]">
-    <div class="col-md-3 col-6">
+    <div class="col-12 col-md-4">
         <div class="card erp-card border-danger-subtle h-100">
             <div class="card-body">
                 <div class="small text-muted mb-1">@Localizer["Purchasing_UnpaidPayableBalance"]</div>
@@ -85,7 +85,7 @@
             </div>
         </div>
     </div>
-    <div class="col-md-3 col-6">
+    <div class="col-12 col-md-4">
         <div class="card erp-card border-success-subtle h-100">
             <div class="card-body">
                 <div class="small text-muted mb-1">@Localizer["Purchasing_SupplierCreditBalance"]</div>
@@ -96,21 +96,12 @@
             </div>
         </div>
     </div>
-    <div class="col-md-3 col-6">
+    <div class="col-12 col-md-4">
         <div class="card erp-card h-100">
             <div class="card-body">
                 <div class="small text-muted mb-1">@Localizer["Purchasing_OpenInvoicesCount"]</div>
                 <div class="h5 mb-1 fw-semibold" dir="ltr">@Model.OpenInvoiceCount</div>
                 <div class="small text-muted lh-sm">@Localizer["Purchasing_OpenInvoicesCountHint"]</div>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-3 col-6">
-        <div class="card erp-card h-100">
-            <div class="card-body">
-                <div class="small text-muted mb-1">@Localizer["Purchasing_SupplierRefundsTitle"]</div>
-                <div class="h5 mb-1 fw-semibold" dir="ltr">@Model.Refunds.TotalCount</div>
-                <div class="small text-muted lh-sm">@Localizer["Purchasing_SupplierRefundsCountHint"]</div>
             </div>
         </div>
     </div>
@@ -231,6 +222,93 @@
     </div>
 </div>
 
+<div class="card erp-card border-start border-4 border-info mb-4" id="supplier-payments-section">
+    <div class="card-header py-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <h2 class="h6 mb-0 fw-bold">@Localizer["Purchasing_SupplierPaymentsTitle"]</h2>
+                <span class="badge bg-info-subtle text-info-emphasis rounded-pill">@Localizer["Purchasing_SupplierPaymentsBadge"]</span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <a class="btn btn-sm btn-outline-secondary"
+                   asp-controller="Purchasing"
+                   asp-action="Payments"
+                   asp-route-SupplierId="@supplier.Id">@Localizer["Purchasing_ViewAllPayments"]</a>
+                <span class="badge bg-light text-dark border" dir="ltr">@Model.Payments.TotalCount</span>
+            </div>
+        </div>
+        <p class="small text-muted mb-0">@Localizer["Purchasing_SupplierPaymentsHint"]</p>
+    </div>
+    <div class="table-responsive">
+        <table class="table erp-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col" class="erp-col-code">@Localizer["Purchasing_PaymentNumber"]</th>
+                    <th scope="col" class="erp-col-code">@Localizer["Purchasing_SystemInvoiceNumber"]</th>
+                    <th scope="col" class="erp-col-date">@Localizer["Purchasing_PaymentDate"]</th>
+                    <th scope="col">@Localizer["Purchasing_PaymentMethod"]</th>
+                    <th scope="col" class="erp-col-code">@Localizer["Purchasing_ReferenceNumber"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Purchasing_PaymentAmount"]</th>
+                    <th scope="col" class="erp-col-status">@Localizer["Purchasing_Status"]</th>
+                    <th scope="col">@Localizer["Purchasing_Notes"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Payments.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="8" class="text-center py-4 px-3">
+                            <div class="fw-medium text-muted mb-1">@Localizer["Purchasing_NoPayments"]</div>
+                            <div class="small text-muted">@Localizer["Purchasing_NoSupplierPaymentsHint"]</div>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var payment in Model.Payments.Items)
+                    {
+                        <tr>
+                            <td class="erp-col-code fw-semibold" dir="ltr">@payment.PaymentNumber</td>
+                            <td class="erp-col-code" dir="ltr">
+                                <a asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@payment.PurchaseInvoiceId">@payment.InvoiceNumber</a>
+                            </td>
+                            <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(payment.PaymentDate)</td>
+                            <td class="text-nowrap">@Localizer[$"Purchasing_PaymentMethod_{payment.PaymentMethod}"]</td>
+                            <td class="erp-col-code" dir="ltr">@(payment.ReferenceNumber ?? "-")</td>
+                            <td class="erp-col-num fw-semibold" dir="ltr">@payment.Amount.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
+                            <td class="erp-col-status">
+                                @if (payment.Status == SupplierPaymentStatus.Active)
+                                {
+                                    <span class="badge bg-success-subtle text-success">@Localizer["Purchasing_PaymentStatus_Active"]</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger-subtle text-danger">@Localizer["Purchasing_PaymentStatus_Voided"]</span>
+                                    @if (!string.IsNullOrWhiteSpace(payment.VoidReason))
+                                    {
+                                        <div class="small text-muted">@payment.VoidReason</div>
+                                    }
+                                }
+                            </td>
+                            <td>@(string.IsNullOrWhiteSpace(payment.Notes) ? "-" : payment.Notes)</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.Payments.TotalCount > Model.Payments.Items.Count)
+    {
+        <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="small text-muted">@string.Format(Localizer["Purchasing_ShowingLatestOfTotal"].Value, Model.Payments.Items.Count, Model.Payments.TotalCount)</span>
+            <a class="small fw-medium"
+               asp-controller="Purchasing"
+               asp-action="Payments"
+               asp-route-SupplierId="@supplier.Id">@Localizer["Purchasing_ViewAllPayments"]</a>
+        </div>
+    }
+</div>
+
 <div class="card erp-card border-start border-4 border-success mb-4" id="credit-ledger-section">
     <div class="card-header py-3">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
@@ -238,7 +316,13 @@
                 <h2 class="h6 mb-0 fw-bold">@Localizer["Purchasing_SupplierCreditLedgerTitle"]</h2>
                 <span class="badge bg-success-subtle text-success rounded-pill">@Localizer["Purchasing_SupplierCreditLedgerBadge"]</span>
             </div>
-            <span class="badge bg-light text-dark border" dir="ltr">@Model.CreditEntries.Count</span>
+            <div class="d-flex align-items-center gap-2">
+                <a class="btn btn-sm btn-outline-secondary"
+                   asp-controller="Purchasing"
+                   asp-action="SupplierCreditLedger"
+                   asp-route-SupplierId="@supplier.Id">@Localizer["Purchasing_ViewAllCreditEntries"]</a>
+                <span class="badge bg-light text-dark border" dir="ltr">@Model.CreditEntries.TotalCount</span>
+            </div>
         </div>
         <p class="small text-muted mb-0">@Localizer["Purchasing_SupplierCreditLedgerHint"]</p>
     </div>
@@ -255,7 +339,7 @@
                 </tr>
             </thead>
             <tbody>
-                @if (Model.CreditEntries.Count == 0)
+                @if (Model.CreditEntries.Items.Count == 0)
                 {
                     <tr>
                         <td colspan="6" class="text-center py-4 px-3">
@@ -266,7 +350,7 @@
                 }
                 else
                 {
-                    foreach (var entry in Model.CreditEntries)
+                    foreach (var entry in Model.CreditEntries.Items)
                     {
                         var isIn = entry.Direction == SupplierCreditDirection.Credit;
                         <tr>
@@ -303,6 +387,16 @@
             </tbody>
         </table>
     </div>
+    @if (Model.CreditEntries.TotalCount > Model.CreditEntries.Items.Count)
+    {
+        <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="small text-muted">@string.Format(Localizer["Purchasing_ShowingLatestOfTotal"].Value, Model.CreditEntries.Items.Count, Model.CreditEntries.TotalCount)</span>
+            <a class="small fw-medium"
+               asp-controller="Purchasing"
+               asp-action="SupplierCreditLedger"
+               asp-route-SupplierId="@supplier.Id">@Localizer["Purchasing_ViewAllCreditEntries"]</a>
+        </div>
+    }
 </div>
 
 <div class="card erp-card border-start border-4 border-primary" id="supplier-refunds-section">
@@ -312,7 +406,13 @@
                 <h2 class="h6 mb-0 fw-bold">@Localizer["Purchasing_SupplierRefundsTitle"]</h2>
                 <span class="badge bg-primary-subtle text-primary rounded-pill">@Localizer["Purchasing_SupplierRefundsBadge"]</span>
             </div>
-            <span class="badge bg-light text-dark border" dir="ltr">@Model.Refunds.TotalCount</span>
+            <div class="d-flex align-items-center gap-2">
+                <a class="btn btn-sm btn-outline-secondary"
+                   asp-controller="Purchasing"
+                   asp-action="SupplierRefunds"
+                   asp-route-SupplierId="@supplier.Id">@Localizer["Purchasing_ViewAllRefunds"]</a>
+                <span class="badge bg-light text-dark border" dir="ltr">@Model.Refunds.TotalCount</span>
+            </div>
         </div>
         <p class="small text-muted mb-0">@Localizer["Purchasing_SupplierRefundsHint"]</p>
     </div>
@@ -362,26 +462,21 @@
                                 }
                             </td>
                             <td class="erp-col-num fw-semibold" dir="ltr">@refund.Amount.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
-                            <td>@(refund.Notes ?? "-")</td>
+                            <td>@SupplierCreditNoteLocalizer.Localize(Localizer, refund.Notes, isArabic)</td>
                         </tr>
                     }
                 }
             </tbody>
         </table>
     </div>
-    @if (Model.Refunds.TotalCount > 0)
+    @if (Model.Refunds.TotalCount > Model.Refunds.Items.Count)
     {
-        <partial name="_Pagination" model='PaginationViewModel.Create(
-            "Purchasing",
-            "SupplierDetails",
-            Model.Refunds.PageNumber,
-            Model.Refunds.PageSize,
-            Model.Refunds.TotalCount,
-            new Dictionary<string, string?>
-            {
-                ["id"] = supplier.Id.ToString(),
-                ["refundPageSize"] = Model.Refunds.PageSize.ToString()
-            },
-            Localizer["Purchasing_SupplierRefundsTitle"].Value)' />
+        <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span class="small text-muted">@string.Format(Localizer["Purchasing_ShowingLatestOfTotal"].Value, Model.Refunds.Items.Count, Model.Refunds.TotalCount)</span>
+            <a class="small fw-medium"
+               asp-controller="Purchasing"
+               asp-action="SupplierRefunds"
+               asp-route-SupplierId="@supplier.Id">@Localizer["Purchasing_ViewAllRefunds"]</a>
+        </div>
     }
 </div>

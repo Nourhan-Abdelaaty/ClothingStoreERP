@@ -685,6 +685,7 @@ public sealed class PurchasingAccountingIntegrationTests
         public Task<PurchasingResult> CancelPurchaseReturnAsync(Guid returnId, DateTimeOffset timestampUtc, string performedByUserId, CancellationToken cancellationToken) => throw new NotImplementedException();
         public Task<PurchasingResult<decimal>> GetSupplierCreditBalanceAsync(Guid supplierId, CancellationToken cancellationToken) => throw new NotImplementedException();
         public Task<PurchasingResult<IReadOnlyList<SupplierCreditEntryResult>>> GetSupplierCreditEntriesAsync(Guid supplierId, CancellationToken cancellationToken) => throw new NotImplementedException();
+        public Task<PurchasingResult<PagedResult<SupplierCreditEntryResult>>> SearchSupplierCreditEntriesAsync(SupplierCreditEntrySearchCriteria criteria, CancellationToken cancellationToken) => throw new NotImplementedException();
         public Task<PurchasingResult<Guid>> SettleSupplierCreditAsync(SettleSupplierCreditInput input, DateTimeOffset timestampUtc, string performedByUserId, CancellationToken cancellationToken) => throw new NotImplementedException();
         public Task<PurchasingResult<PagedResult<SupplierRefundResult>>> SearchSupplierRefundsAsync(SupplierRefundSearchCriteria criteria, CancellationToken cancellationToken) => throw new NotImplementedException();
     }

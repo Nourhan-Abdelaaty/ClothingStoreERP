@@ -4740,6 +4740,9 @@
   <data name="Purchasing_CreditNote_RefundPayout" xml:space="preserve">
     <value>صرف استرداد رقم {0}</value>
   </data>
+  <data name="Purchasing_CreditNote_ReturnRefund" xml:space="preserve">
+    <value>استرداد لمرتجع المشتريات {0}</value>
+  </data>
   <data name="Purchasing_CreditNote_OpeningBalance" xml:space="preserve">
     <value>رصيد افتتاحي بتاريخ {0}</value>
   </data>
@@ -4766,6 +4769,30 @@
   </data>
   <data name="Purchasing_SupplierRefundsHint" xml:space="preserve">
     <value>المبالغ التي استلمتها فعلياً من المورد (نقدي، تحويل بنكي، أو فودافون كاش) خصماً من رصيدك الدائن لديه. كل استرداد يُسجَّل هنا يُضيف تلقائياً حركة خصم في دفتر أرصدة المورد أعلاه.</value>
+  </data>
+  <data name="Purchasing_SupplierPaymentsTitle" xml:space="preserve">
+    <value>مدفوعات المورد</value>
+  </data>
+  <data name="Purchasing_SupplierPaymentsBadge" xml:space="preserve">
+    <value>مبالغ مدفوعة فعلياً</value>
+  </data>
+  <data name="Purchasing_SupplierPaymentsHint" xml:space="preserve">
+    <value>الدفعات المسجلة للمورد (نقدي، تحويل بنكي، أو فودافون كاش) لسداد فواتير المشتريات المعتمدة.</value>
+  </data>
+  <data name="Purchasing_NoSupplierPaymentsHint" xml:space="preserve">
+    <value>استخدم زر «تسجيل دفعة» أعلى الصفحة لتسجيل دفعة جديدة لفاتورة معتمدة.</value>
+  </data>
+  <data name="Purchasing_ViewAllPayments" xml:space="preserve">
+    <value>عرض كل المدفوعات</value>
+  </data>
+  <data name="Purchasing_ViewAllCreditEntries" xml:space="preserve">
+    <value>عرض كل الحركات</value>
+  </data>
+  <data name="Purchasing_ViewAllRefunds" xml:space="preserve">
+    <value>عرض كل الاستردادات</value>
+  </data>
+  <data name="Purchasing_ShowingLatestOfTotal" xml:space="preserve">
+    <value>عرض أحدث {0} من أصل {1}</value>
   </data>
   <data name="Purchasing_NoOpenInvoicesHint" xml:space="preserve">
     <value>كل الفواتير المعتمدة مسددة بالكامل أو لا توجد فواتير مفتوحة حالياً.</value>

@@ -1,0 +1,164 @@
+@using System.Globalization
+@model SupplierCreditLedgerSearchViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    var supplier = Model.Supplier!;
+    var isArabic = CultureInfo.CurrentUICulture.Name == "ar-EG";
+    var hasCredit = Model.SupplierCreditBalance > 0m;
+    ViewData["Title"] = $"{Localizer["Purchasing_SupplierCreditLedgerTitle"]} — {supplier.Name}";
+}
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Purchasing" asp-action="Suppliers">@Localizer["Purchasing_SuppliersTitle"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Purchasing" asp-action="SupplierDetails" asp-route-id="@supplier.Id">@supplier.Name</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Purchasing_SupplierCreditLedgerTitle"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title mb-1">@Localizer["Purchasing_SupplierCreditLedgerTitle"]</h1>
+            <p class="erp-page-subtitle mb-0">
+                @supplier.Name
+                <span class="mx-2">|</span>
+                @Localizer["Purchasing_SupplierCreditBalance"]:
+                <strong class="@(hasCredit ? "text-success" : "text-muted")" dir="ltr">@Model.SupplierCreditBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]</strong>
+            </p>
+        </div>
+        <div class="erp-page-actions d-flex flex-wrap gap-2">
+            @if (hasCredit)
+            {
+                <a class="btn btn-outline-success" asp-controller="Purchasing" asp-action="RecordSupplierRefund" asp-route-supplierId="@supplier.Id" asp-route-returnTo="supplier">@Localizer["Purchasing_RecordRefund"]</a>
+            }
+            <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="SupplierDetails" asp-route-id="@supplier.Id">@Localizer["Common_Back"]</a>
+        </div>
+    </div>
+</header>
+
+<partial name="_PurchasingAlerts" />
+
+<form asp-controller="Purchasing" asp-action="SupplierCreditLedger" method="get" class="erp-filter-panel mb-4">
+    <input type="hidden" name="SupplierId" value="@supplier.Id" />
+    <div class="erp-filter-primary">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label asp-for="EntryType" class="form-label">@Localizer["Purchasing_CreditEntryType"]</label>
+                <select asp-for="EntryType" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    <option value="@SupplierCreditEntryType.ReturnOverpaymentCredit">@Localizer["Purchasing_CreditEntryType_ReturnOverpaymentCredit"]</option>
+                    <option value="@SupplierCreditEntryType.InvoiceSettlement">@Localizer["Purchasing_CreditEntryType_InvoiceSettlement"]</option>
+                    <option value="@SupplierCreditEntryType.RefundPayout">@Localizer["Purchasing_CreditEntryType_RefundPayout"]</option>
+                    <option value="@SupplierCreditEntryType.OpeningBalance">@Localizer["Purchasing_CreditEntryType_OpeningBalance"]</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="Direction" class="form-label">@Localizer["Purchasing_CreditDirection"]</label>
+                <select asp-for="Direction" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    <option value="@SupplierCreditDirection.Credit">@Localizer["Purchasing_CreditDirection_Credit"]</option>
+                    <option value="@SupplierCreditDirection.Debit">@Localizer["Purchasing_CreditDirection_Debit"]</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label asp-for="FromDate" class="form-label">@Localizer["Purchasing_FromDate"]</label>
+                <input asp-for="FromDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-2">
+                <label asp-for="ToDate" class="form-label">@Localizer["Purchasing_ToDate"]</label>
+                <input asp-for="ToDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
+                <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="SupplierCreditLedger" asp-route-SupplierId="@supplier.Id">@Localizer["Common_Clear"]</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+<div class="card erp-card">
+    <div class="card-header py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <p class="small text-muted mb-0">@Localizer["Purchasing_SupplierCreditLedgerHint"]</p>
+        <span class="badge bg-light text-dark border" dir="ltr">@Model.Results.TotalCount</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table erp-table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th scope="col" class="erp-col-date">@Localizer["Purchasing_Date"]</th>
+                    <th scope="col">@Localizer["Purchasing_CreditEntryType"]</th>
+                    <th scope="col">@Localizer["Purchasing_CreditDirection"]</th>
+                    <th scope="col" class="erp-col-num">@Localizer["Purchasing_Amount"]</th>
+                    <th scope="col">@Localizer["Purchasing_SourceDocument"]</th>
+                    <th scope="col">@Localizer["Purchasing_Notes"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Results.Items.Count == 0)
+                {
+                    <tr>
+                        <td colspan="6" class="text-center py-4 px-3">
+                            <div class="fw-medium text-muted mb-1">@Localizer["Purchasing_NoCreditEntries"]</div>
+                            <div class="small text-muted">@Localizer["Purchasing_NoCreditEntriesHint"]</div>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    foreach (var entry in Model.Results.Items)
+                    {
+                        var isIn = entry.Direction == SupplierCreditDirection.Credit;
+                        <tr>
+                            <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDateTime(entry.OccurredAtUtc)</td>
+                            <td>@Localizer[$"Purchasing_CreditEntryType_{entry.EntryType}"]</td>
+                            <td>
+                                <span class="badge @(isIn ? "bg-success-subtle text-success" : "bg-warning-subtle text-warning-emphasis")">
+                                    @Localizer[isIn ? "Purchasing_CreditDirection_Credit" : "Purchasing_CreditDirection_Debit"]
+                                </span>
+                            </td>
+                            <td class="erp-col-num fw-semibold" dir="ltr">@entry.Amount.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
+                            <td>
+                                @if (entry.PurchaseReturnId.HasValue)
+                                {
+                                    <a asp-controller="Purchasing" asp-action="ReturnDetails" asp-route-id="@entry.PurchaseReturnId.Value">@Localizer["Purchasing_Return"]</a>
+                                }
+                                else if (entry.PurchaseInvoiceId.HasValue)
+                                {
+                                    <a asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@entry.PurchaseInvoiceId.Value">@Localizer["Purchasing_Invoice"]</a>
+                                }
+                                else if (entry.SupplierRefundId.HasValue)
+                                {
+                                    <span>@Localizer["Purchasing_Refund"]</span>
+                                }
+                                else
+                                {
+                                    <span>-</span>
+                                }
+                            </td>
+                            <td>@SupplierCreditNoteLocalizer.Localize(Localizer, entry.Notes, isArabic)</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+    @if (Model.Results.TotalCount > 0)
+    {
+        <partial name="_Pagination" model='PaginationViewModel.Create(
+            "Purchasing",
+            "SupplierCreditLedger",
+            Model.Results.PageNumber,
+            Model.Results.PageSize,
+            Model.Results.TotalCount,
+            new Dictionary<string, string?>
+            {
+                ["SupplierId"] = supplier.Id.ToString(),
+                ["EntryType"] = Model.EntryType?.ToString(),
+                ["Direction"] = Model.Direction?.ToString(),
+                ["FromDate"] = PaginationViewModel.FormatDate(Model.FromDate),
+                ["ToDate"] = PaginationViewModel.FormatDate(Model.ToDate)
+            },
+            Localizer["Purchasing_SupplierCreditLedgerTitle"].Value)' />
+    }
+</div>

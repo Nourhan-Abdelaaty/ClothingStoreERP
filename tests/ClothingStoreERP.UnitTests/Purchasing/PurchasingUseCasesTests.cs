@@ -497,6 +497,9 @@ public sealed class PurchasingUseCasesTests
         public Task<PurchasingResult<IReadOnlyList<SupplierCreditEntryResult>>> GetSupplierCreditEntriesAsync(Guid supplierId, CancellationToken cancellationToken) =>
             Task.FromResult(PurchasingResult<IReadOnlyList<SupplierCreditEntryResult>>.Success([]));
 
+        public Task<PurchasingResult<PagedResult<SupplierCreditEntryResult>>> SearchSupplierCreditEntriesAsync(SupplierCreditEntrySearchCriteria criteria, CancellationToken cancellationToken) =>
+            Task.FromResult(PurchasingResult<PagedResult<SupplierCreditEntryResult>>.Success(new PagedResult<SupplierCreditEntryResult>([], criteria.PageNumber, criteria.PageSize, 0)));
+
         public Task<PurchasingResult<Guid>> SettleSupplierCreditAsync(SettleSupplierCreditInput input, DateTimeOffset timestampUtc, string performedByUserId, CancellationToken cancellationToken) =>
             Task.FromResult(PurchasingResult<Guid>.Success(Guid.NewGuid()));
 

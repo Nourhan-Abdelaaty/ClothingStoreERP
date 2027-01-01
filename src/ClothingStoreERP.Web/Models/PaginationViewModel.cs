@@ -12,6 +12,9 @@ public sealed class PaginationViewModel
     public IReadOnlyDictionary<string, string?> RouteValues { get; init; } =
         new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
     public string? AriaLabel { get; init; }
+    public string PageNumberParameterName { get; init; } = "PageNumber";
+    public string PageSizeParameterName { get; init; } = "PageSize";
+    public string? Fragment { get; init; }
 
     public int TotalPages =>
         PageSize > 0 && TotalCount > 0
@@ -127,6 +130,8 @@ public sealed class PaginationViewModel
 
     public Dictionary<string, string?> BuildRouteValues(int targetPage)
     {
+        var pageNumberParam = string.IsNullOrWhiteSpace(PageNumberParameterName) ? "PageNumber" : PageNumberParameterName;
+        var pageSizeParam = string.IsNullOrWhiteSpace(PageSizeParameterName) ? "PageSize" : PageSizeParameterName;
         var result = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var pair in RouteValues)
@@ -136,8 +141,8 @@ public sealed class PaginationViewModel
                 continue;
             }
 
-            if (string.Equals(pair.Key, "PageNumber", StringComparison.OrdinalIgnoreCase)
-                || string.Equals(pair.Key, "PageSize", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(pair.Key, pageNumberParam, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(pair.Key, pageSizeParam, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
@@ -146,10 +151,10 @@ public sealed class PaginationViewModel
         }
 
         var safePage = targetPage < 1 ? 1 : targetPage;
-        result["PageNumber"] = safePage.ToString(CultureInfo.InvariantCulture);
+        result[pageNumberParam] = safePage.ToString(CultureInfo.InvariantCulture);
         if (PageSize > 0)
         {
-            result["PageSize"] = PageSize.ToString(CultureInfo.InvariantCulture);
+            result[pageSizeParam] = PageSize.ToString(CultureInfo.InvariantCulture);
         }
 
         return result;
@@ -162,8 +167,15 @@ public sealed class PaginationViewModel
         int pageSize,
         int totalCount,
         IEnumerable<KeyValuePair<string, string?>>? routeValues = null,
-        string? ariaLabel = null)
+        string? ariaLabel = null,
+        string pageNumberParameterName = "PageNumber",
+        string pageSizeParameterName = "PageSize",
+        string? fragment = null)
     {
+        var resolvedPageNumberParam = string.IsNullOrWhiteSpace(pageNumberParameterName) ? "PageNumber" : pageNumberParameterName.Trim();
+        var resolvedPageSizeParam = string.IsNullOrWhiteSpace(pageSizeParameterName) ? "PageSize" : pageSizeParameterName.Trim();
+        var resolvedFragment = string.IsNullOrWhiteSpace(fragment) ? null : fragment.Trim().TrimStart('#');
+
         var cleaned = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         if (routeValues is not null)
         {
@@ -174,8 +186,8 @@ public sealed class PaginationViewModel
                     continue;
                 }
 
-                if (string.Equals(pair.Key, "PageNumber", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(pair.Key, "PageSize", StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(pair.Key, resolvedPageNumberParam, StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(pair.Key, resolvedPageSizeParam, StringComparison.OrdinalIgnoreCase))
                 {
                     continue;
                 }
@@ -192,7 +204,10 @@ public sealed class PaginationViewModel
             PageSize = pageSize,
             TotalCount = Math.Max(totalCount, 0),
             RouteValues = cleaned,
-            AriaLabel = ariaLabel
+            AriaLabel = ariaLabel,
+            PageNumberParameterName = resolvedPageNumberParam,
+            PageSizeParameterName = resolvedPageSizeParam,
+            Fragment = resolvedFragment
         };
     }
 

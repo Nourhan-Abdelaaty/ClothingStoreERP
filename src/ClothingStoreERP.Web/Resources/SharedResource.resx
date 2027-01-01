@@ -4740,6 +4740,9 @@
   <data name="Purchasing_CreditNote_RefundPayout" xml:space="preserve">
     <value>Refund payout {0}</value>
   </data>
+  <data name="Purchasing_CreditNote_ReturnRefund" xml:space="preserve">
+    <value>Refund for purchase return {0}</value>
+  </data>
   <data name="Purchasing_CreditNote_OpeningBalance" xml:space="preserve">
     <value>Opening balance on {0}</value>
   </data>
@@ -4766,6 +4769,30 @@
   </data>
   <data name="Purchasing_SupplierRefundsHint" xml:space="preserve">
     <value>Actual refunds received from the supplier (cash, bank transfer, or Vodafone Cash) deducted from your credit balance. Each refund automatically adds a debit entry to the credit ledger above.</value>
+  </data>
+  <data name="Purchasing_SupplierPaymentsTitle" xml:space="preserve">
+    <value>Supplier Payments</value>
+  </data>
+  <data name="Purchasing_SupplierPaymentsBadge" xml:space="preserve">
+    <value>Actual money paid</value>
+  </data>
+  <data name="Purchasing_SupplierPaymentsHint" xml:space="preserve">
+    <value>Payments recorded to this supplier (cash, bank transfer, or Vodafone Cash) against approved purchase invoices.</value>
+  </data>
+  <data name="Purchasing_NoSupplierPaymentsHint" xml:space="preserve">
+    <value>Use “Record Payment” at the top of this page to log a new payment against an approved invoice.</value>
+  </data>
+  <data name="Purchasing_ViewAllPayments" xml:space="preserve">
+    <value>View all payments</value>
+  </data>
+  <data name="Purchasing_ViewAllCreditEntries" xml:space="preserve">
+    <value>View all entries</value>
+  </data>
+  <data name="Purchasing_ViewAllRefunds" xml:space="preserve">
+    <value>View all refunds</value>
+  </data>
+  <data name="Purchasing_ShowingLatestOfTotal" xml:space="preserve">
+    <value>Showing latest {0} of {1}</value>
   </data>
   <data name="Purchasing_NoOpenInvoicesHint" xml:space="preserve">
     <value>All approved invoices are fully settled, or no open invoices exist yet.</value>

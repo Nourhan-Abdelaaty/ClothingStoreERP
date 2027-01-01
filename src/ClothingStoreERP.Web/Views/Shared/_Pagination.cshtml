@@ -34,7 +34,8 @@
                             <a class="page-link"
                                asp-controller="@Model.Controller"
                                asp-action="@Model.Action"
-                               asp-all-route-data="@Model.BuildRouteValues(Model.PreviousPageNumber)">@Localizer["Common_PaginationPrevious"]</a>
+                               asp-all-route-data="@Model.BuildRouteValues(Model.PreviousPageNumber)"
+                               asp-fragment="@Model.Fragment">@Localizer["Common_PaginationPrevious"]</a>
                         </li>
                     }
                     else
@@ -66,7 +67,8 @@
                                    aria-label="@string.Format(Localizer["Common_PaginationPageLabel"].Value, pageItem.Value)"
                                    asp-controller="@Model.Controller"
                                    asp-action="@Model.Action"
-                                   asp-all-route-data="@Model.BuildRouteValues(pageItem.Value)">@pageItem.Value</a>
+                                   asp-all-route-data="@Model.BuildRouteValues(pageItem.Value)"
+                                   asp-fragment="@Model.Fragment">@pageItem.Value</a>
                             </li>
                         }
                     }
@@ -77,7 +79,8 @@
                             <a class="page-link"
                                asp-controller="@Model.Controller"
                                asp-action="@Model.Action"
-                               asp-all-route-data="@Model.BuildRouteValues(Model.NextPageNumber)">@Localizer["Common_PaginationNext"]</a>
+                               asp-all-route-data="@Model.BuildRouteValues(Model.NextPageNumber)"
+                               asp-fragment="@Model.Fragment">@Localizer["Common_PaginationNext"]</a>
                         </li>
                     }
                     else

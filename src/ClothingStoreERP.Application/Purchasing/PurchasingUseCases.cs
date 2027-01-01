@@ -1452,6 +1452,50 @@ public sealed class PurchasingUseCases : IPurchasingUseCases
         }
     }
 
+    public async Task<PurchasingResult<PagedResult<SupplierCreditEntryResult>>> SearchSupplierCreditEntriesAsync(
+        SupplierCreditEntrySearchCriteria criteria,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(criteria);
+
+        try
+        {
+            if (criteria.SupplierId == Guid.Empty)
+            {
+                return PurchasingResult<PagedResult<SupplierCreditEntryResult>>.NotFound("SupplierNotFound", nameof(criteria.SupplierId));
+            }
+
+            var errors = new List<PurchasingError>();
+            ValidatePagination(criteria.PageNumber, criteria.PageSize, errors);
+
+            if (criteria.EntryType.HasValue && !Enum.IsDefined(criteria.EntryType.Value))
+            {
+                errors.Add(new PurchasingError("InvalidCreditEntryType", nameof(criteria.EntryType), "Invalid credit entry type."));
+            }
+
+            if (criteria.Direction.HasValue && !Enum.IsDefined(criteria.Direction.Value))
+            {
+                errors.Add(new PurchasingError("InvalidCreditDirection", nameof(criteria.Direction), "Invalid credit direction."));
+            }
+
+            if (criteria.FromDate.HasValue && criteria.ToDate.HasValue && criteria.FromDate.Value > criteria.ToDate.Value)
+            {
+                errors.Add(new PurchasingError("InvalidDateRange", nameof(criteria.FromDate), "Start date cannot be later than end date."));
+            }
+
+            if (errors.Count > 0)
+            {
+                return PurchasingResult<PagedResult<SupplierCreditEntryResult>>.Validation(errors.ToArray());
+            }
+
+            return EnsureSucceededHasValue(await _store.SearchSupplierCreditEntriesAsync(criteria, cancellationToken));
+        }
+        catch (OperationCanceledException)
+        {
+            return PurchasingResult<PagedResult<SupplierCreditEntryResult>>.Cancelled();
+        }
+    }
+
     public async Task<PurchasingResult<Guid>> SettleSupplierCreditAsync(
         SettleSupplierCreditInput input,
         string performedByUserId,
@@ -1586,6 +1630,11 @@ public sealed class PurchasingUseCases : IPurchasingUseCases
         {
             var errors = new List<PurchasingError>();
             ValidatePagination(criteria.PageNumber, criteria.PageSize, errors);
+            if (criteria.PaymentMethod.HasValue && !Enum.IsDefined(criteria.PaymentMethod.Value))
+            {
+                errors.Add(new PurchasingError("InvalidPaymentMethod", nameof(criteria.PaymentMethod), "Invalid payment method."));
+            }
+
             if (criteria.FromDate.HasValue && criteria.ToDate.HasValue && criteria.FromDate.Value > criteria.ToDate.Value)
             {
                 errors.Add(new PurchasingError("InvalidDateRange", nameof(criteria.FromDate)));

@@ -1393,6 +1393,7 @@ internal sealed class PurchasingStore : IPurchasingStore
             var items = await query
                 .OrderByDescending(x => x.p.PaymentDate)
                 .ThenByDescending(x => x.p.CreatedAtUtc)
+                .ThenByDescending(x => x.p.Id)
                 .Skip(skip)
                 .Take(criteria.PageSize)
                 .Select(x => new SupplierPaymentResult(
@@ -3494,6 +3495,7 @@ internal sealed class PurchasingStore : IPurchasingStore
                 .AsNoTracking()
                 .Where(e => e.SupplierId == supplierId)
                 .OrderByDescending(e => e.OccurredAtUtc)
+                .ThenByDescending(e => e.Id)
                 .Select(e => new SupplierCreditEntryResult(
                     e.Id,
                     e.SupplierId,
@@ -3518,6 +3520,76 @@ internal sealed class PurchasingStore : IPurchasingStore
         {
             LogPersistenceFailure("GetSupplierCreditEntries", exception);
             return PurchasingResult<IReadOnlyList<SupplierCreditEntryResult>>.Failure("PurchasingPersistenceFailure");
+        }
+    }
+
+    public async Task<PurchasingResult<PagedResult<SupplierCreditEntryResult>>> SearchSupplierCreditEntriesAsync(
+        SupplierCreditEntrySearchCriteria criteria,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var filtered = _dbContext.SupplierCreditEntries
+                .AsNoTracking()
+                .Where(e => e.SupplierId == criteria.SupplierId);
+
+            if (criteria.EntryType.HasValue)
+            {
+                var entryType = criteria.EntryType.Value;
+                filtered = filtered.Where(e => e.EntryType == entryType);
+            }
+
+            if (criteria.Direction.HasValue)
+            {
+                var direction = criteria.Direction.Value;
+                filtered = filtered.Where(e => e.Direction == direction);
+            }
+
+            if (criteria.FromDate.HasValue)
+            {
+                var fromStartUtc = new DateTimeOffset(criteria.FromDate.Value.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+                filtered = filtered.Where(e => e.OccurredAtUtc >= fromStartUtc);
+            }
+
+            if (criteria.ToDate.HasValue)
+            {
+                var toEndExclusiveUtc = new DateTimeOffset(criteria.ToDate.Value.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
+                filtered = filtered.Where(e => e.OccurredAtUtc < toEndExclusiveUtc);
+            }
+
+            var totalCount = await filtered.CountAsync(cancellationToken);
+            var skip = (criteria.PageNumber - 1) * criteria.PageSize;
+
+            var items = await filtered
+                .OrderByDescending(e => e.OccurredAtUtc)
+                .ThenByDescending(e => e.Id)
+                .Skip(skip)
+                .Take(criteria.PageSize)
+                .Select(e => new SupplierCreditEntryResult(
+                    e.Id,
+                    e.SupplierId,
+                    e.EntryType,
+                    e.Direction,
+                    e.Amount,
+                    e.PurchaseReturnId,
+                    e.PurchaseInvoiceId,
+                    e.SupplierRefundId,
+                    e.Notes,
+                    e.OccurredAtUtc,
+                    e.PerformedByUserId))
+                .ToListAsync(cancellationToken);
+
+            return PurchasingResult<PagedResult<SupplierCreditEntryResult>>.Success(
+                new PagedResult<SupplierCreditEntryResult>(items, criteria.PageNumber, criteria.PageSize, totalCount));
+        }
+        catch (OperationCanceledException)
+        {
+            return PurchasingResult<PagedResult<SupplierCreditEntryResult>>.Cancelled();
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure("SearchSupplierCreditEntries", exception);
+            return PurchasingResult<PagedResult<SupplierCreditEntryResult>>.Failure("PurchasingPersistenceFailure");
         }
     }
 
@@ -3993,6 +4065,12 @@ internal sealed class PurchasingStore : IPurchasingStore
             query = query.Where(r => r.RefundDate <= criteria.ToDate.Value);
         }
 
+        if (criteria.PaymentMethod.HasValue)
+        {
+            var paymentMethod = criteria.PaymentMethod.Value;
+            query = query.Where(r => r.PaymentMethod == paymentMethod);
+        }
+
         return query;
     }
 
@@ -4010,6 +4088,7 @@ internal sealed class PurchasingStore : IPurchasingStore
                 (r, s) => new { r, SupplierName = s.Name })
             .OrderByDescending(x => x.r.RefundDate)
             .ThenByDescending(x => x.r.CreatedAtUtc)
+            .ThenByDescending(x => x.r.Id)
             .Skip(skip)
             .Take(criteria.PageSize)
             .Select(x => new SupplierRefundResult(
@@ -4096,14 +4175,14 @@ internal sealed class PurchasingStore : IPurchasingStore
 
     private async Task<decimal> CalculateSupplierCreditBalanceAsync(Guid supplierId, CancellationToken cancellationToken)
     {
-        var entries = await _dbContext.SupplierCreditEntries
+        var net = await _dbContext.SupplierCreditEntries
             .AsNoTracking()
             .Where(e => e.SupplierId == supplierId)
-            .Select(e => new { e.Direction, e.Amount })
-            .ToListAsync(cancellationToken);
+            .SumAsync(
+                e => (decimal?)(e.Direction == SupplierCreditDirection.Credit ? e.Amount : -e.Amount),
+                cancellationToken) ?? 0m;
 
-        return MoneyValidation.Round2(
-            entries.Sum(e => e.Direction == SupplierCreditDirection.Credit ? e.Amount : -e.Amount));
+        return MoneyValidation.Round2(net);
     }
 
     private static PurchasingResult MapPostingFailure(PostingResult postingResult)

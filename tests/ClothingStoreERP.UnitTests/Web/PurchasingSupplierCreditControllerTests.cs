@@ -79,8 +79,11 @@ public sealed class PurchasingSupplierCreditControllerTests
                 new SupplierResult(supplierId, "Delta Fabrics", "0100", null, null, null, true, DateTimeOffset.UtcNow, "admin-1", null, null))),
             nameof(IPurchasingUseCases.GetSupplierPayableSummaryAsync) => Task.FromResult(PurchasingResult<SupplierPayableSummaryResult>.Success(
                 new SupplierPayableSummaryResult(11500m, 115, openInvoices))),
+            nameof(IPurchasingUseCases.SearchPaymentsAsync) => Task.FromResult(PurchasingResult<PagedResult<SupplierPaymentResult>>.Success(
+                new PagedResult<SupplierPaymentResult>([], 1, 25, 0))),
             nameof(IPurchasingUseCases.GetSupplierCreditBalanceAsync) => Task.FromResult(PurchasingResult<decimal>.Success(250m)),
-            nameof(IPurchasingUseCases.GetSupplierCreditEntriesAsync) => Task.FromResult(PurchasingResult<IReadOnlyList<SupplierCreditEntryResult>>.Success([])),
+            nameof(IPurchasingUseCases.SearchSupplierCreditEntriesAsync) => Task.FromResult(PurchasingResult<PagedResult<SupplierCreditEntryResult>>.Success(
+                new PagedResult<SupplierCreditEntryResult>([], 1, 25, 0))),
             nameof(IPurchasingUseCases.SearchSupplierRefundsAsync) => Task.FromResult(PurchasingResult<PagedResult<SupplierRefundResult>>.Success(
                 new PagedResult<SupplierRefundResult>([], 1, 25, 0))),
             _ => throw new NotSupportedException(m?.Name)
@@ -95,6 +98,221 @@ public sealed class PurchasingSupplierCreditControllerTests
         Assert.Equal(115, model.OpenInvoiceCount);
         Assert.Equal(115, model.OpenInvoices.Count);
         Assert.Equal(250m, model.SupplierCreditBalance);
+    }
+
+    [Fact]
+    public async Task SupplierDetails_RequestsLatestFivePreviewRows_ForPaymentsCreditLedgerAndRefunds()
+    {
+        var supplierId = Guid.NewGuid();
+        SupplierPaymentSearchCriteria? capturedPaymentCriteria = null;
+        SupplierCreditEntrySearchCriteria? capturedCreditCriteria = null;
+        SupplierRefundSearchCriteria? capturedRefundCriteria = null;
+
+        var purchasing = Proxy.Create<IPurchasingUseCases>((m, args) => m?.Name switch
+        {
+            nameof(IPurchasingUseCases.GetSupplierAsync) => Task.FromResult(PurchasingResult<SupplierResult>.Success(
+                new SupplierResult(supplierId, "Delta Fabrics", "0100", null, null, null, true, DateTimeOffset.UtcNow, "admin-1", null, null))),
+            nameof(IPurchasingUseCases.GetSupplierPayableSummaryAsync) => Task.FromResult(PurchasingResult<SupplierPayableSummaryResult>.Success(
+                new SupplierPayableSummaryResult(0m, 0, []))),
+            nameof(IPurchasingUseCases.SearchPaymentsAsync) => CapturePayment((SupplierPaymentSearchCriteria)args![0]!),
+            nameof(IPurchasingUseCases.GetSupplierCreditBalanceAsync) => Task.FromResult(PurchasingResult<decimal>.Success(0m)),
+            nameof(IPurchasingUseCases.SearchSupplierCreditEntriesAsync) => CaptureCredit((SupplierCreditEntrySearchCriteria)args![0]!),
+            nameof(IPurchasingUseCases.SearchSupplierRefundsAsync) => CaptureRefund((SupplierRefundSearchCriteria)args![0]!),
+            _ => throw new NotSupportedException(m?.Name)
+        });
+
+        Task<PurchasingResult<PagedResult<SupplierPaymentResult>>> CapturePayment(SupplierPaymentSearchCriteria criteria)
+        {
+            capturedPaymentCriteria = criteria;
+            return Task.FromResult(PurchasingResult<PagedResult<SupplierPaymentResult>>.Success(
+                new PagedResult<SupplierPaymentResult>([], criteria.PageNumber, criteria.PageSize, 55)));
+        }
+
+        Task<PurchasingResult<PagedResult<SupplierCreditEntryResult>>> CaptureCredit(SupplierCreditEntrySearchCriteria criteria)
+        {
+            capturedCreditCriteria = criteria;
+            return Task.FromResult(PurchasingResult<PagedResult<SupplierCreditEntryResult>>.Success(
+                new PagedResult<SupplierCreditEntryResult>([], criteria.PageNumber, criteria.PageSize, 60)));
+        }
+
+        Task<PurchasingResult<PagedResult<SupplierRefundResult>>> CaptureRefund(SupplierRefundSearchCriteria criteria)
+        {
+            capturedRefundCriteria = criteria;
+            return Task.FromResult(PurchasingResult<PagedResult<SupplierRefundResult>>.Success(
+                new PagedResult<SupplierRefundResult>([], criteria.PageNumber, criteria.PageSize, 40)));
+        }
+
+        var controller = CreateController(purchasing);
+        var result = await controller.SupplierDetails(supplierId);
+
+        var view = Assert.IsType<ViewResult>(result);
+        var model = Assert.IsType<SupplierDetailsViewModel>(view.Model);
+
+        Assert.NotNull(capturedPaymentCriteria);
+        Assert.Equal(supplierId, capturedPaymentCriteria!.SupplierId);
+        Assert.Equal(1, capturedPaymentCriteria.PageNumber);
+        Assert.Equal(5, capturedPaymentCriteria.PageSize);
+
+        Assert.NotNull(capturedCreditCriteria);
+        Assert.Equal(supplierId, capturedCreditCriteria!.SupplierId);
+        Assert.Equal(1, capturedCreditCriteria.PageNumber);
+        Assert.Equal(5, capturedCreditCriteria.PageSize);
+
+        Assert.NotNull(capturedRefundCriteria);
+        Assert.Equal(supplierId, capturedRefundCriteria!.SupplierId);
+        Assert.Equal(1, capturedRefundCriteria.PageNumber);
+        Assert.Equal(5, capturedRefundCriteria.PageSize);
+
+        Assert.Equal(55, model.Payments.TotalCount);
+        Assert.Equal(60, model.CreditEntries.TotalCount);
+        Assert.Equal(40, model.Refunds.TotalCount);
+    }
+
+    [Fact]
+    public async Task SupplierCreditLedger_PassesFiltersAndPagination_ToUseCase()
+    {
+        var supplierId = Guid.NewGuid();
+        SupplierCreditEntrySearchCriteria? captured = null;
+        var fromDate = new DateOnly(2026, 1, 1);
+        var toDate = new DateOnly(2026, 12, 31);
+
+        var purchasing = Proxy.Create<IPurchasingUseCases>((m, args) => m?.Name switch
+        {
+            nameof(IPurchasingUseCases.GetSupplierAsync) => Task.FromResult(PurchasingResult<SupplierResult>.Success(
+                new SupplierResult(supplierId, "Delta Fabrics", "0100", null, null, null, true, DateTimeOffset.UtcNow, "admin-1", null, null))),
+            nameof(IPurchasingUseCases.GetSupplierCreditBalanceAsync) => Task.FromResult(PurchasingResult<decimal>.Success(320m)),
+            nameof(IPurchasingUseCases.SearchSupplierCreditEntriesAsync) => Capture((SupplierCreditEntrySearchCriteria)args![0]!),
+            _ => throw new NotSupportedException(m?.Name)
+        });
+
+        Task<PurchasingResult<PagedResult<SupplierCreditEntryResult>>> Capture(SupplierCreditEntrySearchCriteria criteria)
+        {
+            captured = criteria;
+            return Task.FromResult(PurchasingResult<PagedResult<SupplierCreditEntryResult>>.Success(
+                new PagedResult<SupplierCreditEntryResult>([], criteria.PageNumber, criteria.PageSize, 12)));
+        }
+
+        var controller = CreateController(purchasing);
+        var result = await controller.SupplierCreditLedger(new SupplierCreditLedgerSearchViewModel
+        {
+            SupplierId = supplierId,
+            EntryType = SupplierCreditEntryType.InvoiceSettlement,
+            Direction = SupplierCreditDirection.Debit,
+            FromDate = fromDate,
+            ToDate = toDate,
+            PageNumber = 2,
+            PageSize = 10
+        });
+
+        var view = Assert.IsType<ViewResult>(result);
+        var model = Assert.IsType<SupplierCreditLedgerSearchViewModel>(view.Model);
+
+        Assert.NotNull(captured);
+        Assert.Equal(supplierId, captured!.SupplierId);
+        Assert.Equal(SupplierCreditEntryType.InvoiceSettlement, captured.EntryType);
+        Assert.Equal(SupplierCreditDirection.Debit, captured.Direction);
+        Assert.Equal(fromDate, captured.FromDate);
+        Assert.Equal(toDate, captured.ToDate);
+        Assert.Equal(2, captured.PageNumber);
+        Assert.Equal(10, captured.PageSize);
+        Assert.Equal(320m, model.SupplierCreditBalance);
+        Assert.Equal(12, model.Results.TotalCount);
+    }
+
+    [Fact]
+    public async Task SupplierRefunds_PassesFiltersAndPagination_ToUseCase()
+    {
+        var supplierId = Guid.NewGuid();
+        SupplierRefundSearchCriteria? captured = null;
+        var fromDate = new DateOnly(2026, 2, 1);
+        var toDate = new DateOnly(2026, 3, 1);
+
+        var purchasing = Proxy.Create<IPurchasingUseCases>((m, args) => m?.Name switch
+        {
+            nameof(IPurchasingUseCases.SearchSuppliersAsync) => Task.FromResult(PurchasingResult<PagedResult<SupplierResult>>.Success(
+                new PagedResult<SupplierResult>([], 1, 100, 0))),
+            nameof(IPurchasingUseCases.GetSupplierAsync) => Task.FromResult(PurchasingResult<SupplierResult>.Success(
+                new SupplierResult(supplierId, "Delta Fabrics", "0100", null, null, null, true, DateTimeOffset.UtcNow, "admin-1", null, null))),
+            nameof(IPurchasingUseCases.GetSupplierCreditBalanceAsync) => Task.FromResult(PurchasingResult<decimal>.Success(150m)),
+            nameof(IPurchasingUseCases.SearchSupplierRefundsAsync) => Capture((SupplierRefundSearchCriteria)args![0]!),
+            _ => throw new NotSupportedException(m?.Name)
+        });
+
+        Task<PurchasingResult<PagedResult<SupplierRefundResult>>> Capture(SupplierRefundSearchCriteria criteria)
+        {
+            captured = criteria;
+            return Task.FromResult(PurchasingResult<PagedResult<SupplierRefundResult>>.Success(
+                new PagedResult<SupplierRefundResult>([], criteria.PageNumber, criteria.PageSize, 9)));
+        }
+
+        var controller = CreateController(purchasing);
+        var result = await controller.SupplierRefunds(new SupplierRefundSearchViewModel
+        {
+            SupplierId = supplierId,
+            PaymentMethod = PaymentMethod.BankTransfer,
+            FromDate = fromDate,
+            ToDate = toDate,
+            PageNumber = 2,
+            PageSize = 5
+        });
+
+        var view = Assert.IsType<ViewResult>(result);
+        var model = Assert.IsType<SupplierRefundSearchViewModel>(view.Model);
+
+        Assert.NotNull(captured);
+        Assert.Equal(supplierId, captured!.SupplierId);
+        Assert.Equal(PaymentMethod.BankTransfer, captured.PaymentMethod);
+        Assert.Equal(fromDate, captured.FromDate);
+        Assert.Equal(toDate, captured.ToDate);
+        Assert.Equal(2, captured.PageNumber);
+        Assert.Equal(5, captured.PageSize);
+        Assert.Equal(150m, model.SelectedSupplierCreditBalance);
+        Assert.Equal(9, model.Results.TotalCount);
+    }
+
+    [Fact]
+    public async Task SearchSupplierCreditEntriesUseCase_ValidatesSupplierIdPaginationAndFilters()
+    {
+        var store = Proxy.Create<IPurchasingStore>((_, _) => throw new NotSupportedException("Store should not be called."));
+        var useCases = new PurchasingUseCases(store, TimeProvider.System);
+
+        var emptySupplier = await useCases.SearchSupplierCreditEntriesAsync(new SupplierCreditEntrySearchCriteria(Guid.Empty, 1, 25));
+        Assert.Equal(PurchasingOutcome.NotFound, emptySupplier.Outcome);
+
+        var badPage = await useCases.SearchSupplierCreditEntriesAsync(new SupplierCreditEntrySearchCriteria(Guid.NewGuid(), 0, 25));
+        Assert.Equal(PurchasingOutcome.ValidationFailed, badPage.Outcome);
+        Assert.Contains(badPage.Errors!, e => e.Code == "InvalidPageNumber");
+
+        var badSize = await useCases.SearchSupplierCreditEntriesAsync(new SupplierCreditEntrySearchCriteria(Guid.NewGuid(), 1, PurchasingDefaults.MaxPageSize + 1));
+        Assert.Equal(PurchasingOutcome.ValidationFailed, badSize.Outcome);
+        Assert.Contains(badSize.Errors!, e => e.Code == "InvalidPageSize");
+
+        var badRange = await useCases.SearchSupplierCreditEntriesAsync(
+            new SupplierCreditEntrySearchCriteria(Guid.NewGuid(), 1, 25, FromDate: new DateOnly(2026, 5, 2), ToDate: new DateOnly(2026, 5, 1)));
+        Assert.Equal(PurchasingOutcome.ValidationFailed, badRange.Outcome);
+        Assert.Contains(badRange.Errors!, e => e.Code == "InvalidDateRange");
+
+        var badEntryType = await useCases.SearchSupplierCreditEntriesAsync(
+            new SupplierCreditEntrySearchCriteria(Guid.NewGuid(), 1, 25, EntryType: (SupplierCreditEntryType)999));
+        Assert.Equal(PurchasingOutcome.ValidationFailed, badEntryType.Outcome);
+        Assert.Contains(badEntryType.Errors!, e => e.Code == "InvalidCreditEntryType");
+
+        var badDirection = await useCases.SearchSupplierCreditEntriesAsync(
+            new SupplierCreditEntrySearchCriteria(Guid.NewGuid(), 1, 25, Direction: (SupplierCreditDirection)999));
+        Assert.Equal(PurchasingOutcome.ValidationFailed, badDirection.Outcome);
+        Assert.Contains(badDirection.Errors!, e => e.Code == "InvalidCreditDirection");
+    }
+
+    [Fact]
+    public async Task SearchSupplierRefundsUseCase_ValidatesPaymentMethod()
+    {
+        var store = Proxy.Create<IPurchasingStore>((_, _) => throw new NotSupportedException("Store should not be called."));
+        var useCases = new PurchasingUseCases(store, TimeProvider.System);
+
+        var badMethod = await useCases.SearchSupplierRefundsAsync(
+            new SupplierRefundSearchCriteria(Guid.NewGuid(), null, null, 1, 25, PaymentMethod: (PaymentMethod)999));
+        Assert.Equal(PurchasingOutcome.ValidationFailed, badMethod.Outcome);
+        Assert.Contains(badMethod.Errors!, e => e.Code == "InvalidPaymentMethod");
     }
 
     [Fact]
@@ -451,6 +669,12 @@ public sealed class PurchasingSupplierCreditControllerTests
                 ClothingStoreERP.Web.Localization.SupplierCreditNoteLocalizer.Localize(
                     localizer,
                     "Credit from purchase return PRET-20261231-0EE2A28F",
+                    isArabic: true));
+            Assert.Equal(
+                "استرداد لمرتجع المشتريات PRET-20270101-F6373720",
+                ClothingStoreERP.Web.Localization.SupplierCreditNoteLocalizer.Localize(
+                    localizer,
+                    "Refund for purchase return PRET-20270101-F6373720",
                     isArabic: true));
             Assert.Equal(
                 "رصيد افتتاحي بتاريخ 2026-12-01",
