@@ -76,6 +76,41 @@
     </div>
 </header>
 
+@if (invoice.Status == PurchaseInvoiceStatus.Draft && invoice.InitialPaidAmount > 0m)
+{
+    var remainingAfterApproval = Math.Max(0m, invoice.FinalTotal - invoice.InitialPaidAmount);
+    <div class="alert alert-info erp-alert mb-4" role="status">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <strong>@Localizer["Purchasing_DraftInitialPaymentTitle"]</strong>
+            <div class="d-flex flex-wrap gap-3">
+                <span>
+                    @Localizer["Purchasing_PaidAmount"]:
+                    <strong dir="ltr">@invoice.InitialPaidAmount.ToString("F2") @Localizer["Common_CurrencyEGP"]</strong>
+                </span>
+                @if (invoice.InitialPaymentMethod.HasValue)
+                {
+                    <span>
+                        @Localizer["Purchasing_PaymentMethod"]:
+                        <strong>@Localizer[$"Purchasing_PaymentMethod_{invoice.InitialPaymentMethod.Value}"]</strong>
+                    </span>
+                }
+                @if (!string.IsNullOrWhiteSpace(invoice.InitialPaymentReferenceNumber))
+                {
+                    <span>
+                        @Localizer["Purchasing_ReferenceNumber"]:
+                        <strong dir="ltr">@invoice.InitialPaymentReferenceNumber</strong>
+                    </span>
+                }
+                <span>
+                    @Localizer["Purchasing_RemainingAmount"]:
+                    <strong dir="ltr">@remainingAfterApproval.ToString("F2") @Localizer["Common_CurrencyEGP"]</strong>
+                </span>
+            </div>
+        </div>
+        <div class="small mt-1">@Localizer["Purchasing_DraftInitialPaymentHint"]</div>
+    </div>
+}
+
 <partial name="_PurchasingAlerts" />
 
 <div class="row g-3 mb-4">
@@ -160,41 +195,6 @@
         </div>
     </div>
 </div>
-
-@if (invoice.Status == PurchaseInvoiceStatus.Draft && invoice.InitialPaidAmount > 0m)
-{
-    var remainingAfterApproval = Math.Max(0m, invoice.FinalTotal - invoice.InitialPaidAmount);
-    <div class="alert alert-info erp-alert mb-4" role="status">
-        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-            <strong>@Localizer["Purchasing_DraftInitialPaymentTitle"]</strong>
-            <div class="d-flex flex-wrap gap-3">
-                <span>
-                    @Localizer["Purchasing_PaidAmount"]:
-                    <strong dir="ltr">@invoice.InitialPaidAmount.ToString("F2") @Localizer["Common_CurrencyEGP"]</strong>
-                </span>
-                @if (invoice.InitialPaymentMethod.HasValue)
-                {
-                    <span>
-                        @Localizer["Purchasing_PaymentMethod"]:
-                        <strong>@Localizer[$"Purchasing_PaymentMethod_{invoice.InitialPaymentMethod.Value}"]</strong>
-                    </span>
-                }
-                @if (!string.IsNullOrWhiteSpace(invoice.InitialPaymentReferenceNumber))
-                {
-                    <span>
-                        @Localizer["Purchasing_ReferenceNumber"]:
-                        <strong dir="ltr">@invoice.InitialPaymentReferenceNumber</strong>
-                    </span>
-                }
-                <span>
-                    @Localizer["Purchasing_RemainingAmount"]:
-                    <strong dir="ltr">@remainingAfterApproval.ToString("F2") @Localizer["Common_CurrencyEGP"]</strong>
-                </span>
-            </div>
-        </div>
-        <div class="small mt-1">@Localizer["Purchasing_DraftInitialPaymentHint"]</div>
-    </div>
-}
 
 @if (invoice.CreditDueInformational > 0m)
 {
