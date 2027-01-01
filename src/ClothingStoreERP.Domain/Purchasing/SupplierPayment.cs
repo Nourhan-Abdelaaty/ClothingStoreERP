@@ -124,6 +124,10 @@ public sealed class SupplierPayment
             throw new ArgumentOutOfRangeException(nameof(paymentMethod), "Invalid payment method.");
         }
 
+        var normalizedReference = paymentMethod == PaymentMethod.Cash
+            ? null
+            : NormalizeOptional(referenceNumber, ReferenceNumberMaxLength, nameof(referenceNumber));
+
         return new SupplierPayment(
             id,
             NormalizeRequired(paymentNumber, PaymentNumberMaxLength, nameof(paymentNumber)),
@@ -132,7 +136,7 @@ public sealed class SupplierPayment
             amount,
             paymentDate,
             paymentMethod,
-            NormalizeOptional(referenceNumber, ReferenceNumberMaxLength, nameof(referenceNumber)),
+            normalizedReference,
             NormalizeOptional(notes, NotesMaxLength, nameof(notes)),
             createdAtUtc,
             NormalizeRequired(createdByUserId, UserIdMaxLength, nameof(createdByUserId)));

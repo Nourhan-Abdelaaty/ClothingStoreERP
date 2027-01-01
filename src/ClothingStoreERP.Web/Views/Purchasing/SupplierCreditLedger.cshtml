@@ -1,10 +1,13 @@
 @using System.Globalization
 @model SupplierCreditLedgerSearchViewModel
 @inject IStringLocalizer<SharedResource> Localizer
+@inject IScreenPermissionService ScreenPermissionService
 @{
     var supplier = Model.Supplier!;
     var isArabic = CultureInfo.CurrentUICulture.Name == "ar-EG";
     var hasCredit = Model.SupplierCreditBalance > 0m;
+    var allowedScreens = await ScreenPermissionService.GetAllowedScreensAsync(User);
+    var canAccessPayments = User.IsInRole("Admin") || allowedScreens.Contains(ScreenPermissions.PurchasingPayments);
     ViewData["Title"] = $"{Localizer["Purchasing_SupplierCreditLedgerTitle"]} — {supplier.Name}";
 }
 
@@ -28,7 +31,7 @@
             </p>
         </div>
         <div class="erp-page-actions d-flex flex-wrap gap-2">
-            @if (hasCredit)
+            @if (canAccessPayments && hasCredit)
             {
                 <a class="btn btn-outline-success" asp-controller="Purchasing" asp-action="RecordSupplierRefund" asp-route-supplierId="@supplier.Id" asp-route-returnTo="supplier">@Localizer["Purchasing_RecordRefund"]</a>
             }

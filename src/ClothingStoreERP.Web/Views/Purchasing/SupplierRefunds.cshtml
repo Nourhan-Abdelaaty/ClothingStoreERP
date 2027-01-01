@@ -1,10 +1,13 @@
 @using System.Globalization
 @model SupplierRefundSearchViewModel
 @inject IStringLocalizer<SharedResource> Localizer
+@inject IScreenPermissionService ScreenPermissionService
 @{
     var isArabic = CultureInfo.CurrentUICulture.Name == "ar-EG";
     var selectedSupplier = Model.SelectedSupplier;
     var hasCredit = Model.SelectedSupplierCreditBalance > 0m;
+    var allowedScreens = await ScreenPermissionService.GetAllowedScreensAsync(User);
+    var canAccessPayments = User.IsInRole("Admin") || allowedScreens.Contains(ScreenPermissions.PurchasingPayments);
     ViewData["Title"] = selectedSupplier is not null
         ? $"{Localizer["Purchasing_SupplierRefundsTitle"]} — {selectedSupplier.Name}"
         : Localizer["Purchasing_SupplierRefundsTitle"].Value;
@@ -36,7 +39,7 @@
             }
         </div>
         <div class="erp-page-actions d-flex flex-wrap gap-2">
-            @if (selectedSupplier is not null && hasCredit)
+            @if (canAccessPayments && selectedSupplier is not null && hasCredit)
             {
                 <a class="btn btn-outline-success" asp-controller="Purchasing" asp-action="RecordSupplierRefund" asp-route-supplierId="@selectedSupplier.Id" asp-route-returnTo="supplier">@Localizer["Purchasing_RecordRefund"]</a>
             }
@@ -178,7 +181,7 @@
                                 }
                             </td>
                             <td class="erp-col-actions">
-                                @if (!isVoided)
+                                @if (!isVoided && canAccessPayments)
                                 {
                                     <button type="button"
                                             class="btn btn-sm btn-outline-danger text-nowrap"
@@ -222,7 +225,10 @@
     }
 </div>
 
-<partial name="_VoidSupplierRefundModal" />
+@if (canAccessPayments)
+{
+    <partial name="_VoidSupplierRefundModal" />
+}
 
 @section Scripts {
     <script src="~/js/purchasing.js" asp-append-version="true"></script>

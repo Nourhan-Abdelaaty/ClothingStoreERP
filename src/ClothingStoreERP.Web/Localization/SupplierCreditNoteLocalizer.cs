@@ -12,6 +12,7 @@ public static class SupplierCreditNoteLocalizer
         ("Refund payout ", "Purchasing_CreditNote_RefundPayout"),
         ("Refund void reversal ", "Purchasing_CreditNote_RefundVoidReversal"),
         ("Opening balance on ", "Purchasing_CreditNote_OpeningBalance"),
+        ("Voided: ", "Purchasing_CreditNote_Voided"),
     ];
 
     public static string Localize(IStringLocalizer<SharedResource> localizer, string? notes, bool isArabic)

@@ -567,12 +567,14 @@ public sealed class PurchasingUseCases : IPurchasingUseCases
                 errors.Add(new PurchasingError("InvalidPaymentMethod", nameof(input.PaymentMethod), "Invalid payment method."));
             }
 
-            var referenceNumber = ValidateOptionalText(
-                input.ReferenceNumber,
-                SupplierPayment.ReferenceNumberMaxLength,
-                nameof(input.ReferenceNumber),
-                "ReferenceNumberMaxLength",
-                errors);
+            var referenceNumber = input.PaymentMethod == PaymentMethod.Cash
+                ? null
+                : ValidateOptionalText(
+                    input.ReferenceNumber,
+                    SupplierPayment.ReferenceNumberMaxLength,
+                    nameof(input.ReferenceNumber),
+                    "ReferenceNumberMaxLength",
+                    errors);
 
             var notes = ValidateOptionalText(
                 input.Notes,

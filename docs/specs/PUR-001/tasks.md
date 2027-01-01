@@ -2,7 +2,7 @@
 
 **Feature ID:** PUR-001  
 **Folder:** `docs/specs/PUR-001/`  
-**Status:** Complete — All Phases 1–5 (T-01–T-20) Complete and Verified on Isolated Test DB  
+**Status:** Complete — All Phases 1–7 Implemented & Unit-Verified (841/841 Unit Tests Passing on 2027-01-01)  
 **Rule:** All business open questions (`OQ-01` through `OQ-07`) are approved. Do **not** begin implementation until the user explicitly requests starting Phase 1. Execute sequentially respecting dependencies.
 
 > **Verification Legend:**
@@ -230,3 +230,22 @@
   - **Dependencies:** T-17, T-19.
   - **Acceptance criteria:** Unauthenticated/non-Admin blocked; AR/EN pages render expected strings; end-to-end supplier → invoice → approve → pay → void → return succeeds.
   - **Required tests:** Guarded `dotnet test` (DB Required).
+
+---
+
+## Phase 7: Post-MVP Extensions & Hardening (Verified 2027-01-01)
+
+- [x] **T-25: Multi-warehouse receiving/returns and Units of Measure (`UoM`) snapshots**
+  - **Scope:** Added `WarehouseId` on `PurchaseInvoice`/`PurchaseReturn`, warehouse filters, `ReturnableStock` JSON endpoint, and `UoM` conversion/snapshot fields (`UnitOfMeasureId`, `UnitNameSnapshot`, `ConversionFactorSnapshot`, `BaseQuantity`, `BaseAcceptedQuantity`) with fractional-quantity checks.
+
+- [x] **T-26: Per-line discount proration & immediate supplier refund on return approval**
+  - **Scope:** Added `ApplyPerLineDiscountProration(...)` on `PurchaseReturn` and atomic `CreateAndApprovePurchaseReturnAsync`, `UpdateAndApprovePurchaseReturnAsync`, and `ApprovePurchaseReturnWithRefundAsync`.
+
+- [x] **T-27: Supplier refund void support (`VoidSupplierRefundAsync`)**
+  - **Scope:** Added `SupplierRefundStatus`, `SupplierRefund.Void(...)`, `SupplierCreditEntryType.RefundVoidReversal`, `VoidSupplierRefundAsync` (with GL reversal), `_VoidSupplierRefundModal.cshtml`, UI integration in `SupplierDetails`/`SupplierRefunds`, `AccountingStore`/`DashboardStore` updates, and additive migration `20270101192412_AddSupplierRefundVoidSupport`.
+
+- [x] **T-28: Unified Supplier Statement, Payment Receipt & Excel exports**
+  - **Scope:** Added `GetSupplierStatementAsync`, `SupplierStatement.cshtml`, `PaymentReceipt.cshtml`, and `PurchasingExcelService` (`ExportSupplierStatementExcel`, `ExportInvoiceExcel`, `ExportReturnExcel`, `ExportPaymentExcel`).
+
+- [x] **T-29: Review hardening, permission consistency, localization & unit tests**
+  - **Scope:** Normalized `ReferenceNumber = null` for `Cash` in `SupplierPayment.Create` and `PurchasingUseCases.RecordSupplierPaymentAsync`; localized `Voided:` prefix in `SupplierCreditNoteLocalizer` and `SupplierStatement.cshtml`; completed missing `LocalizeError` mappings and EN/AR keys; gated payment/settlement/refund/void/return buttons with `IScreenPermissionService` across Purchasing views and safe `VoidRefund` redirect; populated warehouse/settlement metadata in `GetInvoiceAsync` returns and `GetSupplierPayableSummaryAsync`; linked `SupplierRefundId` in `SupplierDetails.cshtml`; added unit tests across `PurchasingDomainTests`, `PurchasingUseCasesTests`, and `PurchasingSupplierCreditControllerTests` (841/841 passing in Release build, 0 warnings/0 errors).

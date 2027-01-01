@@ -1,7 +1,11 @@
 @model PurchaseInvoiceDetailsViewModel
 @inject IStringLocalizer<SharedResource> Localizer
+@inject IScreenPermissionService ScreenPermissionService
 @{
     var invoice = Model.Invoice!;
+    var allowedScreens = await ScreenPermissionService.GetAllowedScreensAsync(User);
+    var canAccessPayments = User.IsInRole("Admin") || allowedScreens.Contains(ScreenPermissions.PurchasingPayments);
+    var canAccessReturns = User.IsInRole("Admin") || allowedScreens.Contains(ScreenPermissions.PurchasingReturns);
     ViewData["Title"] = $"{Localizer["Purchasing_InvoiceDetails"]} — {invoice.InvoiceNumber}";
     var statusBadge = invoice.Status switch
     {
@@ -62,11 +66,14 @@
             }
             else if (invoice.Status == PurchaseInvoiceStatus.Approved)
             {
-                if (invoice.RemainingBalance > 0m && Model.SupplierCreditBalance > 0m)
+                if (canAccessPayments && invoice.RemainingBalance > 0m && Model.SupplierCreditBalance > 0m)
                 {
                     <a class="btn btn-outline-success" asp-controller="Purchasing" asp-action="SettleSupplierCredit" asp-route-supplierId="@invoice.SupplierId" asp-route-purchaseInvoiceId="@invoice.Id" asp-route-returnTo="invoice">@Localizer["Purchasing_SettleCredit"]</a>
                 }
-                <a class="btn btn-outline-primary" asp-controller="Purchasing" asp-action="CreateReturn" asp-route-invoiceId="@invoice.Id">@Localizer["Purchasing_CreateReturn"]</a>
+                if (canAccessReturns)
+                {
+                    <a class="btn btn-outline-primary" asp-controller="Purchasing" asp-action="CreateReturn" asp-route-invoiceId="@invoice.Id">@Localizer["Purchasing_CreateReturn"]</a>
+                }
                 <a class="btn btn-outline-info"
                    asp-controller="Accounting"
                    asp-action="JournalEntries"
@@ -286,7 +293,7 @@
 {
     <div class="card erp-card mb-4">
         <div class="card-header"><h2 class="h6 mb-0">@Localizer["Purchasing_PaymentsTitle"]</h2></div>
-        @if (invoice.RemainingBalance > 0m)
+        @if (canAccessPayments && invoice.RemainingBalance > 0m)
         {
             <div class="card-body border-bottom no-print">
                 <form asp-controller="Purchasing" asp-action="RecordPayment" method="post" class="row g-2 align-items-end js-payment-form">
@@ -365,8 +372,11 @@
                                 <td class="erp-col-code" dir="ltr">@(payment.ReferenceNumber ?? "-")</td>
                                 <td class="erp-col-actions no-print">
                                     <div class="d-flex gap-1 justify-content-end align-items-center flex-wrap">
-                                        <a class="btn btn-sm btn-outline-dark text-nowrap" asp-controller="Purchasing" asp-action="PaymentReceipt" asp-route-id="@payment.Id">@Localizer["Purchasing_Receipt"]</a>
-                                        @if (payment.Status == SupplierPaymentStatus.Active)
+                                        @if (canAccessPayments)
+                                        {
+                                            <a class="btn btn-sm btn-outline-dark text-nowrap" asp-controller="Purchasing" asp-action="PaymentReceipt" asp-route-id="@payment.Id">@Localizer["Purchasing_Receipt"]</a>
+                                        }
+                                        @if (canAccessPayments && payment.Status == SupplierPaymentStatus.Active)
                                         {
                                             var voidPaymentConfirm = invoice.TotalReturned > 0m
                                                 ? Localizer["Purchasing_ConfirmVoidPaymentWithReturns"].Value
@@ -395,7 +405,10 @@
     <div class="card erp-card">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h2 class="h6 mb-0">@Localizer["Purchasing_ReturnsTitle"]</h2>
-            <a class="btn btn-sm btn-outline-primary no-print" asp-controller="Purchasing" asp-action="CreateReturn" asp-route-invoiceId="@invoice.Id">@Localizer["Purchasing_CreateReturn"]</a>
+            @if (canAccessReturns)
+            {
+                <a class="btn btn-sm btn-outline-primary no-print" asp-controller="Purchasing" asp-action="CreateReturn" asp-route-invoiceId="@invoice.Id">@Localizer["Purchasing_CreateReturn"]</a>
+            }
         </div>
         <div class="table-responsive">
             <table class="table erp-table align-middle mb-0">

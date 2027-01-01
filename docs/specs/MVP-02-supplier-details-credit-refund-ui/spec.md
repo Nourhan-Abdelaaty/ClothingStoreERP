@@ -2,7 +2,7 @@
 
 **Feature ID:** MVP-02 (closes `G-05`)  
 **Folder:** `docs/specs/MVP-02-supplier-details-credit-refund-ui/`  
-**Status:** Approved Plan — Pending Implementation Approval (No Code Changes Yet)  
+**Status:** Implemented & Extended — Verified on `2027-01-01` (now includes `VoidSupplierRefund`, `SupplierCreditLedger`, `SupplierRefunds`, `SupplierStatement`, and permission-gated UI)  
 **Execution Order:** 4 of 5 (`MVP-01` → `MVP-03` → `MVP-04` → **`MVP-02`** → `MVP-05`)  
 **Scope:** Single-shop retail MVP (`en-US` LTR / `ar-EG` RTL). Expose existing Purchasing backend supplier credit and refund capabilities in MVC UI, plus Supplier Details / Statement view mirroring `Sales/CustomerDetails.cshtml`.  
 **References:** `docs/specs/ACC-001-accounting/` (Phase 4 / `ACC-OQ-06`), `docs/specs/PUR-001/`, `docs/specs/INT-001/` (`G-05`, `INT-BUG-01`), `docs/specs/MVP-01-shared-pagination/`
@@ -35,7 +35,7 @@ Verified in `src/ClothingStoreERP.Application/Purchasing/PurchasingContracts.cs`
 - `PurchasingController.cs` only exposes `Suppliers`, `CreateSupplier`, `EditSupplier`, `ActivateSupplier`, `DeactivateSupplier` (no `SupplierDetails`, `SettleSupplierCredit`, `RecordSupplierRefund`, or `Refunds`).
 - `Purchasing/Suppliers.cshtml` (line 96) only shows `Edit` and `Activate/Deactivate` row buttons — no link to a Supplier Details page and no balance columns.
 - `SidebarNavigation.cs` (`PurchasingSupplierActions`, lines 87–92) lists only `Suppliers`, `CreateSupplier`, `EditSupplier`.
-- **Verified Missing Backend Capability (Out of Scope):** There is **no** `VoidSupplierRefundAsync` or reversal method for `SupplierRefund` in `IPurchasingUseCases` or `IPurchasingStore`. Do **not** invent refund voiding in MVP-02; document it as a follow-up limitation.
+- **Update (2027-01-01 — Implemented Post-MVP):** `VoidSupplierRefundAsync`, `SupplierRefund.Void(...)`, `SupplierCreditEntryType.RefundVoidReversal`, GL reversal, `_VoidSupplierRefundModal.cshtml`, dedicated `SupplierCreditLedger` and `SupplierRefunds` pages, `SupplierStatement` (print/Excel), and `IScreenPermissionService` UI gating (`PurchasingPayments`) are all **implemented** in the live codebase (migration `20270101192412_AddSupplierRefundVoidSupport`). The original MVP-02 non-goal below is preserved for historical context only.
 
 ### 2.3 Reference UI Pattern
 `src/ClothingStoreERP.Web/Views/Sales/CustomerDetails.cshtml` (lines 1–120) establishes the exact layout convention to mirror:

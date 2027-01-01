@@ -7107,4 +7107,52 @@
   <data name="Purchasing_ReturnLines" xml:space="preserve">
     <value>Return Lines</value>
   </data>
+  <data name="Purchasing_CreditNote_Voided" xml:space="preserve">
+    <value>Voided: {0}</value>
+  </data>
+  <data name="Purchasing_Error_VariantNotFound" xml:space="preserve">
+    <value>Selected product variant was not found.</value>
+  </data>
+  <data name="Purchasing_Error_DuplicateReturnLine" xml:space="preserve">
+    <value>Duplicate invoice line entries are not allowed within a purchase return.</value>
+  </data>
+  <data name="Purchasing_Error_InvoiceLineRequired" xml:space="preserve">
+    <value>Purchase invoice line is required.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidDateRange" xml:space="preserve">
+    <value>Start date cannot be later than end date.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidPageNumber" xml:space="preserve">
+    <value>Page number must be at least 1.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidPageSize" xml:space="preserve">
+    <value>Page size is outside the supported range.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidPaymentStatus" xml:space="preserve">
+    <value>Please select a valid payment status.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidRefundStatus" xml:space="preserve">
+    <value>Please select a valid refund status.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidCreditEntryType" xml:space="preserve">
+    <value>Please select a valid credit entry type.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidCreditDirection" xml:space="preserve">
+    <value>Please select a valid credit direction.</value>
+  </data>
+  <data name="Purchasing_Error_ConstraintViolation" xml:space="preserve">
+    <value>The operation cannot be completed because related records exist.</value>
+  </data>
+  <data name="Purchasing_Error_DuplicateRecord" xml:space="preserve">
+    <value>A duplicate record already exists.</value>
+  </data>
+  <data name="Purchasing_Error_PersistenceFailure" xml:space="preserve">
+    <value>A database error occurred while processing the purchasing request.</value>
+  </data>
+  <data name="Purchasing_Error_UserRequired" xml:space="preserve">
+    <value>An authenticated user is required to perform this action.</value>
+  </data>
+  <data name="Purchasing_Error_UserIdMaxLength" xml:space="preserve">
+    <value>User identifier exceeds the maximum supported length.</value>
+  </data>
 </root>

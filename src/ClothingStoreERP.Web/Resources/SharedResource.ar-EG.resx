@@ -7107,4 +7107,52 @@
   <data name="Purchasing_ReturnLines" xml:space="preserve">
     <value>بنود المرتجع</value>
   </data>
+  <data name="Purchasing_CreditNote_Voided" xml:space="preserve">
+    <value>ملغي: {0}</value>
+  </data>
+  <data name="Purchasing_Error_VariantNotFound" xml:space="preserve">
+    <value>لم يتم العثور على الصنف أو المتغير المحدد.</value>
+  </data>
+  <data name="Purchasing_Error_DuplicateReturnLine" xml:space="preserve">
+    <value>لا يُسمح بتكرار نفس سطر الفاتورة داخل المرتجع.</value>
+  </data>
+  <data name="Purchasing_Error_InvoiceLineRequired" xml:space="preserve">
+    <value>سطر فاتورة الشراء مطلوب.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidDateRange" xml:space="preserve">
+    <value>تاريخ البداية لا يمكن أن يكون بعد تاريخ النهاية.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidPageNumber" xml:space="preserve">
+    <value>رقم الصفحة يجب أن يكون 1 على الأقل.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidPageSize" xml:space="preserve">
+    <value>حجم الصفحة خارج النطاق المسموح به.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidPaymentStatus" xml:space="preserve">
+    <value>يرجى اختيار حالة دفع صحيحة.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidRefundStatus" xml:space="preserve">
+    <value>يرجى اختيار حالة استرداد صحيحة.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidCreditEntryType" xml:space="preserve">
+    <value>يرجى اختيار نوع حركة رصيد صحيح.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidCreditDirection" xml:space="preserve">
+    <value>يرجى اختيار اتجاه حركة رصيد صحيح.</value>
+  </data>
+  <data name="Purchasing_Error_ConstraintViolation" xml:space="preserve">
+    <value>لا يمكن إتمام العملية لارتباطها بسجلات أخرى.</value>
+  </data>
+  <data name="Purchasing_Error_DuplicateRecord" xml:space="preserve">
+    <value>يوجد سجل مطابق بالفعل.</value>
+  </data>
+  <data name="Purchasing_Error_PersistenceFailure" xml:space="preserve">
+    <value>حدث خطأ في قاعدة البيانات أثناء تنفيذ عملية المشتريات.</value>
+  </data>
+  <data name="Purchasing_Error_UserRequired" xml:space="preserve">
+    <value>يجب تسجيل الدخول لتنفيذ هذه العملية.</value>
+  </data>
+  <data name="Purchasing_Error_UserIdMaxLength" xml:space="preserve">
+    <value>معرّف المستخدم يتجاوز الحد الأقصى المسموح به.</value>
+  </data>
 </root>

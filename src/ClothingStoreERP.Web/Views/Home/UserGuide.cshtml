@@ -383,27 +383,28 @@
             <div class="ug-module-body">
                 <div class="ug-page">
                     <div class="ug-page-title">فواتير المشتريات</div>
-                    <p class="ug-page-desc"><strong>أهميتها:</strong> تسجيل البضاعة المشتراة من الموردين وتكاليفها؛ وبمجرد الاعتماد تزيد الكميات في المخزون وتُحسب تكلفة الصنف تلقائياً.</p>
-                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> اضغط فاتورة جديدة، اختر المورد، أضف الأصناف والكميات وأسعار الشراء (والخصم إن وُجد)، ثم اعتمد الفاتورة عند استلام البضاعة.</p>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> تسجيل البضاعة المشتراة من الموردين وتكاليفها؛ وبمجرد الاعتماد تزيد الكميات في المخزن المحدد وتُحسب تكلفة الصنف تلقائياً (مع مراعاة وحدة القياس والخصم). تحمل كل فاتورة رقماً تلقائياً من النظام (<code>PINV-...</code>) ورقم فاتورة المورد الاختياري.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> اضغط فاتورة جديدة، اختر المورد ومخزن الاستلام، أضف الأصناف مع وحدة القياس والكمية المقبولة/المرفوضة (وسبب الرفض إن وُجد) وسعر الشراء والخصم الإجمالي (مبلغ ثابت أو نسبة مئوية)، ويمكنك تسجيل دفعة أولية اختيارية (مع رقم مرجعي للتحويل البنكي أو فودافون كاش) تُحوَّل تلقائياً إلى دفعة فعلية عند الاعتماد. يمكنك تعديل أو إلغاء المسودات، وعند الاعتماد تتوفر أزرار <em>الطباعة / حفظ PDF</em> و<em>تصدير Excel</em> وعرض القيود المحاسبية.</p>
                 </div>
                 <div class="ug-page">
                     <div class="ug-page-title">مرتجعات المشتريات</div>
-                    <p class="ug-page-desc"><strong>أهميتها:</strong> توثيق البضاعة المعادة إلى المورد (مثلاً بسبب عيوب أو استبدال)، فتُنقص من المخزون ويُخصم ثمنها من حساب المورد.</p>
-                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> أنشئ مرتجع شراء جديد، اختر الفاتورة أو المورد، حدد الأصناف والكميات المرتجعة، ثم اعتمد المستند.</p>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> توثيق البضاعة المعادة إلى المورد (مثلاً بسبب عيوب أو استبدال)، فتُنقص من المخزون المحدد وتُحسب قيمة المرتجع تلقائياً بعد توزيع خصم الفاتورة الأصلية على كل سطر بدقة، مع خصم القيمة من المتبقي على الفاتورة أو تحويل الفائض إلى رصيد دائن لدى المورد.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> أنشئ مرتجعاً من صفحة الفاتورة المعتمدة أو من قائمة المرتجعات، اختر مخزن الإرجاع وحدد الكميات المرتجعة وسبب الإرجاع، ثم احفظ كمسودة أو اعتمد مباشرةً. يمكنك عند الاعتماد تسجيل <em>استرداد فوري من المورد</em> (نقدي، تحويل بنكي، أو فودافون كاش) في نفس الخطوة إذا أرجع المورد المبلغ فعلياً، مع دعم <em>الطباعة / حفظ PDF</em> و<em>تصدير Excel</em>.</p>
                 </div>
                 <div class="ug-page">
-                    <div class="ug-page-title">مدفوعات الموردين</div>
-                    <p class="ug-page-desc"><strong>أهميتها:</strong> تسجيل كل مبلغ يتم دفعه للموردين لتبقى معرفة ما عليك من التزامات واضحة دائماً.</p>
-                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> اضغط إضافة دفعة، اختر المورد، أدخل المبلغ المدفوع وطريقة الدفع (نقدي/بنك/محفظة)، ثم احفظ.</p>
+                    <div class="ug-page-title">مدفوعات الموردين وإيصالات السداد</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> تسجيل كل مبلغ يتم دفعه للموردين على الفواتير المعتمدة (سداد جزئي أو كلي) مع منع تجاوز المتبقي، وتوفير إيصال سداد جاهز للطباعة أو التصدير إلى Excel.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> اضغط تسجيل دفعة من هذه الصفحة المستقلة أو من داخل صفحة تفاصيل الفاتورة، اختر المورد والفاتورة وأدخل المبلغ وطريقة الدفع (نقدي/تحويل بنكي/فودافون كاش) والمرجع إن لزم (يُصفَّر تلقائياً للدفع النقدي) ثم احفظ. في حال حدوث خطأ يمكنك <em>إلغاء الدفعة (Void)</em> مع ذكر السبب الإجباري ليُعكس القيد المحاسبي ويعود المبلغ للرصيد المستحق مع بقاء السجل ظاهراً للمراجعة.</p>
                 </div>
                 <div class="ug-page">
-                    <div class="ug-page-title">الموردون</div>
-                    <p class="ug-page-desc"><strong>أهميتها:</strong> دليل كامل لكل الموردين مع بيانات التواصل، وتاريخ الفواتير، والأرصدة المستحقة، وتسوية الأرصدة الدائنة أو المبالغ المستردة.</p>
-                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> أضف كل مورد جديد من هذه الصفحة، وعند فتح <em>صفحة تفاصيل المورد</em> ستجد 3 جداول واضحة تلخص حسابك معه:</p>
+                    <div class="ug-page-title">الموردون، كشف الحساب، الرصيد الدائن والاستردادات</div>
+                    <p class="ug-page-desc"><strong>أهميتها:</strong> دليل كامل لكل الموردين مع بيانات التواصل، وحالة التفعيل، وملخص الأرصدة المستحقة والدائنة، وتسوية الأرصدة الدائنة، وكشف حساب موحد، وإدارة الاستردادات المالية.</p>
+                    <p class="ug-how"><strong>طريقة الاستخدام:</strong> أضف كل مورد جديد أو عطّله/أعد تفعيله (بدون حذف نهائي). وعند فتح <em>صفحة تفاصيل المورد</em> ستجد أزرار الإجراءات حسب صلاحياتك (<em>تسوية الرصيد الدائن</em>، <em>تسجيل استرداد</em>، <em>كشف حساب المورد</em> مع فترة زمنية وطباعة وتصدير Excel، و<em>تسجيل دفعة</em>)، إضافةً إلى 4 جداول تلخص حسابك معه:</p>
                     <ul class="mt-2 mb-0 ps-4 small lh-lg">
-                        <li><strong>الفواتير المفتوحة المستحقة (عليك للمورد):</strong> الفواتير المعتمدة التي لا يزال عليها مبلغ لم يُسدَّد. بمجرد سداد الفاتورة أو تسويتها أو تغطيتها بمرتجع تختفي تلقائياً.</li>
-                        <li><strong>دفتر أرصدة المورد (رصيدك عند المورد):</strong> سجل غير قابل للتعديل يوضح متى زاد رصيدك الدائن (+) بسبب مرتجع أكبر من المتبقي أو رصيد افتتاحي، ومتى نقص (-) عند تسوية فاتورة أو استلام استرداد فعلي.</li>
-                        <li><strong>استردادات المورد (مبالغ مستردة فعلياً):</strong> يوثّق الفلوس التي رجعت لك فعلياً (نقدي، تحويل بنكي، أو فودافون كاش) خصماً من رصيدك الدائن، وكل استرداد يُضاف تلقائياً كحركة خصم في دفتر الأرصدة أعلاه. <em>ملاحظة: لا يمكن إلغاء الاسترداد من الواجهة بعد حفظه، لذا راجع المبلغ وطريقة الدفع قبل الحفظ.</em></li>
+                        <li><strong>الفواتير المفتوحة المستحقة (عليك للمورد):</strong> الفواتير المعتمدة التي لا يزال عليها مبلغ لم يُسدَّد، وتختفي تلقائياً بمجرد سدادها أو تسويتها أو تغطيتها بمرتجع.</li>
+                        <li><strong>مدفوعات المورد:</strong> أحدث الدفعات النشطة أو الملغاة مع روابط مباشرة لإيصال السداد والفاتورة وصفحة عرض جميع الدفعات.</li>
+                        <li><strong>دفتر أرصدة المورد (رصيدك عند المورد):</strong> سجل غير قابل للتعديل يوضح متى زاد رصيدك الدائن (+) بسبب مرتجع أكبر من المتبقي أو رصيد افتتاحي أو عكس إلغاء استرداد، ومتى نقص (-) عند تسوية فاتورة أو استلام استرداد فعلي، مع صفحة كاملة للفلترة والبحث.</li>
+                        <li><strong>استردادات المورد (مبالغ مستردة فعلياً):</strong> يوثّق الأموال التي عادت لك فعلياً (نقدي، تحويل بنكي، أو فودافون كاش) خصماً من رصيدك الدائن، ويمكن الآن <em>إلغاء الاسترداد (Void Refund)</em> بسبب إجباري (من صفحة تفاصيل المورد أو صفحة جميع الاستردادات) ليتم عكس القيد المحاسبي وإعادة المبلغ تلقائياً إلى رصيد المورد الدائن. <em>تظهر أزرار الدفع والتسوية والاسترداد والإلغاء فقط لمن يملك صلاحية مدفوعات المشتريات.</em></li>
                     </ul>
                 </div>
             </div>
@@ -717,27 +718,28 @@ else
             <div class="ug-module-body">
                 <div class="ug-page">
                     <div class="ug-page-title">Purchase Invoices</div>
-                    <p class="ug-page-desc"><strong>Why it matters:</strong> Records goods bought from suppliers; approving automatically increases inventory and updates average cost.</p>
-                    <p class="ug-how"><strong>How to use it:</strong> Select the supplier, add items, quantities, and purchase prices (plus any discount), then approve upon receiving goods.</p>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Records goods bought from suppliers; approving automatically increases inventory in the selected warehouse and updates average cost (respecting units of measure and discounts). Every invoice carries a system number (<code>PINV-...</code>) and an optional supplier invoice number.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Select the supplier and receiving warehouse, add items with unit of measure, accepted/rejected quantities (with rejection reason when applicable), purchase prices, and optional invoice discount (fixed or percentage). You can also enter an optional initial payment (with reference number for Bank Transfer / Vodafone Cash) converted atomically into a real payment on approval. Drafts can be edited or cancelled; approved invoices support <em>Print / Save PDF</em>, <em>Export Excel</em>, and journal entry links.</p>
                 </div>
                 <div class="ug-page">
                     <div class="ug-page-title">Purchase Returns</div>
-                    <p class="ug-page-desc"><strong>Why it matters:</strong> Records items sent back to suppliers, reducing inventory and adjusting the supplier balance.</p>
-                    <p class="ug-how"><strong>How to use it:</strong> Create a purchase return, select the supplier/invoice and returned quantities, and approve.</p>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Records items sent back to suppliers, reducing stock in the selected warehouse and automatically prorating the original invoice-level discount per line, reducing payable balance or crediting any excess to the supplier credit ledger.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Create a return from an approved invoice or the Returns list, select the return warehouse, quantities, and reason, then save as draft or approve immediately. When approving, you can optionally record an <em>immediate supplier refund</em> (Cash, Bank Transfer, or Vodafone Cash) in the same step. Supports <em>Print / Save PDF</em> and <em>Export Excel</em>.</p>
                 </div>
                 <div class="ug-page">
-                    <div class="ug-page-title">Supplier Payments</div>
-                    <p class="ug-page-desc"><strong>Why it matters:</strong> Tracks all amounts paid to suppliers so you always know what remains payable.</p>
-                    <p class="ug-how"><strong>How to use it:</strong> Add a payment, pick the supplier, enter amount and payment method, and save.</p>
+                    <div class="ug-page-title">Supplier Payments &amp; Receipts</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Tracks all partial or full payments on approved invoices while preventing overpayments, and provides printable/Excel payment receipts.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Record a payment from the independent Payments page or directly inside Invoice Details (reference numbers are automatically cleared for Cash). If entered in error, use <em>Void Payment</em> with a mandatory reason to reverse the journal entry and restore the invoice balance while retaining full audit history.</p>
                 </div>
                 <div class="ug-page">
-                    <div class="ug-page-title">Suppliers</div>
-                    <p class="ug-page-desc"><strong>Why it matters:</strong> Directory of suppliers with contact info, purchase history, balances, credit settlements, and refunds.</p>
-                    <p class="ug-how"><strong>How to use it:</strong> Add suppliers here. Opening a <em>supplier's details page</em> shows 3 clear tables summarizing your account:</p>
+                    <div class="ug-page-title">Suppliers, Statement, Credits &amp; Refunds</div>
+                    <p class="ug-page-desc"><strong>Why it matters:</strong> Directory of suppliers with contact info, active status, payable and credit balances, credit settlements, unified account statements, and refund management.</p>
+                    <p class="ug-how"><strong>How to use it:</strong> Add, edit, deactivate, or reactivate suppliers (no hard-delete). Opening a <em>supplier's details page</em> provides permission-aware actions (<em>Settle Credit</em>, <em>Record Refund</em>, <em>Supplier Statement</em> with date range, print &amp; Excel export, and <em>Create Payment</em>), plus 4 clear summary tables:</p>
                     <ul class="mt-2 mb-0 ps-4 small lh-lg">
-                        <li><strong>Open Payable Invoices (you owe supplier):</strong> Approved invoices that still have an unpaid balance. Once paid, settled, or covered by a return, they disappear automatically.</li>
-                        <li><strong>Supplier Credit Ledger (your credit balance):</strong> An immutable log showing when your credit increased (+) from over-returns or opening balances, and when it decreased (-) on invoice settlements or refunds.</li>
-                        <li><strong>Supplier Refunds (actual money received):</strong> Logs actual cash, bank transfer, or Vodafone Cash refunds received from the supplier against your credit balance. Each refund automatically adds a debit entry to the credit ledger above. <em>Note: refunds cannot be voided via the UI after saving, so double-check the amount and payment method first.</em></li>
+                        <li><strong>Open Payable Invoices (you owe supplier):</strong> Approved invoices with remaining balance; cleared automatically once paid, settled, or covered by returns.</li>
+                        <li><strong>Supplier Payments:</strong> Latest active and voided payments with direct links to each payment receipt, invoice, and full payments list.</li>
+                        <li><strong>Supplier Credit Ledger (your credit balance):</strong> An immutable log showing credit increases (+) from over-returns, opening balances, or refund void reversals, and decreases (-) from invoice settlements or refund payouts, with a dedicated searchable/filterable ledger page.</li>
+                        <li><strong>Supplier Refunds (actual money received):</strong> Logs actual Cash, Bank Transfer, or Vodafone Cash refunds received against your credit balance. Refunds can now be reversed via <em>Void Refund</em> with a mandatory reason (from Supplier Details or the full Refunds page), automatically reversing the journal entry and restoring your supplier credit balance. <em>Payment, settlement, refund, and void controls are shown only to users with the Purchasing Payments permission.</em></li>
                     </ul>
                 </div>
             </div>

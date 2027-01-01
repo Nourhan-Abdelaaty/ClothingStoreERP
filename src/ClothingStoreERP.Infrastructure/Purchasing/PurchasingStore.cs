@@ -554,12 +554,13 @@ internal sealed class PurchasingStore : IPurchasingStore
                     p.VoidReason))
                 .ToListAsync(cancellationToken);
 
-            var returns = await _dbContext.PurchaseReturns
-                .AsNoTracking()
-                .Where(r => r.PurchaseInvoiceId == invoiceId)
-                .OrderByDescending(r => r.ReturnDate)
-                .ThenByDescending(r => r.CreatedAtUtc)
-                .Select(r => new PurchaseReturnSummaryResult(
+            var returns = await (
+                from r in _dbContext.PurchaseReturns.AsNoTracking()
+                join wh in _dbContext.Warehouses.AsNoTracking() on r.WarehouseId equals wh.Id into whs
+                from wh in whs.DefaultIfEmpty()
+                where r.PurchaseInvoiceId == invoiceId
+                orderby r.ReturnDate descending, r.CreatedAtUtc descending
+                select new PurchaseReturnSummaryResult(
                     r.Id,
                     r.ReturnNumber,
                     r.PurchaseInvoiceId,
@@ -572,7 +573,10 @@ internal sealed class PurchasingStore : IPurchasingStore
                     r.TotalReturnAmount,
                     r.Lines.Count,
                     r.CreatedAtUtc,
-                    r.ApprovedAtUtc))
+                    r.ApprovedAtUtc,
+                    r.WarehouseId,
+                    wh != null ? wh.Code : null,
+                    wh != null ? wh.Name : null))
                 .ToListAsync(cancellationToken);
 
             var totalReturned = returns
@@ -4132,6 +4136,20 @@ internal sealed class PurchasingStore : IPurchasingStore
                 .Select(g => new { InvoiceId = g.Key, Count = g.Count() })
                 .ToDictionaryAsync(x => x.InvoiceId, x => x.Count, cancellationToken);
 
+            var warehouseIds = approvedInvoices
+                .Select(i => i.WarehouseId)
+                .Where(id => id != Guid.Empty)
+                .Distinct()
+                .ToList();
+            var warehousesById = warehouseIds.Count == 0
+                ? new Dictionary<Guid, (string Code, string Name)>()
+                : (await _dbContext.Warehouses
+                    .AsNoTracking()
+                    .Where(w => warehouseIds.Contains(w.Id))
+                    .Select(w => new { w.Id, w.Code, w.Name })
+                    .ToListAsync(cancellationToken))
+                    .ToDictionary(w => w.Id, w => (w.Code, w.Name));
+
             var openInvoices = new List<PurchaseInvoiceSummaryResult>();
             var unpaidTotal = 0m;
 
@@ -4148,6 +4166,14 @@ internal sealed class PurchasingStore : IPurchasingStore
                 if (balance.RemainingBalance > 0m)
                 {
                     unpaidTotal = MoneyValidation.Round2(unpaidTotal + balance.RemainingBalance);
+                    string? warehouseCode = null;
+                    string? warehouseName = null;
+                    if (warehousesById.TryGetValue(inv.WarehouseId, out var wh))
+                    {
+                        warehouseCode = wh.Code;
+                        warehouseName = wh.Name;
+                    }
+
                     openInvoices.Add(new PurchaseInvoiceSummaryResult(
                         inv.Id,
                         inv.InvoiceNumber,
@@ -4165,7 +4191,11 @@ internal sealed class PurchasingStore : IPurchasingStore
                         inv.Currency,
                         lineCountByInvoice.GetValueOrDefault(inv.Id),
                         inv.CreatedAtUtc,
-                        inv.ApprovedAtUtc));
+                        inv.ApprovedAtUtc,
+                        inv.WarehouseId,
+                        warehouseCode,
+                        warehouseName,
+                        totalSettled));
                 }
             }
 

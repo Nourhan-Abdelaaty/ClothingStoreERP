@@ -478,4 +478,56 @@ public sealed class PurchasingDomainTests
         Assert.ThrowsAny<ArgumentException>(() => PurchaseReturn.CreateDraft(
             returnId, "PRET-2", Guid.NewGuid(), Guid.NewGuid(), BaseDate, "   ", BaseTimestamp, ActingUserId, [l1]));
     }
+
+    [Fact]
+    public void SupplierPayment_Create_ClearsReferenceNumberForCash_AndKeepsForNonCash()
+    {
+        var invoiceId = Guid.NewGuid();
+        var supplierId = Guid.NewGuid();
+
+        var cashPayment = SupplierPayment.Create(
+            Guid.NewGuid(),
+            "PAY-1",
+            invoiceId,
+            supplierId,
+            100m,
+            BaseDate,
+            PaymentMethod.Cash,
+            BaseTimestamp,
+            ActingUserId,
+            referenceNumber: "STALE-REF-123");
+
+        Assert.Null(cashPayment.ReferenceNumber);
+
+        var bankPayment = SupplierPayment.Create(
+            Guid.NewGuid(),
+            "PAY-2",
+            invoiceId,
+            supplierId,
+            100m,
+            BaseDate,
+            PaymentMethod.BankTransfer,
+            BaseTimestamp,
+            ActingUserId,
+            referenceNumber: "  TRX-900  ");
+
+        Assert.Equal("TRX-900", bankPayment.ReferenceNumber);
+    }
+
+    [Fact]
+    public void SupplierRefund_Void_RejectsEmptyOrWhitespaceReason()
+    {
+        var refund = SupplierRefund.Create(
+            Guid.NewGuid(),
+            "SREF-1",
+            Guid.NewGuid(),
+            120m,
+            BaseDate,
+            PaymentMethod.Cash,
+            BaseTimestamp,
+            ActingUserId);
+
+        Assert.ThrowsAny<ArgumentException>(() => refund.Void("   ", BaseTimestamp.AddMinutes(5), ActingUserId));
+        Assert.Equal(SupplierRefundStatus.Active, refund.Status);
+    }
 }

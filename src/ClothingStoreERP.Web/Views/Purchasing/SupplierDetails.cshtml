@@ -1,12 +1,15 @@
 @using System.Globalization
 @model SupplierDetailsViewModel
 @inject IStringLocalizer<SharedResource> Localizer
+@inject IScreenPermissionService ScreenPermissionService
 @{
     var supplier = Model.Supplier!;
     ViewData["Title"] = $"{Localizer["Purchasing_SupplierDetailsTitle"]} — {supplier.Name}";
     var hasPayable = Model.UnpaidPayableBalance > 0m;
     var hasCredit = Model.SupplierCreditBalance > 0m;
     var isArabic = CultureInfo.CurrentUICulture.Name == "ar-EG";
+    var allowedScreens = await ScreenPermissionService.GetAllowedScreensAsync(User);
+    var canAccessPayments = User.IsInRole("Admin") || allowedScreens.Contains(ScreenPermissions.PurchasingPayments);
 }
 
 <header class="erp-page-header">
@@ -44,16 +47,16 @@
             }
         </div>
         <div class="erp-page-actions d-flex flex-wrap gap-2">
-            @if (hasCredit && Model.OpenInvoiceCount > 0)
+            @if (canAccessPayments && hasCredit && Model.OpenInvoiceCount > 0)
             {
                 <a class="btn btn-success" asp-controller="Purchasing" asp-action="SettleSupplierCredit" asp-route-supplierId="@supplier.Id" asp-route-returnTo="supplier">@Localizer["Purchasing_SettleCredit"]</a>
             }
-            @if (hasCredit)
+            @if (canAccessPayments && hasCredit)
             {
                 <a class="btn btn-outline-success" asp-controller="Purchasing" asp-action="RecordSupplierRefund" asp-route-supplierId="@supplier.Id" asp-route-returnTo="supplier">@Localizer["Purchasing_RecordRefund"]</a>
             }
             <a class="btn btn-outline-dark" asp-controller="Purchasing" asp-action="SupplierStatement" asp-route-id="@supplier.Id">@Localizer["Purchasing_SupplierStatementTitle"]</a>
-            @if (Model.OpenInvoiceCount > 0)
+            @if (canAccessPayments && Model.OpenInvoiceCount > 0)
             {
                 <a class="btn btn-outline-primary" asp-controller="Purchasing" asp-action="CreatePayment" asp-route-supplierId="@supplier.Id">@Localizer["Purchasing_CreatePayment"]</a>
             }
@@ -210,7 +213,7 @@
                             <td class="erp-col-num fw-semibold text-danger" dir="ltr">@inv.RemainingBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
                             <td class="erp-col-actions">
                                 <div class="erp-row-actions">
-                                    @if (hasCredit)
+                                    @if (canAccessPayments && hasCredit)
                                     {
                                         <a class="btn btn-sm btn-outline-success"
                                            asp-controller="Purchasing"
@@ -405,7 +408,7 @@
                                 }
                                 else if (entry.SupplierRefundId.HasValue)
                                 {
-                                    <span>@Localizer["Purchasing_Refund"]</span>
+                                    <a asp-controller="Purchasing" asp-action="SupplierRefunds" asp-route-SupplierId="@supplier.Id">@Localizer["Purchasing_Refund"]</a>
                                 }
                                 else
                                 {
@@ -514,7 +517,7 @@
                                 }
                             </td>
                             <td class="erp-col-actions">
-                                @if (!isVoided)
+                                @if (!isVoided && canAccessPayments)
                                 {
                                     <button type="button"
                                             class="btn btn-sm btn-outline-danger text-nowrap"
@@ -550,7 +553,10 @@
     }
 </div>
 
-<partial name="_VoidSupplierRefundModal" />
+@if (canAccessPayments)
+{
+    <partial name="_VoidSupplierRefundModal" />
+}
 
 @section Scripts {
     <script src="~/js/purchasing.js" asp-append-version="true"></script>

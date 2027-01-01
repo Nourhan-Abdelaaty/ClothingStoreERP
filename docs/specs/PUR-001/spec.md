@@ -2,9 +2,9 @@
 
 **Feature ID:** PUR-001  
 **Folder:** `docs/specs/PUR-001/`  
-**Status:** Approved — Ready for Implementation (Documentation Only; Implementation Not Started)  
-**Module:** Purchasing & Suppliers (MVP)  
-**Authority:** This specification records the approved MVP scope, business rules, repository-verified integration constraints, and open decisions awaiting confirmation for PUR-001 in `D:\Projects\ClothingStoreERP` (NourERP). It does **not** authorize source-code changes, migrations, package installation, database commands, or implementation.
+**Status:** Implemented & Extended — Core MVP (Phases 1–6) plus Post-MVP Enhancements (see §14)  
+**Module:** Purchasing & Suppliers  
+**Authority:** Sections 1–13 preserve the approved PUR-001 Release 1 (MVP) baseline specification. Section 14 documents all features actually implemented beyond the original MVP baseline as verified on `2027-01-01`.
 
 ---
 
@@ -432,3 +432,24 @@ stateDiagram-v2
 8. Admin can create and approve a Purchase Return referencing an Approved invoice; returning more than either the remaining returnable quantity from the original approved invoice line or the currently available stock quantity for the same `ProductVariant` is rejected; `ReturnAmount = ReturnQuantity × OriginalInvoiceLineUnitPurchasePrice`; approval atomically reduces stock (preventing negative stock), writes immutable `StockMovement` rows with `SourceType = PurchaseReturn` and `PurchaseReturnId`, and accurately updates `RemainingBalance` and `CreditDueInformational = MAX(TotalReturned + TotalPaid - InvoiceTotal, 0)` (when combined payments and approved returns exceed `InvoiceTotal`, e.g., after a full or partial payment followed by an approved return).
 9. Existing `Catalog`, `Inventory`, and `Identity` behavior and tests remain unaffected.
 10. All Purchasing pages render properly in both `ar-EG` (RTL) and `en-US` (LTR) with complete `SharedResource` key parity and `AdminOnly` authorization.
+
+---
+
+## 14. Current Implemented State & Post-MVP Additions (Verified 2027-01-01)
+
+The original PUR-001 MVP sections above remain preserved for historical traceability. The live codebase in `D:\Projects\ClothingStoreERP` implements all PUR-001 requirements **plus** the following verified extensions:
+
+| Area | Implemented Capability | Key Locations |
+|---|---|---|
+| **Multi-Warehouse** | `WarehouseId` on `PurchaseInvoice` and `PurchaseReturn`; warehouse filter on lists; dynamic stock refresh JSON endpoint (`ReturnableStock`) on return forms. | `PurchaseInvoice.cs`, `PurchaseReturn.cs`, `PurchasingStore.cs`, `PurchasingController.cs` |
+| **Units of Measure (UoM)** | `UnitOfMeasureId`, `UnitNameSnapshot`, `ConversionFactorSnapshot`, `BaseQuantity`, `BaseAcceptedQuantity` on invoice/return lines; fractional-quantity validation per unit; inventory movement posted in base units. | `PurchaseInvoiceLine.cs`, `PurchaseReturnLine.cs`, `PurchasingStore.cs` |
+| **Inventory Costing & GL Posting** | Pooled MWAC valuation on receipt (`ApplyIncreaseWithValue`), exact original net discounted cost reversal on return (`ApplyDecreaseWithExactValue`, zero PPV), and balanced automatic journal entries via `IAccountingPostingEngine` gated by `AccountingSettings.CutoverDate != null` (matching `SalesStore` and `InventoryStore`). | `PurchasingPostingBuilder.cs`, `PurchasingStore.cs` |
+| **Initial Invoice Payment** | Optional `InitialPaidAmount`, `InitialPaymentMethod`, and `InitialPaymentReferenceNumber` (cleared for `Cash` or zero paid) on Draft invoices, atomically converted into a `SupplierPayment` upon approval. | `PurchaseInvoice.cs`, `PurchasingStore.cs` |
+| **Per-Line Return Discount Proration** | `PurchaseReturn.ApplyPerLineDiscountProration(...)` prorates original invoice-level discount per invoice line with penny-residual absorption on the final return of each line. | `PurchaseReturn.cs`, `PurchaseReturnLine.cs` |
+| **Immediate Refund on Return Approval** | Atomic `CreateAndApprovePurchaseReturnAsync`, `UpdateAndApprovePurchaseReturnAsync`, and `ApprovePurchaseReturnWithRefundAsync` accepting optional `ImmediateSupplierRefundInput`. | `PurchasingContracts.cs`, `PurchasingUseCases.cs`, `PurchasingStore.cs` |
+| **Supplier Credits & Refunds** | Immutable append-only `SupplierCreditEntry` ledger (`ReturnOverpaymentCredit`, `InvoiceSettlement`, `RefundPayout`, `OpeningBalance`, `RefundVoidReversal`) guarded in `ApplicationDbContext`; `SettleSupplierCreditAsync`; `RecordSupplierRefundAsync`; **`VoidSupplierRefundAsync`** (with `SupplierRefund.Status`, `VoidedAtUtc`, `VoidedByUserId`, `VoidReason`, credit reversal, and GL reversal via migration `20270101192412_AddSupplierRefundVoidSupport`); dedicated `SupplierDetails`, `SupplierCreditLedger`, and `SupplierRefunds` pages. | `SupplierCreditEntry.cs`, `SupplierRefund.cs`, `PurchasingStore.cs`, `20270101192412_AddSupplierRefundVoidSupport.cs` |
+| **Statement, Receipts & Exports** | Unified `SupplierStatement` timeline (opening balance, period debit/credit, running balance, closing balance, credit ledger, print/PDF), printable `PaymentReceipt`, and Excel exports via `PurchasingExcelService` (`ExportSupplierStatementExcel`, `ExportInvoiceExcel`, `ExportReturnExcel`, `ExportPaymentExcel`). | `PurchasingController.cs`, `PurchasingExcelService.cs`, `SupplierStatement.cshtml`, `PaymentReceipt.cshtml` |
+| **Granular Screen Permissions** | `[Authorize]` + `[HasScreenPermission(...)]` replacing class-level `AdminOnly`, using `PurchasingSuppliers`, `PurchasingInvoices`, `PurchasingPayments`, and `PurchasingReturns`. Razor views gate payment/settlement/refund/void/return controls via `IScreenPermissionService`; `VoidRefund` redirects safely to `Payments` if the user lacks `PurchasingSuppliers`. | `PurchasingController.cs`, `SidebarNavigation.cs`, `Views/Purchasing/*.cshtml` |
+| **Localization & Hardening (2027-01-01)** | 333 `Purchasing_*` keys with 1:1 `en-US`/`ar-EG` parity; `SupplierPayment.Create` and `PurchasingUseCases.RecordSupplierPaymentAsync` normalize `ReferenceNumber` to `null` for `Cash`; `SupplierCreditNoteLocalizer` localizes `Voided:` notes in `SupplierStatement`; explicit `LocalizeError` mappings added for all emitted error codes; warehouse/settlement fields populated in `GetInvoiceAsync` returns and `GetSupplierPayableSummaryAsync` open invoices; `SupplierRefundId` links to `SupplierRefunds` in `SupplierDetails`. | `SupplierPayment.cs`, `PurchasingUseCases.cs`, `SupplierCreditNoteLocalizer.cs`, `PurchasingController.cs`, `SharedResource*.resx` |
+| **Still Deferred** | Purchase Orders (`PO`), independent Goods Receiving (`GRN`), VAT/taxes, per-line discounts, multi-currency (EGP only), multi-level approvals, supplier portal, and standalone purchase price-history analytics. | — |
+| **Database Check Note** | Latest additive migration `20270101192412_AddSupplierRefundVoidSupport` exists in source; verify whether it has been applied to your target SQL Server instance using `dotnet ef migrations list`. | `Migrations/` |

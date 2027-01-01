@@ -1164,6 +1164,154 @@ public sealed class PurchasingSupplierCreditControllerTests
         Assert.Equal("supplier-payment-PAY-10.xlsx", payFile.FileDownloadName);
     }
 
+    [Fact]
+    public async Task VoidRefund_ValidModel_RedirectsToSupplierDetailsOrRefunds_AndSetsSuccess()
+    {
+        var refundId = Guid.NewGuid();
+        var supplierId = Guid.NewGuid();
+        VoidSupplierRefundInput? captured = null;
+
+        var purchasing = Proxy.Create<IPurchasingUseCases>((m, args) =>
+        {
+            if (m?.Name == nameof(IPurchasingUseCases.VoidSupplierRefundAsync))
+            {
+                captured = (VoidSupplierRefundInput)args![0]!;
+                return Task.FromResult(PurchasingResult.Success());
+            }
+
+            throw new NotSupportedException(m?.Name);
+        });
+
+        var controller = CreateController(purchasing);
+
+        var toSupplier = Assert.IsType<RedirectToActionResult>(await controller.VoidRefund(new VoidSupplierRefundFormViewModel
+        {
+            RefundId = refundId,
+            ReturnSupplierId = supplierId,
+            ReturnTo = "supplier",
+            Reason = "Duplicate entry"
+        }));
+        Assert.Equal(nameof(PurchasingController.SupplierDetails), toSupplier.ActionName);
+        Assert.Equal(supplierId, toSupplier.RouteValues!["id"]);
+        Assert.NotNull(captured);
+        Assert.Equal(refundId, captured!.RefundId);
+        Assert.Equal("Duplicate entry", captured.Reason);
+        Assert.True(controller.TempData.ContainsKey("Success"));
+
+        var toRefunds = Assert.IsType<RedirectToActionResult>(await controller.VoidRefund(new VoidSupplierRefundFormViewModel
+        {
+            RefundId = refundId,
+            ReturnSupplierId = supplierId,
+            ReturnTo = null,
+            Reason = "Correction"
+        }));
+        Assert.Equal(nameof(PurchasingController.SupplierRefunds), toRefunds.ActionName);
+        Assert.Equal(supplierId, toRefunds.RouteValues!["SupplierId"]);
+    }
+
+    [Fact]
+    public async Task VoidRefund_WhenUserLacksSuppliersPermission_RedirectsToPayments()
+    {
+        var refundId = Guid.NewGuid();
+        var supplierId = Guid.NewGuid();
+        var purchasing = Proxy.Create<IPurchasingUseCases>((m, _) => m?.Name == nameof(IPurchasingUseCases.VoidSupplierRefundAsync)
+            ? Task.FromResult(PurchasingResult.Success())
+            : throw new NotSupportedException(m?.Name));
+        var catalog = Proxy.Create<ICatalogUseCases>((_, _) => throw new NotSupportedException());
+        var inventory = Proxy.Create<IInventoryUseCases>((_, _) => throw new NotSupportedException());
+        var permissions = Proxy.Create<ClothingStoreERP.Application.Authentication.IScreenPermissionService>((m, _) =>
+            m?.Name == nameof(ClothingStoreERP.Application.Authentication.IScreenPermissionService.GetAllowedScreensAsync)
+                ? Task.FromResult<IReadOnlySet<string>>(new HashSet<string>([ClothingStoreERP.Application.Authentication.ScreenPermissions.PurchasingPayments]))
+                : throw new NotSupportedException(m?.Name));
+
+        var httpContext = new DefaultHttpContext
+        {
+            User = new ClaimsPrincipal(new ClaimsIdentity(
+                [
+                    new Claim(ClaimTypes.NameIdentifier, "pay-user-1"),
+                    new Claim(ClaimTypes.Role, "Cashier")
+                ],
+                "Test"))
+        };
+
+        var controller = new PurchasingController(purchasing, catalog, inventory, CreateLocalizer(), screenPermissions: permissions)
+        {
+            ControllerContext = new ControllerContext { HttpContext = httpContext },
+            TempData = new TempDataDictionary(httpContext, new TestTempDataProvider())
+        };
+
+        var redirect = Assert.IsType<RedirectToActionResult>(await controller.VoidRefund(new VoidSupplierRefundFormViewModel
+        {
+            RefundId = refundId,
+            ReturnSupplierId = supplierId,
+            ReturnTo = "supplier",
+            Reason = "Mistake"
+        }));
+        Assert.Equal(nameof(PurchasingController.Payments), redirect.ActionName);
+        Assert.Equal(supplierId, redirect.RouteValues!["SupplierId"]);
+    }
+
+    [Fact]
+    public async Task VoidRefund_InvalidModelAndConflicts_SetLocalizedErrors()
+    {
+        var localizer = CreateLocalizer();
+        var callCount = 0;
+        var nextError = "RefundAlreadyVoided";
+        var purchasing = Proxy.Create<IPurchasingUseCases>((m, _) =>
+        {
+            if (m?.Name == nameof(IPurchasingUseCases.VoidSupplierRefundAsync))
+            {
+                callCount++;
+                return Task.FromResult(PurchasingResult.Conflict(nextError));
+            }
+
+            throw new NotSupportedException(m?.Name);
+        });
+
+        var controller = CreateController(purchasing);
+        controller.ModelState.AddModelError("Reason", "Required");
+        var invalidRedirect = Assert.IsType<RedirectToActionResult>(await controller.VoidRefund(new VoidSupplierRefundFormViewModel
+        {
+            RefundId = Guid.NewGuid(),
+            Reason = ""
+        }));
+        Assert.Equal(nameof(PurchasingController.SupplierRefunds), invalidRedirect.ActionName);
+        Assert.Equal(0, callCount);
+        Assert.Equal(localizer["Purchasing_Error_VoidReasonRequired"].Value, controller.TempData["Error"]);
+
+        controller.ModelState.Clear();
+        await controller.VoidRefund(new VoidSupplierRefundFormViewModel { RefundId = Guid.NewGuid(), Reason = "x" });
+        Assert.Equal(localizer["Purchasing_Error_RefundAlreadyVoided"].Value, controller.TempData["Error"]);
+
+        nextError = "OriginalJournalEntryNotFound";
+        await controller.VoidRefund(new VoidSupplierRefundFormViewModel { RefundId = Guid.NewGuid(), Reason = "x" });
+        Assert.Equal(localizer["Purchasing_Error_OriginalJournalEntryNotFound"].Value, controller.TempData["Error"]);
+
+        nextError = "PurchasingPersistenceFailure";
+        await controller.VoidRefund(new VoidSupplierRefundFormViewModel { RefundId = Guid.NewGuid(), Reason = "x" });
+        Assert.Equal(localizer["Purchasing_Error_PersistenceFailure"].Value, controller.TempData["Error"]);
+    }
+
+    [Fact]
+    public void SupplierCreditNoteLocalizer_LocalizesVoidedPrefixInArabic_AndPreservesEnglish()
+    {
+        var localizer = CreateLocalizer();
+
+        Assert.Equal("Voided: Entered twice", ClothingStoreERP.Web.Localization.SupplierCreditNoteLocalizer.Localize(localizer, "Voided: Entered twice", isArabic: false));
+
+        var previous = System.Globalization.CultureInfo.CurrentUICulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("ar-EG");
+            var ar = ClothingStoreERP.Web.Localization.SupplierCreditNoteLocalizer.Localize(localizer, "Voided: خطأ في المبلغ", isArabic: true);
+            Assert.Equal("ملغي: خطأ في المبلغ", ar);
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = previous;
+        }
+    }
+
     private sealed class TestTempDataProvider : ITempDataProvider
     {
         private Dictionary<string, object?> _data = new();

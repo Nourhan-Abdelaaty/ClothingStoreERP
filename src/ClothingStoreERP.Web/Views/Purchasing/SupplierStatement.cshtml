@@ -1,9 +1,12 @@
 @using System.Globalization
 @model SupplierStatementViewModel
 @inject IStringLocalizer<SharedResource> Localizer
+@inject IScreenPermissionService ScreenPermissionService
 @{
     var stmt = Model.Statement;
     var isArabic = CultureInfo.CurrentUICulture.Name == "ar-EG";
+    var allowedScreens = await ScreenPermissionService.GetAllowedScreensAsync(User);
+    var canAccessPayments = User.IsInRole("Admin") || allowedScreens.Contains(ScreenPermissions.PurchasingPayments);
     ViewData["Title"] = stmt is not null
         ? $"{Localizer["Purchasing_SupplierStatementTitle"]} — {stmt.SupplierName}"
         : Localizer["Purchasing_SupplierStatementTitle"];
@@ -46,7 +49,10 @@
                    asp-route-id="@stmt.SupplierId"
                    asp-route-fromDate="@Model.FromDate?.ToString("yyyy-MM-dd")"
                    asp-route-toDate="@Model.ToDate?.ToString("yyyy-MM-dd")">@Localizer["Purchasing_ExportExcel"]</a>
-                <a class="btn btn-primary" asp-controller="Purchasing" asp-action="CreatePayment" asp-route-supplierId="@stmt.SupplierId">@Localizer["Purchasing_CreatePayment"]</a>
+                @if (canAccessPayments)
+                {
+                    <a class="btn btn-primary" asp-controller="Purchasing" asp-action="CreatePayment" asp-route-supplierId="@stmt.SupplierId">@Localizer["Purchasing_CreatePayment"]</a>
+                }
                 <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="SupplierDetails" asp-route-id="@stmt.SupplierId">@Localizer["Common_Back"]</a>
             }
             else
@@ -212,7 +218,7 @@
                                             @string.Format(Localizer["Purchasing_StatementSettlementNote"].Value, row.ReferenceAmount.Value.ToString("F2"))
                                         </span>
                                     }
-                                    @(string.IsNullOrWhiteSpace(row.Notes) ? (row.EntryType == SupplierStatementEntryType.CreditSettlement ? "" : "—") : row.Notes)
+                                    @(string.IsNullOrWhiteSpace(row.Notes) ? (row.EntryType == SupplierStatementEntryType.CreditSettlement ? "" : "—") : SupplierCreditNoteLocalizer.Localize(Localizer, row.Notes, isArabic))
                                 </td>
                             </tr>
                         }

@@ -1,8 +1,11 @@
 @using System.Globalization
 @model PurchaseReturnDetailsViewModel
 @inject IStringLocalizer<SharedResource> Localizer
+@inject IScreenPermissionService ScreenPermissionService
 @{
     var ret = Model.Return!;
+    var allowedScreens = await ScreenPermissionService.GetAllowedScreensAsync(User);
+    var canAccessPayments = User.IsInRole("Admin") || allowedScreens.Contains(ScreenPermissions.PurchasingPayments);
     ViewData["Title"] = $"{Localizer["Purchasing_ReturnDetails"]} — {ret.ReturnNumber}";
     var hasDiscount = ret.TotalProratedDiscountAmount > 0m || ret.Lines.Any(l => l.ProratedDiscountAmount > 0m);
     var estimatedPayableReduction = Math.Min(ret.TotalReturnAmount, Model.InvoiceRemainingBalance);
@@ -65,7 +68,7 @@
             }
             else if (ret.Status == PurchaseReturnStatus.Approved)
             {
-                if (Model.SupplierCreditBalance > 0m)
+                if (canAccessPayments && Model.SupplierCreditBalance > 0m)
                 {
                     <a class="btn btn-outline-success" asp-controller="Purchasing" asp-action="RecordSupplierRefund" asp-route-supplierId="@ret.SupplierId" asp-route-purchaseReturnId="@ret.Id" asp-route-returnTo="return">@Localizer["Purchasing_RecordRefund"]</a>
                 }

@@ -25,13 +25,15 @@ public sealed class PurchasingController : Controller
     private readonly IInventoryUseCases _inventory;
     private readonly IStringLocalizer<SharedResource> _localizer;
     private readonly IPurchasingExcelService _excelService;
+    private readonly IScreenPermissionService? _screenPermissions;
 
     public PurchasingController(
         IPurchasingUseCases purchasing,
         ICatalogUseCases catalog,
         IInventoryUseCases inventory,
         IStringLocalizer<SharedResource> localizer,
-        IPurchasingExcelService? excelService = null)
+        IPurchasingExcelService? excelService = null,
+        IScreenPermissionService? screenPermissions = null)
     {
         ArgumentNullException.ThrowIfNull(purchasing);
         ArgumentNullException.ThrowIfNull(catalog);
@@ -43,6 +45,7 @@ public sealed class PurchasingController : Controller
         _inventory = inventory;
         _localizer = localizer;
         _excelService = excelService ?? new PurchasingExcelService();
+        _screenPermissions = screenPermissions;
     }
 
     // --- Suppliers ---
@@ -1754,6 +1757,15 @@ public sealed class PurchasingController : Controller
             }
         }
 
+        if (!User.IsInRole("Admin") && _screenPermissions is not null)
+        {
+            var allowed = await _screenPermissions.GetAllowedScreensAsync(User, cancellationToken);
+            if (!allowed.Contains(ScreenPermissions.PurchasingSuppliers))
+            {
+                return RedirectToAction(nameof(Payments), new { SupplierId = model.ReturnSupplierId });
+            }
+        }
+
         if (string.Equals(model.ReturnTo, "supplier", StringComparison.OrdinalIgnoreCase)
             && model.ReturnSupplierId.HasValue
             && model.ReturnSupplierId.Value != Guid.Empty)
@@ -1969,7 +1981,24 @@ public sealed class PurchasingController : Controller
             "PaymentNotFound" => _localizer["Purchasing_Error_PaymentNotFound"].Value,
             "RefundNotFound" => _localizer["Purchasing_Error_RefundNotFound"].Value,
             "RefundAlreadyVoided" => _localizer["Purchasing_Error_RefundAlreadyVoided"].Value,
-            "InvalidRefundStatus" => _localizer["Purchasing_Error_General"].Value,
+            "InvalidRefundStatus" => _localizer["Purchasing_Error_InvalidRefundStatus"].Value,
+            "InvalidPaymentStatus" => _localizer["Purchasing_Error_InvalidPaymentStatus"].Value,
+            "InvalidCreditEntryType" => _localizer["Purchasing_Error_InvalidCreditEntryType"].Value,
+            "InvalidCreditDirection" => _localizer["Purchasing_Error_InvalidCreditDirection"].Value,
+            "InvalidDateRange" => _localizer["Purchasing_Error_InvalidDateRange"].Value,
+            "InvalidPageNumber" => _localizer["Purchasing_Error_InvalidPageNumber"].Value,
+            "InvalidPageSize" => _localizer["Purchasing_Error_InvalidPageSize"].Value,
+            "VariantNotFound" => _localizer["Purchasing_Error_VariantNotFound"].Value,
+            "DuplicateReturnLine" => _localizer["Purchasing_Error_DuplicateReturnLine"].Value,
+            "InvoiceLineRequired" => _localizer["Purchasing_Error_InvoiceLineRequired"].Value,
+            "InvoiceRequired" => _localizer["Purchasing_Error_InvoiceNotFound"].Value,
+            "ConstraintViolation" => _localizer["Purchasing_Error_ConstraintViolation"].Value,
+            "DuplicateRecord" => _localizer["Purchasing_Error_DuplicateRecord"].Value,
+            "PurchasingPersistenceFailure" => _localizer["Purchasing_Error_PersistenceFailure"].Value,
+            "UserRequired" => _localizer["Purchasing_Error_UserRequired"].Value,
+            "UserIdMaxLength" => _localizer["Purchasing_Error_UserIdMaxLength"].Value,
+            "LockFailed" => _localizer["Users_Error_LockTimeout"].Value,
+            "InvalidLine" => _localizer["Purchasing_Error_General"].Value,
             "ReturnReasonRequired" => _localizer["Purchasing_Error_ReturnReasonRequired"].Value,
             "ReturnNotFound" => _localizer["Purchasing_Error_ReturnNotFound"].Value,
             "InvalidReturnStatus" => _localizer["Purchasing_Error_InvalidReturnStatus"].Value,
