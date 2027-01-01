@@ -279,32 +279,8 @@ public sealed class PurchasingExcelService : IPurchasingExcelService
             ]));
         }
 
-        var creditRows = new List<ExcelRow>
-        {
-            ExcelRow.Header(
-                localizer["Purchasing_Date"].Value,
-                localizer["Purchasing_CreditEntryType"].Value,
-                localizer["Purchasing_CreditDirection"].Value,
-                localizer["Purchasing_Amount"].Value,
-                localizer["Purchasing_Notes"].Value)
-        };
-
-        foreach (var entry in statement.CreditEntries)
-        {
-            var localizedNote = SupplierCreditNoteLocalizer.Localize(localizer, entry.Notes, rightToLeft);
-            var signedAmount = entry.Direction == SupplierCreditDirection.Credit ? entry.Amount : -entry.Amount;
-            creditRows.Add(new ExcelRow([
-                ExcelCell.Text(entry.OccurredAtUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)),
-                ExcelCell.Text(localizer[$"Purchasing_CreditEntryType_{entry.EntryType}"].Value),
-                ExcelCell.Text(localizer[$"Purchasing_CreditDirection_{entry.Direction}"].Value),
-                ExcelCell.Money(signedAmount),
-                ExcelCell.Text(localizedNote)
-            ]));
-        }
-
         return BuildWorkbook([
-            new ExcelSheet(localizer["Purchasing_SupplierStatementTitle"].Value, statementRows, [14, 22, 20, 14, 15, 15, 16, 36], rightToLeft),
-            new ExcelSheet(localizer["Purchasing_SupplierCreditLedgerTitle"].Value, creditRows, [18, 26, 14, 16, 40], rightToLeft)
+            new ExcelSheet(localizer["Purchasing_SupplierStatementTitle"].Value, statementRows, [14, 22, 20, 14, 15, 15, 16, 36], rightToLeft)
         ]);
     }
 

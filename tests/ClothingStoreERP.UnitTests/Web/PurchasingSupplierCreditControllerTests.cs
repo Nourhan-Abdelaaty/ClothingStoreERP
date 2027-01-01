@@ -1079,7 +1079,7 @@ public sealed class PurchasingSupplierCreditControllerTests
             (service.BuildInvoiceWorkbook(invoice, localizer, rightToLeft: true), 3),
             (service.BuildReturnWorkbook(ret, localizer, rightToLeft: true), 2),
             (service.BuildPaymentReceiptWorkbook(payment, localizer, rightToLeft: true), 1),
-            (service.BuildSupplierStatementWorkbook(statement, localizer, rightToLeft: true), 2)
+            (service.BuildSupplierStatementWorkbook(statement, localizer, rightToLeft: true), 1)
         };
 
         foreach (var (bytes, expectedSheets) in cases)
