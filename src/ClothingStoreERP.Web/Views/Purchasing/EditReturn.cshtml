@@ -1,3 +1,4 @@
+@using System.Globalization
 @model PurchaseReturnFormViewModel
 @inject IStringLocalizer<SharedResource> Localizer
 @{
@@ -19,86 +20,25 @@
 
 <partial name="_PurchasingAlerts" />
 
-<form asp-controller="Purchasing" asp-action="EditReturn" method="post" novalidate>
+<form asp-controller="Purchasing"
+      asp-action="EditReturn"
+      method="post"
+      class="js-purchase-return-form"
+      data-invoice-remaining="@Model.InvoiceRemainingBalance.ToString("F2", CultureInfo.InvariantCulture)"
+      data-supplier-credit="@Model.SupplierCreditBalance.ToString("F2", CultureInfo.InvariantCulture)"
+      data-currency-label="@Localizer["Common_CurrencyEGP"]"
+      novalidate>
     <input type="hidden" asp-for="Id" />
     <input type="hidden" asp-for="PurchaseInvoiceId" />
     <input type="hidden" asp-for="ReturnNumber" />
+    <input type="hidden" asp-for="SubmitAction" class="js-pr-submit-action" />
     <div asp-validation-summary="All" class="alert alert-danger erp-alert mb-4" role="alert"></div>
 
-    <div class="card erp-card mb-4">
-        <div class="card-body">
-            <div class="row g-3">
-                <div class="col-md-3">
-                    <label asp-for="WarehouseId" class="form-label">@Localizer["Inventory_Warehouse"] <span class="text-danger">*</span></label>
-                    <select asp-for="WarehouseId" class="form-select" required>
-                        @foreach (var wh in Model.Warehouses)
-                        {
-                            <option value="@wh.Id">@wh.Name (@wh.Code)</option>
-                        }
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label asp-for="ReturnDate" class="form-label">@Localizer["Purchasing_ReturnDate"] <span class="text-danger">*</span></label>
-                    <input asp-for="ReturnDate" type="date" class="form-control" dir="ltr" />
-                </div>
-                <div class="col-md-3">
-                    <label asp-for="Reason" class="form-label">@Localizer["Purchasing_ReturnReason"] <span class="text-danger">*</span></label>
-                    <input asp-for="Reason" class="form-control" maxlength="500" />
-                    <span asp-validation-for="Reason" class="text-danger small"></span>
-                </div>
-                <div class="col-md-3">
-                    <label asp-for="Notes" class="form-label">@Localizer["Purchasing_Notes"]</label>
-                    <input asp-for="Notes" class="form-control" maxlength="1000" />
-                </div>
-            </div>
-        </div>
-    </div>
+    <partial name="_PurchaseReturnFormBody" model="Model" />
 
-    <div class="card erp-card mb-4">
-        <div class="table-responsive">
-            <table class="table align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th>@Localizer["Catalog_Product"]</th>
-                        <th>@Localizer["Catalog_Sku"]</th>
-                        <th>@Localizer["Purchasing_AcceptedQuantity"]</th>
-                        <th>@Localizer["Purchasing_AlreadyReturned"]</th>
-                        <th>@Localizer["Purchasing_RemainingReturnable"]</th>
-                        <th>@Localizer["Purchasing_AvailableStock"]</th>
-                        <th>@Localizer["Purchasing_UnitPurchasePrice"]</th>
-                        <th style="width: 140px;">@Localizer["Purchasing_ReturnQuantity"]</th>
-                        <th>@Localizer["Purchasing_Notes"]</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @for (var i = 0; i < Model.Lines.Count; i++)
-                    {
-                        <tr>
-                            <td>
-                                @Model.Lines[i].ProductName
-                                <input type="hidden" name="Lines[@i].PurchaseInvoiceLineId" value="@Model.Lines[i].PurchaseInvoiceLineId" />
-                            </td>
-                            <td dir="ltr">@Model.Lines[i].Sku</td>
-                            <td dir="ltr">@Model.Lines[i].AcceptedQuantity.ToString("0.###")</td>
-                            <td dir="ltr">@Model.Lines[i].AlreadyReturnedQuantity.ToString("0.###")</td>
-                            <td dir="ltr">@Model.Lines[i].RemainingReturnableQuantity.ToString("0.###")</td>
-                            <td dir="ltr">@Model.Lines[i].AvailableStockQuantity.ToString("0.###")</td>
-                            <td dir="ltr">@Model.Lines[i].UnitPurchasePrice.ToString("F2")</td>
-                            <td>
-                                <input name="Lines[@i].ReturnQuantity" value="@Model.Lines[i].ReturnQuantity.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)" type="number" step="0.001" min="0" class="form-control form-control-sm" dir="ltr" />
-                            </td>
-                            <td>
-                                <input name="Lines[@i].Notes" value="@Model.Lines[i].Notes" class="form-control form-control-sm" maxlength="1000" />
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    <div class="d-flex gap-2">
-        <button type="submit" class="btn btn-primary">@Localizer["Common_Save"]</button>
+    <div class="d-flex flex-wrap gap-2">
+        <button type="submit" data-submit-action="approve" class="btn btn-success js-pr-approve-btn">@Localizer["Purchasing_SaveAndApproveReturn"]</button>
+        <button type="submit" data-submit-action="draft" class="btn btn-outline-primary js-pr-draft-btn">@Localizer["Purchasing_SaveAsDraft"]</button>
         <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="ReturnDetails" asp-route-id="@Model.Id">@Localizer["Common_Cancel"]</a>
     </div>
 </form>

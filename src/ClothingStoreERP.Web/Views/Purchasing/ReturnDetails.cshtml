@@ -1,8 +1,13 @@
+@using System.Globalization
 @model PurchaseReturnDetailsViewModel
 @inject IStringLocalizer<SharedResource> Localizer
 @{
     var ret = Model.Return!;
     ViewData["Title"] = $"{Localizer["Purchasing_ReturnDetails"]} — {ret.ReturnNumber}";
+    var hasDiscount = ret.TotalProratedDiscountAmount > 0m || ret.Lines.Any(l => l.ProratedDiscountAmount > 0m);
+    var estimatedPayableReduction = Math.Min(ret.TotalReturnAmount, Model.InvoiceRemainingBalance);
+    var estimatedNewCredit = Math.Max(0m, ret.TotalReturnAmount - estimatedPayableReduction);
+    var estimatedAvailableCredit = Model.SupplierCreditBalance + estimatedNewCredit;
     var statusBadge = ret.Status switch
     {
         PurchaseReturnStatus.Approved => "bg-success-subtle text-success",
@@ -106,8 +111,15 @@
                 <div><span dir="ltr" class="d-inline-block">@DateDisplayFormat.FormatDate(ret.ReturnDate)</span></div>
             </div>
             <div class="col-md-3 col-6">
-                <div class="small text-muted">@Localizer["Purchasing_ReturnAmount"]</div>
+                <div class="small text-muted">@Localizer[hasDiscount ? "Purchasing_NetReturnAmount" : "Purchasing_ReturnAmount"]</div>
                 <div class="fw-semibold"><span dir="ltr">@ret.TotalReturnAmount.ToString("F2")</span> @Localizer["Common_CurrencyEGP"]</div>
+                @if (hasDiscount)
+                {
+                    <div class="small text-muted">
+                        @Localizer["Purchasing_GrossReturnAmount"]: <span dir="ltr">@ret.GrossTotalReturnAmount.ToString("F2")</span>
+                        | @Localizer["Purchasing_ProratedDiscount"]: <span class="text-warning-emphasis" dir="ltr">-@ret.TotalProratedDiscountAmount.ToString("F2")</span>
+                    </div>
+                }
             </div>
             <div class="col-md-6 col-12">
                 <div class="small text-muted">@Localizer["Purchasing_ReturnReason"]</div>
@@ -121,7 +133,7 @@
     </div>
 </div>
 
-<div class="card erp-card">
+<div class="card erp-card mb-4">
     <div class="table-responsive">
         <table class="table erp-table align-middle mb-0">
             <thead>
@@ -130,7 +142,12 @@
                     <th scope="col" class="erp-col-code">@Localizer["Catalog_Sku"]</th>
                     <th scope="col" class="erp-col-num">@Localizer["Purchasing_ReturnQuantity"]</th>
                     <th scope="col" class="erp-col-num">@Localizer["Purchasing_UnitPurchasePrice"]</th>
-                    <th scope="col" class="erp-col-num">@Localizer["Purchasing_ReturnAmount"]</th>
+                    @if (hasDiscount)
+                    {
+                        <th scope="col" class="erp-col-num">@Localizer["Purchasing_GrossReturnAmount"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Purchasing_ProratedDiscount"]</th>
+                    }
+                    <th scope="col" class="erp-col-num">@Localizer[hasDiscount ? "Purchasing_NetReturnAmount" : "Purchasing_ReturnAmount"]</th>
                     <th scope="col">@Localizer["Purchasing_Notes"]</th>
                 </tr>
             </thead>
@@ -152,6 +169,11 @@
                             }
                         </td>
                         <td class="erp-col-num" dir="ltr">@line.UnitPurchasePrice.ToString("F2")</td>
+                        @if (hasDiscount)
+                        {
+                            <td class="erp-col-num" dir="ltr">@line.GrossReturnAmount.ToString("F2")</td>
+                            <td class="erp-col-num text-warning-emphasis" dir="ltr">@line.ProratedDiscountAmount.ToString("F2")</td>
+                        }
                         <td class="erp-col-num fw-semibold"><span dir="ltr">@line.ReturnAmount.ToString("F2")</span> @Localizer["Common_CurrencyEGP"]</td>
                         <td>@(line.Notes ?? "-")</td>
                     </tr>
@@ -160,6 +182,70 @@
         </table>
     </div>
 </div>
+
+@if (ret.Status == PurchaseReturnStatus.Draft)
+{
+    <div class="card erp-card border-success-subtle">
+        <div class="card-header">
+            <strong>@Localizer["Purchasing_ApproveWithRefundTitle"]</strong>
+        </div>
+        <div class="card-body">
+            <p class="small text-muted mb-3">
+                @Localizer["Purchasing_EstimatedPayableReduction"]: <strong dir="ltr">@estimatedPayableReduction.ToString("F2") @Localizer["Common_CurrencyEGP"]</strong>
+                <span class="mx-2">|</span>
+                @Localizer["Purchasing_EstimatedNewCredit"]: <strong dir="ltr">@estimatedNewCredit.ToString("F2") @Localizer["Common_CurrencyEGP"]</strong>
+                <span class="mx-2">|</span>
+                @Localizer["Purchasing_EstimatedAvailableCredit"]: <strong class="text-success" dir="ltr">@estimatedAvailableCredit.ToString("F2") @Localizer["Common_CurrencyEGP"]</strong>
+            </p>
+            <form asp-controller="Purchasing" asp-action="ApproveReturn" asp-route-id="@ret.Id" method="post" class="row g-3 js-payment-form"
+                  data-confirm-message="@Localizer["Purchasing_ConfirmApproveReturn"]"
+                  data-confirm-title="@Localizer["Purchasing_ApproveReturn"]"
+                  data-confirm-ok-text="@Localizer["Purchasing_ApproveReturn"]"
+                  data-confirm-variant="success">
+                <div class="col-md-3">
+                    <label for="refundAmount" class="form-label">@Localizer["Purchasing_RefundAmountReceived"] (@Localizer["Common_CurrencyEGP"])</label>
+                    <input id="refundAmount"
+                           name="refundAmount"
+                           type="number"
+                           step="0.01"
+                           min="0"
+                           max="@estimatedAvailableCredit.ToString("F2", CultureInfo.InvariantCulture)"
+                           value="0"
+                           inputmode="decimal"
+                           class="form-control"
+                           dir="ltr" />
+                    @if (estimatedAvailableCredit <= 0m)
+                    {
+                        <div class="form-text text-warning-emphasis">@Localizer["Purchasing_NoRefundAvailableDueToUnpaidInvoice"]</div>
+                    }
+                    else
+                    {
+                        <div class="form-text">@Localizer["Purchasing_MaxImmediateRefundHint"]: <span dir="ltr">@estimatedAvailableCredit.ToString("F2") @Localizer["Common_CurrencyEGP"]</span></div>
+                    }
+                </div>
+                <div class="col-md-3">
+                    <label for="refundPaymentMethod" class="form-label">@Localizer["Purchasing_PaymentMethod"]</label>
+                    <select id="refundPaymentMethod" name="refundPaymentMethod" class="form-select js-payment-method">
+                        <option value="@PaymentMethod.Cash">@Localizer["Purchasing_PaymentMethod_Cash"]</option>
+                        <option value="@PaymentMethod.BankTransfer">@Localizer["Purchasing_PaymentMethod_BankTransfer"]</option>
+                        <option value="@PaymentMethod.VodafoneCash">@Localizer["Purchasing_PaymentMethod_VodafoneCash"]</option>
+                    </select>
+                </div>
+                <div class="col-md-3 js-reference-number-group d-none">
+                    <label for="refundReferenceNumber" class="form-label">@Localizer["Purchasing_ReferenceNumber"]</label>
+                    <input id="refundReferenceNumber" name="refundReferenceNumber" class="form-control js-reference-number-input" maxlength="@SupplierRefund.ReferenceNumberMaxLength" dir="ltr" />
+                </div>
+                <div class="col-md-3">
+                    <label for="refundNotes" class="form-label">@Localizer["Purchasing_Notes"]</label>
+                    <input id="refundNotes" name="refundNotes" class="form-control" maxlength="@SupplierRefund.NotesMaxLength" />
+                </div>
+                <div class="col-12">
+                    <button type="submit" class="btn btn-success">@Localizer["Purchasing_ApproveReturn"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
 
 @section Scripts {
     <script src="~/js/purchasing.js" asp-append-version="true"></script>

@@ -4842,6 +4842,60 @@
   <data name="Purchasing_Error_OriginalJournalEntryNotFound" xml:space="preserve">
     <value>لم يتم العثور على القيد المحاسبي الأصلي المطلوب.</value>
   </data>
+  <data name="Purchasing_InvoiceRemainingBalance" xml:space="preserve">
+    <value>المتبقي على الفاتورة</value>
+  </data>
+  <data name="Purchasing_ProratedDiscount" xml:space="preserve">
+    <value>نصيب الخصم</value>
+  </data>
+  <data name="Purchasing_GrossReturnAmount" xml:space="preserve">
+    <value>إجمالي المرتجع قبل الخصم</value>
+  </data>
+  <data name="Purchasing_NetReturnAmount" xml:space="preserve">
+    <value>صافي قيمة المرتجع</value>
+  </data>
+  <data name="Purchasing_EstimatedPayableReduction" xml:space="preserve">
+    <value>يُخصم من متبقي الفاتورة</value>
+  </data>
+  <data name="Purchasing_EstimatedNewCredit" xml:space="preserve">
+    <value>رصيد دائن جديد من المرتجع</value>
+  </data>
+  <data name="Purchasing_EstimatedAvailableCredit" xml:space="preserve">
+    <value>إجمالي الرصيد المتاح للاسترداد</value>
+  </data>
+  <data name="Purchasing_ImmediateRefundTitle" xml:space="preserve">
+    <value>المبلغ المستلم من المورد (اختياري)</value>
+  </data>
+  <data name="Purchasing_ImmediateRefundHint" xml:space="preserve">
+    <value>أدخل المبلغ الذي استلمته من المورد (كاملًا أو جزءًا منه) لتسجيله مع اعتماد المرتجع في خطوة واحدة. اتركه 0 للاعتماد فقط واستخدام زر «تسجيل استرداد» لاحقًا.</value>
+  </data>
+  <data name="Purchasing_RefundAmountReceived" xml:space="preserve">
+    <value>المبلغ المستلم</value>
+  </data>
+  <data name="Purchasing_MaxImmediateRefundHint" xml:space="preserve">
+    <value>الحد الأقصى المتاح للاسترداد</value>
+  </data>
+  <data name="Purchasing_NoRefundAvailableDueToUnpaidInvoice" xml:space="preserve">
+    <value>سيُخصم هذا المرتجع من المتبقي غير المدفوع على الفاتورة، لذلك لا يوجد رصيد دائن متاح للاسترداد النقدي حاليًا.</value>
+  </data>
+  <data name="Purchasing_RemainingCreditAfterRefund" xml:space="preserve">
+    <value>الرصيد الدائن المتبقي لدى المورد بعد الاسترداد</value>
+  </data>
+  <data name="Purchasing_SaveAndApproveReturn" xml:space="preserve">
+    <value>حفظ واعتماد المرتجع</value>
+  </data>
+  <data name="Purchasing_SaveAsDraft" xml:space="preserve">
+    <value>حفظ كمسودة</value>
+  </data>
+  <data name="Purchasing_ApproveWithRefundTitle" xml:space="preserve">
+    <value>اعتماد المرتجع واستلام مبلغ من المورد (اختياري)</value>
+  </data>
+  <data name="Purchasing_ReturnApprovedWithRefund" xml:space="preserve">
+    <value>تم اعتماد مرتجع المشتريات وتسجيل استرداد المورد بنجاح.</value>
+  </data>
+  <data name="Purchasing_Error_RefundRequiresApproval" xml:space="preserve">
+    <value>لتسجيل مبلغ مستلم من المورد، يرجى الضغط على «حفظ واعتماد المرتجع» بدلًا من «حفظ كمسودة».</value>
+  </data>
   <data name="Common_Select" xml:space="preserve">
     <value>اختر…</value>
   </data>

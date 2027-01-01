@@ -451,6 +451,43 @@ public sealed class PurchasingUseCasesTests
             return Task.FromResult(PurchasingResult.Success());
         }
 
+        public ImmediateSupplierRefundInput? LastImmediateRefundInput { get; private set; }
+
+        public Task<PurchasingResult<Guid>> CreateAndApprovePurchaseReturnAsync(
+            CreatePurchaseReturnInput input,
+            ImmediateSupplierRefundInput? immediateRefund,
+            DateTimeOffset timestampUtc,
+            string performedByUserId,
+            CancellationToken cancellationToken)
+        {
+            LastCreateReturnInput = input;
+            LastImmediateRefundInput = immediateRefund;
+            return Task.FromResult(PurchasingResult<Guid>.Success(Guid.NewGuid()));
+        }
+
+        public Task<PurchasingResult> UpdateAndApprovePurchaseReturnAsync(
+            UpdatePurchaseReturnInput input,
+            ImmediateSupplierRefundInput? immediateRefund,
+            DateTimeOffset timestampUtc,
+            string performedByUserId,
+            CancellationToken cancellationToken)
+        {
+            LastUpdateReturnInput = input;
+            LastImmediateRefundInput = immediateRefund;
+            return Task.FromResult(PurchasingResult.Success());
+        }
+
+        public Task<PurchasingResult> ApprovePurchaseReturnWithRefundAsync(
+            Guid returnId,
+            ImmediateSupplierRefundInput? immediateRefund,
+            DateTimeOffset timestampUtc,
+            string performedByUserId,
+            CancellationToken cancellationToken)
+        {
+            LastImmediateRefundInput = immediateRefund;
+            return ApprovePurchaseReturnAsync(returnId, timestampUtc, performedByUserId, cancellationToken);
+        }
+
         public Task<PurchasingResult> CancelPurchaseReturnAsync(Guid returnId, DateTimeOffset timestampUtc, string performedByUserId, CancellationToken cancellationToken) =>
             Task.FromResult(PurchasingResult.Success());
 
@@ -873,5 +910,36 @@ public sealed class PurchasingUseCasesTests
             AdminUserId);
         Assert.Equal(PurchasingOutcome.Succeeded, updateReturnResult.Outcome);
         Assert.Equal(warehouseB, store.LastUpdateReturnInput?.WarehouseId);
+    }
+
+    [Fact]
+    public async Task CreateAndApprovePurchaseReturn_ValidatesImmediateRefundAndNormalizesCashReference()
+    {
+        var (sut, store) = CreateSut();
+        var invoiceId = Guid.NewGuid();
+        var lineId = Guid.NewGuid();
+
+        var negativeRefund = await sut.CreateAndApprovePurchaseReturnAsync(
+            new CreatePurchaseReturnInput(invoiceId, Today, "Damaged", [new PurchaseReturnLineInput(lineId, 1m)]),
+            new ImmediateSupplierRefundInput(-5m, PaymentMethod.Cash),
+            AdminUserId);
+        Assert.Equal(PurchasingOutcome.ValidationFailed, negativeRefund.Outcome);
+        Assert.Contains(negativeRefund.Errors!, e => e.Code == "InvalidRefundAmount");
+
+        var cashRefund = await sut.CreateAndApprovePurchaseReturnAsync(
+            new CreatePurchaseReturnInput(invoiceId, Today, "Damaged", [new PurchaseReturnLineInput(lineId, 1m)]),
+            new ImmediateSupplierRefundInput(120.50m, PaymentMethod.Cash, ReferenceNumber: "SHOULD-CLEAR"),
+            AdminUserId);
+        Assert.Equal(PurchasingOutcome.Succeeded, cashRefund.Outcome);
+        Assert.NotNull(store.LastImmediateRefundInput);
+        Assert.Equal(120.50m, store.LastImmediateRefundInput!.Amount);
+        Assert.Null(store.LastImmediateRefundInput.ReferenceNumber);
+
+        var bankRefund = await sut.ApprovePurchaseReturnWithRefundAsync(
+            Guid.NewGuid(),
+            new ImmediateSupplierRefundInput(50m, PaymentMethod.BankTransfer, ReferenceNumber: " TRX-99 "),
+            AdminUserId);
+        Assert.Equal(PurchasingOutcome.NotFound, bankRefund.Outcome);
+        Assert.Equal("TRX-99", store.LastImmediateRefundInput!.ReferenceNumber);
     }
 }

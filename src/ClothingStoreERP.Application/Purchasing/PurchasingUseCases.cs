@@ -875,6 +875,204 @@ public sealed class PurchasingUseCases : IPurchasingUseCases
         }
     }
 
+    public async Task<PurchasingResult<Guid>> CreateAndApprovePurchaseReturnAsync(
+        CreatePurchaseReturnInput input,
+        ImmediateSupplierRefundInput? immediateRefund,
+        string performedByUserId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        try
+        {
+            var errors = new List<PurchasingError>();
+            var userId = ValidateUserId(performedByUserId, nameof(performedByUserId), errors);
+
+            if (input.PurchaseInvoiceId == Guid.Empty)
+            {
+                errors.Add(new PurchasingError("InvoiceRequired", nameof(input.PurchaseInvoiceId), "Purchase Invoice is required."));
+            }
+
+            var reason = ValidateRequiredText(
+                input.Reason,
+                PurchaseReturn.ReasonMaxLength,
+                nameof(input.Reason),
+                "ReturnReasonRequired",
+                "ReturnReasonMaxLength",
+                errors);
+
+            var notes = ValidateOptionalText(
+                input.Notes,
+                PurchaseReturn.NotesMaxLength,
+                nameof(input.Notes),
+                "NotesMaxLength",
+                errors);
+
+            var normalizedLines = ValidateReturnLines(input.Lines, errors);
+            var normalizedRefund = NormalizeAndValidateImmediateRefund(immediateRefund, errors);
+
+            if (errors.Count > 0)
+            {
+                return PurchasingResult<Guid>.Validation(errors.ToArray());
+            }
+
+            var normalizedInput = new CreatePurchaseReturnInput(
+                input.PurchaseInvoiceId,
+                input.ReturnDate,
+                reason!,
+                normalizedLines,
+                notes,
+                input.WarehouseId);
+
+            var result = await _store.CreateAndApprovePurchaseReturnAsync(
+                normalizedInput,
+                normalizedRefund,
+                _timeProvider.GetUtcNow(),
+                userId!,
+                cancellationToken);
+            return EnsureSucceededHasValue(result);
+        }
+        catch (OperationCanceledException)
+        {
+            return PurchasingResult<Guid>.Cancelled();
+        }
+    }
+
+    public async Task<PurchasingResult> UpdateAndApprovePurchaseReturnAsync(
+        UpdatePurchaseReturnInput input,
+        ImmediateSupplierRefundInput? immediateRefund,
+        string performedByUserId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        try
+        {
+            var errors = new List<PurchasingError>();
+            var userId = ValidateUserId(performedByUserId, nameof(performedByUserId), errors);
+
+            if (input.ReturnId == Guid.Empty)
+            {
+                errors.Add(new PurchasingError("ReturnNotFound", nameof(input.ReturnId), "Purchase Return ID is required."));
+            }
+
+            var reason = ValidateRequiredText(
+                input.Reason,
+                PurchaseReturn.ReasonMaxLength,
+                nameof(input.Reason),
+                "ReturnReasonRequired",
+                "ReturnReasonMaxLength",
+                errors);
+
+            var notes = ValidateOptionalText(
+                input.Notes,
+                PurchaseReturn.NotesMaxLength,
+                nameof(input.Notes),
+                "NotesMaxLength",
+                errors);
+
+            var normalizedLines = ValidateReturnLines(input.Lines, errors);
+            var normalizedRefund = NormalizeAndValidateImmediateRefund(immediateRefund, errors);
+
+            if (errors.Count > 0)
+            {
+                return PurchasingResult.Validation(errors.ToArray());
+            }
+
+            var normalizedInput = new UpdatePurchaseReturnInput(
+                input.ReturnId,
+                input.ReturnDate,
+                reason!,
+                normalizedLines,
+                notes,
+                input.WarehouseId);
+
+            return await _store.UpdateAndApprovePurchaseReturnAsync(
+                normalizedInput,
+                normalizedRefund,
+                _timeProvider.GetUtcNow(),
+                userId!,
+                cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return PurchasingResult.Cancelled();
+        }
+    }
+
+    public async Task<PurchasingResult> ApprovePurchaseReturnWithRefundAsync(
+        Guid returnId,
+        ImmediateSupplierRefundInput? immediateRefund,
+        string performedByUserId,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            var errors = new List<PurchasingError>();
+            var userId = ValidateUserId(performedByUserId, nameof(performedByUserId), errors);
+
+            if (returnId == Guid.Empty)
+            {
+                errors.Add(new PurchasingError("ReturnNotFound", nameof(returnId), "Purchase Return ID is required."));
+            }
+
+            var normalizedRefund = NormalizeAndValidateImmediateRefund(immediateRefund, errors);
+
+            if (errors.Count > 0)
+            {
+                return PurchasingResult.Validation(errors.ToArray());
+            }
+
+            return await _store.ApprovePurchaseReturnWithRefundAsync(
+                returnId,
+                normalizedRefund,
+                _timeProvider.GetUtcNow(),
+                userId!,
+                cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return PurchasingResult.Cancelled();
+        }
+    }
+
+    private static ImmediateSupplierRefundInput? NormalizeAndValidateImmediateRefund(
+        ImmediateSupplierRefundInput? immediateRefund,
+        List<PurchasingError> errors)
+    {
+        if (immediateRefund is null || immediateRefund.Amount == 0m)
+        {
+            return null;
+        }
+
+        if (immediateRefund.Amount < 0m || immediateRefund.Amount > MoneyValidation.MaxValue || !MoneyValidation.HasValidScale(immediateRefund.Amount))
+        {
+            errors.Add(new PurchasingError("InvalidRefundAmount", "RefundAmount", "Refund amount must be a positive decimal(18,2) value."));
+        }
+
+        if (!Enum.IsDefined(immediateRefund.PaymentMethod))
+        {
+            errors.Add(new PurchasingError("InvalidPaymentMethod", "RefundPaymentMethod", "Invalid payment method."));
+        }
+
+        var refNum = immediateRefund.PaymentMethod == PaymentMethod.Cash
+            ? null
+            : ValidateOptionalText(
+                immediateRefund.ReferenceNumber,
+                SupplierRefund.ReferenceNumberMaxLength,
+                "RefundReferenceNumber",
+                "ReferenceNumberMaxLength",
+                errors);
+        var notes = ValidateOptionalText(
+            immediateRefund.Notes,
+            SupplierRefund.NotesMaxLength,
+            "RefundNotes",
+            "NotesMaxLength",
+            errors);
+
+        return immediateRefund with { ReferenceNumber = refNum, Notes = notes };
+    }
+
     public async Task<PurchasingResult> CancelPurchaseReturnAsync(
         Guid returnId,
         string performedByUserId,

@@ -227,6 +227,8 @@ public sealed class PurchaseReturnLineFormViewModel
     public decimal RemainingReturnableQuantity { get; set; }
     public decimal AvailableStockQuantity { get; set; }
     public decimal UnitPurchasePrice { get; set; }
+    public decimal ReceivedDiscountShare { get; set; }
+    public decimal PreviouslyReversedDiscount { get; set; }
     public decimal ReturnQuantity { get; set; }
 
     [StringLength(PurchaseReturnLine.NotesMaxLength, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Purchasing_Error_MaxLength1000))]
@@ -240,6 +242,10 @@ public sealed class PurchaseReturnFormViewModel
     public Guid PurchaseInvoiceId { get; set; }
     public string? InvoiceNumber { get; set; }
     public string? SupplierName { get; set; }
+    public Guid SupplierId { get; set; }
+    public decimal InvoiceDiscountAmount { get; set; }
+    public decimal InvoiceRemainingBalance { get; set; }
+    public decimal SupplierCreditBalance { get; set; }
     public Guid? WarehouseId { get; set; }
     public IReadOnlyList<ClothingStoreERP.Application.Inventory.WarehouseSummaryResult> Warehouses { get; set; } = [];
 
@@ -253,6 +259,19 @@ public sealed class PurchaseReturnFormViewModel
     [StringLength(PurchaseReturn.NotesMaxLength, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Purchasing_Error_MaxLength1000))]
     public string? Notes { get; set; }
 
+    [Range(0, double.MaxValue, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Purchasing_Error_InitialPaidAmountNegative))]
+    public decimal RefundAmount { get; set; }
+
+    public PaymentMethod RefundPaymentMethod { get; set; } = PaymentMethod.Cash;
+
+    [StringLength(SupplierRefund.ReferenceNumberMaxLength, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Purchasing_Error_MaxLength100))]
+    public string? RefundReferenceNumber { get; set; }
+
+    [StringLength(SupplierRefund.NotesMaxLength, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Purchasing_Error_MaxLength1000))]
+    public string? RefundNotes { get; set; }
+
+    public string SubmitAction { get; set; } = "draft";
+
     public List<PurchaseReturnLineFormViewModel> Lines { get; set; } = [];
     public bool DefaultWarehouseMissing { get; set; }
 }
@@ -262,6 +281,7 @@ public sealed class PurchaseReturnDetailsViewModel
     public PurchaseReturnDetailResult? Return { get; set; }
     public bool DefaultWarehouseMissing { get; set; }
     public decimal SupplierCreditBalance { get; set; }
+    public decimal InvoiceRemainingBalance { get; set; }
 }
 
 // --- Supplier Details, Credit Settlement & Refunds (MVP-02 / G-05) ---

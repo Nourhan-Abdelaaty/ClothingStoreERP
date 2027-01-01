@@ -1,0 +1,232 @@
+@using System.Globalization
+@model PurchaseReturnFormViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    var hasDiscount = Model.InvoiceDiscountAmount > 0m || Model.Lines.Any(l => l.ReceivedDiscountShare > 0m);
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4 col-6">
+        <div class="card erp-card h-100">
+            <div class="card-body">
+                <div class="small text-muted">@Localizer["Purchasing_InvoiceRemainingBalance"]</div>
+                <div class="h5 mb-0 text-primary" dir="ltr">@Model.InvoiceRemainingBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 col-6">
+        <div class="card erp-card h-100">
+            <div class="card-body">
+                <div class="small text-muted">@Localizer["Purchasing_DiscountAmount"]</div>
+                <div class="h5 mb-0 @(hasDiscount ? "text-warning-emphasis" : "text-muted")" dir="ltr">@Model.InvoiceDiscountAmount.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4 col-12">
+        <div class="card erp-card h-100">
+            <div class="card-body">
+                <div class="small text-muted">@Localizer["Purchasing_SupplierCreditBalance"]</div>
+                <div class="h5 mb-0 @(Model.SupplierCreditBalance > 0m ? "text-success" : "text-muted")" dir="ltr">@Model.SupplierCreditBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card erp-card mb-4">
+    <div class="card-body">
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label asp-for="WarehouseId" class="form-label">@Localizer["Inventory_Warehouse"] <span class="text-danger">*</span></label>
+                <select asp-for="WarehouseId" class="form-select" required>
+                    @foreach (var wh in Model.Warehouses)
+                    {
+                        <option value="@wh.Id">@wh.Name (@wh.Code)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="ReturnDate" class="form-label">@Localizer["Purchasing_ReturnDate"] <span class="text-danger">*</span></label>
+                <input asp-for="ReturnDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Reason" class="form-label">@Localizer["Purchasing_ReturnReason"] <span class="text-danger">*</span></label>
+                <input asp-for="Reason" class="form-control" maxlength="500" />
+                <span asp-validation-for="Reason" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="Notes" class="form-label">@Localizer["Purchasing_Notes"]</label>
+                <input asp-for="Notes" class="form-control" maxlength="1000" />
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card erp-card mb-4">
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>@Localizer["Catalog_Product"]</th>
+                    <th>@Localizer["Catalog_Sku"]</th>
+                    <th>@Localizer["Purchasing_AcceptedQuantity"]</th>
+                    <th>@Localizer["Purchasing_AlreadyReturned"]</th>
+                    <th>@Localizer["Purchasing_RemainingReturnable"]</th>
+                    <th>@Localizer["Purchasing_AvailableStock"]</th>
+                    <th>@Localizer["Purchasing_UnitPurchasePrice"]</th>
+                    <th style="width: 130px;">@Localizer["Purchasing_ReturnQuantity"]</th>
+                    @if (hasDiscount)
+                    {
+                        <th class="text-end">@Localizer["Purchasing_ProratedDiscount"]</th>
+                    }
+                    <th class="text-end">@Localizer["Purchasing_NetReturnAmount"]</th>
+                    <th>@Localizer["Purchasing_Notes"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.Lines.Count == 0)
+                {
+                    <tr><td colspan="@(hasDiscount ? 11 : 10)" class="text-center text-muted py-4">@Localizer["Purchasing_NoReturnableLines"]</td></tr>
+                }
+                else
+                {
+                    for (var i = 0; i < Model.Lines.Count; i++)
+                    {
+                        var line = Model.Lines[i];
+                        <tr class="js-purchase-return-line"
+                            data-unit-price="@line.UnitPurchasePrice.ToString("F2", CultureInfo.InvariantCulture)"
+                            data-accepted-qty="@line.AcceptedQuantity.ToString("0.###", CultureInfo.InvariantCulture)"
+                            data-already-returned-qty="@line.AlreadyReturnedQuantity.ToString("0.###", CultureInfo.InvariantCulture)"
+                            data-received-discount="@line.ReceivedDiscountShare.ToString("F2", CultureInfo.InvariantCulture)"
+                            data-previously-reversed-discount="@line.PreviouslyReversedDiscount.ToString("F2", CultureInfo.InvariantCulture)">
+                            <td>
+                                @line.ProductName
+                                <input type="hidden" name="Lines[@i].PurchaseInvoiceLineId" value="@line.PurchaseInvoiceLineId" />
+                            </td>
+                            <td dir="ltr">@line.Sku</td>
+                            <td dir="ltr">
+                                @line.AcceptedQuantity.ToString("0.###")
+                                @if (!string.IsNullOrWhiteSpace(line.UnitNameSnapshot))
+                                {
+                                    <span class="badge bg-light text-dark border ms-1">@line.UnitNameSnapshot</span>
+                                }
+                            </td>
+                            <td dir="ltr">@line.AlreadyReturnedQuantity.ToString("0.###")</td>
+                            <td dir="ltr">@line.RemainingReturnableQuantity.ToString("0.###")</td>
+                            <td dir="ltr">@line.AvailableStockQuantity.ToString("0.###")</td>
+                            <td dir="ltr">@line.UnitPurchasePrice.ToString("F2")</td>
+                            <td>
+                                <input name="Lines[@i].ReturnQuantity"
+                                       value="@line.ReturnQuantity.ToString("0.###", CultureInfo.InvariantCulture)"
+                                       type="number"
+                                       step="0.001"
+                                       min="0"
+                                       class="form-control form-control-sm js-pr-qty"
+                                       dir="ltr" />
+                            </td>
+                            @if (hasDiscount)
+                            {
+                                <td class="text-end text-warning-emphasis js-pr-line-discount" dir="ltr">0.00</td>
+                            }
+                            <td class="text-end fw-semibold js-pr-line-net" dir="ltr">0.00</td>
+                            <td>
+                                <input name="Lines[@i].Notes" value="@line.Notes" class="form-control form-control-sm" maxlength="1000" />
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md col-6">
+        <div class="p-3 bg-light rounded border h-100">
+            <div class="small text-muted">@Localizer["Purchasing_GrossReturnAmount"]</div>
+            <div class="h5 mb-0" dir="ltr" id="pr-preview-gross">0.00</div>
+        </div>
+    </div>
+    @if (hasDiscount)
+    {
+        <div class="col-md col-6">
+            <div class="p-3 bg-light rounded border h-100">
+                <div class="small text-muted">@Localizer["Purchasing_ProratedDiscount"]</div>
+                <div class="h5 mb-0 text-warning-emphasis" dir="ltr" id="pr-preview-discount">0.00</div>
+            </div>
+        </div>
+    }
+    <div class="col-md col-6">
+        <div class="p-3 bg-light rounded border h-100">
+            <div class="small text-muted">@Localizer["Purchasing_NetReturnAmount"]</div>
+            <div class="h5 mb-0 fw-bold" dir="ltr" id="pr-preview-net">0.00</div>
+        </div>
+    </div>
+    <div class="col-md col-6">
+        <div class="p-3 bg-light rounded border h-100">
+            <div class="small text-muted">@Localizer["Purchasing_EstimatedPayableReduction"]</div>
+            <div class="h5 mb-0 text-primary" dir="ltr" id="pr-preview-payable-reduction">0.00</div>
+        </div>
+    </div>
+    <div class="col-md col-12">
+        <div class="p-3 bg-light rounded border h-100">
+            <div class="small text-muted">@Localizer["Purchasing_EstimatedAvailableCredit"]</div>
+            <div class="h5 mb-0 text-success" dir="ltr" id="pr-preview-available-credit">@Model.SupplierCreditBalance.ToString("F2")</div>
+            <div class="small text-muted">
+                @Localizer["Purchasing_EstimatedNewCredit"]: <span dir="ltr" id="pr-preview-new-credit">0.00</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card erp-card border-success-subtle mb-4 js-pr-refund-section">
+    <div class="card-header">
+        <strong>@Localizer["Purchasing_ImmediateRefundTitle"]</strong>
+    </div>
+    <div class="card-body">
+        <p class="small text-muted mb-3">@Localizer["Purchasing_ImmediateRefundHint"]</p>
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label asp-for="RefundAmount" class="form-label">@Localizer["Purchasing_RefundAmountReceived"] (@Localizer["Common_CurrencyEGP"])</label>
+                <input asp-for="RefundAmount"
+                       type="number"
+                       step="0.01"
+                       min="0"
+                       inputmode="decimal"
+                       class="form-control js-pr-refund-amount"
+                       dir="ltr" />
+                <div class="form-text">
+                    @Localizer["Purchasing_MaxImmediateRefundHint"]: <strong dir="ltr" id="pr-max-refund">@Model.SupplierCreditBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]</strong>
+                </div>
+                <div class="form-text text-warning-emphasis d-none" id="pr-no-credit-warning">
+                    @Localizer["Purchasing_NoRefundAvailableDueToUnpaidInvoice"]
+                </div>
+                <span asp-validation-for="RefundAmount" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3 js-pr-refund-details @(Model.RefundAmount > 0m ? "" : "d-none")">
+                <label asp-for="RefundPaymentMethod" class="form-label">@Localizer["Purchasing_PaymentMethod"]</label>
+                <select asp-for="RefundPaymentMethod" class="form-select js-payment-method">
+                    <option value="@PaymentMethod.Cash">@Localizer["Purchasing_PaymentMethod_Cash"]</option>
+                    <option value="@PaymentMethod.BankTransfer">@Localizer["Purchasing_PaymentMethod_BankTransfer"]</option>
+                    <option value="@PaymentMethod.VodafoneCash">@Localizer["Purchasing_PaymentMethod_VodafoneCash"]</option>
+                </select>
+                <span asp-validation-for="RefundPaymentMethod" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3 js-reference-number-group d-none">
+                <label asp-for="RefundReferenceNumber" class="form-label">@Localizer["Purchasing_ReferenceNumber"]</label>
+                <input asp-for="RefundReferenceNumber" class="form-control js-reference-number-input" maxlength="@SupplierRefund.ReferenceNumberMaxLength" dir="ltr" />
+                <span asp-validation-for="RefundReferenceNumber" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3 js-pr-refund-details @(Model.RefundAmount > 0m ? "" : "d-none")">
+                <label asp-for="RefundNotes" class="form-label">@Localizer["Purchasing_Notes"]</label>
+                <input asp-for="RefundNotes" class="form-control" maxlength="@SupplierRefund.NotesMaxLength" />
+                <span asp-validation-for="RefundNotes" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <div class="small text-muted">
+                    @Localizer["Purchasing_RemainingCreditAfterRefund"]:
+                    <strong dir="ltr" id="pr-remaining-credit-after-refund">@Model.SupplierCreditBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]</strong>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

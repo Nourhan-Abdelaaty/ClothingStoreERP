@@ -359,6 +359,13 @@ public sealed record PurchaseReturnSearchCriteria(
     int PageSize = PurchasingDefaults.DefaultPageSize,
     Guid? WarehouseId = null);
 
+public sealed record ImmediateSupplierRefundInput(
+    decimal Amount,
+    PaymentMethod PaymentMethod,
+    string? ReferenceNumber = null,
+    string? Notes = null,
+    DateOnly? RefundDate = null);
+
 public sealed record ReturnableInvoiceLineResult(
     Guid PurchaseInvoiceLineId,
     Guid ProductId,
@@ -369,7 +376,9 @@ public sealed record ReturnableInvoiceLineResult(
     decimal AlreadyReturnedQuantity,
     decimal RemainingReturnableQuantity,
     decimal AvailableStockQuantity,
-    decimal UnitPurchasePrice);
+    decimal UnitPurchasePrice,
+    decimal ReceivedDiscountShare = 0m,
+    decimal PreviouslyReversedDiscount = 0m);
 
 public sealed record PurchaseReturnLineResult(
     Guid Id,
@@ -385,7 +394,9 @@ public sealed record PurchaseReturnLineResult(
     string? Notes,
     string? UnitNameSnapshot = null,
     decimal ConversionFactorSnapshot = 1m,
-    decimal BaseQuantity = 0m);
+    decimal BaseQuantity = 0m,
+    decimal GrossReturnAmount = 0m,
+    decimal ProratedDiscountAmount = 0m);
 
 public sealed record PurchaseReturnSummaryResult(
     Guid Id,
@@ -428,7 +439,9 @@ public sealed record PurchaseReturnDetailResult(
     IReadOnlyList<PurchaseReturnLineResult> Lines,
     Guid? WarehouseId = null,
     string? WarehouseCode = null,
-    string? WarehouseName = null);
+    string? WarehouseName = null,
+    decimal GrossTotalReturnAmount = 0m,
+    decimal TotalProratedDiscountAmount = 0m);
 
 // --- Store Port & Use Cases Interface ---
 
@@ -543,6 +556,27 @@ public interface IPurchasingStore
 
     Task<PurchasingResult> ApprovePurchaseReturnAsync(
         Guid returnId,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult<Guid>> CreateAndApprovePurchaseReturnAsync(
+        CreatePurchaseReturnInput input,
+        ImmediateSupplierRefundInput? immediateRefund,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult> UpdateAndApprovePurchaseReturnAsync(
+        UpdatePurchaseReturnInput input,
+        ImmediateSupplierRefundInput? immediateRefund,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        CancellationToken cancellationToken);
+
+    Task<PurchasingResult> ApprovePurchaseReturnWithRefundAsync(
+        Guid returnId,
+        ImmediateSupplierRefundInput? immediateRefund,
         DateTimeOffset timestampUtc,
         string performedByUserId,
         CancellationToken cancellationToken);
@@ -743,6 +777,24 @@ public interface IPurchasingUseCases
 
     Task<PurchasingResult> ApprovePurchaseReturnAsync(
         Guid returnId,
+        string performedByUserId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult<Guid>> CreateAndApprovePurchaseReturnAsync(
+        CreatePurchaseReturnInput input,
+        ImmediateSupplierRefundInput? immediateRefund,
+        string performedByUserId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult> UpdateAndApprovePurchaseReturnAsync(
+        UpdatePurchaseReturnInput input,
+        ImmediateSupplierRefundInput? immediateRefund,
+        string performedByUserId,
+        CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult> ApprovePurchaseReturnWithRefundAsync(
+        Guid returnId,
+        ImmediateSupplierRefundInput? immediateRefund,
         string performedByUserId,
         CancellationToken cancellationToken = default);
 

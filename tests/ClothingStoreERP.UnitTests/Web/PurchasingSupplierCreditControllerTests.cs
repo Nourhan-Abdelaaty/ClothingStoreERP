@@ -261,6 +261,161 @@ public sealed class PurchasingSupplierCreditControllerTests
     }
 
     [Fact]
+    public async Task RecordSupplierRefund_Get_FiltersReturnsBySupplierId_NotPurchaseInvoiceId()
+    {
+        var supplierId = Guid.NewGuid();
+        var returnId = Guid.NewGuid();
+        var invoiceId = Guid.NewGuid();
+        PurchaseReturnSearchCriteria? capturedCriteria = null;
+
+        var expectedReturn = new PurchaseReturnSummaryResult(
+            returnId,
+            "PRET-0001",
+            invoiceId,
+            "PINV-0001",
+            supplierId,
+            "Supplier A",
+            new DateOnly(2026, 3, 1),
+            PurchaseReturnStatus.Approved,
+            "Damaged",
+            200m,
+            1,
+            DateTimeOffset.UtcNow,
+            DateTimeOffset.UtcNow);
+
+        var purchasing = Proxy.Create<IPurchasingUseCases>((m, args) => m?.Name switch
+        {
+            nameof(IPurchasingUseCases.GetSupplierAsync) => Task.FromResult(PurchasingResult<SupplierResult>.Success(
+                new SupplierResult(supplierId, "Supplier A", "0100", null, null, null, true, DateTimeOffset.UtcNow, "admin-1", null, null))),
+            nameof(IPurchasingUseCases.GetSupplierCreditBalanceAsync) => Task.FromResult(PurchasingResult<decimal>.Success(900m)),
+            nameof(IPurchasingUseCases.SearchReturnsAsync) => CaptureSearch((PurchaseReturnSearchCriteria)args![0]!),
+            _ => throw new NotSupportedException(m?.Name)
+        });
+
+        Task<PurchasingResult<PagedResult<PurchaseReturnSummaryResult>>> CaptureSearch(PurchaseReturnSearchCriteria criteria)
+        {
+            capturedCriteria = criteria;
+            return Task.FromResult(PurchasingResult<PagedResult<PurchaseReturnSummaryResult>>.Success(
+                new PagedResult<PurchaseReturnSummaryResult>([expectedReturn], 1, PurchasingDefaults.MaxPageSize, 1)));
+        }
+
+        var controller = CreateController(purchasing);
+        var result = await controller.RecordSupplierRefund(supplierId);
+
+        var view = Assert.IsType<ViewResult>(result);
+        var model = Assert.IsType<RecordSupplierRefundFormViewModel>(view.Model);
+        Assert.NotNull(capturedCriteria);
+        Assert.Null(capturedCriteria!.PurchaseInvoiceId);
+        Assert.Equal(supplierId, capturedCriteria.SupplierId);
+        Assert.Equal(PurchaseReturnStatus.Approved, capturedCriteria.Status);
+        var item = Assert.Single(model.EligibleReturns);
+        Assert.Equal(returnId, item.Id);
+    }
+
+    [Fact]
+    public async Task CreateReturn_Post_DraftWithRefund_ReturnsValidationError()
+    {
+        var invoiceId = Guid.NewGuid();
+        var purchasing = Proxy.Create<IPurchasingUseCases>((m, _) => m?.Name switch
+        {
+            nameof(IPurchasingUseCases.GetInvoiceAsync) => Task.FromResult(
+                PurchasingResult<PurchaseInvoiceDetailResult>.Success(new PurchaseInvoiceDetailResult(
+                    invoiceId, "PINV-0001", null, Guid.NewGuid(), "Supplier A", true,
+                    new DateOnly(2026, 2, 1), PurchaseInvoiceStatus.Approved,
+                    DiscountType.FixedAmount, 50m, 500m, 50m, 450m, 0m, 450m, 0m, 450m, 0m,
+                    InvoicePaymentState.Paid, "EGP", null, DateTimeOffset.UtcNow, "admin-1",
+                    null, null, null, null, null, null, [], [], [], 0m, null, null))),
+            nameof(IPurchasingUseCases.GetSupplierCreditBalanceAsync) => Task.FromResult(PurchasingResult<decimal>.Success(0m)),
+            nameof(IPurchasingUseCases.GetReturnableInvoiceLinesAsync) => Task.FromResult(PurchasingResult<IReadOnlyList<ReturnableInvoiceLineResult>>.Success([])),
+            _ => throw new NotSupportedException(m?.Name)
+        });
+
+        var controller = CreateController(purchasing);
+        var result = await controller.CreateReturn(new PurchaseReturnFormViewModel
+        {
+            PurchaseInvoiceId = invoiceId,
+            Reason = "Damaged",
+            SubmitAction = "draft",
+            RefundAmount = 100m,
+            RefundPaymentMethod = PaymentMethod.Cash,
+            Lines = []
+        }, CancellationToken.None);
+
+        Assert.IsType<ViewResult>(result);
+        Assert.False(controller.ModelState.IsValid);
+        Assert.True(controller.ModelState.ContainsKey(nameof(PurchaseReturnFormViewModel.RefundAmount)));
+    }
+
+    [Fact]
+    public async Task CreateReturn_Post_ApproveWithRefund_CallsAtomicUseCaseAndClearsCashReference()
+    {
+        var invoiceId = Guid.NewGuid();
+        var createdReturnId = Guid.NewGuid();
+        ImmediateSupplierRefundInput? capturedRefund = null;
+
+        var purchasing = Proxy.Create<IPurchasingUseCases>((m, args) => m?.Name switch
+        {
+            nameof(IPurchasingUseCases.CreateAndApprovePurchaseReturnAsync) => Capture(args!),
+            _ => throw new NotSupportedException(m?.Name)
+        });
+
+        Task<PurchasingResult<Guid>> Capture(object?[] args)
+        {
+            capturedRefund = (ImmediateSupplierRefundInput?)args[1];
+            return Task.FromResult(PurchasingResult<Guid>.Success(createdReturnId));
+        }
+
+        var controller = CreateController(purchasing);
+        var result = await controller.CreateReturn(new PurchaseReturnFormViewModel
+        {
+            PurchaseInvoiceId = invoiceId,
+            ReturnDate = new DateOnly(2026, 3, 2),
+            Reason = "Damaged",
+            SubmitAction = "approve",
+            RefundAmount = 150m,
+            RefundPaymentMethod = PaymentMethod.Cash,
+            RefundReferenceNumber = "STALE",
+            Lines = [new PurchaseReturnLineFormViewModel { PurchaseInvoiceLineId = Guid.NewGuid(), ReturnQuantity = 2m }]
+        }, CancellationToken.None);
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(PurchasingController.ReturnDetails), redirect.ActionName);
+        Assert.Equal(createdReturnId, redirect.RouteValues!["id"]);
+        Assert.NotNull(capturedRefund);
+        Assert.Equal(150m, capturedRefund!.Amount);
+        Assert.Null(capturedRefund.ReferenceNumber);
+    }
+
+    [Fact]
+    public async Task ApproveReturn_Post_WithRefundAmount_CallsApprovePurchaseReturnWithRefund()
+    {
+        var returnId = Guid.NewGuid();
+        ImmediateSupplierRefundInput? capturedRefund = null;
+
+        var purchasing = Proxy.Create<IPurchasingUseCases>((m, args) => m?.Name switch
+        {
+            nameof(IPurchasingUseCases.ApprovePurchaseReturnWithRefundAsync) => Capture(args!),
+            _ => throw new NotSupportedException(m?.Name)
+        });
+
+        Task<PurchasingResult> Capture(object?[] args)
+        {
+            capturedRefund = (ImmediateSupplierRefundInput?)args[1];
+            return Task.FromResult(PurchasingResult.Success());
+        }
+
+        var controller = CreateController(purchasing);
+        var result = await controller.ApproveReturn(returnId, refundAmount: 80m, refundPaymentMethod: PaymentMethod.BankTransfer, refundReferenceNumber: "REF-1");
+
+        var redirect = Assert.IsType<RedirectToActionResult>(result);
+        Assert.Equal(nameof(PurchasingController.ReturnDetails), redirect.ActionName);
+        Assert.NotNull(capturedRefund);
+        Assert.Equal(80m, capturedRefund!.Amount);
+        Assert.Equal(PaymentMethod.BankTransfer, capturedRefund.PaymentMethod);
+        Assert.Equal("REF-1", capturedRefund.ReferenceNumber);
+    }
+
+    [Fact]
     public void NewPostActions_CarryValidateAntiForgeryToken_AndInheritAdminOnly()
     {
         var type = typeof(PurchasingController);

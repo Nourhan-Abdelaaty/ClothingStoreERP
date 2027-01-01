@@ -149,6 +149,7 @@ public sealed class SharedResource
     public static string Purchasing_Error_VariantRequired => GetString(nameof(Purchasing_Error_VariantRequired));
     public static string Purchasing_Error_QuantityPositive => GetString(nameof(Purchasing_Error_QuantityPositive));
     public static string Purchasing_Error_PaymentAmountPositive => GetString(nameof(Purchasing_Error_PaymentAmountPositive));
+    public static string Purchasing_Error_InitialPaidAmountNegative => GetString(nameof(Purchasing_Error_InitialPaidAmountNegative));
     public static string Purchasing_Error_PaymentMethodRequired => GetString(nameof(Purchasing_Error_PaymentMethodRequired));
     public static string Purchasing_Error_VoidReasonRequired => GetString(nameof(Purchasing_Error_VoidReasonRequired));
     public static string Purchasing_Error_ReturnReasonRequired => GetString(nameof(Purchasing_Error_ReturnReasonRequired));

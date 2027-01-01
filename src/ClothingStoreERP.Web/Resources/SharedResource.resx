@@ -4842,6 +4842,60 @@
   <data name="Purchasing_Error_OriginalJournalEntryNotFound" xml:space="preserve">
     <value>The required original accounting journal entry was not found.</value>
   </data>
+  <data name="Purchasing_InvoiceRemainingBalance" xml:space="preserve">
+    <value>Invoice Remaining Balance</value>
+  </data>
+  <data name="Purchasing_ProratedDiscount" xml:space="preserve">
+    <value>Prorated Discount</value>
+  </data>
+  <data name="Purchasing_GrossReturnAmount" xml:space="preserve">
+    <value>Gross Return Amount</value>
+  </data>
+  <data name="Purchasing_NetReturnAmount" xml:space="preserve">
+    <value>Net Return Amount</value>
+  </data>
+  <data name="Purchasing_EstimatedPayableReduction" xml:space="preserve">
+    <value>Deducted from Invoice Balance</value>
+  </data>
+  <data name="Purchasing_EstimatedNewCredit" xml:space="preserve">
+    <value>New Supplier Credit from Return</value>
+  </data>
+  <data name="Purchasing_EstimatedAvailableCredit" xml:space="preserve">
+    <value>Total Available Credit for Refund</value>
+  </data>
+  <data name="Purchasing_ImmediateRefundTitle" xml:space="preserve">
+    <value>Amount Received from Supplier (Optional)</value>
+  </data>
+  <data name="Purchasing_ImmediateRefundHint" xml:space="preserve">
+    <value>Enter the full or partial amount received from the supplier to record the refund together with approving this return in one step. Leave at 0 to approve first and record a refund later via the Record Refund button.</value>
+  </data>
+  <data name="Purchasing_RefundAmountReceived" xml:space="preserve">
+    <value>Amount Received</value>
+  </data>
+  <data name="Purchasing_MaxImmediateRefundHint" xml:space="preserve">
+    <value>Maximum available to refund</value>
+  </data>
+  <data name="Purchasing_NoRefundAvailableDueToUnpaidInvoice" xml:space="preserve">
+    <value>This return will be deducted from the unpaid invoice balance, so no supplier credit is available for a cash refund right now.</value>
+  </data>
+  <data name="Purchasing_RemainingCreditAfterRefund" xml:space="preserve">
+    <value>Remaining supplier credit after this refund</value>
+  </data>
+  <data name="Purchasing_SaveAndApproveReturn" xml:space="preserve">
+    <value>Save &amp; Approve Return</value>
+  </data>
+  <data name="Purchasing_SaveAsDraft" xml:space="preserve">
+    <value>Save as Draft</value>
+  </data>
+  <data name="Purchasing_ApproveWithRefundTitle" xml:space="preserve">
+    <value>Approve Return &amp; Receive Refund (Optional)</value>
+  </data>
+  <data name="Purchasing_ReturnApprovedWithRefund" xml:space="preserve">
+    <value>Purchase return approved and supplier refund recorded successfully.</value>
+  </data>
+  <data name="Purchasing_Error_RefundRequiresApproval" xml:space="preserve">
+    <value>To record an amount received from the supplier, please click Save &amp; Approve Return instead of Save as Draft.</value>
+  </data>
   <data name="Common_Select" xml:space="preserve">
     <value>Select…</value>
   </data>

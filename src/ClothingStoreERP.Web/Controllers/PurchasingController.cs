@@ -698,12 +698,17 @@ public sealed class PurchasingController : Controller
             return NotFound();
         }
 
+        var creditResult = await _purchasing.GetSupplierCreditBalanceAsync(invoiceResult.Value.SupplierId, cancellationToken);
         var returnableResult = await _purchasing.GetReturnableInvoiceLinesAsync(invoiceId, cancellationToken);
         var model = new PurchaseReturnFormViewModel
         {
             PurchaseInvoiceId = invoiceId,
             InvoiceNumber = invoiceResult.Value.InvoiceNumber,
+            SupplierId = invoiceResult.Value.SupplierId,
             SupplierName = invoiceResult.Value.SupplierName,
+            InvoiceDiscountAmount = invoiceResult.Value.DiscountAmount,
+            InvoiceRemainingBalance = invoiceResult.Value.RemainingBalance,
+            SupplierCreditBalance = creditResult.Outcome == PurchasingOutcome.Succeeded ? creditResult.Value : 0m,
             WarehouseId = invoiceResult.Value.WarehouseId,
             Warehouses = await LoadActiveWarehousesAsync(cancellationToken),
             DefaultWarehouseMissing = IsDefaultWarehouseMissing(returnableResult.Errors)
@@ -723,6 +728,8 @@ public sealed class PurchasingController : Controller
                 RemainingReturnableQuantity = l.RemainingReturnableQuantity,
                 AvailableStockQuantity = l.AvailableStockQuantity,
                 UnitPurchasePrice = l.UnitPurchasePrice,
+                ReceivedDiscountShare = l.ReceivedDiscountShare,
+                PreviouslyReversedDiscount = l.PreviouslyReversedDiscount,
                 ReturnQuantity = 0m
             }).ToList();
         }
@@ -745,21 +752,63 @@ public sealed class PurchasingController : Controller
             .Select(l => new PurchaseReturnLineInput(l.PurchaseInvoiceLineId, l.ReturnQuantity, l.Notes))
             .ToList();
 
+        var isApprove = string.Equals(model.SubmitAction, "approve", StringComparison.OrdinalIgnoreCase);
+        if (model.RefundPaymentMethod == PaymentMethod.Cash)
+        {
+            model.RefundReferenceNumber = null;
+        }
+
+        if (!isApprove && model.RefundAmount > 0m)
+        {
+            ModelState.AddModelError(nameof(model.RefundAmount), _localizer["Purchasing_Error_RefundRequiresApproval"].Value);
+        }
+
         if (!ModelState.IsValid)
         {
             await RepopulateReturnFormMetadataAsync(model, cancellationToken);
             return View(model);
         }
 
-        var result = await _purchasing.CreatePurchaseReturnDraftAsync(
-            new CreatePurchaseReturnInput(model.PurchaseInvoiceId, model.ReturnDate, model.Reason, selectedLines, model.Notes, model.WarehouseId),
-            GetCurrentUserId(),
-            cancellationToken);
+        var returnInput = new CreatePurchaseReturnInput(model.PurchaseInvoiceId, model.ReturnDate, model.Reason, selectedLines, model.Notes, model.WarehouseId);
+        PurchasingResult<Guid> result;
+        if (isApprove)
+        {
+            var immediateRefund = model.RefundAmount > 0m
+                ? new ImmediateSupplierRefundInput(
+                    model.RefundAmount,
+                    model.RefundPaymentMethod,
+                    model.RefundReferenceNumber,
+                    model.RefundNotes,
+                    model.ReturnDate)
+                : null;
+
+            result = await _purchasing.CreateAndApprovePurchaseReturnAsync(
+                returnInput,
+                immediateRefund,
+                GetCurrentUserId(),
+                cancellationToken);
+        }
+        else
+        {
+            result = await _purchasing.CreatePurchaseReturnDraftAsync(
+                returnInput,
+                GetCurrentUserId(),
+                cancellationToken);
+        }
 
         if (result.Outcome == PurchasingOutcome.Succeeded)
         {
-            TempData["Success"] = _localizer["Purchasing_ReturnCreated"].Value;
+            TempData["Success"] = isApprove && model.RefundAmount > 0m
+                ? _localizer["Purchasing_ReturnApprovedWithRefund"].Value
+                : isApprove
+                    ? _localizer["Purchasing_ReturnApproved"].Value
+                    : _localizer["Purchasing_ReturnCreated"].Value;
             return RedirectToAction(nameof(ReturnDetails), new { id = result.Value });
+        }
+
+        if (IsDefaultWarehouseMissing(result.Errors))
+        {
+            model.DefaultWarehouseMissing = true;
         }
 
         AddPurchasingErrors(result.Errors);
@@ -786,6 +835,8 @@ public sealed class PurchasingController : Controller
 
         var returnableResult = await _purchasing.GetReturnableInvoiceLinesAsync(doc.PurchaseInvoiceId, cancellationToken);
         var existingByLine = doc.Lines.ToDictionary(l => l.PurchaseInvoiceLineId);
+        var creditResult = await _purchasing.GetSupplierCreditBalanceAsync(doc.SupplierId, cancellationToken);
+        var invResult = await _purchasing.GetInvoiceAsync(doc.PurchaseInvoiceId, cancellationToken);
 
         var model = new PurchaseReturnFormViewModel
         {
@@ -793,7 +844,11 @@ public sealed class PurchasingController : Controller
             ReturnNumber = doc.ReturnNumber,
             PurchaseInvoiceId = doc.PurchaseInvoiceId,
             InvoiceNumber = doc.InvoiceNumber,
+            SupplierId = doc.SupplierId,
             SupplierName = doc.SupplierName,
+            InvoiceDiscountAmount = invResult.Outcome == PurchasingOutcome.Succeeded && invResult.Value is not null ? invResult.Value.DiscountAmount : 0m,
+            InvoiceRemainingBalance = invResult.Outcome == PurchasingOutcome.Succeeded && invResult.Value is not null ? invResult.Value.RemainingBalance : 0m,
+            SupplierCreditBalance = creditResult.Outcome == PurchasingOutcome.Succeeded ? creditResult.Value : 0m,
             WarehouseId = doc.WarehouseId,
             Warehouses = await LoadActiveWarehousesAsync(cancellationToken),
             ReturnDate = doc.ReturnDate,
@@ -804,7 +859,6 @@ public sealed class PurchasingController : Controller
 
         if (returnableResult.Outcome == PurchasingOutcome.Succeeded && returnableResult.Value is not null)
         {
-            var invResult = await _purchasing.GetInvoiceAsync(doc.PurchaseInvoiceId, cancellationToken);
             var unitByLineId = invResult.Outcome == PurchasingOutcome.Succeeded && invResult.Value is not null
                 ? invResult.Value.Lines.ToDictionary(il => il.Id, il => il.UnitNameSnapshot)
                 : new Dictionary<Guid, string?>();
@@ -823,6 +877,8 @@ public sealed class PurchasingController : Controller
                     RemainingReturnableQuantity = l.RemainingReturnableQuantity,
                     AvailableStockQuantity = l.AvailableStockQuantity,
                     UnitPurchasePrice = l.UnitPurchasePrice,
+                    ReceivedDiscountShare = l.ReceivedDiscountShare,
+                    PreviouslyReversedDiscount = l.PreviouslyReversedDiscount,
                     ReturnQuantity = existing?.ReturnQuantity ?? 0m,
                     Notes = existing?.Notes
                 };
@@ -847,21 +903,63 @@ public sealed class PurchasingController : Controller
             .Select(l => new PurchaseReturnLineInput(l.PurchaseInvoiceLineId, l.ReturnQuantity, l.Notes))
             .ToList();
 
+        var isApprove = string.Equals(model.SubmitAction, "approve", StringComparison.OrdinalIgnoreCase);
+        if (model.RefundPaymentMethod == PaymentMethod.Cash)
+        {
+            model.RefundReferenceNumber = null;
+        }
+
+        if (!isApprove && model.RefundAmount > 0m)
+        {
+            ModelState.AddModelError(nameof(model.RefundAmount), _localizer["Purchasing_Error_RefundRequiresApproval"].Value);
+        }
+
         if (!ModelState.IsValid)
         {
             await RepopulateReturnFormMetadataAsync(model, cancellationToken);
             return View(model);
         }
 
-        var result = await _purchasing.UpdatePurchaseReturnDraftAsync(
-            new UpdatePurchaseReturnInput(model.Id.Value, model.ReturnDate, model.Reason, selectedLines, model.Notes, model.WarehouseId),
-            GetCurrentUserId(),
-            cancellationToken);
+        var updateInput = new UpdatePurchaseReturnInput(model.Id.Value, model.ReturnDate, model.Reason, selectedLines, model.Notes, model.WarehouseId);
+        PurchasingResult result;
+        if (isApprove)
+        {
+            var immediateRefund = model.RefundAmount > 0m
+                ? new ImmediateSupplierRefundInput(
+                    model.RefundAmount,
+                    model.RefundPaymentMethod,
+                    model.RefundReferenceNumber,
+                    model.RefundNotes,
+                    model.ReturnDate)
+                : null;
+
+            result = await _purchasing.UpdateAndApprovePurchaseReturnAsync(
+                updateInput,
+                immediateRefund,
+                GetCurrentUserId(),
+                cancellationToken);
+        }
+        else
+        {
+            result = await _purchasing.UpdatePurchaseReturnDraftAsync(
+                updateInput,
+                GetCurrentUserId(),
+                cancellationToken);
+        }
 
         if (result.Outcome == PurchasingOutcome.Succeeded)
         {
-            TempData["Success"] = _localizer["Purchasing_ReturnUpdated"].Value;
+            TempData["Success"] = isApprove && model.RefundAmount > 0m
+                ? _localizer["Purchasing_ReturnApprovedWithRefund"].Value
+                : isApprove
+                    ? _localizer["Purchasing_ReturnApproved"].Value
+                    : _localizer["Purchasing_ReturnUpdated"].Value;
             return RedirectToAction(nameof(ReturnDetails), new { id = model.Id.Value });
+        }
+
+        if (IsDefaultWarehouseMissing(result.Errors))
+        {
+            model.DefaultWarehouseMissing = true;
         }
 
         AddPurchasingErrors(result.Errors);
@@ -881,22 +979,59 @@ public sealed class PurchasingController : Controller
 
         var creditResult = await _purchasing.GetSupplierCreditBalanceAsync(result.Value.SupplierId, cancellationToken);
         var creditBalance = creditResult.Outcome == PurchasingOutcome.Succeeded ? creditResult.Value : 0m;
+        decimal invoiceRemainingBalance = 0m;
+        if (result.Value.Status == ClothingStoreERP.Domain.Purchasing.PurchaseReturnStatus.Draft)
+        {
+            var invResult = await _purchasing.GetInvoiceAsync(result.Value.PurchaseInvoiceId, cancellationToken);
+            if (invResult.Outcome == PurchasingOutcome.Succeeded && invResult.Value is not null)
+            {
+                invoiceRemainingBalance = invResult.Value.RemainingBalance;
+            }
+        }
 
         return View(new PurchaseReturnDetailsViewModel
         {
             Return = result.Value,
-            SupplierCreditBalance = creditBalance
+            SupplierCreditBalance = creditBalance,
+            InvoiceRemainingBalance = invoiceRemainingBalance
         });
     }
 
     [HttpPost]
     [HasScreenPermission(ScreenPermissions.PurchasingReturns)]
-    public async Task<IActionResult> ApproveReturn(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> ApproveReturn(
+        Guid id,
+        decimal refundAmount = 0m,
+        PaymentMethod refundPaymentMethod = PaymentMethod.Cash,
+        string? refundReferenceNumber = null,
+        string? refundNotes = null,
+        CancellationToken cancellationToken = default)
     {
-        var result = await _purchasing.ApprovePurchaseReturnAsync(id, GetCurrentUserId(), cancellationToken);
+        PurchasingResult result;
+        if (refundAmount > 0m)
+        {
+            var immediateRefund = new ImmediateSupplierRefundInput(
+                refundAmount,
+                refundPaymentMethod,
+                refundPaymentMethod == PaymentMethod.Cash ? null : refundReferenceNumber,
+                refundNotes);
+
+            result = await _purchasing.ApprovePurchaseReturnWithRefundAsync(
+                id,
+                immediateRefund,
+                GetCurrentUserId(),
+                cancellationToken);
+        }
+        else
+        {
+            result = await _purchasing.ApprovePurchaseReturnAsync(id, GetCurrentUserId(), cancellationToken);
+        }
+
         if (result.Outcome == PurchasingOutcome.Succeeded)
         {
-            TempData["Success"] = _localizer["Purchasing_ReturnApproved"].Value;
+            TempData["Success"] = refundAmount > 0m
+                ? _localizer["Purchasing_ReturnApprovedWithRefund"].Value
+                : _localizer["Purchasing_ReturnApproved"].Value;
         }
         else if (IsDefaultWarehouseMissing(result.Errors))
         {
@@ -1294,14 +1429,14 @@ public sealed class PurchasingController : Controller
         {
             var pageResult = await _purchasing.SearchReturnsAsync(
                 new PurchaseReturnSearchCriteria(
-                    model.SupplierId,
-                    null,
-                    PurchaseReturnStatus.Approved,
-                    null,
-                    null,
-                    null,
-                    page,
-                    PurchasingDefaults.MaxPageSize),
+                    PurchaseInvoiceId: null,
+                    SupplierId: model.SupplierId,
+                    Status: PurchaseReturnStatus.Approved,
+                    ReturnNumber: null,
+                    FromDate: null,
+                    ToDate: null,
+                    PageNumber: page,
+                    PageSize: PurchasingDefaults.MaxPageSize),
                 cancellationToken);
             if (pageResult.Outcome != PurchasingOutcome.Succeeded || pageResult.Value is null)
             {
@@ -1334,12 +1469,20 @@ public sealed class PurchasingController : Controller
         if (inv.Outcome == PurchasingOutcome.Succeeded && inv.Value is not null)
         {
             model.InvoiceNumber = inv.Value.InvoiceNumber;
+            model.SupplierId = inv.Value.SupplierId;
             model.SupplierName = inv.Value.SupplierName;
+            model.InvoiceDiscountAmount = inv.Value.DiscountAmount;
+            model.InvoiceRemainingBalance = inv.Value.RemainingBalance;
+            var creditResult = await _purchasing.GetSupplierCreditBalanceAsync(inv.Value.SupplierId, cancellationToken);
+            model.SupplierCreditBalance = creditResult.Outcome == PurchasingOutcome.Succeeded ? creditResult.Value : 0m;
         }
 
         var returnable = await _purchasing.GetReturnableInvoiceLinesAsync(model.PurchaseInvoiceId, cancellationToken);
         if (returnable.Outcome == PurchasingOutcome.Succeeded && returnable.Value is not null)
         {
+            var unitByLineId = inv.Outcome == PurchasingOutcome.Succeeded && inv.Value is not null
+                ? inv.Value.Lines.ToDictionary(il => il.Id, il => il.UnitNameSnapshot)
+                : new Dictionary<Guid, string?>();
             var meta = returnable.Value.ToDictionary(r => r.PurchaseInvoiceLineId);
             foreach (var line in model.Lines)
             {
@@ -1347,11 +1490,14 @@ public sealed class PurchasingController : Controller
                 {
                     line.Sku = r.Sku;
                     line.ProductName = r.ProductName;
+                    line.UnitNameSnapshot = unitByLineId.GetValueOrDefault(line.PurchaseInvoiceLineId);
                     line.AcceptedQuantity = r.AcceptedQuantity;
                     line.AlreadyReturnedQuantity = r.AlreadyReturnedQuantity;
                     line.RemainingReturnableQuantity = r.RemainingReturnableQuantity;
                     line.AvailableStockQuantity = r.AvailableStockQuantity;
                     line.UnitPurchasePrice = r.UnitPurchasePrice;
+                    line.ReceivedDiscountShare = r.ReceivedDiscountShare;
+                    line.PreviouslyReversedDiscount = r.PreviouslyReversedDiscount;
                 }
             }
         }
