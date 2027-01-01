@@ -77,6 +77,14 @@
                 </select>
             </div>
             <div class="col-md-2">
+                <label asp-for="Status" class="form-label">@Localizer["Purchasing_Status"]</label>
+                <select asp-for="Status" class="form-select">
+                    <option value="">@Localizer["Common_All"]</option>
+                    <option value="@SupplierRefundStatus.Active">@Localizer["Purchasing_RefundStatus_Active"]</option>
+                    <option value="@SupplierRefundStatus.Voided">@Localizer["Purchasing_RefundStatus_Voided"]</option>
+                </select>
+            </div>
+            <div class="col-md-2">
                 <label asp-for="FromDate" class="form-label">@Localizer["Purchasing_FromDate"]</label>
                 <input asp-for="FromDate" type="date" class="form-control" dir="ltr" />
             </div>
@@ -84,7 +92,7 @@
                 <label asp-for="ToDate" class="form-label">@Localizer["Purchasing_ToDate"]</label>
                 <input asp-for="ToDate" type="date" class="form-control" dir="ltr" />
             </div>
-            <div class="col-md-3 d-flex gap-2">
+            <div class="col-md-12 d-flex gap-2">
                 <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
                 <a class="btn btn-outline-secondary"
                    asp-controller="Purchasing"
@@ -100,28 +108,24 @@
         <p class="small text-muted mb-0">@Localizer["Purchasing_SupplierRefundsHint"]</p>
         <span class="badge bg-light text-dark border" dir="ltr">@Model.Results.TotalCount</span>
     </div>
-    <div class="bg-warning-subtle text-warning-emphasis border-bottom px-3 py-2 small" role="note">
-        @Localizer["Purchasing_RefundVoidNotSupportedNote"]
-    </div>
     <div class="table-responsive">
-        <table class="table erp-table align-middle mb-0">
+        <table class="table erp-table table-hover align-middle mb-0">
             <thead>
                 <tr>
                     <th scope="col" class="erp-col-code">@Localizer["Purchasing_RefundNumber"]</th>
                     <th scope="col">@Localizer["Purchasing_Supplier"]</th>
                     <th scope="col" class="erp-col-date">@Localizer["Purchasing_RefundDate"]</th>
                     <th scope="col">@Localizer["Purchasing_PaymentMethod"]</th>
-                    <th scope="col" class="erp-col-code">@Localizer["Purchasing_ReferenceNumber"]</th>
-                    <th scope="col">@Localizer["Purchasing_Return"]</th>
                     <th scope="col" class="erp-col-num">@Localizer["Purchasing_Amount"]</th>
-                    <th scope="col">@Localizer["Purchasing_Notes"]</th>
+                    <th scope="col" class="erp-col-status">@Localizer["Purchasing_Status"]</th>
+                    <th scope="col" class="erp-col-actions">@Localizer["Common_Actions"]</th>
                 </tr>
             </thead>
             <tbody>
                 @if (Model.Results.Items.Count == 0)
                 {
                     <tr>
-                        <td colspan="8" class="text-center py-4 px-3">
+                        <td colspan="7" class="text-center py-4 px-3">
                             <div class="fw-medium text-muted mb-1">@Localizer["Purchasing_NoRefunds"]</div>
                             <div class="small text-muted">@Localizer["Purchasing_NoRefundsHint"]</div>
                         </td>
@@ -131,26 +135,67 @@
                 {
                     foreach (var refund in Model.Results.Items)
                     {
-                        <tr>
-                            <td class="erp-col-code fw-semibold" dir="ltr">@refund.RefundNumber</td>
+                        var isVoided = refund.Status == SupplierRefundStatus.Voided;
+                        var localizedNotes = SupplierCreditNoteLocalizer.Localize(Localizer, refund.Notes, isArabic);
+                        <tr class="@(isVoided ? "table-light text-muted" : "")">
+                            <td>
+                                <div class="erp-col-code fw-semibold" dir="ltr">@refund.RefundNumber</div>
+                                @if (refund.PurchaseReturnId.HasValue)
+                                {
+                                    <div class="small">
+                                        <a asp-controller="Purchasing" asp-action="ReturnDetails" asp-route-id="@refund.PurchaseReturnId.Value">@Localizer["Purchasing_Return"]</a>
+                                    </div>
+                                }
+                                @if (localizedNotes != "-")
+                                {
+                                    <div class="small text-muted text-break">@localizedNotes</div>
+                                }
+                            </td>
                             <td>
                                 <a asp-controller="Purchasing" asp-action="SupplierDetails" asp-route-id="@refund.SupplierId">@refund.SupplierName</a>
                             </td>
                             <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(refund.RefundDate)</td>
-                            <td>@Localizer[$"Purchasing_PaymentMethod_{refund.PaymentMethod}"]</td>
-                            <td class="erp-col-code" dir="ltr">@(refund.ReferenceNumber ?? "-")</td>
                             <td>
-                                @if (refund.PurchaseReturnId.HasValue)
+                                <div>@Localizer[$"Purchasing_PaymentMethod_{refund.PaymentMethod}"]</div>
+                                @if (!string.IsNullOrWhiteSpace(refund.ReferenceNumber))
                                 {
-                                    <a asp-controller="Purchasing" asp-action="ReturnDetails" asp-route-id="@refund.PurchaseReturnId.Value">@Localizer["Purchasing_Return"]</a>
+                                    <div class="small text-muted" dir="ltr">@refund.ReferenceNumber</div>
+                                }
+                            </td>
+                            <td class="erp-col-num @(isVoided ? "text-decoration-line-through" : "fw-semibold")" dir="ltr">@refund.Amount.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
+                            <td class="erp-col-status">
+                                @if (!isVoided)
+                                {
+                                    <span class="badge bg-success-subtle text-success">@Localizer["Purchasing_RefundStatus_Active"]</span>
                                 }
                                 else
                                 {
-                                    <span>-</span>
+                                    <span class="badge bg-danger-subtle text-danger">@Localizer["Purchasing_RefundStatus_Voided"]</span>
+                                    @if (!string.IsNullOrWhiteSpace(refund.VoidReason))
+                                    {
+                                        <div class="small text-muted text-break mt-1">@refund.VoidReason</div>
+                                    }
                                 }
                             </td>
-                            <td class="erp-col-num fw-semibold" dir="ltr">@refund.Amount.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
-                            <td>@SupplierCreditNoteLocalizer.Localize(Localizer, refund.Notes, isArabic)</td>
+                            <td class="erp-col-actions">
+                                @if (!isVoided)
+                                {
+                                    <button type="button"
+                                            class="btn btn-sm btn-outline-danger text-nowrap"
+                                            data-bs-toggle="modal"
+                                            data-bs-target="#voidSupplierRefundModal"
+                                            data-refund-id="@refund.Id"
+                                            data-refund-number="@refund.RefundNumber"
+                                            data-return-supplier-id="@Model.SupplierId"
+                                            data-return-to="">
+                                        @Localizer["Purchasing_VoidRefund"]
+                                    </button>
+                                }
+                                else
+                                {
+                                    <span class="small text-muted">—</span>
+                                }
+                            </td>
                         </tr>
                     }
                 }
@@ -169,9 +214,16 @@
             {
                 ["SupplierId"] = Model.SupplierId?.ToString(),
                 ["PaymentMethod"] = Model.PaymentMethod?.ToString(),
+                ["Status"] = Model.Status?.ToString(),
                 ["FromDate"] = PaginationViewModel.FormatDate(Model.FromDate),
                 ["ToDate"] = PaginationViewModel.FormatDate(Model.ToDate)
             },
             Localizer["Purchasing_SupplierRefundsTitle"].Value)' />
     }
 </div>
+
+<partial name="_VoidSupplierRefundModal" />
+
+@section Scripts {
+    <script src="~/js/purchasing.js" asp-append-version="true"></script>
+}

@@ -36,7 +36,7 @@
                         <option value="">@Localizer["Purchasing_SelectSupplier"]</option>
                         @foreach (var supplier in Model.Suppliers)
                         {
-                            <option value="@supplier.Id">@supplier.Name</option>
+                            <option value="@supplier.Id">@supplier.Name@(supplier.IsActive ? "" : $" ({Localizer["Common_Inactive"].Value})")</option>
                         }
                     </select>
                 </div>
@@ -228,12 +228,39 @@
                     isDefault = u.IsDefaultPurchaseUnit,
                     isBase = u.IsBaseUnit
                 }))));
+        window.__variantDefaultCostMap = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+            Model.Variants
+                .Where(v => v.DefaultPurchasePrice.HasValue)
+                .ToDictionary(
+                    v => v.VariantId.ToString().ToLowerInvariant(),
+                    v => v.DefaultPurchasePrice!.Value)));
         (function () {
             var perBaseUnitLabel = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Localizer["Inventory_PerBaseUnit"].Value));
 
             function getUnits(variantId) {
                 if (!variantId || !window.__variantUnitsMap) return [];
                 return window.__variantUnitsMap[String(variantId).toLowerCase()] || [];
+            }
+
+            function getDefaultBaseCost(variantSel) {
+                if (!variantSel || !variantSel.value) return null;
+                var key = String(variantSel.value).toLowerCase();
+                if (window.__variantDefaultCostMap && Object.prototype.hasOwnProperty.call(window.__variantDefaultCostMap, key)) {
+                    var mapped = parseFloat(window.__variantDefaultCostMap[key]);
+                    if (!isNaN(mapped) && mapped >= 0) return mapped;
+                }
+                var selectedVariantOpt = variantSel.options[variantSel.selectedIndex];
+                var defaultCostStr = selectedVariantOpt ? (selectedVariantOpt.getAttribute('data-default-cost') || '') : '';
+                if (!defaultCostStr) return null;
+                var parsed = parseFloat(defaultCostStr);
+                return (!isNaN(parsed) && parsed >= 0) ? parsed : null;
+            }
+
+            function getSelectedUnitFactor(unitSel) {
+                if (!unitSel || unitSel.selectedIndex < 0) return 1;
+                var opt = unitSel.options[unitSel.selectedIndex];
+                var factor = opt ? parseFloat(opt.getAttribute('data-factor') || '1') : 1;
+                return (!isNaN(factor) && factor > 0) ? factor : 1;
             }
 
             function updateBasePreview(row) {
@@ -283,6 +310,7 @@
                     emptyOpt.setAttribute('data-factor', '1');
                     unitSel.appendChild(emptyOpt);
                     unitSel.disabled = true;
+                    unitSel.dataset.currentFactor = '1';
                     updateBasePreview(row);
                     return;
                 }
@@ -300,6 +328,7 @@
                     unitSel.appendChild(opt);
                 });
                 unitSel.setAttribute('data-selected-unit', '');
+                unitSel.dataset.currentFactor = String(getSelectedUnitFactor(unitSel));
                 updateBasePreview(row);
             }
 
@@ -309,20 +338,27 @@
 
             initAll();
             document.addEventListener('DOMContentLoaded', initAll);
-            function applyDefaultPurchasePrice(row) {
+            function applyDefaultPurchasePrice(row, scaleCustomFromPreviousFactor) {
                 var variantSel = row.querySelector('select[name$=".ProductVariantId"]');
                 var unitSel = row.querySelector('.js-unit-select');
                 var priceInput = row.querySelector('.js-unit-price');
                 if (!variantSel || !priceInput) return;
-                var selectedVariantOpt = variantSel.options[variantSel.selectedIndex];
-                var defaultCostStr = selectedVariantOpt ? (selectedVariantOpt.getAttribute('data-default-cost') || '') : '';
-                if (!defaultCostStr) return;
-                var baseCost = parseFloat(defaultCostStr);
-                if (isNaN(baseCost) || baseCost < 0) return;
-                var selectedUnitOpt = unitSel ? unitSel.options[unitSel.selectedIndex] : null;
-                var factor = selectedUnitOpt ? (parseFloat(selectedUnitOpt.getAttribute('data-factor') || '1') || 1) : 1;
-                priceInput.value = (baseCost * factor).toFixed(2);
-                priceInput.dispatchEvent(new Event('input', { bubbles: true }));
+                var newFactor = getSelectedUnitFactor(unitSel);
+                var prevFactor = unitSel ? (parseFloat(unitSel.dataset.currentFactor || '1') || 1) : 1;
+                var baseCost = getDefaultBaseCost(variantSel);
+                if (baseCost !== null) {
+                    priceInput.value = (baseCost * newFactor).toFixed(2);
+                    priceInput.dispatchEvent(new Event('input', { bubbles: true }));
+                } else if (scaleCustomFromPreviousFactor && prevFactor > 0 && newFactor !== prevFactor) {
+                    var currentPrice = parseFloat(priceInput.value || '');
+                    if (!isNaN(currentPrice) && currentPrice > 0) {
+                        priceInput.value = ((currentPrice / prevFactor) * newFactor).toFixed(2);
+                        priceInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                }
+                if (unitSel) {
+                    unitSel.dataset.currentFactor = String(newFactor);
+                }
             }
 
             document.addEventListener('change', function (e) {
@@ -331,8 +367,9 @@
                 if (!row) return;
                 if (e.target.matches('select[name$=".ProductVariantId"]')) {
                     fillUnits(row);
-                    applyDefaultPurchasePrice(row);
+                    applyDefaultPurchasePrice(row, false);
                 } else if (e.target.matches('.js-unit-select')) {
+                    applyDefaultPurchasePrice(row, true);
                     updateBasePreview(row);
                 }
             });

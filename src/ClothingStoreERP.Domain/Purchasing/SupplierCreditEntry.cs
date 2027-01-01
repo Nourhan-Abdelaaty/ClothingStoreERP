@@ -143,6 +143,32 @@ public sealed class SupplierCreditEntry
             performedByUserId);
     }
 
+    public static SupplierCreditEntry CreateRefundVoidReversal(
+        Guid supplierId,
+        decimal amount,
+        Guid supplierRefundId,
+        DateTimeOffset occurredAtUtc,
+        string performedByUserId,
+        string? notes = null)
+    {
+        if (supplierRefundId == Guid.Empty)
+        {
+            throw new ArgumentException("Supplier Refund ID cannot be empty.", nameof(supplierRefundId));
+        }
+
+        return CreateInternal(
+            supplierId,
+            SupplierCreditEntryType.RefundVoidReversal,
+            SupplierCreditDirection.Credit,
+            amount,
+            purchaseReturnId: null,
+            purchaseInvoiceId: null,
+            supplierRefundId,
+            notes,
+            occurredAtUtc,
+            performedByUserId);
+    }
+
     public static SupplierCreditEntry CreateOpeningBalance(
         Guid supplierId,
         SupplierCreditDirection direction,

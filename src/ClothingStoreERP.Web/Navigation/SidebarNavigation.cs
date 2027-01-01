@@ -111,6 +111,9 @@ public static class SidebarNavigation
         "CreateSupplier",
         "EditSupplier",
         "SupplierDetails",
+        "SupplierStatement",
+        "SupplierCreditLedger",
+        "SupplierRefunds",
         "SettleSupplierCredit",
         "RecordSupplierRefund"
     ];
@@ -126,7 +129,8 @@ public static class SidebarNavigation
     private static readonly string[] PurchasingPaymentActions =
     [
         "Payments",
-        "CreatePayment"
+        "CreatePayment",
+        "PaymentReceipt"
     ];
 
     private static readonly string[] PurchasingReturnActions =

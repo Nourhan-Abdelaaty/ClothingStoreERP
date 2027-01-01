@@ -1,0 +1,119 @@
+@model SupplierPaymentReceiptViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    var payment = Model.Payment!;
+    var isVoided = payment.Status == SupplierPaymentStatus.Voided;
+    ViewData["Title"] = $"{Localizer["Purchasing_PaymentReceiptTitle"]} — {payment.PaymentNumber}";
+}
+
+<link rel="stylesheet" href="~/css/purchasing-print.css" media="print" asp-append-version="true" />
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb" class="no-print">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Purchasing" asp-action="Payments">@Localizer["Purchasing_PaymentsTitle"]</a></li>
+            <li class="erp-breadcrumb-item active" aria-current="location" dir="ltr">@payment.PaymentNumber</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">
+                @Localizer["Purchasing_PaymentReceiptTitle"]
+                <span class="badge @(isVoided ? "bg-danger-subtle text-danger" : "bg-success-subtle text-success") fs-6 align-middle ms-2">
+                    @Localizer[$"Purchasing_PaymentStatus_{payment.Status}"]
+                </span>
+            </h1>
+            <p class="erp-page-subtitle mb-0" dir="ltr">@payment.PaymentNumber</p>
+        </div>
+        <div class="erp-page-actions d-flex flex-wrap gap-2 no-print">
+            <button type="button" class="btn btn-outline-dark" onclick="window.print()">@Localizer["Purchasing_PrintOrSavePdf"]</button>
+            <a class="btn btn-outline-success" asp-controller="Purchasing" asp-action="ExportPaymentExcel" asp-route-id="@payment.Id">@Localizer["Purchasing_ExportExcel"]</a>
+            <a class="btn btn-outline-primary" asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@payment.PurchaseInvoiceId">@Localizer["Purchasing_InvoiceDetails"]</a>
+            <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="Payments">@Localizer["Common_Back"]</a>
+        </div>
+    </div>
+</header>
+
+<div class="card erp-card purchasing-receipt-card">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <div>
+            <h2 class="h5 mb-0 fw-bold">@Localizer["Purchasing_PaymentReceiptTitle"]</h2>
+            <div class="small text-muted">@Localizer["Purchasing_PaymentReceiptSubtitle"]</div>
+        </div>
+        <div class="text-end">
+            <div class="small text-muted">@Localizer["Purchasing_PaymentNumber"]</div>
+            <div class="fw-bold" dir="ltr">@payment.PaymentNumber</div>
+        </div>
+    </div>
+    <div class="card-body p-4">
+        @if (isVoided)
+        {
+            <div class="alert alert-danger print-keep mb-4">
+                <strong>@Localizer["Purchasing_PaymentStatus_Voided"]</strong>
+                @if (!string.IsNullOrWhiteSpace(payment.VoidReason))
+                {
+                    <div class="small mt-1">@Localizer["Purchasing_VoidReason"]: @payment.VoidReason</div>
+                }
+            </div>
+        }
+
+        <div class="border rounded-3 bg-light-subtle p-3 mb-4 text-center">
+            <div class="small text-muted mb-1">@Localizer["Purchasing_PaymentAmount"]</div>
+            <div class="display-6 fw-bold @(isVoided ? "text-decoration-line-through text-muted" : "text-primary")" dir="ltr">
+                @payment.Amount.ToString("F2") <span class="fs-5">@Localizer["Common_CurrencyEGP"]</span>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-6">
+                <div class="small text-muted">@Localizer["Purchasing_Supplier"]</div>
+                <div class="fw-semibold">
+                    <a asp-controller="Purchasing" asp-action="SupplierDetails" asp-route-id="@payment.SupplierId" class="text-decoration-none">@payment.SupplierName</a>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="small text-muted">@Localizer["Purchasing_SystemInvoiceNumber"]</div>
+                <div class="fw-semibold" dir="ltr">
+                    <a asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@payment.PurchaseInvoiceId" class="text-decoration-none">@payment.InvoiceNumber</a>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="small text-muted">@Localizer["Purchasing_PaymentDate"]</div>
+                <div class="fw-medium" dir="ltr">@DateDisplayFormat.FormatDate(payment.PaymentDate)</div>
+            </div>
+            <div class="col-6">
+                <div class="small text-muted">@Localizer["Purchasing_PaymentMethod"]</div>
+                <div class="fw-medium">@Localizer[$"Purchasing_PaymentMethod_{payment.PaymentMethod}"]</div>
+            </div>
+            <div class="col-6">
+                <div class="small text-muted">@Localizer["Purchasing_ReferenceNumber"]</div>
+                <div class="fw-medium" dir="ltr">@(payment.ReferenceNumber ?? "—")</div>
+            </div>
+            <div class="col-6">
+                <div class="small text-muted">@Localizer["Purchasing_RecordedAt"]</div>
+                <div class="fw-medium" dir="ltr">@DateDisplayFormat.FormatDateTime(payment.CreatedAtUtc)</div>
+            </div>
+            <div class="col-12">
+                <div class="small text-muted">@Localizer["Purchasing_Notes"]</div>
+                <div>@(string.IsNullOrWhiteSpace(payment.Notes) ? "—" : payment.Notes)</div>
+            </div>
+        </div>
+
+        <div class="print-only mt-5 pt-4 border-top">
+            <div class="row text-center">
+                <div class="col-6">
+                    <div class="small text-muted mb-4">@Localizer["Purchasing_SignaturePreparedBy"]</div>
+                    <div class="border-bottom mx-4"></div>
+                </div>
+                <div class="col-6">
+                    <div class="small text-muted mb-4">@Localizer["Purchasing_SignatureReceivedBy"]</div>
+                    <div class="border-bottom mx-4"></div>
+                </div>
+            </div>
+            <div class="text-center small text-muted mt-4">
+                @Localizer["Purchasing_PrintedAt"]: <span dir="ltr">@DateTime.Now.ToString("yyyy-MM-dd HH:mm")</span>
+            </div>
+        </div>
+    </div>
+</div>

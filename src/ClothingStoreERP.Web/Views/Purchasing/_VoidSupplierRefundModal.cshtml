@@ -1,0 +1,36 @@
+@inject IStringLocalizer<SharedResource> Localizer
+
+<div class="modal fade" id="voidSupplierRefundModal" tabindex="-1" aria-labelledby="voidSupplierRefundModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form asp-controller="Purchasing" asp-action="VoidRefund" method="post">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="voidSupplierRefundModalLabel">
+                        @Localizer["Purchasing_VoidRefund"] — <span id="voidRefundNumber" dir="ltr"></span>
+                    </h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="@Localizer["Common_Cancel"]"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-warning erp-alert small mb-3">@Localizer["Purchasing_ConfirmVoidRefund"]</div>
+                    <input type="hidden" name="RefundId" id="voidRefundId" value="" />
+                    <input type="hidden" name="ReturnSupplierId" id="voidRefundSupplierId" value="" />
+                    <input type="hidden" name="ReturnTo" id="voidRefundReturnTo" value="" />
+                    <div class="mb-2">
+                        <label for="voidRefundReasonInput" class="form-label">@Localizer["Purchasing_VoidReason"] <span class="text-danger">*</span></label>
+                        <textarea name="Reason"
+                                  id="voidRefundReasonInput"
+                                  class="form-control"
+                                  rows="3"
+                                  maxlength="@SupplierRefund.VoidReasonMaxLength"
+                                  placeholder="@Localizer["Purchasing_VoidReason"]"
+                                  required></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">@Localizer["Common_Cancel"]</button>
+                    <button type="submit" class="btn btn-danger">@Localizer["Purchasing_VoidRefund"]</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -13,6 +13,7 @@ public sealed class SupplierRefund
     public const int CurrencyMaxLength = 3;
     public const int ReferenceNumberMaxLength = 100;
     public const int NotesMaxLength = 1000;
+    public const int VoidReasonMaxLength = 500;
     public const int UserIdMaxLength = 450;
 
     private SupplierRefund()
@@ -43,6 +44,7 @@ public sealed class SupplierRefund
         Currency = DefaultCurrency;
         RefundDate = refundDate;
         PaymentMethod = paymentMethod;
+        Status = SupplierRefundStatus.Active;
         ReferenceNumber = referenceNumber;
         Notes = notes;
         CreatedAtUtc = createdAtUtc;
@@ -65,6 +67,8 @@ public sealed class SupplierRefund
 
     public PaymentMethod PaymentMethod { get; private set; }
 
+    public SupplierRefundStatus Status { get; private set; } = SupplierRefundStatus.Active;
+
     public string? ReferenceNumber { get; private set; }
 
     public string? Notes { get; private set; }
@@ -72,6 +76,25 @@ public sealed class SupplierRefund
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
     public string CreatedByUserId { get; private set; }
+
+    public DateTimeOffset? VoidedAtUtc { get; private set; }
+
+    public string? VoidedByUserId { get; private set; }
+
+    public string? VoidReason { get; private set; }
+
+    public void Void(string reason, DateTimeOffset voidedAtUtc, string voidedByUserId)
+    {
+        if (Status == SupplierRefundStatus.Voided)
+        {
+            throw new InvalidOperationException("Supplier refund is already voided.");
+        }
+
+        VoidReason = NormalizeRequired(reason, VoidReasonMaxLength, nameof(reason));
+        VoidedByUserId = NormalizeRequired(voidedByUserId, UserIdMaxLength, nameof(voidedByUserId));
+        VoidedAtUtc = voidedAtUtc;
+        Status = SupplierRefundStatus.Voided;
+    }
 
     public static string GenerateRefundNumber(Guid refundId, DateTimeOffset timestampUtc)
     {

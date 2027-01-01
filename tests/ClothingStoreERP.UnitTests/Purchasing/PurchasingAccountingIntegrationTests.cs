@@ -150,7 +150,11 @@ public sealed class PurchasingAccountingIntegrationTests
             ret1Id, PurchaseReturn.GenerateReturnNumber(ret1Id, BaseTimestamp), invoiceId, invoice.SupplierId,
             BaseDate, "Defective 1", BaseTimestamp, AdminUserId,
             [PurchaseReturnLine.Create(ret1Id, invLine.Id, invLine.ProductId, invLine.ProductVariantId, "SKU-R1", 1m, 333.33m)]);
-        ret1.ApplyDiscountProration(invoice.Subtotal, invoice.DiscountAmount, 3m, alreadyReturnedQuantity: 0m, previouslyReversedDiscount: 0m);
+        ret1.ApplyPerLineDiscountProration(
+            new Dictionary<Guid, decimal> { [invLine.Id] = invoice.DiscountAmount },
+            new Dictionary<Guid, decimal> { [invLine.Id] = 3m },
+            new Dictionary<Guid, decimal>(),
+            new Dictionary<Guid, decimal>());
         Assert.Equal(333.33m, ret1.Lines.Single().GrossReturnAmount);
         Assert.Equal(33.33m, ret1.Lines.Single().ProratedDiscountAmount);
         Assert.Equal(300.00m, ret1.Lines.Single().ReturnAmount);
@@ -161,7 +165,11 @@ public sealed class PurchasingAccountingIntegrationTests
             ret2Id, PurchaseReturn.GenerateReturnNumber(ret2Id, BaseTimestamp), invoiceId, invoice.SupplierId,
             BaseDate, "Defective 2", BaseTimestamp, AdminUserId,
             [PurchaseReturnLine.Create(ret2Id, invLine.Id, invLine.ProductId, invLine.ProductVariantId, "SKU-R1", 1m, 333.33m)]);
-        ret2.ApplyDiscountProration(invoice.Subtotal, invoice.DiscountAmount, 3m, alreadyReturnedQuantity: 1m, previouslyReversedDiscount: 33.33m);
+        ret2.ApplyPerLineDiscountProration(
+            new Dictionary<Guid, decimal> { [invLine.Id] = invoice.DiscountAmount },
+            new Dictionary<Guid, decimal> { [invLine.Id] = 3m },
+            new Dictionary<Guid, decimal> { [invLine.Id] = 1m },
+            new Dictionary<Guid, decimal> { [invLine.Id] = 33.33m });
         Assert.Equal(33.33m, ret2.Lines.Single().ProratedDiscountAmount);
         Assert.Equal(300.00m, ret2.Lines.Single().ReturnAmount);
 
@@ -171,7 +179,11 @@ public sealed class PurchasingAccountingIntegrationTests
             ret3Id, PurchaseReturn.GenerateReturnNumber(ret3Id, BaseTimestamp), invoiceId, invoice.SupplierId,
             BaseDate, "Defective 3", BaseTimestamp, AdminUserId,
             [PurchaseReturnLine.Create(ret3Id, invLine.Id, invLine.ProductId, invLine.ProductVariantId, "SKU-R1", 1m, 333.33m)]);
-        ret3.ApplyDiscountProration(invoice.Subtotal, invoice.DiscountAmount, 3m, alreadyReturnedQuantity: 2m, previouslyReversedDiscount: 66.66m);
+        ret3.ApplyPerLineDiscountProration(
+            new Dictionary<Guid, decimal> { [invLine.Id] = invoice.DiscountAmount },
+            new Dictionary<Guid, decimal> { [invLine.Id] = 3m },
+            new Dictionary<Guid, decimal> { [invLine.Id] = 2m },
+            new Dictionary<Guid, decimal> { [invLine.Id] = 66.66m });
         Assert.Equal(33.34m, ret3.Lines.Single().ProratedDiscountAmount);
         Assert.Equal(299.99m, ret3.Lines.Single().ReturnAmount);
 
@@ -312,31 +324,20 @@ public sealed class PurchasingAccountingIntegrationTests
             BaseDate, "Invalid basis", BaseTimestamp, AdminUserId,
             [PurchaseReturnLine.Create(retId, invLineId, Guid.NewGuid(), Guid.NewGuid(), "SKU-INV", 1m, 100m)]);
 
-        // Subtotal <= 0 with positive discount must throw (never silently fall back to MWAC).
+        // Previously reversed discount exceeding received discount share must throw.
         Assert.Throws<InvalidOperationException>(() =>
-            retWithInvalidBasis.ApplyDiscountProration(
-                originalInvoiceSubtotal: 0m,
-                originalInvoiceDiscount: 10m,
-                totalInvoiceAcceptedQuantity: 1m,
-                alreadyReturnedQuantity: 0m,
-                previouslyReversedDiscount: 0m));
-
-        // Previously reversed discount exceeding original discount must throw.
-        Assert.Throws<InvalidOperationException>(() =>
-            retWithInvalidBasis.ApplyDiscountProration(
-                originalInvoiceSubtotal: 100m,
-                originalInvoiceDiscount: 10m,
-                totalInvoiceAcceptedQuantity: 1m,
-                alreadyReturnedQuantity: 0m,
-                previouslyReversedDiscount: 15m));
+            retWithInvalidBasis.ApplyPerLineDiscountProration(
+                new Dictionary<Guid, decimal> { [invLineId] = 10m },
+                new Dictionary<Guid, decimal> { [invLineId] = 1m },
+                new Dictionary<Guid, decimal>(),
+                new Dictionary<Guid, decimal> { [invLineId] = 15m }));
 
         // Zero-discount invoice sets ProratedDiscountAmount = 0 and ReturnAmount = GrossReturnAmount.
-        retWithInvalidBasis.ApplyDiscountProration(
-            originalInvoiceSubtotal: 100m,
-            originalInvoiceDiscount: 0m,
-            totalInvoiceAcceptedQuantity: 1m,
-            alreadyReturnedQuantity: 0m,
-            previouslyReversedDiscount: 0m);
+        retWithInvalidBasis.ApplyPerLineDiscountProration(
+            new Dictionary<Guid, decimal> { [invLineId] = 0m },
+            new Dictionary<Guid, decimal> { [invLineId] = 1m },
+            new Dictionary<Guid, decimal>(),
+            new Dictionary<Guid, decimal>());
         Assert.Equal(100m, retWithInvalidBasis.Lines.Single().GrossReturnAmount);
         Assert.Equal(0m, retWithInvalidBasis.Lines.Single().ProratedDiscountAmount);
         Assert.Equal(100m, retWithInvalidBasis.Lines.Single().ReturnAmount);
@@ -399,7 +400,11 @@ public sealed class PurchasingAccountingIntegrationTests
             retId, PurchaseReturn.GenerateReturnNumber(retId, BaseTimestamp), invoice.Id, invoice.SupplierId,
             BaseDate, "Mixed-cost return", BaseTimestamp, AdminUserId,
             [PurchaseReturnLine.Create(retId, origLine.Id, origLine.ProductId, origLine.ProductVariantId, origLine.SkuSnapshot, 2m, origLine.UnitPurchasePrice)]);
-        ret.ApplyDiscountProration(invoice.Subtotal, invoice.DiscountAmount, 10m, alreadyReturnedQuantity: 0m, previouslyReversedDiscount: 0m);
+        ret.ApplyPerLineDiscountProration(
+            new Dictionary<Guid, decimal> { [origLine.Id] = invoice.DiscountAmount },
+            new Dictionary<Guid, decimal> { [origLine.Id] = 10m },
+            new Dictionary<Guid, decimal>(),
+            new Dictionary<Guid, decimal>());
 
         Assert.Equal(200m, ret.GrossTotalReturnAmount);
         Assert.Equal(20m, ret.TotalProratedDiscountAmount);
@@ -656,6 +661,9 @@ public sealed class PurchasingAccountingIntegrationTests
             LastRefundInput = input;
             return Task.FromResult(PurchasingResult<Guid>.Success(Guid.NewGuid()));
         }
+
+        public Task<PurchasingResult> VoidSupplierRefundAsync(VoidSupplierRefundInput input, DateTimeOffset timestampUtc, string performedByUserId, CancellationToken cancellationToken) =>
+            throw new NotImplementedException();
 
         public Task<PurchasingResult<SupplierPayableSummaryResult>> GetSupplierPayableSummaryAsync(Guid supplierId, CancellationToken cancellationToken) => throw new NotImplementedException();
         public Task<PurchasingResult<PagedResult<SupplierResult>>> SearchSuppliersAsync(SupplierSearchCriteria criteria, CancellationToken cancellationToken) => throw new NotImplementedException();

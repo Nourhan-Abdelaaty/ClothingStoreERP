@@ -316,6 +316,58 @@ internal sealed class CatalogStore : ICatalogStore
         }
     }
 
+    public async Task<CatalogResult<IReadOnlyList<ProductVariantUnitResult>>> ListVariantUnitsBatchAsync(IReadOnlyCollection<Guid> productVariantIds, bool includeInactive, CancellationToken cancellationToken)
+    {
+        if (productVariantIds.Count == 0)
+        {
+            return CatalogResult<IReadOnlyList<ProductVariantUnitResult>>.Success([]);
+        }
+
+        try
+        {
+            var query = from vu in _dbContext.ProductVariantUnits.AsNoTracking()
+                        join u in _dbContext.UnitsOfMeasure.AsNoTracking() on vu.UnitOfMeasureId equals u.Id
+                        where productVariantIds.Contains(vu.ProductVariantId)
+                        select new { vu, u };
+
+            if (!includeInactive)
+            {
+                query = query.Where(x => x.vu.IsActive);
+            }
+
+            var items = await query
+                .OrderByDescending(x => x.vu.IsBaseUnit)
+                .ThenBy(x => x.vu.ConversionFactor)
+                .ThenBy(x => x.u.Name)
+                .Select(x => new ProductVariantUnitResult(
+                    x.vu.Id,
+                    x.vu.ProductVariantId,
+                    x.vu.UnitOfMeasureId,
+                    x.u.Name,
+                    x.u.Symbol,
+                    x.u.AllowFractions,
+                    x.vu.ConversionFactor,
+                    x.vu.SellingPrice,
+                    x.vu.Barcode,
+                    x.vu.IsBaseUnit,
+                    x.vu.IsDefaultSalesUnit,
+                    x.vu.IsDefaultPurchaseUnit,
+                    x.vu.IsActive))
+                .ToListAsync(cancellationToken);
+
+            return CatalogResult<IReadOnlyList<ProductVariantUnitResult>>.Success(items);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult<IReadOnlyList<ProductVariantUnitResult>>(CatalogOutcome.Cancelled);
+        }
+        catch (Exception exception) when (exception is DbException or InvalidOperationException)
+        {
+            LogPersistenceFailure("ListVariantUnitsBatch", exception);
+            return CatalogResult<IReadOnlyList<ProductVariantUnitResult>>.Failure("CatalogPersistenceFailure");
+        }
+    }
+
     public async Task<CatalogResult> SaveUnitOfMeasureAsync(UnitOfMeasure unitOfMeasure, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(unitOfMeasure);

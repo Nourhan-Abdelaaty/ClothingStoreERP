@@ -1,0 +1,109 @@
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 12mm;
+    }
+
+    body {
+        background: #fff !important;
+        color: #111 !important;
+        font-size: 11px !important;
+    }
+
+    .app-sidebar,
+    .app-header,
+    .app-footer,
+    .app-skip-link,
+    .no-print,
+    .erp-page-actions,
+    .erp-breadcrumb,
+    .erp-filter-panel,
+    .erp-module-tabs,
+    .pagination,
+    .alert:not(.print-keep),
+    .modal,
+    .modal-backdrop {
+        display: none !important;
+    }
+
+    .print-only {
+        display: block !important;
+    }
+
+    .app-shell,
+    .app-shell-main,
+    .app-main,
+    .app-content-container,
+    .container,
+    .container-fluid {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+    }
+
+    .erp-page-header {
+        margin-bottom: 12px !important;
+        padding-bottom: 8px !important;
+        border-bottom: 1.5px solid #212529 !important;
+    }
+
+    .erp-page-title {
+        font-size: 18px !important;
+    }
+
+    .card {
+        border: 1px solid #ced4da !important;
+        box-shadow: none !important;
+        margin-bottom: 10px !important;
+        break-inside: avoid;
+    }
+
+    .card-print-flow {
+        break-inside: auto !important;
+    }
+
+    .table-responsive {
+        overflow: visible !important;
+    }
+
+    table {
+        width: 100% !important;
+        font-size: 10.5px !important;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+
+    tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    th,
+    td {
+        padding: 4px 6px !important;
+        border-color: #dee2e6 !important;
+    }
+
+    a {
+        color: inherit !important;
+        text-decoration: none !important;
+    }
+
+    .badge {
+        border: 1px solid #adb5bd !important;
+        color: #111 !important;
+        background: transparent !important;
+    }
+}
+
+.print-only {
+    display: none;
+}
+
+.purchasing-receipt-card {
+    max-width: 760px;
+    margin-inline: auto;
+}

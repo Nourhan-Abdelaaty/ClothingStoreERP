@@ -24,10 +24,14 @@ internal sealed class SupplierRefundConfiguration : IEntityTypeConfiguration<Sup
         builder.Property(refund => refund.Currency).IsRequired().HasMaxLength(SupplierRefund.CurrencyMaxLength);
         builder.Property(refund => refund.RefundDate).IsRequired();
         builder.Property(refund => refund.PaymentMethod).HasConversion<int>().IsRequired();
+        builder.Property(refund => refund.Status).HasConversion<int>().HasDefaultValue(SupplierRefundStatus.Active).HasSentinel((SupplierRefundStatus)0).IsRequired();
         builder.Property(refund => refund.ReferenceNumber).IsRequired(false).HasMaxLength(SupplierRefund.ReferenceNumberMaxLength);
         builder.Property(refund => refund.Notes).IsRequired(false).HasMaxLength(SupplierRefund.NotesMaxLength);
         builder.Property(refund => refund.CreatedAtUtc).IsRequired();
         builder.Property(refund => refund.CreatedByUserId).IsRequired().HasMaxLength(SupplierRefund.UserIdMaxLength);
+        builder.Property(refund => refund.VoidedAtUtc).IsRequired(false);
+        builder.Property(refund => refund.VoidedByUserId).IsRequired(false).HasMaxLength(SupplierRefund.UserIdMaxLength);
+        builder.Property(refund => refund.VoidReason).IsRequired(false).HasMaxLength(SupplierRefund.VoidReasonMaxLength);
 
         builder.Property<byte[]>(PurchasingModelConstants.RowVersionColumn).IsRowVersion().IsConcurrencyToken();
 
@@ -55,6 +59,12 @@ internal sealed class SupplierRefundConfiguration : IEntityTypeConfiguration<Sup
             .WithMany()
             .HasForeignKey(refund => refund.CreatedByUserId)
             .IsRequired()
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(refund => refund.VoidedByUserId)
+            .IsRequired(false)
             .OnDelete(DeleteBehavior.Restrict);
     }
 }

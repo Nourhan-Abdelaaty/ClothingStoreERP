@@ -1,5 +1,6 @@
 using ClothingStoreERP.Application.Authentication;
 using ClothingStoreERP.Web.Authentication;
+using System.Globalization;
 using System.Security.Claims;
 using ClothingStoreERP.Application.Catalog;
 using ClothingStoreERP.Application.Inventory;
@@ -7,6 +8,7 @@ using ClothingStoreERP.Application.Purchasing;
 using ClothingStoreERP.Domain.Purchasing;
 using ClothingStoreERP.Web.Models;
 using ClothingStoreERP.Web.Resources;
+using ClothingStoreERP.Web.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
@@ -22,12 +24,14 @@ public sealed class PurchasingController : Controller
     private readonly ICatalogUseCases _catalog;
     private readonly IInventoryUseCases _inventory;
     private readonly IStringLocalizer<SharedResource> _localizer;
+    private readonly IPurchasingExcelService _excelService;
 
     public PurchasingController(
         IPurchasingUseCases purchasing,
         ICatalogUseCases catalog,
         IInventoryUseCases inventory,
-        IStringLocalizer<SharedResource> localizer)
+        IStringLocalizer<SharedResource> localizer,
+        IPurchasingExcelService? excelService = null)
     {
         ArgumentNullException.ThrowIfNull(purchasing);
         ArgumentNullException.ThrowIfNull(catalog);
@@ -38,6 +42,7 @@ public sealed class PurchasingController : Controller
         _catalog = catalog;
         _inventory = inventory;
         _localizer = localizer;
+        _excelService = excelService ?? new PurchasingExcelService();
     }
 
     // --- Suppliers ---
@@ -106,7 +111,8 @@ public sealed class PurchasingController : Controller
         var result = await _purchasing.GetSupplierAsync(id, cancellationToken);
         if (result.Outcome == PurchasingOutcome.NotFound || result.Value is null)
         {
-            return NotFound();
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+            return RedirectToAction(nameof(Suppliers));
         }
 
         var supplier = result.Value;
@@ -293,7 +299,8 @@ public sealed class PurchasingController : Controller
         var result = await _purchasing.GetInvoiceAsync(id, cancellationToken);
         if (result.Outcome == PurchasingOutcome.NotFound || result.Value is null)
         {
-            return NotFound();
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+            return RedirectToAction(nameof(Invoices));
         }
 
         var invoice = result.Value;
@@ -329,7 +336,7 @@ public sealed class PurchasingController : Controller
             }).ToList()
         };
 
-        await PopulateInvoiceLookupsAsync(model, cancellationToken);
+        await PopulateInvoiceLookupsAsync(model, cancellationToken, includeSupplierId: invoice.SupplierId);
         return View(model);
     }
 
@@ -358,7 +365,7 @@ public sealed class PurchasingController : Controller
 
         if (!ModelState.IsValid)
         {
-            await PopulateInvoiceLookupsAsync(model, cancellationToken);
+            await PopulateInvoiceLookupsAsync(model, cancellationToken, includeSupplierId: model.SupplierId);
             return View(model);
         }
 
@@ -388,7 +395,7 @@ public sealed class PurchasingController : Controller
         }
 
         AddPurchasingErrors(result.Errors);
-        await PopulateInvoiceLookupsAsync(model, cancellationToken);
+        await PopulateInvoiceLookupsAsync(model, cancellationToken, includeSupplierId: model.SupplierId);
         return View(model);
     }
 
@@ -399,7 +406,8 @@ public sealed class PurchasingController : Controller
         var result = await _purchasing.GetInvoiceAsync(id, cancellationToken);
         if (result.Outcome == PurchasingOutcome.NotFound || result.Value is null)
         {
-            return NotFound();
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+            return RedirectToAction(nameof(Invoices));
         }
 
         var creditResult = await _purchasing.GetSupplierCreditBalanceAsync(result.Value.SupplierId, cancellationToken);
@@ -690,7 +698,7 @@ public sealed class PurchasingController : Controller
 
     [HttpGet]
     [HasScreenPermission(ScreenPermissions.PurchasingReturns)]
-    public async Task<IActionResult> CreateReturn(Guid invoiceId, CancellationToken cancellationToken)
+    public async Task<IActionResult> CreateReturn(Guid invoiceId, Guid? warehouseId = null, CancellationToken cancellationToken = default)
     {
         var invoiceResult = await _purchasing.GetInvoiceAsync(invoiceId, cancellationToken);
         if (invoiceResult.Outcome == PurchasingOutcome.NotFound || invoiceResult.Value is null)
@@ -698,8 +706,11 @@ public sealed class PurchasingController : Controller
             return NotFound();
         }
 
+        var selectedWarehouseId = warehouseId.HasValue && warehouseId.Value != Guid.Empty
+            ? warehouseId
+            : invoiceResult.Value.WarehouseId;
         var creditResult = await _purchasing.GetSupplierCreditBalanceAsync(invoiceResult.Value.SupplierId, cancellationToken);
-        var returnableResult = await _purchasing.GetReturnableInvoiceLinesAsync(invoiceId, cancellationToken);
+        var returnableResult = await _purchasing.GetReturnableInvoiceLinesAsync(invoiceId, selectedWarehouseId, cancellationToken);
         var model = new PurchaseReturnFormViewModel
         {
             PurchaseInvoiceId = invoiceId,
@@ -709,24 +720,25 @@ public sealed class PurchasingController : Controller
             InvoiceDiscountAmount = invoiceResult.Value.DiscountAmount,
             InvoiceRemainingBalance = invoiceResult.Value.RemainingBalance,
             SupplierCreditBalance = creditResult.Outcome == PurchasingOutcome.Succeeded ? creditResult.Value : 0m,
-            WarehouseId = invoiceResult.Value.WarehouseId,
+            WarehouseId = selectedWarehouseId,
             Warehouses = await LoadActiveWarehousesAsync(cancellationToken),
             DefaultWarehouseMissing = IsDefaultWarehouseMissing(returnableResult.Errors)
         };
 
         if (returnableResult.Outcome == PurchasingOutcome.Succeeded && returnableResult.Value is not null)
         {
-            var unitByLineId = invoiceResult.Value.Lines.ToDictionary(il => il.Id, il => il.UnitNameSnapshot);
             model.Lines = returnableResult.Value.Select(l => new PurchaseReturnLineFormViewModel
             {
                 PurchaseInvoiceLineId = l.PurchaseInvoiceLineId,
                 Sku = l.Sku,
                 ProductName = l.ProductName,
-                UnitNameSnapshot = unitByLineId.GetValueOrDefault(l.PurchaseInvoiceLineId),
+                UnitNameSnapshot = l.UnitNameSnapshot,
+                ConversionFactorSnapshot = l.ConversionFactorSnapshot > 0m ? l.ConversionFactorSnapshot : 1m,
                 AcceptedQuantity = l.AcceptedQuantity,
                 AlreadyReturnedQuantity = l.AlreadyReturnedQuantity,
                 RemainingReturnableQuantity = l.RemainingReturnableQuantity,
                 AvailableStockQuantity = l.AvailableStockQuantity,
+                AvailableStockBaseQuantity = l.AvailableStockBaseQuantity,
                 UnitPurchasePrice = l.UnitPurchasePrice,
                 ReceivedDiscountShare = l.ReceivedDiscountShare,
                 PreviouslyReversedDiscount = l.PreviouslyReversedDiscount,
@@ -742,13 +754,33 @@ public sealed class PurchasingController : Controller
         return View(model);
     }
 
+    [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingReturns)]
+    public async Task<IActionResult> ReturnableStock(Guid invoiceId, Guid? warehouseId, CancellationToken cancellationToken)
+    {
+        var result = await _purchasing.GetReturnableInvoiceLinesAsync(invoiceId, warehouseId, cancellationToken);
+        if (result.Outcome != PurchasingOutcome.Succeeded || result.Value is null)
+        {
+            return BadRequest(new { error = LocalizeFirstError(result.Errors) });
+        }
+
+        return Json(result.Value.Select(l => new
+        {
+            purchaseInvoiceLineId = l.PurchaseInvoiceLineId,
+            availableStockQuantity = l.AvailableStockQuantity,
+            availableStockBaseQuantity = l.AvailableStockBaseQuantity,
+            conversionFactor = l.ConversionFactorSnapshot > 0m ? l.ConversionFactorSnapshot : 1m,
+            unitName = l.UnitNameSnapshot
+        }));
+    }
+
     [HttpPost]
     [HasScreenPermission(ScreenPermissions.PurchasingReturns)]
     public async Task<IActionResult> CreateReturn(PurchaseReturnFormViewModel model, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(model);
         var selectedLines = model.Lines
-            .Where(l => l.ReturnQuantity > 0m)
+            .Where(l => l.ReturnQuantity != 0m)
             .Select(l => new PurchaseReturnLineInput(l.PurchaseInvoiceLineId, l.ReturnQuantity, l.Notes))
             .ToList();
 
@@ -779,7 +811,7 @@ public sealed class PurchasingController : Controller
                     model.RefundPaymentMethod,
                     model.RefundReferenceNumber,
                     model.RefundNotes,
-                    model.ReturnDate)
+                    model.RefundDate ?? model.ReturnDate)
                 : null;
 
             result = await _purchasing.CreateAndApprovePurchaseReturnAsync(
@@ -823,7 +855,8 @@ public sealed class PurchasingController : Controller
         var returnResult = await _purchasing.GetReturnAsync(id, cancellationToken);
         if (returnResult.Outcome == PurchasingOutcome.NotFound || returnResult.Value is null)
         {
-            return NotFound();
+            TempData["Error"] = LocalizeFirstError(returnResult.Errors);
+            return RedirectToAction(nameof(Returns));
         }
 
         var doc = returnResult.Value;
@@ -833,7 +866,7 @@ public sealed class PurchasingController : Controller
             return RedirectToAction(nameof(ReturnDetails), new { id });
         }
 
-        var returnableResult = await _purchasing.GetReturnableInvoiceLinesAsync(doc.PurchaseInvoiceId, cancellationToken);
+        var returnableResult = await _purchasing.GetReturnableInvoiceLinesAsync(doc.PurchaseInvoiceId, doc.WarehouseId, cancellationToken);
         var existingByLine = doc.Lines.ToDictionary(l => l.PurchaseInvoiceLineId);
         var creditResult = await _purchasing.GetSupplierCreditBalanceAsync(doc.SupplierId, cancellationToken);
         var invResult = await _purchasing.GetInvoiceAsync(doc.PurchaseInvoiceId, cancellationToken);
@@ -859,10 +892,6 @@ public sealed class PurchasingController : Controller
 
         if (returnableResult.Outcome == PurchasingOutcome.Succeeded && returnableResult.Value is not null)
         {
-            var unitByLineId = invResult.Outcome == PurchasingOutcome.Succeeded && invResult.Value is not null
-                ? invResult.Value.Lines.ToDictionary(il => il.Id, il => il.UnitNameSnapshot)
-                : new Dictionary<Guid, string?>();
-
             model.Lines = returnableResult.Value.Select(l =>
             {
                 existingByLine.TryGetValue(l.PurchaseInvoiceLineId, out var existing);
@@ -871,11 +900,13 @@ public sealed class PurchasingController : Controller
                     PurchaseInvoiceLineId = l.PurchaseInvoiceLineId,
                     Sku = l.Sku,
                     ProductName = l.ProductName,
-                    UnitNameSnapshot = unitByLineId.GetValueOrDefault(l.PurchaseInvoiceLineId),
+                    UnitNameSnapshot = l.UnitNameSnapshot,
+                    ConversionFactorSnapshot = l.ConversionFactorSnapshot > 0m ? l.ConversionFactorSnapshot : 1m,
                     AcceptedQuantity = l.AcceptedQuantity,
                     AlreadyReturnedQuantity = l.AlreadyReturnedQuantity,
                     RemainingReturnableQuantity = l.RemainingReturnableQuantity,
                     AvailableStockQuantity = l.AvailableStockQuantity,
+                    AvailableStockBaseQuantity = l.AvailableStockBaseQuantity,
                     UnitPurchasePrice = l.UnitPurchasePrice,
                     ReceivedDiscountShare = l.ReceivedDiscountShare,
                     PreviouslyReversedDiscount = l.PreviouslyReversedDiscount,
@@ -899,7 +930,7 @@ public sealed class PurchasingController : Controller
         }
 
         var selectedLines = model.Lines
-            .Where(l => l.ReturnQuantity > 0m)
+            .Where(l => l.ReturnQuantity != 0m)
             .Select(l => new PurchaseReturnLineInput(l.PurchaseInvoiceLineId, l.ReturnQuantity, l.Notes))
             .ToList();
 
@@ -930,7 +961,7 @@ public sealed class PurchasingController : Controller
                     model.RefundPaymentMethod,
                     model.RefundReferenceNumber,
                     model.RefundNotes,
-                    model.ReturnDate)
+                    model.RefundDate ?? model.ReturnDate)
                 : null;
 
             result = await _purchasing.UpdateAndApprovePurchaseReturnAsync(
@@ -974,7 +1005,8 @@ public sealed class PurchasingController : Controller
         var result = await _purchasing.GetReturnAsync(id, cancellationToken);
         if (result.Outcome == PurchasingOutcome.NotFound || result.Value is null)
         {
-            return NotFound();
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+            return RedirectToAction(nameof(Returns));
         }
 
         var creditResult = await _purchasing.GetSupplierCreditBalanceAsync(result.Value.SupplierId, cancellationToken);
@@ -1005,6 +1037,7 @@ public sealed class PurchasingController : Controller
         PaymentMethod refundPaymentMethod = PaymentMethod.Cash,
         string? refundReferenceNumber = null,
         string? refundNotes = null,
+        DateOnly? refundDate = null,
         CancellationToken cancellationToken = default)
     {
         PurchasingResult result;
@@ -1014,7 +1047,8 @@ public sealed class PurchasingController : Controller
                 refundAmount,
                 refundPaymentMethod,
                 refundPaymentMethod == PaymentMethod.Cash ? null : refundReferenceNumber,
-                refundNotes);
+                refundNotes,
+                refundDate);
 
             result = await _purchasing.ApprovePurchaseReturnWithRefundAsync(
                 id,
@@ -1097,12 +1131,27 @@ public sealed class PurchasingController : Controller
 
     private async Task<IReadOnlyList<SupplierResult>> LoadAllSuppliersAsync(bool onlyActive, CancellationToken cancellationToken)
     {
-        var result = await _purchasing.SearchSuppliersAsync(
-            new SupplierSearchCriteria(null, onlyActive ? true : null, 1, PurchasingDefaults.MaxPageSize),
-            cancellationToken);
-        return result.Outcome == PurchasingOutcome.Succeeded && result.Value is not null
-            ? result.Value.Items
-            : [];
+        var all = new List<SupplierResult>();
+        for (var page = 1; ; page++)
+        {
+            var result = await _purchasing.SearchSuppliersAsync(
+                new SupplierSearchCriteria(null, onlyActive ? true : null, page, PurchasingDefaults.MaxPageSize),
+                cancellationToken);
+
+            if (result.Outcome != PurchasingOutcome.Succeeded || result.Value is null || result.Value.Items.Count == 0)
+            {
+                break;
+            }
+
+            all.AddRange(result.Value.Items);
+
+            if (page * PurchasingDefaults.MaxPageSize >= result.Value.TotalCount)
+            {
+                break;
+            }
+        }
+
+        return all;
     }
 
     private async Task<IReadOnlyList<VariantOptionViewModel>> LoadVariantOptionsAsync(CancellationToken cancellationToken)
@@ -1135,7 +1184,10 @@ public sealed class PurchasingController : Controller
             : [];
     }
 
-    private async Task PopulateInvoiceLookupsAsync(PurchaseInvoiceFormViewModel model, CancellationToken cancellationToken)
+    private async Task PopulateInvoiceLookupsAsync(
+        PurchaseInvoiceFormViewModel model,
+        CancellationToken cancellationToken,
+        Guid? includeSupplierId = null)
     {
         model.Warehouses = await LoadActiveWarehousesAsync(cancellationToken);
         if (!model.WarehouseId.HasValue || model.WarehouseId.Value == Guid.Empty)
@@ -1143,7 +1195,19 @@ public sealed class PurchasingController : Controller
             model.WarehouseId = model.Warehouses.FirstOrDefault(w => w.IsDefault)?.Id ?? model.Warehouses.FirstOrDefault()?.Id;
         }
 
-        model.Suppliers = await LoadAllSuppliersAsync(onlyActive: true, cancellationToken);
+        var suppliers = (await LoadAllSuppliersAsync(onlyActive: true, cancellationToken)).ToList();
+        if (includeSupplierId.HasValue
+            && includeSupplierId.Value != Guid.Empty
+            && suppliers.All(s => s.Id != includeSupplierId.Value))
+        {
+            var existingSupplier = await _purchasing.GetSupplierAsync(includeSupplierId.Value, cancellationToken);
+            if (existingSupplier.Outcome == PurchasingOutcome.Succeeded && existingSupplier.Value is not null)
+            {
+                suppliers.Insert(0, existingSupplier.Value);
+            }
+        }
+
+        model.Suppliers = suppliers;
         model.Variants = await LoadVariantOptionsAsync(cancellationToken);
         model.VariantUnitsByVariantId = await LoadVariantUnitsMapAsync(model.Variants.Select(v => v.VariantId), cancellationToken);
     }
@@ -1152,26 +1216,33 @@ public sealed class PurchasingController : Controller
         IEnumerable<Guid> variantIds,
         CancellationToken cancellationToken)
     {
-        var map = new Dictionary<Guid, IReadOnlyList<ClothingStoreERP.Application.Catalog.ProductVariantUnitResult>>();
-        foreach (var variantId in variantIds.Distinct())
+        var distinctIds = variantIds.Where(id => id != Guid.Empty).Distinct().ToList();
+        if (distinctIds.Count == 0)
         {
-            var res = await _catalog.ListVariantUnitsAsync(variantId, includeInactive: false, cancellationToken);
-            if (res.Outcome == ClothingStoreERP.Application.Catalog.CatalogOutcome.Succeeded && res.Value is { Count: > 0 })
-            {
-                map[variantId] = res.Value;
-            }
+            return new Dictionary<Guid, IReadOnlyList<ClothingStoreERP.Application.Catalog.ProductVariantUnitResult>>();
         }
-        return map;
+
+        var res = await _catalog.ListVariantUnitsBatchAsync(distinctIds, includeInactive: false, cancellationToken);
+        if (res.Outcome != ClothingStoreERP.Application.Catalog.CatalogOutcome.Succeeded || res.Value is not { Count: > 0 })
+        {
+            return new Dictionary<Guid, IReadOnlyList<ClothingStoreERP.Application.Catalog.ProductVariantUnitResult>>();
+        }
+
+        return res.Value
+            .GroupBy(u => u.ProductVariantId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<ClothingStoreERP.Application.Catalog.ProductVariantUnitResult>)g.ToList());
     }
 
     // --- Supplier Details, Credit Settlement & Refunds (MVP-02 / G-05) ---
 
     private const int SupplierDetailsPreviewPageSize = 5;
+    private const int SupplierDetailsOpenInvoicesPageSize = 10;
 
     [HttpGet]
     [HasScreenPermission(ScreenPermissions.PurchasingSuppliers)]
     public async Task<IActionResult> SupplierDetails(
         Guid id,
+        int openInvoicesPage = 1,
         CancellationToken cancellationToken = default)
     {
         var supplierResult = await _purchasing.GetSupplierAsync(id, cancellationToken);
@@ -1213,7 +1284,14 @@ public sealed class PurchasingController : Controller
         {
             model.UnpaidPayableBalance = summaryResult.Value.UnpaidPayableBalance;
             model.OpenInvoiceCount = summaryResult.Value.OpenInvoiceCount;
-            model.OpenInvoices = summaryResult.Value.OpenInvoices;
+            var totalOpenPages = Math.Max(1, (int)Math.Ceiling(summaryResult.Value.OpenInvoices.Count / (double)SupplierDetailsOpenInvoicesPageSize));
+            var safePage = Math.Clamp(openInvoicesPage, 1, totalOpenPages);
+            model.OpenInvoicesPageNumber = safePage;
+            model.OpenInvoicesPageSize = SupplierDetailsOpenInvoicesPageSize;
+            model.OpenInvoices = summaryResult.Value.OpenInvoices
+                .Skip((safePage - 1) * SupplierDetailsOpenInvoicesPageSize)
+                .Take(SupplierDetailsOpenInvoicesPageSize)
+                .ToList();
         }
         else
         {
@@ -1257,6 +1335,143 @@ public sealed class PurchasingController : Controller
         }
 
         return View(model);
+    }
+
+    // --- Unified Supplier Statement & Print / Excel Exports ---
+
+    [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingSuppliers)]
+    public async Task<IActionResult> SupplierStatement(
+        Guid id,
+        DateOnly? fromDate = null,
+        DateOnly? toDate = null,
+        CancellationToken cancellationToken = default)
+    {
+        var model = new SupplierStatementViewModel
+        {
+            SupplierId = id,
+            FromDate = fromDate,
+            ToDate = toDate
+        };
+
+        var result = await _purchasing.GetSupplierStatementAsync(
+            new SupplierStatementCriteria(id, fromDate, toDate),
+            cancellationToken);
+
+        if (result.Outcome == PurchasingOutcome.NotFound)
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+            return RedirectToAction(nameof(Suppliers));
+        }
+
+        if (result.Outcome == PurchasingOutcome.Succeeded && result.Value is not null)
+        {
+            model.Statement = result.Value;
+        }
+        else
+        {
+            AddPurchasingErrors(result.Errors);
+        }
+
+        return View(model);
+    }
+
+    [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingSuppliers)]
+    public async Task<IActionResult> ExportSupplierStatementExcel(
+        Guid id,
+        DateOnly? fromDate = null,
+        DateOnly? toDate = null,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _purchasing.GetSupplierStatementAsync(
+            new SupplierStatementCriteria(id, fromDate, toDate),
+            cancellationToken);
+
+        if (result.Outcome != PurchasingOutcome.Succeeded || result.Value is null)
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+            return result.Outcome == PurchasingOutcome.NotFound
+                ? RedirectToAction(nameof(Suppliers))
+                : RedirectToAction(nameof(SupplierStatement), new { id, fromDate, toDate });
+        }
+
+        var isRtl = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft;
+        var bytes = _excelService.BuildSupplierStatementWorkbook(result.Value, _localizer, isRtl);
+        var fileName = $"supplier-statement-{SanitizeFileSegment(result.Value.SupplierName)}-{DateTime.UtcNow:yyyyMMdd}.xlsx";
+        return File(bytes, PurchasingExcelService.ContentType, fileName);
+    }
+
+    [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingInvoices)]
+    public async Task<IActionResult> ExportInvoiceExcel(Guid id, CancellationToken cancellationToken = default)
+    {
+        var result = await _purchasing.GetInvoiceAsync(id, cancellationToken);
+        if (result.Outcome != PurchasingOutcome.Succeeded || result.Value is null)
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+            return RedirectToAction(nameof(Invoices));
+        }
+
+        var isRtl = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft;
+        var bytes = _excelService.BuildInvoiceWorkbook(result.Value, _localizer, isRtl);
+        var fileName = $"purchase-invoice-{SanitizeFileSegment(result.Value.InvoiceNumber)}.xlsx";
+        return File(bytes, PurchasingExcelService.ContentType, fileName);
+    }
+
+    [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingReturns)]
+    public async Task<IActionResult> ExportReturnExcel(Guid id, CancellationToken cancellationToken = default)
+    {
+        var result = await _purchasing.GetReturnAsync(id, cancellationToken);
+        if (result.Outcome != PurchasingOutcome.Succeeded || result.Value is null)
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+            return RedirectToAction(nameof(Returns));
+        }
+
+        var isRtl = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft;
+        var bytes = _excelService.BuildReturnWorkbook(result.Value, _localizer, isRtl);
+        var fileName = $"purchase-return-{SanitizeFileSegment(result.Value.ReturnNumber)}.xlsx";
+        return File(bytes, PurchasingExcelService.ContentType, fileName);
+    }
+
+    [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingPayments)]
+    public async Task<IActionResult> PaymentReceipt(Guid id, CancellationToken cancellationToken = default)
+    {
+        var result = await _purchasing.GetPaymentAsync(id, cancellationToken);
+        if (result.Outcome != PurchasingOutcome.Succeeded || result.Value is null)
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+            return RedirectToAction(nameof(Payments));
+        }
+
+        return View(new SupplierPaymentReceiptViewModel { Payment = result.Value });
+    }
+
+    [HttpGet]
+    [HasScreenPermission(ScreenPermissions.PurchasingPayments)]
+    public async Task<IActionResult> ExportPaymentExcel(Guid id, CancellationToken cancellationToken = default)
+    {
+        var result = await _purchasing.GetPaymentAsync(id, cancellationToken);
+        if (result.Outcome != PurchasingOutcome.Succeeded || result.Value is null)
+        {
+            TempData["Error"] = LocalizeFirstError(result.Errors);
+            return RedirectToAction(nameof(Payments));
+        }
+
+        var isRtl = CultureInfo.CurrentUICulture.TextInfo.IsRightToLeft;
+        var bytes = _excelService.BuildPaymentReceiptWorkbook(result.Value, _localizer, isRtl);
+        var fileName = $"supplier-payment-{SanitizeFileSegment(result.Value.PaymentNumber)}.xlsx";
+        return File(bytes, PurchasingExcelService.ContentType, fileName);
+    }
+
+    private static string SanitizeFileSegment(string value)
+    {
+        var invalid = Path.GetInvalidFileNameChars();
+        var cleaned = new string((value ?? "export").Where(c => !invalid.Contains(c) && !char.IsControl(c)).ToArray()).Trim();
+        return string.IsNullOrWhiteSpace(cleaned) ? "export" : cleaned.Replace(' ', '-');
     }
 
     [HttpGet]
@@ -1350,7 +1565,8 @@ public sealed class PurchasingController : Controller
                 model.ToDate,
                 pageNumber,
                 pageSize,
-                model.PaymentMethod),
+                model.PaymentMethod,
+                model.Status),
             cancellationToken);
 
         if (result.Outcome == PurchasingOutcome.Succeeded && result.Value is not null)
@@ -1511,6 +1727,43 @@ public sealed class PurchasingController : Controller
         return View(model);
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    [HasScreenPermission(ScreenPermissions.PurchasingPayments)]
+    public async Task<IActionResult> VoidRefund(VoidSupplierRefundFormViewModel model, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        if (!ModelState.IsValid)
+        {
+            TempData["Error"] = _localizer["Purchasing_Error_VoidReasonRequired"].Value;
+        }
+        else
+        {
+            var result = await _purchasing.VoidSupplierRefundAsync(
+                new VoidSupplierRefundInput(model.RefundId, model.Reason),
+                GetCurrentUserId(),
+                cancellationToken);
+
+            if (result.Outcome == PurchasingOutcome.Succeeded)
+            {
+                TempData["Success"] = _localizer["Purchasing_RefundVoided"].Value;
+            }
+            else
+            {
+                TempData["Error"] = LocalizeFirstError(result.Errors);
+            }
+        }
+
+        if (string.Equals(model.ReturnTo, "supplier", StringComparison.OrdinalIgnoreCase)
+            && model.ReturnSupplierId.HasValue
+            && model.ReturnSupplierId.Value != Guid.Empty)
+        {
+            return RedirectToAction(nameof(SupplierDetails), new { id = model.ReturnSupplierId.Value });
+        }
+
+        return RedirectToAction(nameof(SupplierRefunds), new { SupplierId = model.ReturnSupplierId });
+    }
+
     private async Task PopulateSettleCreditLookupsAsync(
         SettleSupplierCreditFormViewModel model,
         CancellationToken cancellationToken)
@@ -1603,12 +1856,9 @@ public sealed class PurchasingController : Controller
             model.SupplierCreditBalance = creditResult.Outcome == PurchasingOutcome.Succeeded ? creditResult.Value : 0m;
         }
 
-        var returnable = await _purchasing.GetReturnableInvoiceLinesAsync(model.PurchaseInvoiceId, cancellationToken);
+        var returnable = await _purchasing.GetReturnableInvoiceLinesAsync(model.PurchaseInvoiceId, model.WarehouseId, cancellationToken);
         if (returnable.Outcome == PurchasingOutcome.Succeeded && returnable.Value is not null)
         {
-            var unitByLineId = inv.Outcome == PurchasingOutcome.Succeeded && inv.Value is not null
-                ? inv.Value.Lines.ToDictionary(il => il.Id, il => il.UnitNameSnapshot)
-                : new Dictionary<Guid, string?>();
             var meta = returnable.Value.ToDictionary(r => r.PurchaseInvoiceLineId);
             foreach (var line in model.Lines)
             {
@@ -1616,11 +1866,13 @@ public sealed class PurchasingController : Controller
                 {
                     line.Sku = r.Sku;
                     line.ProductName = r.ProductName;
-                    line.UnitNameSnapshot = unitByLineId.GetValueOrDefault(line.PurchaseInvoiceLineId);
+                    line.UnitNameSnapshot = r.UnitNameSnapshot;
+                    line.ConversionFactorSnapshot = r.ConversionFactorSnapshot > 0m ? r.ConversionFactorSnapshot : 1m;
                     line.AcceptedQuantity = r.AcceptedQuantity;
                     line.AlreadyReturnedQuantity = r.AlreadyReturnedQuantity;
                     line.RemainingReturnableQuantity = r.RemainingReturnableQuantity;
                     line.AvailableStockQuantity = r.AvailableStockQuantity;
+                    line.AvailableStockBaseQuantity = r.AvailableStockBaseQuantity;
                     line.UnitPurchasePrice = r.UnitPurchasePrice;
                     line.ReceivedDiscountShare = r.ReceivedDiscountShare;
                     line.PreviouslyReversedDiscount = r.PreviouslyReversedDiscount;
@@ -1681,16 +1933,16 @@ public sealed class PurchasingController : Controller
             "QuantityBreakdownMismatch" => _localizer["Purchasing_Error_QuantityBreakdownMismatch"].Value,
             "RejectionReasonRequired" => _localizer["Purchasing_Error_RejectionReasonRequired"].Value,
             "InvalidUnitPrice" => _localizer["Purchasing_Error_InvalidUnitPrice"].Value,
-            "InvalidMoneyScale" => _localizer["Purchasing_Error_InvalidUnitPrice"].Value,
-            "AmountOutOfRange" => _localizer["Purchasing_Error_InvalidUnitPrice"].Value,
-            "InvalidDiscountType" => _localizer["Purchasing_Error_InvalidDiscountPercentage"].Value,
-            "InvalidDiscountAmount" => _localizer["Purchasing_Error_DiscountExceedsSubtotal"].Value,
-            "InvalidDiscountBasis" => _localizer["Purchasing_Error_General"].Value,
+            "InvalidMoneyScale" => _localizer["Purchasing_Error_InvalidMoneyScale"].Value,
+            "AmountOutOfRange" => _localizer["Purchasing_Error_AmountOutOfRange"].Value,
+            "InvalidDiscountType" => _localizer["Purchasing_Error_InvalidDiscountType"].Value,
+            "InvalidDiscountAmount" => _localizer["Purchasing_Error_InvalidDiscountAmount"].Value,
+            "InvalidDiscountBasis" => _localizer["Purchasing_Error_InvalidDiscountBasis"].Value,
             "InvalidDiscountPercentage" => _localizer["Purchasing_Error_InvalidDiscountPercentage"].Value,
             "DiscountExceedsSubtotal" => _localizer["Purchasing_Error_DiscountExceedsSubtotal"].Value,
-            "QuantityOutOfRange" => _localizer["Purchasing_Error_QuantityPositive"].Value,
-            "InvalidAcceptedQuantity" => _localizer["Purchasing_Error_QuantityBreakdownMismatch"].Value,
-            "InvalidRejectedQuantity" => _localizer["Purchasing_Error_QuantityBreakdownMismatch"].Value,
+            "QuantityOutOfRange" => _localizer["Purchasing_Error_QuantityOutOfRange"].Value,
+            "InvalidAcceptedQuantity" => _localizer["Purchasing_Error_InvalidAcceptedQuantity"].Value,
+            "InvalidRejectedQuantity" => _localizer["Purchasing_Error_InvalidRejectedQuantity"].Value,
             "ProductVariantMismatch" => _localizer["Purchasing_Error_VariantRequired"].Value,
             "SettlementDateRequired" => _localizer["Validation_Required"].Value,
             "RefundDateRequired" => _localizer["Validation_Required"].Value,
@@ -1715,6 +1967,9 @@ public sealed class PurchasingController : Controller
             "VoidReasonRequired" => _localizer["Purchasing_Error_VoidReasonRequired"].Value,
             "PaymentAlreadyVoided" => _localizer["Purchasing_Error_PaymentAlreadyVoided"].Value,
             "PaymentNotFound" => _localizer["Purchasing_Error_PaymentNotFound"].Value,
+            "RefundNotFound" => _localizer["Purchasing_Error_RefundNotFound"].Value,
+            "RefundAlreadyVoided" => _localizer["Purchasing_Error_RefundAlreadyVoided"].Value,
+            "InvalidRefundStatus" => _localizer["Purchasing_Error_General"].Value,
             "ReturnReasonRequired" => _localizer["Purchasing_Error_ReturnReasonRequired"].Value,
             "ReturnNotFound" => _localizer["Purchasing_Error_ReturnNotFound"].Value,
             "InvalidReturnStatus" => _localizer["Purchasing_Error_InvalidReturnStatus"].Value,

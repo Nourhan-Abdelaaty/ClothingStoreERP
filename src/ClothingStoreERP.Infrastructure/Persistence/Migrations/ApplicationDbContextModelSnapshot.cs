@@ -2308,8 +2308,24 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("rowversion");
 
+                    b.Property<int>("Status")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<Guid>("SupplierId")
                         .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("VoidReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTimeOffset?>("VoidedAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("VoidedByUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
 
@@ -2320,6 +2336,8 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                     b.HasIndex("RefundNumber")
                         .IsUnique()
                         .HasDatabaseName("IX_SupplierRefunds_RefundNumber");
+
+                    b.HasIndex("VoidedByUserId");
 
                     b.HasIndex("SupplierId", "RefundDate")
                         .IsDescending(false, true)
@@ -3926,6 +3944,11 @@ namespace ClothingStoreERP.Infrastructure.Persistence.Migrations
                         .HasForeignKey("SupplierId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("ClothingStoreERP.Infrastructure.Identity.ApplicationUser", null)
+                        .WithMany()
+                        .HasForeignKey("VoidedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("ClothingStoreERP.Domain.Sales.Customer", b =>

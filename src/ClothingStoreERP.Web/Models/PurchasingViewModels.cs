@@ -132,8 +132,6 @@ public sealed class SupplierPaymentSearchViewModel
     public DateOnly? ToDate { get; set; }
     public int PageNumber { get; set; } = 1;
     public int PageSize { get; set; } = PurchasingDefaults.DefaultPageSize;
-    public Guid? WarehouseId { get; set; }
-    public IReadOnlyList<ClothingStoreERP.Application.Inventory.WarehouseSummaryResult> Warehouses { get; set; } = [];
     public IReadOnlyList<SupplierResult> Suppliers { get; set; } = [];
     public PagedResult<SupplierPaymentResult> Results { get; set; } = new([], 1, PurchasingDefaults.DefaultPageSize, 0);
 }
@@ -222,10 +220,12 @@ public sealed class PurchaseReturnLineFormViewModel
     public string Sku { get; set; } = string.Empty;
     public string ProductName { get; set; } = string.Empty;
     public string? UnitNameSnapshot { get; set; }
+    public decimal ConversionFactorSnapshot { get; set; } = 1m;
     public decimal AcceptedQuantity { get; set; }
     public decimal AlreadyReturnedQuantity { get; set; }
     public decimal RemainingReturnableQuantity { get; set; }
     public decimal AvailableStockQuantity { get; set; }
+    public decimal AvailableStockBaseQuantity { get; set; }
     public decimal UnitPurchasePrice { get; set; }
     public decimal ReceivedDiscountShare { get; set; }
     public decimal PreviouslyReversedDiscount { get; set; }
@@ -264,6 +264,8 @@ public sealed class PurchaseReturnFormViewModel
 
     public PaymentMethod RefundPaymentMethod { get; set; } = PaymentMethod.Cash;
 
+    public DateOnly? RefundDate { get; set; }
+
     [StringLength(SupplierRefund.ReferenceNumberMaxLength, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Purchasing_Error_MaxLength100))]
     public string? RefundReferenceNumber { get; set; }
 
@@ -291,6 +293,8 @@ public sealed class SupplierDetailsViewModel
     public SupplierResult? Supplier { get; set; }
     public decimal UnpaidPayableBalance { get; set; }
     public int OpenInvoiceCount { get; set; }
+    public int OpenInvoicesPageNumber { get; set; } = 1;
+    public int OpenInvoicesPageSize { get; set; } = 10;
     public decimal SupplierCreditBalance { get; set; }
     public IReadOnlyList<PurchaseInvoiceSummaryResult> OpenInvoices { get; set; } = [];
     public PagedResult<SupplierPaymentResult> Payments { get; set; } = new([], 1, PurchasingDefaults.DefaultPageSize, 0);
@@ -312,12 +316,27 @@ public sealed class SupplierCreditLedgerSearchViewModel
     public PagedResult<SupplierCreditEntryResult> Results { get; set; } = new([], 1, PurchasingDefaults.DefaultPageSize, 0);
 }
 
+public sealed class VoidSupplierRefundFormViewModel
+{
+    [Required]
+    public Guid RefundId { get; set; }
+
+    public Guid? ReturnSupplierId { get; set; }
+
+    public string? ReturnTo { get; set; }
+
+    [Required(ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Purchasing_Error_VoidReasonRequired))]
+    [StringLength(SupplierRefund.VoidReasonMaxLength, ErrorMessageResourceType = typeof(SharedResource), ErrorMessageResourceName = nameof(SharedResource.Purchasing_Error_MaxLength500))]
+    public string Reason { get; set; } = string.Empty;
+}
+
 public sealed class SupplierRefundSearchViewModel
 {
     public Guid? SupplierId { get; set; }
     public SupplierResult? SelectedSupplier { get; set; }
     public decimal SelectedSupplierCreditBalance { get; set; }
     public PaymentMethod? PaymentMethod { get; set; }
+    public SupplierRefundStatus? Status { get; set; }
     public DateOnly? FromDate { get; set; }
     public DateOnly? ToDate { get; set; }
     public int PageNumber { get; set; } = 1;
@@ -377,4 +396,17 @@ public sealed class RecordSupplierRefundFormViewModel
 
     public string? ReturnTo { get; set; }
     public IReadOnlyList<PurchaseReturnSummaryResult> EligibleReturns { get; set; } = [];
+}
+
+public sealed class SupplierStatementViewModel
+{
+    public Guid SupplierId { get; set; }
+    public DateOnly? FromDate { get; set; }
+    public DateOnly? ToDate { get; set; }
+    public SupplierStatementResult? Statement { get; set; }
+}
+
+public sealed class SupplierPaymentReceiptViewModel
+{
+    public SupplierPaymentResult? Payment { get; set; }
 }

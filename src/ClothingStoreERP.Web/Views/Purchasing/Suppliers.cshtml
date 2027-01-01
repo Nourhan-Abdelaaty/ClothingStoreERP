@@ -96,10 +96,15 @@
                             <td class="erp-col-actions">
                                 <div class="erp-row-actions">
                                     <a class="btn btn-sm btn-outline-secondary" asp-controller="Purchasing" asp-action="SupplierDetails" asp-route-id="@supplier.Id">@Localizer["Common_ViewDetails"]</a>
+                                    <a class="btn btn-sm btn-outline-dark" asp-controller="Purchasing" asp-action="SupplierStatement" asp-route-id="@supplier.Id">@Localizer["Purchasing_StatementShort"]</a>
                                     <a class="btn btn-sm btn-outline-primary" asp-controller="Purchasing" asp-action="EditSupplier" asp-route-id="@supplier.Id">@Localizer["Common_Edit"]</a>
                                     @if (supplier.IsActive)
                                     {
-                                        <form asp-controller="Purchasing" asp-action="DeactivateSupplier" asp-route-id="@supplier.Id" method="post" class="d-inline">
+                                        <form asp-controller="Purchasing" asp-action="DeactivateSupplier" asp-route-id="@supplier.Id" method="post" class="d-inline"
+                                              data-confirm-message="@Localizer["Purchasing_ConfirmDeactivateSupplier"]"
+                                              data-confirm-title="@Localizer["Common_Deactivate"]"
+                                              data-confirm-ok-text="@Localizer["Common_Deactivate"]"
+                                              data-confirm-variant="danger">
                                             <button type="submit" class="btn btn-sm btn-outline-danger">@Localizer["Common_Deactivate"]</button>
                                         </form>
                                     }

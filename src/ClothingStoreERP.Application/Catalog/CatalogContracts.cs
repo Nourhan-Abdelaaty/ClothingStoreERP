@@ -271,6 +271,8 @@ public interface ICatalogStore
     Task<CatalogResult<IReadOnlyList<CatalogBrandResult>>> ListBrandsAsync(CancellationToken cancellationToken);
     Task<CatalogResult<IReadOnlyList<UnitOfMeasureResult>>> ListUnitsOfMeasureAsync(bool includeInactive, CancellationToken cancellationToken);
     Task<CatalogResult<IReadOnlyList<ProductVariantUnitResult>>> ListVariantUnitsAsync(Guid productVariantId, bool includeInactive, CancellationToken cancellationToken);
+    Task<CatalogResult<IReadOnlyList<ProductVariantUnitResult>>> ListVariantUnitsBatchAsync(IReadOnlyCollection<Guid> productVariantIds, bool includeInactive, CancellationToken cancellationToken)
+        => Task.FromResult(CatalogResult<IReadOnlyList<ProductVariantUnitResult>>.Success([]));
 
     Task<CatalogResult> CreateProductAsync(Product product, CancellationToken cancellationToken);
     Task<CatalogResult> CreateProductAsync(Product product, IReadOnlyList<ProductVariantUnit> baseUnits, CancellationToken cancellationToken);
@@ -332,6 +334,8 @@ public interface ICatalogUseCases
     Task<CatalogResult> DeactivateVariantUnitAsync(Guid variantUnitId, CancellationToken cancellationToken = default);
     Task<CatalogResult> DeleteVariantUnitAsync(Guid variantUnitId, CancellationToken cancellationToken = default);
     Task<CatalogResult<IReadOnlyList<ProductVariantUnitResult>>> ListVariantUnitsAsync(Guid productVariantId, bool includeInactive = false, CancellationToken cancellationToken = default);
+    Task<CatalogResult<IReadOnlyList<ProductVariantUnitResult>>> ListVariantUnitsBatchAsync(IReadOnlyCollection<Guid> productVariantIds, bool includeInactive = false, CancellationToken cancellationToken = default)
+        => Task.FromResult(CatalogResult<IReadOnlyList<ProductVariantUnitResult>>.Success([]));
 
     Task<CatalogResult<IReadOnlyList<CatalogProductResult>>> SearchAsync(CatalogSearchCriteria criteria, CancellationToken cancellationToken = default);
     Task<CatalogResult<CatalogPagedSearchResult>> SearchPagedAsync(CatalogSearchCriteria criteria, int pageNumber, int pageSize, CancellationToken cancellationToken = default) =>

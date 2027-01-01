@@ -47,18 +47,18 @@
     {
         <div class="card erp-card">
             <div class="card-body">
-                <form asp-controller="Purchasing" asp-action="CreatePayment" method="post" class="js-payment-form" novalidate>
+                <form asp-controller="Purchasing" asp-action="CreatePayment" method="post" class="js-payment-form" data-create-payment-form novalidate>
                     <input type="hidden" asp-for="SupplierId" />
                     <div asp-validation-summary="All" class="alert alert-danger erp-alert mb-3" role="alert"></div>
 
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label asp-for="PurchaseInvoiceId" class="form-label">@Localizer["Purchasing_SelectInvoice"] <span class="text-danger">*</span></label>
-                            <select asp-for="PurchaseInvoiceId" class="form-select" required>
+                            <select asp-for="PurchaseInvoiceId" id="createPaymentInvoiceSelect" class="form-select" required>
                                 <option value="">@Localizer["Purchasing_SelectInvoice"]</option>
                                 @foreach (var invoice in Model.EligibleInvoices)
                                 {
-                                    <option value="@invoice.Id">
+                                    <option value="@invoice.Id" data-remaining="@invoice.RemainingBalance.ToString("F2", System.Globalization.CultureInfo.InvariantCulture)">
                                         @invoice.InvoiceNumber — @Localizer["Purchasing_RemainingBalance"]: @invoice.RemainingBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]
                                     </option>
                                 }

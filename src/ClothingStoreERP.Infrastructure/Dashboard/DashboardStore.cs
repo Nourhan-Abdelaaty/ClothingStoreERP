@@ -244,7 +244,8 @@ internal sealed class DashboardStore : IDashboardStore
         var supplierCreditMovementsRaw = await _dbContext.SupplierCreditEntries
             .AsNoTracking()
             .Where(c => (c.EntryType == SupplierCreditEntryType.InvoiceSettlement
-                         || c.EntryType == SupplierCreditEntryType.RefundPayout)
+                         || c.EntryType == SupplierCreditEntryType.RefundPayout
+                         || c.EntryType == SupplierCreditEntryType.RefundVoidReversal)
                         && c.OccurredAtUtc >= fromStartUtc
                         && c.OccurredAtUtc < toEndExclusiveUtc)
             .GroupBy(c => c.EntryType)

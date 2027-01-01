@@ -93,6 +93,8 @@
                     {
                         var line = Model.Lines[i];
                         <tr class="js-purchase-return-line"
+                            data-invoice-line-id="@line.PurchaseInvoiceLineId"
+                            data-conversion-factor="@line.ConversionFactorSnapshot.ToString("0.###", CultureInfo.InvariantCulture)"
                             data-unit-price="@line.UnitPurchasePrice.ToString("F2", CultureInfo.InvariantCulture)"
                             data-accepted-qty="@line.AcceptedQuantity.ToString("0.###", CultureInfo.InvariantCulture)"
                             data-already-returned-qty="@line.AlreadyReturnedQuantity.ToString("0.###", CultureInfo.InvariantCulture)"
@@ -112,7 +114,17 @@
                             </td>
                             <td dir="ltr">@line.AlreadyReturnedQuantity.ToString("0.###")</td>
                             <td dir="ltr">@line.RemainingReturnableQuantity.ToString("0.###")</td>
-                            <td dir="ltr">@line.AvailableStockQuantity.ToString("0.###")</td>
+                            <td dir="ltr">
+                                <span class="js-pr-available-stock">@line.AvailableStockQuantity.ToString("0.###")</span>
+                                @if (!string.IsNullOrWhiteSpace(line.UnitNameSnapshot))
+                                {
+                                    <span class="badge bg-light text-dark border ms-1">@line.UnitNameSnapshot</span>
+                                }
+                                @if (line.ConversionFactorSnapshot != 1m)
+                                {
+                                    <div class="small text-muted js-pr-available-stock-base">(= @line.AvailableStockBaseQuantity.ToString("0.###"))</div>
+                                }
+                            </td>
                             <td dir="ltr">@line.UnitPurchasePrice.ToString("F2")</td>
                             <td>
                                 <input name="Lines[@i].ReturnQuantity"
@@ -122,6 +134,10 @@
                                        min="0"
                                        class="form-control form-control-sm js-pr-qty"
                                        dir="ltr" />
+                                @if (line.ConversionFactorSnapshot != 1m)
+                                {
+                                    <div class="small text-muted mt-1 js-pr-base-qty-preview" dir="ltr"></div>
+                                }
                             </td>
                             @if (hasDiscount)
                             {
@@ -201,6 +217,11 @@
                     @Localizer["Purchasing_NoRefundAvailableDueToUnpaidInvoice"]
                 </div>
                 <span asp-validation-for="RefundAmount" class="text-danger small"></span>
+            </div>
+            <div class="col-md-3 js-pr-refund-details @(Model.RefundAmount > 0m ? "" : "d-none")">
+                <label asp-for="RefundDate" class="form-label">@Localizer["Purchasing_RefundDate"]</label>
+                <input asp-for="RefundDate" type="date" class="form-control" dir="ltr" />
+                <span asp-validation-for="RefundDate" class="text-danger small"></span>
             </div>
             <div class="col-md-3 js-pr-refund-details @(Model.RefundAmount > 0m ? "" : "d-none")">
                 <label asp-for="RefundPaymentMethod" class="form-label">@Localizer["Purchasing_PaymentMethod"]</label>

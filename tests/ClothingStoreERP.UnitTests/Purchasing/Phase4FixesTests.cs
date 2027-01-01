@@ -63,7 +63,7 @@ public sealed class Phase4FixesTests
     }
 
     [Fact]
-    public void ApplyDiscountProration_PartialReturnsThenZeroPriceBonusLineLast_FullyReconcilesDiscount()
+    public void ApplyPerLineDiscountProration_PartialReturnsThenZeroPriceBonusLineLast_FullyReconcilesDiscount()
     {
         var invoiceId = Guid.NewGuid();
         var supplierId = Guid.NewGuid();
@@ -89,27 +89,44 @@ public sealed class Phase4FixesTests
                 [line]);
         }
 
-        // Matches PurchasingStore: positive-value accepted quantity = 3 (bonus line excluded).
-        const decimal totalPositiveAcceptedQty = 3m;
+        var receivedDiscounts = new Dictionary<Guid, decimal>
+        {
+            [line1Id] = 3.33m,
+            [line2Id] = 3.33m,
+            [line3Id] = 3.34m,
+            [bonusLineId] = 0.00m
+        };
+        var acceptedQty = new Dictionary<Guid, decimal>
+        {
+            [line1Id] = 1m,
+            [line2Id] = 1m,
+            [line3Id] = 1m,
+            [bonusLineId] = 1m
+        };
+        var emptyDict = new Dictionary<Guid, decimal>();
 
         var ret1 = CreateSingleLineReturn(line1Id, 100m, "SKU-1");
-        ret1.ApplyDiscountProration(300m, 10m, totalPositiveAcceptedQty, alreadyReturnedQuantity: 0m, previouslyReversedDiscount: 0m);
+        ret1.ApplyPerLineDiscountProration(receivedDiscounts, acceptedQty, emptyDict, emptyDict);
         Assert.Equal(3.33m, ret1.TotalProratedDiscountAmount);
         Assert.Equal(96.67m, ret1.TotalReturnAmount);
 
         var ret2 = CreateSingleLineReturn(line2Id, 100m, "SKU-2");
-        ret2.ApplyDiscountProration(300m, 10m, totalPositiveAcceptedQty, alreadyReturnedQuantity: 1m, previouslyReversedDiscount: 3.33m);
+        ret2.ApplyPerLineDiscountProration(receivedDiscounts, acceptedQty, new Dictionary<Guid, decimal> { [line1Id] = 1m }, new Dictionary<Guid, decimal> { [line1Id] = 3.33m });
         Assert.Equal(3.33m, ret2.TotalProratedDiscountAmount);
         Assert.Equal(96.67m, ret2.TotalReturnAmount);
 
         var ret3 = CreateSingleLineReturn(line3Id, 100m, "SKU-3");
-        ret3.ApplyDiscountProration(300m, 10m, totalPositiveAcceptedQty, alreadyReturnedQuantity: 2m, previouslyReversedDiscount: 6.66m);
+        ret3.ApplyPerLineDiscountProration(receivedDiscounts, acceptedQty, new Dictionary<Guid, decimal> { [line1Id] = 1m, [line2Id] = 1m }, new Dictionary<Guid, decimal> { [line1Id] = 3.33m, [line2Id] = 3.33m });
         Assert.Equal(3.34m, ret3.TotalProratedDiscountAmount);
         Assert.Equal(96.66m, ret3.TotalReturnAmount);
 
         // Return zero-price bonus line last: zero discount share and zero net return amount.
         var retBonus = CreateSingleLineReturn(bonusLineId, 0m, "SKU-BONUS");
-        retBonus.ApplyDiscountProration(300m, 10m, totalPositiveAcceptedQty, alreadyReturnedQuantity: 3m, previouslyReversedDiscount: 10.00m);
+        retBonus.ApplyPerLineDiscountProration(
+            receivedDiscounts,
+            acceptedQty,
+            new Dictionary<Guid, decimal> { [line1Id] = 1m, [line2Id] = 1m, [line3Id] = 1m },
+            new Dictionary<Guid, decimal> { [line1Id] = 3.33m, [line2Id] = 3.33m, [line3Id] = 3.34m });
         Assert.Equal(0.00m, retBonus.TotalProratedDiscountAmount);
         Assert.Equal(0.00m, retBonus.TotalReturnAmount);
 
@@ -118,7 +135,7 @@ public sealed class Phase4FixesTests
     }
 
     [Fact]
-    public void ApplyDiscountProration_FullReturnWithZeroPriceBonusLineSortingLast_ReconcilesDiscount()
+    public void ApplyPerLineDiscountProration_FullReturnWithZeroPriceBonusLineSortingLast_ReconcilesDiscount()
     {
         var retId = Guid.NewGuid();
         var invoiceId = Guid.NewGuid();
@@ -148,12 +165,23 @@ public sealed class Phase4FixesTests
             AdminUserId,
             lines);
 
-        fullReturn.ApplyDiscountProration(
-            originalInvoiceSubtotal: 300m,
-            originalInvoiceDiscount: 10m,
-            totalInvoiceAcceptedQuantity: 3m,
-            alreadyReturnedQuantity: 0m,
-            previouslyReversedDiscount: 0m);
+        fullReturn.ApplyPerLineDiscountProration(
+            new Dictionary<Guid, decimal>
+            {
+                [line1Id] = 3.33m,
+                [line2Id] = 3.33m,
+                [line3Id] = 3.34m,
+                [bonusLineId] = 0.00m
+            },
+            new Dictionary<Guid, decimal>
+            {
+                [line1Id] = 1m,
+                [line2Id] = 1m,
+                [line3Id] = 1m,
+                [bonusLineId] = 1m
+            },
+            new Dictionary<Guid, decimal>(),
+            new Dictionary<Guid, decimal>());
 
         Assert.Equal(3.33m, fullReturn.Lines.Single(l => l.PurchaseInvoiceLineId == line1Id).ProratedDiscountAmount);
         Assert.Equal(3.33m, fullReturn.Lines.Single(l => l.PurchaseInvoiceLineId == line2Id).ProratedDiscountAmount);

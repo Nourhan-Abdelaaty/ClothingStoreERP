@@ -132,9 +132,12 @@ public static class DashboardCalculations
         var refunds = MoneyValidation.Round2(
             totals
                 .Where(t => t.EntryType == SupplierCreditEntryType.RefundPayout && t.Amount > 0m)
+                .Sum(t => t.Amount)
+            - totals
+                .Where(t => t.EntryType == SupplierCreditEntryType.RefundVoidReversal && t.Amount > 0m)
                 .Sum(t => t.Amount));
 
-        return (settlements, refunds);
+        return (settlements, Math.Max(0m, refunds));
     }
 
     public static (

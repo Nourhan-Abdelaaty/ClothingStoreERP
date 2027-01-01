@@ -10,6 +10,7 @@ public static class SupplierCreditNoteLocalizer
         ("Credit from purchase return ", "Purchasing_CreditNote_ReturnCredit"),
         ("Refund for purchase return ", "Purchasing_CreditNote_ReturnRefund"),
         ("Refund payout ", "Purchasing_CreditNote_RefundPayout"),
+        ("Refund void reversal ", "Purchasing_CreditNote_RefundVoidReversal"),
         ("Opening balance on ", "Purchasing_CreditNote_OpeningBalance"),
     ];
 

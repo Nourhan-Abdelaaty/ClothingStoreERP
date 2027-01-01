@@ -1,0 +1,270 @@
+@using System.Globalization
+@model SupplierStatementViewModel
+@inject IStringLocalizer<SharedResource> Localizer
+@{
+    var stmt = Model.Statement;
+    var isArabic = CultureInfo.CurrentUICulture.Name == "ar-EG";
+    ViewData["Title"] = stmt is not null
+        ? $"{Localizer["Purchasing_SupplierStatementTitle"]} — {stmt.SupplierName}"
+        : Localizer["Purchasing_SupplierStatementTitle"];
+}
+
+<link rel="stylesheet" href="~/css/purchasing-print.css" media="print" asp-append-version="true" />
+
+<header class="erp-page-header">
+    <nav aria-label="breadcrumb" class="no-print">
+        <ol class="erp-breadcrumb">
+            <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
+            <li class="erp-breadcrumb-item"><a asp-controller="Purchasing" asp-action="Suppliers">@Localizer["Purchasing_SuppliersTitle"]</a></li>
+            @if (stmt is not null)
+            {
+                <li class="erp-breadcrumb-item"><a asp-controller="Purchasing" asp-action="SupplierDetails" asp-route-id="@stmt.SupplierId">@stmt.SupplierName</a></li>
+            }
+            <li class="erp-breadcrumb-item active" aria-current="location">@Localizer["Purchasing_SupplierStatementTitle"]</li>
+        </ol>
+    </nav>
+    <div class="d-flex flex-wrap align-items-end justify-content-between gap-3">
+        <div>
+            <h1 class="erp-page-title">
+                @Localizer["Purchasing_SupplierStatementTitle"]
+                @(stmt is not null ? $"— {stmt.SupplierName}" : "")
+            </h1>
+            <p class="erp-page-subtitle mb-0">@Localizer["Purchasing_SupplierStatementSubtitle"]</p>
+            <div class="print-only small text-muted mt-1">
+                @Localizer["Purchasing_StatementPeriod"]:
+                <span dir="ltr">@(Model.FromDate?.ToString("yyyy-MM-dd") ?? "—") → @(Model.ToDate?.ToString("yyyy-MM-dd") ?? "—")</span>
+                | @Localizer["Purchasing_PrintedAt"]: <span dir="ltr">@DateTime.Now.ToString("yyyy-MM-dd HH:mm")</span>
+            </div>
+        </div>
+        <div class="erp-page-actions d-flex flex-wrap gap-2 no-print">
+            @if (stmt is not null)
+            {
+                <button type="button" class="btn btn-outline-dark" onclick="window.print()">@Localizer["Purchasing_PrintOrSavePdf"]</button>
+                <a class="btn btn-outline-success"
+                   asp-controller="Purchasing"
+                   asp-action="ExportSupplierStatementExcel"
+                   asp-route-id="@stmt.SupplierId"
+                   asp-route-fromDate="@Model.FromDate?.ToString("yyyy-MM-dd")"
+                   asp-route-toDate="@Model.ToDate?.ToString("yyyy-MM-dd")">@Localizer["Purchasing_ExportExcel"]</a>
+                <a class="btn btn-primary" asp-controller="Purchasing" asp-action="CreatePayment" asp-route-supplierId="@stmt.SupplierId">@Localizer["Purchasing_CreatePayment"]</a>
+                <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="SupplierDetails" asp-route-id="@stmt.SupplierId">@Localizer["Common_Back"]</a>
+            }
+            else
+            {
+                <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="Suppliers">@Localizer["Common_Back"]</a>
+            }
+        </div>
+    </div>
+</header>
+
+<partial name="_PurchasingAlerts" />
+
+<form asp-controller="Purchasing" asp-action="SupplierStatement" method="get" class="erp-filter-panel mb-4 no-print">
+    <input type="hidden" name="id" value="@Model.SupplierId" />
+    <div class="erp-filter-primary">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label for="fromDate" class="form-label">@Localizer["Purchasing_FromDate"]</label>
+                <input id="fromDate" name="fromDate" type="date" value="@Model.FromDate?.ToString("yyyy-MM-dd")" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-3">
+                <label for="toDate" class="form-label">@Localizer["Purchasing_ToDate"]</label>
+                <input id="toDate" name="toDate" type="date" value="@Model.ToDate?.ToString("yyyy-MM-dd")" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-6 d-flex gap-2">
+                <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
+                <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="SupplierStatement" asp-route-id="@Model.SupplierId">@Localizer["Common_Clear"]</a>
+            </div>
+        </div>
+    </div>
+</form>
+
+@if (stmt is not null)
+{
+    var netClass = stmt.NetBalance > 0m
+        ? "text-danger"
+        : stmt.NetBalance < 0m
+            ? "text-success"
+            : "text-muted";
+    var netHintKey = stmt.NetBalance > 0m
+        ? "Purchasing_NetBalancePayableHint"
+        : stmt.NetBalance < 0m
+            ? "Purchasing_NetBalanceCreditHint"
+            : "Purchasing_NetBalanceSettledHint";
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-2 col-6">
+            <div class="card erp-card h-100"><div class="card-body">
+                <div class="small text-muted">@Localizer["Purchasing_OpeningBalance"]</div>
+                <div class="h6 mb-0" dir="ltr">@stmt.OpeningBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+            </div></div>
+        </div>
+        <div class="col-md-2 col-6">
+            <div class="card erp-card h-100"><div class="card-body">
+                <div class="small text-muted">@Localizer["Purchasing_PeriodCredit"]</div>
+                <div class="h6 mb-0 text-danger" dir="ltr">@stmt.TotalPeriodCredit.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+            </div></div>
+        </div>
+        <div class="col-md-2 col-6">
+            <div class="card erp-card h-100"><div class="card-body">
+                <div class="small text-muted">@Localizer["Purchasing_PeriodDebit"]</div>
+                <div class="h6 mb-0 text-success" dir="ltr">@stmt.TotalPeriodDebit.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+            </div></div>
+        </div>
+        <div class="col-md-2 col-6">
+            <div class="card erp-card h-100"><div class="card-body">
+                <div class="small text-muted">@Localizer["Purchasing_UnpaidPayableBalance"]</div>
+                <div class="h6 mb-0 text-danger" dir="ltr">@stmt.UnpaidPayableBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+            </div></div>
+        </div>
+        <div class="col-md-2 col-6">
+            <div class="card erp-card h-100"><div class="card-body">
+                <div class="small text-muted">@Localizer["Purchasing_SupplierCreditBalance"]</div>
+                <div class="h6 mb-0 text-success" dir="ltr">@stmt.SupplierCreditBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+            </div></div>
+        </div>
+        <div class="col-md-2 col-6">
+            <div class="card erp-card h-100"><div class="card-body">
+                <div class="small text-muted">@Localizer["Purchasing_NetBalance"]</div>
+                <div class="h6 mb-0 fw-bold @netClass" dir="ltr">@stmt.NetBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+                <div class="small text-muted lh-sm mt-1">@Localizer[netHintKey]</div>
+            </div></div>
+        </div>
+    </div>
+
+    <div class="alert alert-light border small mb-3 no-print">@Localizer["Purchasing_StatementVoidedNote"]</div>
+
+    <div class="card erp-card card-print-flow mb-4">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <strong>@Localizer["Purchasing_SupplierStatementTitle"]</strong>
+            <span class="small text-muted">
+                @Localizer["Purchasing_ClosingBalance"]:
+                <strong dir="ltr">@stmt.ClosingBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]</strong>
+            </span>
+        </div>
+        <div class="table-responsive">
+            <table class="table erp-table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col" class="erp-col-date">@Localizer["Purchasing_Date"]</th>
+                        <th scope="col" class="erp-col-code">@Localizer["Purchasing_DocumentNumber"]</th>
+                        <th scope="col">@Localizer["Purchasing_TransactionType"]</th>
+                        <th scope="col" class="erp-col-status">@Localizer["Purchasing_Status"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Purchasing_Debit"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Purchasing_Credit"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Purchasing_RunningBalance"]</th>
+                        <th scope="col">@Localizer["Purchasing_Notes"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (stmt.Rows.Count == 0)
+                    {
+                        <tr><td colspan="8" class="text-center text-muted py-4">@Localizer["Purchasing_NoStatementRows"]</td></tr>
+                    }
+                    else
+                    {
+                        foreach (var row in stmt.Rows)
+                        {
+                            var statusBadge = row.IsVoided
+                                ? "bg-danger-subtle text-danger"
+                                : row.EntryType == SupplierStatementEntryType.CreditSettlement
+                                    ? "bg-info-subtle text-info-emphasis"
+                                    : "bg-success-subtle text-success";
+                            <tr class="@(row.IsVoided ? "table-light text-muted" : "")">
+                                <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(row.TransactionDate)</td>
+                                <td class="erp-col-code fw-semibold" dir="ltr">
+                                    @if (row.TargetId.HasValue && row.EntryType == SupplierStatementEntryType.PurchaseInvoice)
+                                    {
+                                        <a asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@row.TargetId.Value">@row.DocumentNumber</a>
+                                    }
+                                    else if (row.TargetId.HasValue && row.EntryType == SupplierStatementEntryType.PurchaseReturn)
+                                    {
+                                        <a asp-controller="Purchasing" asp-action="ReturnDetails" asp-route-id="@row.TargetId.Value">@row.DocumentNumber</a>
+                                    }
+                                    else if (row.TargetId.HasValue && row.EntryType == SupplierStatementEntryType.SupplierPayment)
+                                    {
+                                        <a asp-controller="Purchasing" asp-action="PaymentReceipt" asp-route-id="@row.TargetId.Value">@row.DocumentNumber</a>
+                                    }
+                                    else if (row.TargetId.HasValue && row.EntryType == SupplierStatementEntryType.CreditSettlement)
+                                    {
+                                        <a asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@row.TargetId.Value">@row.DocumentNumber</a>
+                                    }
+                                    else
+                                    {
+                                        @row.DocumentNumber
+                                    }
+                                </td>
+                                <td>@Localizer[$"Purchasing_StatementEntry_{row.EntryType}"]</td>
+                                <td class="erp-col-status">
+                                    <span class="badge @statusBadge">@Localizer[$"Purchasing_StatementStatus_{row.StatusLabel}"]</span>
+                                </td>
+                                <td class="erp-col-num @(row.IsVoided ? "text-decoration-line-through" : "")" dir="ltr">
+                                    @(row.Debit > 0m ? row.Debit.ToString("F2") : "—")
+                                </td>
+                                <td class="erp-col-num @(row.IsVoided ? "text-decoration-line-through" : "")" dir="ltr">
+                                    @(row.Credit > 0m ? row.Credit.ToString("F2") : "—")
+                                </td>
+                                <td class="erp-col-num fw-semibold" dir="ltr">@row.RunningBalance.ToString("F2")</td>
+                                <td class="small">
+                                    @if (row.EntryType == SupplierStatementEntryType.CreditSettlement && row.ReferenceAmount.HasValue)
+                                    {
+                                        <span class="badge bg-info-subtle text-info-emphasis me-1">
+                                            @string.Format(Localizer["Purchasing_StatementSettlementNote"].Value, row.ReferenceAmount.Value.ToString("F2"))
+                                        </span>
+                                    }
+                                    @(string.IsNullOrWhiteSpace(row.Notes) ? (row.EntryType == SupplierStatementEntryType.CreditSettlement ? "" : "—") : row.Notes)
+                                </td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="card erp-card card-print-flow">
+        <div class="card-header">
+            <strong>@Localizer["Purchasing_SupplierCreditLedgerTitle"]</strong>
+            <div class="small text-muted">@Localizer["Purchasing_SupplierCreditLedgerSubtitle"]</div>
+        </div>
+        <div class="table-responsive">
+            <table class="table erp-table align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th scope="col" class="erp-col-date">@Localizer["Purchasing_Date"]</th>
+                        <th scope="col">@Localizer["Purchasing_CreditEntryType"]</th>
+                        <th scope="col">@Localizer["Purchasing_CreditDirection"]</th>
+                        <th scope="col" class="erp-col-num">@Localizer["Purchasing_Amount"]</th>
+                        <th scope="col">@Localizer["Purchasing_Notes"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (stmt.CreditEntries.Count == 0)
+                    {
+                        <tr><td colspan="5" class="text-center text-muted py-4">@Localizer["Purchasing_NoCreditEntries"]</td></tr>
+                    }
+                    else
+                    {
+                        foreach (var entry in stmt.CreditEntries)
+                        {
+                            var isCredit = entry.Direction == SupplierCreditDirection.Credit;
+                            <tr>
+                                <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDateTime(entry.OccurredAtUtc)</td>
+                                <td>@Localizer[$"Purchasing_CreditEntryType_{entry.EntryType}"]</td>
+                                <td>
+                                    <span class="badge @(isCredit ? "bg-success-subtle text-success" : "bg-warning-subtle text-warning-emphasis")">
+                                        @Localizer[$"Purchasing_CreditDirection_{entry.Direction}"]
+                                    </span>
+                                </td>
+                                <td class="erp-col-num fw-semibold @(isCredit ? "text-success" : "text-danger")" dir="ltr">
+                                    @(isCredit ? "+" : "-")@entry.Amount.ToString("F2") @Localizer["Common_CurrencyEGP"]
+                                </td>
+                                <td class="small">@SupplierCreditNoteLocalizer.Localize(Localizer, entry.Notes, isArabic)</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

@@ -34,7 +34,6 @@ else
 {
     <div class="card erp-card">
         <div class="card-body">
-            <div class="alert alert-info small mb-3" role="note">@Localizer["Purchasing_RefundVoidNotSupportedNote"]</div>
             <form asp-controller="Purchasing" asp-action="RecordSupplierRefund" method="post" class="row g-3 js-payment-form">
                 <input type="hidden" asp-for="SupplierId" />
                 <input type="hidden" asp-for="ReturnTo" />

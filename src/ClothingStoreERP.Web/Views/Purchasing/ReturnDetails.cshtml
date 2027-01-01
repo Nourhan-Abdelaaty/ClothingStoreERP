@@ -16,8 +16,10 @@
     };
 }
 
+<link rel="stylesheet" href="~/css/purchasing-print.css" media="print" asp-append-version="true" />
+
 <header class="erp-page-header">
-    <nav aria-label="breadcrumb">
+    <nav aria-label="breadcrumb" class="no-print">
         <ol class="erp-breadcrumb">
             <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
             <li class="erp-breadcrumb-item"><a asp-controller="Purchasing" asp-action="Returns">@Localizer["Purchasing_ReturnsTitle"]</a></li>
@@ -73,6 +75,8 @@
                    asp-route-SourceModule="Purchasing"
                    asp-route-SourceDocumentNumber="@ret.ReturnNumber">@Localizer["Accounting_ViewJournalEntries"]</a>
             }
+            <button type="button" class="btn btn-outline-dark" onclick="window.print()">@Localizer["Purchasing_PrintOrSavePdf"]</button>
+            <a class="btn btn-outline-success" asp-controller="Purchasing" asp-action="ExportReturnExcel" asp-route-id="@ret.Id">@Localizer["Purchasing_ExportExcel"]</a>
             <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="Returns">@Localizer["Common_Back"]</a>
         </div>
     </div>
@@ -185,7 +189,7 @@
 
 @if (ret.Status == PurchaseReturnStatus.Draft)
 {
-    <div class="card erp-card border-success-subtle">
+    <div class="card erp-card border-success-subtle no-print">
         <div class="card-header">
             <strong>@Localizer["Purchasing_ApproveWithRefundTitle"]</strong>
         </div>
@@ -222,6 +226,10 @@
                     {
                         <div class="form-text">@Localizer["Purchasing_MaxImmediateRefundHint"]: <span dir="ltr">@estimatedAvailableCredit.ToString("F2") @Localizer["Common_CurrencyEGP"]</span></div>
                     }
+                </div>
+                <div class="col-md-3">
+                    <label for="refundDate" class="form-label">@Localizer["Purchasing_RefundDate"]</label>
+                    <input id="refundDate" name="refundDate" type="date" value="@DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd")" class="form-control" dir="ltr" />
                 </div>
                 <div class="col-md-3">
                     <label for="refundPaymentMethod" class="form-label">@Localizer["Purchasing_PaymentMethod"]</label>

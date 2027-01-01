@@ -74,6 +74,7 @@ builder.Services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationP
 builder.Services.AddScoped<Microsoft.AspNetCore.Authorization.IAuthorizationHandler, ScreenPermissionAuthorizationHandler>();
 builder.Services.AddSingleton<ClothingStoreERP.Web.Services.IProductImageStorage, ClothingStoreERP.Web.Services.ProductImageStorage>();
 builder.Services.AddSingleton<ClothingStoreERP.Web.Services.IProductExcelService, ClothingStoreERP.Web.Services.ProductExcelService>();
+builder.Services.AddSingleton<ClothingStoreERP.Web.Services.IPurchasingExcelService, ClothingStoreERP.Web.Services.PurchasingExcelService>();
 builder.Services.AddScoped<ClothingStoreERP.Application.Catalog.IProductImportUseCase, ClothingStoreERP.Application.Catalog.ProductImportUseCase>();
 builder.Services.AddAuthorization(options =>
 {

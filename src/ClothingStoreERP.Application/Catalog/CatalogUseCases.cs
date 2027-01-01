@@ -1388,4 +1388,31 @@ public sealed class CatalogUseCases : ICatalogUseCases
             return new CatalogResult<IReadOnlyList<ProductVariantUnitResult>>(CatalogOutcome.Cancelled);
         }
     }
+
+    public async Task<CatalogResult<IReadOnlyList<ProductVariantUnitResult>>> ListVariantUnitsBatchAsync(
+        IReadOnlyCollection<Guid> productVariantIds,
+        bool includeInactive = false,
+        CancellationToken cancellationToken = default)
+    {
+        if (productVariantIds is null || productVariantIds.Count == 0)
+        {
+            return CatalogResult<IReadOnlyList<ProductVariantUnitResult>>.Success([]);
+        }
+
+        try
+        {
+            var distinctIds = productVariantIds.Where(id => id != Guid.Empty).Distinct().ToList();
+            if (distinctIds.Count == 0)
+            {
+                return CatalogResult<IReadOnlyList<ProductVariantUnitResult>>.Success([]);
+            }
+
+            var result = await _store.ListVariantUnitsBatchAsync(distinctIds, includeInactive, cancellationToken);
+            return EnsureSucceededHasValue(result);
+        }
+        catch (OperationCanceledException)
+        {
+            return new CatalogResult<IReadOnlyList<ProductVariantUnitResult>>(CatalogOutcome.Cancelled);
+        }
+    }
 }

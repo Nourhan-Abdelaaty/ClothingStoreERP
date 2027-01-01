@@ -712,6 +712,14 @@ public sealed class PurchasingUseCases : IPurchasingUseCases
         Guid invoiceId,
         CancellationToken cancellationToken = default)
     {
+        return await GetReturnableInvoiceLinesAsync(invoiceId, warehouseId: null, cancellationToken);
+    }
+
+    public async Task<PurchasingResult<IReadOnlyList<ReturnableInvoiceLineResult>>> GetReturnableInvoiceLinesAsync(
+        Guid invoiceId,
+        Guid? warehouseId,
+        CancellationToken cancellationToken = default)
+    {
         try
         {
             if (invoiceId == Guid.Empty)
@@ -719,7 +727,7 @@ public sealed class PurchasingUseCases : IPurchasingUseCases
                 return PurchasingResult<IReadOnlyList<ReturnableInvoiceLineResult>>.NotFound("InvoiceNotFound", nameof(invoiceId));
             }
 
-            var result = await _store.GetReturnableInvoiceLinesAsync(invoiceId, cancellationToken);
+            var result = await _store.GetReturnableInvoiceLinesAsync(invoiceId, warehouseId, cancellationToken);
             return EnsureSucceededHasValue(result);
         }
         catch (OperationCanceledException)
@@ -1601,6 +1609,49 @@ public sealed class PurchasingUseCases : IPurchasingUseCases
         }
     }
 
+    public async Task<PurchasingResult> VoidSupplierRefundAsync(
+        VoidSupplierRefundInput input,
+        string performedByUserId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(input);
+
+        try
+        {
+            var errors = new List<PurchasingError>();
+            var userId = ValidateUserId(performedByUserId, nameof(performedByUserId), errors);
+
+            if (input.RefundId == Guid.Empty)
+            {
+                errors.Add(new PurchasingError("RefundNotFound", nameof(input.RefundId), "Supplier refund ID is required."));
+            }
+
+            var reason = ValidateRequiredText(
+                input.Reason,
+                SupplierRefund.VoidReasonMaxLength,
+                nameof(input.Reason),
+                "VoidReasonRequired",
+                "VoidReasonMaxLength",
+                errors);
+
+            if (errors.Count > 0)
+            {
+                return PurchasingResult.Validation(errors.ToArray());
+            }
+
+            var normalizedInput = new VoidSupplierRefundInput(input.RefundId, reason!);
+            return await _store.VoidSupplierRefundAsync(
+                normalizedInput,
+                _timeProvider.GetUtcNow(),
+                userId!,
+                cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return PurchasingResult.Cancelled();
+        }
+    }
+
     public async Task<PurchasingResult<SupplierPayableSummaryResult>> GetSupplierPayableSummaryAsync(
         Guid supplierId,
         CancellationToken cancellationToken = default)
@@ -1635,6 +1686,11 @@ public sealed class PurchasingUseCases : IPurchasingUseCases
                 errors.Add(new PurchasingError("InvalidPaymentMethod", nameof(criteria.PaymentMethod), "Invalid payment method."));
             }
 
+            if (criteria.Status.HasValue && !Enum.IsDefined(criteria.Status.Value))
+            {
+                errors.Add(new PurchasingError("InvalidRefundStatus", nameof(criteria.Status), "Invalid supplier refund status."));
+            }
+
             if (criteria.FromDate.HasValue && criteria.ToDate.HasValue && criteria.FromDate.Value > criteria.ToDate.Value)
             {
                 errors.Add(new PurchasingError("InvalidDateRange", nameof(criteria.FromDate)));
@@ -1650,6 +1706,33 @@ public sealed class PurchasingUseCases : IPurchasingUseCases
         catch (OperationCanceledException)
         {
             return PurchasingResult<PagedResult<SupplierRefundResult>>.Cancelled();
+        }
+    }
+
+    public async Task<PurchasingResult<SupplierStatementResult>> GetSupplierStatementAsync(
+        SupplierStatementCriteria criteria,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(criteria);
+
+        if (criteria.SupplierId == Guid.Empty)
+        {
+            return PurchasingResult<SupplierStatementResult>.NotFound("SupplierNotFound", nameof(criteria.SupplierId));
+        }
+
+        if (criteria.FromDate.HasValue && criteria.ToDate.HasValue && criteria.FromDate.Value > criteria.ToDate.Value)
+        {
+            return PurchasingResult<SupplierStatementResult>.Validation(
+                new PurchasingError("InvalidDateRange", nameof(criteria.FromDate)));
+        }
+
+        try
+        {
+            return EnsureSucceededHasValue(await _store.GetSupplierStatementAsync(criteria, cancellationToken));
+        }
+        catch (OperationCanceledException)
+        {
+            return PurchasingResult<SupplierStatementResult>.Cancelled();
         }
     }
 

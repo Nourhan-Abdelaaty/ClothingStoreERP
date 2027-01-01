@@ -2673,6 +2673,14 @@ internal sealed class AccountingStore : IAccountingStore
                 .GroupBy(r => r.SourceDocumentId!.Value)
                 .ToDictionary(g => g.Key, g => g.Max(x => x.ReversalEntryDate));
 
+            var supplierRefundVoidDates = reversalEntries
+                .Where(r => r.SourceModule == "Purchasing"
+                            && r.SourceDocumentType == "SupplierRefund"
+                            && r.PostingKey == "SupplierRefund"
+                            && r.SourceDocumentId.HasValue)
+                .GroupBy(r => r.SourceDocumentId!.Value)
+                .ToDictionary(g => g.Key, g => g.Max(x => x.ReversalEntryDate));
+
             var items = new List<SubledgerReconciliationItemDto>();
 
             // Preload business dates for credit entries so historical reconciliation matches GL EntryDate.
@@ -2840,6 +2848,13 @@ internal sealed class AccountingStore : IAccountingStore
                     && supplierRefundDates.TryGetValue(supplierRefundId.Value, out var refundDate))
                 {
                     return refundDate;
+                }
+
+                if (entryType == SupplierCreditEntryType.RefundVoidReversal
+                    && supplierRefundId.HasValue
+                    && supplierRefundVoidDates.TryGetValue(supplierRefundId.Value, out var refundVoidDate))
+                {
+                    return refundVoidDate;
                 }
 
                 if (entryType == SupplierCreditEntryType.InvoiceSettlement

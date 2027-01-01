@@ -188,11 +188,23 @@
             acceptedEl.value = formatScaled3Trimmed(qtyMilli - currentRejected);
             rejectedEl.value = formatScaled3Trimmed(currentRejected);
         } else if (target.matches(".js-rejected-qty")) {
-            var rejected = Math.min(qtyMilli, Math.max(0, parseScaled(rejectedEl.value, 3)));
-            acceptedEl.value = formatScaled3Trimmed(qtyMilli - rejected);
+            var rawRejected = Math.max(0, parseScaled(rejectedEl.value, 3));
+            if (qtyMilli === 0) {
+                var currentAccepted = Math.max(0, parseScaled(acceptedEl.value, 3));
+                qtyEl.value = formatScaled3Trimmed(currentAccepted + rawRejected);
+            } else {
+                var rejected = Math.min(qtyMilli, rawRejected);
+                acceptedEl.value = formatScaled3Trimmed(qtyMilli - rejected);
+            }
         } else if (target.matches(".js-accepted-qty")) {
-            var accepted = Math.min(qtyMilli, Math.max(0, parseScaled(acceptedEl.value, 3)));
-            rejectedEl.value = formatScaled3Trimmed(qtyMilli - accepted);
+            var rawAccepted = Math.max(0, parseScaled(acceptedEl.value, 3));
+            if (qtyMilli === 0) {
+                var existingRejected = Math.max(0, parseScaled(rejectedEl.value, 3));
+                qtyEl.value = formatScaled3Trimmed(rawAccepted + existingRejected);
+            } else {
+                var accepted = Math.min(qtyMilli, rawAccepted);
+                rejectedEl.value = formatScaled3Trimmed(qtyMilli - accepted);
+            }
         }
     }
 
@@ -381,6 +393,17 @@
             var netCell = row.querySelector(".js-pr-line-net");
             if (discountCell) discountCell.textContent = formatScaled2(discountCents);
             if (netCell) netCell.textContent = formatScaled2(netCents);
+
+            var factorMilli = parseScaled(row.getAttribute("data-conversion-factor") || "1", 3);
+            var basePreviewEl = row.querySelector(".js-pr-base-qty-preview");
+            if (basePreviewEl) {
+                if (factorMilli !== 1000 && qtyMilli > 0) {
+                    var baseMilli = roundHalfAwayFromZero(qtyMilli * factorMilli, 1000);
+                    basePreviewEl.textContent = "= " + formatScaled3Trimmed(baseMilli);
+                } else {
+                    basePreviewEl.textContent = "";
+                }
+            }
         });
 
         var payableReductionCents = Math.min(netTotalCents, invoiceRemainingCents);
@@ -455,7 +478,109 @@
 
         form.addEventListener("input", handleEvent);
         form.addEventListener("change", handleEvent);
+
+        var warehouseSelect = form.querySelector("#WarehouseId");
+        var stockUrl = form.getAttribute("data-returnable-stock-url");
+        var invoiceId = form.getAttribute("data-invoice-id");
+        if (warehouseSelect && stockUrl && invoiceId) {
+            var stockRefreshError = form.getAttribute("data-stock-refresh-error") || "";
+            var activeRequestId = 0;
+            warehouseSelect.addEventListener("change", function () {
+                var whId = warehouseSelect.value || "";
+                var requestId = ++activeRequestId;
+                var url = stockUrl
+                    + (stockUrl.indexOf("?") === -1 ? "?" : "&")
+                    + "invoiceId=" + encodeURIComponent(invoiceId)
+                    + "&warehouseId=" + encodeURIComponent(whId);
+
+                fetch(url, { credentials: "same-origin", headers: { "Accept": "application/json" } })
+                    .then(function (resp) {
+                        if (!resp.ok) throw new Error("Failed to refresh stock");
+                        return resp.json();
+                    })
+                    .then(function (items) {
+                        if (requestId !== activeRequestId || !Array.isArray(items)) return;
+                        var byLineId = {};
+                        items.forEach(function (item) {
+                            if (item && item.purchaseInvoiceLineId) {
+                                byLineId[String(item.purchaseInvoiceLineId).toLowerCase()] = item;
+                            }
+                        });
+                        form.querySelectorAll("tr.js-purchase-return-line").forEach(function (row) {
+                            var lineId = String(row.getAttribute("data-invoice-line-id") || "").toLowerCase();
+                            var info = byLineId[lineId];
+                            if (!info) return;
+                            var stockEl = row.querySelector(".js-pr-available-stock");
+                            if (stockEl) {
+                                stockEl.textContent = formatScaled3Trimmed(parseScaled(info.availableStockQuantity, 3));
+                            }
+                            var baseEl = row.querySelector(".js-pr-available-stock-base");
+                            if (baseEl) {
+                                baseEl.textContent = "(= " + formatScaled3Trimmed(parseScaled(info.availableStockBaseQuantity, 3)) + ")";
+                            }
+                        });
+                    })
+                    .catch(function () {
+                        if (stockRefreshError) {
+                            console.warn(stockRefreshError);
+                        }
+                    });
+            });
+        }
+
         recalculatePurchaseReturnForm(form);
+    }
+
+    function initCreatePaymentForm(form) {
+        var selectEl = form.querySelector("#createPaymentInvoiceSelect");
+        var amountEl = form.querySelector("input[name='Amount']");
+        if (!selectEl || !amountEl) return;
+
+        function sync() {
+            var opt = selectEl.options[selectEl.selectedIndex];
+            var remainingAttr = opt ? opt.getAttribute("data-remaining") : null;
+            if (!remainingAttr) {
+                amountEl.removeAttribute("max");
+                return;
+            }
+            var remainingCents = Math.max(0, parseScaled(remainingAttr, 2));
+            var formatted = formatScaled2(remainingCents);
+            amountEl.setAttribute("max", formatted);
+            amountEl.value = formatted;
+        }
+
+        selectEl.addEventListener("change", function () {
+            sync();
+        });
+
+        var currentOpt = selectEl.options[selectEl.selectedIndex];
+        var currentRemaining = currentOpt ? currentOpt.getAttribute("data-remaining") : null;
+        if (currentRemaining) {
+            var formattedMax = formatScaled2(Math.max(0, parseScaled(currentRemaining, 2)));
+            amountEl.setAttribute("max", formattedMax);
+            if (!amountEl.value || parseScaled(amountEl.value, 2) <= 0) {
+                amountEl.value = formattedMax;
+            }
+        }
+    }
+
+    function initVoidSupplierRefundModal() {
+        var modal = document.getElementById("voidSupplierRefundModal");
+        if (!modal) return;
+        modal.addEventListener("show.bs.modal", function (event) {
+            var trigger = event.relatedTarget;
+            if (!trigger) return;
+            var idEl = document.getElementById("voidRefundId");
+            var supplierEl = document.getElementById("voidRefundSupplierId");
+            var returnToEl = document.getElementById("voidRefundReturnTo");
+            var numberEl = document.getElementById("voidRefundNumber");
+            var reasonEl = document.getElementById("voidRefundReasonInput");
+            if (idEl) idEl.value = trigger.getAttribute("data-refund-id") || "";
+            if (supplierEl) supplierEl.value = trigger.getAttribute("data-return-supplier-id") || "";
+            if (returnToEl) returnToEl.value = trigger.getAttribute("data-return-to") || "";
+            if (numberEl) numberEl.textContent = trigger.getAttribute("data-refund-number") || "";
+            if (reasonEl) reasonEl.value = "";
+        });
     }
 
     document.addEventListener("DOMContentLoaded", function () {
@@ -463,6 +588,8 @@
         document.querySelectorAll(".js-purchase-return-form").forEach(initPurchaseReturnForm);
         document.querySelectorAll(".js-payment-form").forEach(initPaymentReferenceToggle);
         document.querySelectorAll("[data-settle-credit-form]").forEach(initSettleCreditForm);
+        document.querySelectorAll("[data-create-payment-form]").forEach(initCreatePaymentForm);
         document.querySelectorAll('form[method="post" i]').forEach(initDuplicateSubmitGuard);
+        initVoidSupplierRefundModal();
     });
 })();

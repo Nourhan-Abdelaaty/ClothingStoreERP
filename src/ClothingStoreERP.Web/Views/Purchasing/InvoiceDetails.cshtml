@@ -11,8 +11,10 @@
     };
 }
 
+<link rel="stylesheet" href="~/css/purchasing-print.css" media="print" asp-append-version="true" />
+
 <header class="erp-page-header">
-    <nav aria-label="breadcrumb">
+    <nav aria-label="breadcrumb" class="no-print">
         <ol class="erp-breadcrumb">
             <li class="erp-breadcrumb-item"><a asp-controller="Home" asp-action="Index">@Localizer["Navigation_Home"]</a></li>
             <li class="erp-breadcrumb-item"><a asp-controller="Purchasing" asp-action="Invoices">@Localizer["Purchasing_InvoicesTitle"]</a></li>
@@ -71,6 +73,8 @@
                    asp-route-SourceModule="Purchasing"
                    asp-route-SourceDocumentNumber="@invoice.InvoiceNumber">@Localizer["Accounting_ViewJournalEntries"]</a>
             }
+            <button type="button" class="btn btn-outline-dark" onclick="window.print()">@Localizer["Purchasing_PrintOrSavePdf"]</button>
+            <a class="btn btn-outline-success" asp-controller="Purchasing" asp-action="ExportInvoiceExcel" asp-route-id="@invoice.Id">@Localizer["Purchasing_ExportExcel"]</a>
             <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="Invoices">@Localizer["Common_Back"]</a>
         </div>
     </div>
@@ -143,13 +147,27 @@
     <div class="col-md-3 col-6">
         <div class="card erp-card h-100"><div class="card-body">
             <div class="small text-muted">@Localizer["Purchasing_RemainingBalance"]</div>
-            <div class="h5 mb-0 text-primary" dir="ltr">@invoice.RemainingBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+            @if (invoice.Status == PurchaseInvoiceStatus.Approved)
+            {
+                <div class="h5 mb-0 text-primary" dir="ltr">@invoice.RemainingBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]</div>
+            }
+            else
+            {
+                <div class="h5 mb-0 text-muted">—</div>
+            }
         </div></div>
     </div>
     <div class="col-md-3 col-12">
         <div class="card erp-card h-100"><div class="card-body">
             <div class="small text-muted">@Localizer["Purchasing_PaymentState"]</div>
-            <div class="h6 mb-0">@Localizer[$"Purchasing_PaymentState_{invoice.PaymentState}"]</div>
+            @if (invoice.Status == PurchaseInvoiceStatus.Approved)
+            {
+                <div class="h6 mb-0">@Localizer[$"Purchasing_PaymentState_{invoice.PaymentState}"]</div>
+            }
+            else
+            {
+                <div class="h6 mb-0 text-muted">—</div>
+            }
         </div></div>
     </div>
 </div>
@@ -202,6 +220,13 @@
         <strong>@Localizer["Purchasing_CreditDueInformational"]:</strong>
         <span dir="ltr">@invoice.CreditDueInformational.ToString("F2") @Localizer["Common_CurrencyEGP"]</span>
         <div class="small mt-1">@Localizer["Purchasing_CreditDueHint"]</div>
+    </div>
+}
+
+@if (invoice.Status == PurchaseInvoiceStatus.Approved && invoice.ReturnCreditsIssued > 0m && invoice.RemainingBalance > 0m)
+{
+    <div class="alert alert-warning erp-alert mb-4" role="alert">
+        @string.Format(Localizer["Purchasing_ReturnCreditIssuedWarning"].Value, invoice.ReturnCreditsIssued.ToString("F2"))
     </div>
 }
 
@@ -263,7 +288,7 @@
         <div class="card-header"><h2 class="h6 mb-0">@Localizer["Purchasing_PaymentsTitle"]</h2></div>
         @if (invoice.RemainingBalance > 0m)
         {
-            <div class="card-body border-bottom">
+            <div class="card-body border-bottom no-print">
                 <form asp-controller="Purchasing" asp-action="RecordPayment" method="post" class="row g-2 align-items-end js-payment-form">
                     <input type="hidden" name="PurchaseInvoiceId" value="@invoice.Id" />
                     <div class="col-md-2">
@@ -307,7 +332,7 @@
                         <th scope="col" class="erp-col-num">@Localizer["Purchasing_PaymentAmount"]</th>
                         <th scope="col" class="erp-col-status">@Localizer["Purchasing_Status"]</th>
                         <th scope="col" class="erp-col-code">@Localizer["Purchasing_ReferenceNumber"]</th>
-                        <th scope="col" class="erp-col-actions">@Localizer["Common_Actions"]</th>
+                        <th scope="col" class="erp-col-actions no-print">@Localizer["Common_Actions"]</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -338,16 +363,26 @@
                                     }
                                 </td>
                                 <td class="erp-col-code" dir="ltr">@(payment.ReferenceNumber ?? "-")</td>
-                                <td class="erp-col-actions">
-                                    @if (payment.Status == SupplierPaymentStatus.Active)
-                                    {
-                                        <form asp-controller="Purchasing" asp-action="VoidPayment" method="post" class="d-flex gap-1 justify-content-end">
-                                            <input type="hidden" name="PaymentId" value="@payment.Id" />
-                                            <input type="hidden" name="ReturnInvoiceId" value="@invoice.Id" />
-                                            <input name="Reason" class="form-control form-control-sm" style="min-width: 9rem;" placeholder="@Localizer["Purchasing_VoidReason"]" maxlength="500" required />
-                                            <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap">@Localizer["Purchasing_VoidPayment"]</button>
-                                        </form>
-                                    }
+                                <td class="erp-col-actions no-print">
+                                    <div class="d-flex gap-1 justify-content-end align-items-center flex-wrap">
+                                        <a class="btn btn-sm btn-outline-dark text-nowrap" asp-controller="Purchasing" asp-action="PaymentReceipt" asp-route-id="@payment.Id">@Localizer["Purchasing_Receipt"]</a>
+                                        @if (payment.Status == SupplierPaymentStatus.Active)
+                                        {
+                                            var voidPaymentConfirm = invoice.TotalReturned > 0m
+                                                ? Localizer["Purchasing_ConfirmVoidPaymentWithReturns"].Value
+                                                : Localizer["Purchasing_ConfirmVoidPayment"].Value;
+                                            <form asp-controller="Purchasing" asp-action="VoidPayment" method="post" class="d-flex gap-1 justify-content-end"
+                                                  data-confirm-message="@voidPaymentConfirm"
+                                                  data-confirm-title="@Localizer["Purchasing_VoidPayment"]"
+                                                  data-confirm-ok-text="@Localizer["Purchasing_VoidPayment"]"
+                                                  data-confirm-variant="danger">
+                                                <input type="hidden" name="PaymentId" value="@payment.Id" />
+                                                <input type="hidden" name="ReturnInvoiceId" value="@invoice.Id" />
+                                                <input name="Reason" class="form-control form-control-sm" style="min-width: 9rem;" placeholder="@Localizer["Purchasing_VoidReason"]" maxlength="500" required />
+                                                <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap">@Localizer["Purchasing_VoidPayment"]</button>
+                                            </form>
+                                        }
+                                    </div>
                                 </td>
                             </tr>
                         }
@@ -360,7 +395,7 @@
     <div class="card erp-card">
         <div class="card-header d-flex justify-content-between align-items-center">
             <h2 class="h6 mb-0">@Localizer["Purchasing_ReturnsTitle"]</h2>
-            <a class="btn btn-sm btn-outline-primary" asp-controller="Purchasing" asp-action="CreateReturn" asp-route-invoiceId="@invoice.Id">@Localizer["Purchasing_CreateReturn"]</a>
+            <a class="btn btn-sm btn-outline-primary no-print" asp-controller="Purchasing" asp-action="CreateReturn" asp-route-invoiceId="@invoice.Id">@Localizer["Purchasing_CreateReturn"]</a>
         </div>
         <div class="table-responsive">
             <table class="table erp-table align-middle mb-0">
@@ -371,7 +406,7 @@
                         <th scope="col" class="erp-col-status">@Localizer["Purchasing_Status"]</th>
                         <th scope="col">@Localizer["Purchasing_ReturnReason"]</th>
                         <th scope="col" class="erp-col-num">@Localizer["Purchasing_ReturnAmount"]</th>
-                        <th scope="col" class="erp-col-actions">@Localizer["Common_Actions"]</th>
+                        <th scope="col" class="erp-col-actions no-print">@Localizer["Common_Actions"]</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -389,7 +424,7 @@
                                 <td class="erp-col-status">@Localizer[$"Purchasing_Status_{ret.Status}"]</td>
                                 <td>@ret.Reason</td>
                                 <td class="erp-col-num" dir="ltr">@ret.TotalReturnAmount.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
-                                <td class="erp-col-actions">
+                                <td class="erp-col-actions no-print">
                                     <div class="erp-row-actions">
                                         <a class="btn btn-sm btn-outline-primary" asp-controller="Purchasing" asp-action="ReturnDetails" asp-route-id="@ret.Id">@Localizer["Common_ViewDetails"]</a>
                                     </div>

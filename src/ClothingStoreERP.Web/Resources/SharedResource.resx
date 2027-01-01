@@ -6903,4 +6903,208 @@
   <data name="Catalog_Import_Err_ProductNameConflictInFile" xml:space="preserve">
     <value>This product name already appeared on row {0} with a different category or brand. It was not saved.</value>
   </data>
+  <data name="Purchasing_RefundStatus_Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Purchasing_RefundStatus_Voided" xml:space="preserve">
+    <value>Voided</value>
+  </data>
+  <data name="Purchasing_VoidRefund" xml:space="preserve">
+    <value>Void Refund</value>
+  </data>
+  <data name="Purchasing_ConfirmVoidRefund" xml:space="preserve">
+    <value>Are you sure you want to void this supplier refund? The supplier credit balance and journal entry will be reversed.</value>
+  </data>
+  <data name="Purchasing_RefundVoided" xml:space="preserve">
+    <value>Supplier refund voided successfully.</value>
+  </data>
+  <data name="Purchasing_Error_RefundNotFound" xml:space="preserve">
+    <value>Supplier refund was not found.</value>
+  </data>
+  <data name="Purchasing_Error_RefundAlreadyVoided" xml:space="preserve">
+    <value>This supplier refund has already been voided.</value>
+  </data>
+  <data name="Purchasing_CreditEntryType_RefundVoidReversal" xml:space="preserve">
+    <value>Refund Void Reversal</value>
+  </data>
+  <data name="Purchasing_CreditNote_RefundVoidReversal" xml:space="preserve">
+    <value>Refund void reversal {0}</value>
+  </data>
+  <data name="Purchasing_WarehouseStockRefreshFailed" xml:space="preserve">
+    <value>Could not refresh available stock for the selected warehouse.</value>
+  </data>
+  <data name="Purchasing_ConfirmDeactivateSupplier" xml:space="preserve">
+    <value>Are you sure you want to deactivate this supplier? They will no longer be selectable on new purchase invoices.</value>
+  </data>
+  <data name="Purchasing_ConfirmVoidPayment" xml:space="preserve">
+    <value>Are you sure you want to void this supplier payment? Its journal entry will be reversed and the invoice balance will increase.</value>
+  </data>
+  <data name="Purchasing_ConfirmVoidPaymentWithReturns" xml:space="preserve">
+    <value>Warning: This invoice has approved returns. Voiding this payment will restore the remaining payable balance while any issued supplier credit remains in the supplier credit ledger. Continue?</value>
+  </data>
+  <data name="Purchasing_ReturnCreditIssuedWarning" xml:space="preserve">
+    <value>{0} EGP from approved returns on this invoice was moved to the supplier credit balance and is not deducted from this invoice's remaining balance unless settled against it.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidMoneyScale" xml:space="preserve">
+    <value>Monetary values support at most two decimal places.</value>
+  </data>
+  <data name="Purchasing_Error_AmountOutOfRange" xml:space="preserve">
+    <value>The entered amount exceeds the maximum supported value.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidDiscountType" xml:space="preserve">
+    <value>Please select a valid discount type.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidDiscountAmount" xml:space="preserve">
+    <value>Fixed discount must be a non-negative amount with at most two decimal places.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidDiscountBasis" xml:space="preserve">
+    <value>Original invoice subtotal must be positive when prorating an invoice-level discount.</value>
+  </data>
+  <data name="Purchasing_Error_QuantityOutOfRange" xml:space="preserve">
+    <value>Quantity must be a valid number with at most three decimal places.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidAcceptedQuantity" xml:space="preserve">
+    <value>Accepted quantity must be non-negative with at most three decimal places.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidRejectedQuantity" xml:space="preserve">
+    <value>Rejected quantity must be non-negative with at most three decimal places.</value>
+  </data>
+  <data name="Purchasing_SupplierStatementTitle" xml:space="preserve">
+    <value>Supplier Statement</value>
+  </data>
+  <data name="Purchasing_SupplierStatementSubtitle" xml:space="preserve">
+    <value>Unified account timeline combining invoices, payments, returns, credit settlements, and refunds with a running balance.</value>
+  </data>
+  <data name="Purchasing_StatementShort" xml:space="preserve">
+    <value>Statement</value>
+  </data>
+  <data name="Purchasing_StatementPeriod" xml:space="preserve">
+    <value>Period</value>
+  </data>
+  <data name="Purchasing_OpeningBalance" xml:space="preserve">
+    <value>Opening Balance</value>
+  </data>
+  <data name="Purchasing_PeriodCredit" xml:space="preserve">
+    <value>Purchases &amp; Refunds (Credit)</value>
+  </data>
+  <data name="Purchasing_PeriodDebit" xml:space="preserve">
+    <value>Payments &amp; Returns (Debit)</value>
+  </data>
+  <data name="Purchasing_ClosingBalance" xml:space="preserve">
+    <value>Closing Balance</value>
+  </data>
+  <data name="Purchasing_NetBalance" xml:space="preserve">
+    <value>Net Balance</value>
+  </data>
+  <data name="Purchasing_NetBalancePayableHint" xml:space="preserve">
+    <value>Payable to supplier</value>
+  </data>
+  <data name="Purchasing_NetBalanceCreditHint" xml:space="preserve">
+    <value>Credit owed by supplier</value>
+  </data>
+  <data name="Purchasing_NetBalanceSettledHint" xml:space="preserve">
+    <value>Settled</value>
+  </data>
+  <data name="Purchasing_StatementVoidedNote" xml:space="preserve">
+    <value>Positive balance indicates amounts payable to the supplier; negative balance indicates credit owed to us. Voided payments/refunds and internal credit settlements are displayed for traceability with zero net balance impact.</value>
+  </data>
+  <data name="Purchasing_DocumentNumber" xml:space="preserve">
+    <value>Document #</value>
+  </data>
+  <data name="Purchasing_TransactionType" xml:space="preserve">
+    <value>Type</value>
+  </data>
+  <data name="Purchasing_Debit" xml:space="preserve">
+    <value>Debit</value>
+  </data>
+  <data name="Purchasing_Credit" xml:space="preserve">
+    <value>Credit</value>
+  </data>
+  <data name="Purchasing_RunningBalance" xml:space="preserve">
+    <value>Running Balance</value>
+  </data>
+  <data name="Purchasing_NoStatementRows" xml:space="preserve">
+    <value>No transactions found for the selected period.</value>
+  </data>
+  <data name="Purchasing_StatementEntry_PurchaseInvoice" xml:space="preserve">
+    <value>Purchase Invoice</value>
+  </data>
+  <data name="Purchasing_StatementEntry_SupplierPayment" xml:space="preserve">
+    <value>Supplier Payment</value>
+  </data>
+  <data name="Purchasing_StatementEntry_PurchaseReturn" xml:space="preserve">
+    <value>Purchase Return</value>
+  </data>
+  <data name="Purchasing_StatementEntry_CreditSettlement" xml:space="preserve">
+    <value>Credit Settlement</value>
+  </data>
+  <data name="Purchasing_StatementEntry_SupplierRefund" xml:space="preserve">
+    <value>Supplier Refund</value>
+  </data>
+  <data name="Purchasing_StatementEntry_OpeningBalance" xml:space="preserve">
+    <value>Opening Balance</value>
+  </data>
+  <data name="Purchasing_StatementStatus_Approved" xml:space="preserve">
+    <value>Approved</value>
+  </data>
+  <data name="Purchasing_StatementStatus_Active" xml:space="preserve">
+    <value>Active</value>
+  </data>
+  <data name="Purchasing_StatementStatus_Voided" xml:space="preserve">
+    <value>Voided</value>
+  </data>
+  <data name="Purchasing_StatementStatus_Applied" xml:space="preserve">
+    <value>Applied</value>
+  </data>
+  <data name="Purchasing_StatementStatus_Posted" xml:space="preserve">
+    <value>Posted</value>
+  </data>
+  <data name="Purchasing_StatementSettlementNote" xml:space="preserve">
+    <value>Internal credit settlement: {0} EGP</value>
+  </data>
+  <data name="Purchasing_SupplierCreditLedgerSubtitle" xml:space="preserve">
+    <value>Chronological audit ledger of return credits, settlements, refunds, and reversals.</value>
+  </data>
+  <data name="Purchasing_PrintOrSavePdf" xml:space="preserve">
+    <value>Print / PDF</value>
+  </data>
+  <data name="Purchasing_ExportExcel" xml:space="preserve">
+    <value>Export Excel</value>
+  </data>
+  <data name="Purchasing_Receipt" xml:space="preserve">
+    <value>Receipt</value>
+  </data>
+  <data name="Purchasing_PaymentReceiptTitle" xml:space="preserve">
+    <value>Payment Receipt</value>
+  </data>
+  <data name="Purchasing_PaymentReceiptSubtitle" xml:space="preserve">
+    <value>Supplier Payment Voucher</value>
+  </data>
+  <data name="Purchasing_RecordedAt" xml:space="preserve">
+    <value>Recorded At</value>
+  </data>
+  <data name="Purchasing_PrintedAt" xml:space="preserve">
+    <value>Printed At</value>
+  </data>
+  <data name="Purchasing_SignaturePreparedBy" xml:space="preserve">
+    <value>Prepared By</value>
+  </data>
+  <data name="Purchasing_SignatureReceivedBy" xml:space="preserve">
+    <value>Received By</value>
+  </data>
+  <data name="Purchasing_Field" xml:space="preserve">
+    <value>Field</value>
+  </data>
+  <data name="Purchasing_Value" xml:space="preserve">
+    <value>Value</value>
+  </data>
+  <data name="Purchasing_Unit" xml:space="preserve">
+    <value>Unit</value>
+  </data>
+  <data name="Purchasing_Currency" xml:space="preserve">
+    <value>Currency</value>
+  </data>
+  <data name="Purchasing_ReturnLines" xml:space="preserve">
+    <value>Return Lines</value>
+  </data>
 </root>

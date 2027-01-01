@@ -506,6 +506,9 @@ public sealed class PurchasingUseCasesTests
         public Task<PurchasingResult<Guid>> RecordSupplierRefundAsync(RecordSupplierRefundInput input, DateTimeOffset timestampUtc, string performedByUserId, CancellationToken cancellationToken) =>
             Task.FromResult(PurchasingResult<Guid>.Success(Guid.NewGuid()));
 
+        public Task<PurchasingResult> VoidSupplierRefundAsync(VoidSupplierRefundInput input, DateTimeOffset timestampUtc, string performedByUserId, CancellationToken cancellationToken) =>
+            Task.FromResult(PurchasingResult.Success());
+
         public Task<PurchasingResult<PagedResult<SupplierRefundResult>>> SearchSupplierRefundsAsync(SupplierRefundSearchCriteria criteria, CancellationToken cancellationToken) =>
             Task.FromResult(PurchasingResult<PagedResult<SupplierRefundResult>>.Success(new PagedResult<SupplierRefundResult>([], 1, 25, 0)));
     }
@@ -944,5 +947,94 @@ public sealed class PurchasingUseCasesTests
             AdminUserId);
         Assert.Equal(PurchasingOutcome.NotFound, bankRefund.Outcome);
         Assert.Equal("TRX-99", store.LastImmediateRefundInput!.ReferenceNumber);
+    }
+
+    [Fact]
+    public void SupplierRefund_Void_TransitionsToVoided_AndRejectsDoubleVoid()
+    {
+        var id = Guid.NewGuid();
+        var supplierId = Guid.NewGuid();
+        var createdAt = FixedNow;
+        var refund = SupplierRefund.Create(
+            id,
+            SupplierRefund.GenerateRefundNumber(id, createdAt),
+            supplierId,
+            250m,
+            Today,
+            PaymentMethod.BankTransfer,
+            createdAt,
+            AdminUserId,
+            referenceNumber: "REF-100");
+
+        Assert.Equal(SupplierRefundStatus.Active, refund.Status);
+        refund.Void("  Recorded twice  ", createdAt.AddHours(1), AdminUserId);
+        Assert.Equal(SupplierRefundStatus.Voided, refund.Status);
+        Assert.Equal("Recorded twice", refund.VoidReason);
+        Assert.Equal(AdminUserId, refund.VoidedByUserId);
+        Assert.Equal(createdAt.AddHours(1), refund.VoidedAtUtc);
+
+        Assert.Throws<InvalidOperationException>(() =>
+            refund.Void("Again", createdAt.AddHours(2), AdminUserId));
+    }
+
+    [Fact]
+    public void SupplierCreditEntry_CreateRefundVoidReversal_IsCreditWithPositiveSignedAmount()
+    {
+        var refundId = Guid.NewGuid();
+        var entry = SupplierCreditEntry.CreateRefundVoidReversal(
+            Guid.NewGuid(),
+            175.50m,
+            refundId,
+            FixedNow,
+            AdminUserId,
+            "Refund void reversal SREF-1");
+
+        Assert.Equal(SupplierCreditEntryType.RefundVoidReversal, entry.EntryType);
+        Assert.Equal(SupplierCreditDirection.Credit, entry.Direction);
+        Assert.Equal(175.50m, entry.SignedAmount);
+        Assert.Equal(refundId, entry.SupplierRefundId);
+    }
+
+    [Fact]
+    public void DashboardCalculations_SummarizeSupplierCreditMovements_SubtractsRefundVoidReversal()
+    {
+        var (settlements, refunds) = ClothingStoreERP.Application.Dashboard.DashboardCalculations.SummarizeSupplierCreditMovements(
+        [
+            (SupplierCreditEntryType.InvoiceSettlement, 100m),
+            (SupplierCreditEntryType.RefundPayout, 300m),
+            (SupplierCreditEntryType.RefundVoidReversal, 120m)
+        ]);
+
+        Assert.Equal(100m, settlements);
+        Assert.Equal(180m, refunds);
+    }
+
+    [Fact]
+    public async Task VoidSupplierRefundAsync_ValidatesRefundIdAndReason()
+    {
+        var (sut, _) = CreateSut();
+
+        var invalid = await sut.VoidSupplierRefundAsync(new VoidSupplierRefundInput(Guid.Empty, "   "), AdminUserId);
+        Assert.Equal(PurchasingOutcome.ValidationFailed, invalid.Outcome);
+        Assert.Contains(invalid.Errors!, e => e.Code == "RefundNotFound");
+        Assert.Contains(invalid.Errors!, e => e.Code == "VoidReasonRequired");
+
+        var valid = await sut.VoidSupplierRefundAsync(new VoidSupplierRefundInput(Guid.NewGuid(), "Wrong amount"), AdminUserId);
+        Assert.Equal(PurchasingOutcome.Succeeded, valid.Outcome);
+    }
+
+    [Fact]
+    public async Task GetSupplierStatementAsync_ValidatesSupplierIdAndDateRange()
+    {
+        var (sut, _) = CreateSut();
+
+        var emptySupplier = await sut.GetSupplierStatementAsync(new SupplierStatementCriteria(Guid.Empty));
+        Assert.Equal(PurchasingOutcome.NotFound, emptySupplier.Outcome);
+        Assert.Contains(emptySupplier.Errors!, e => e.Code == "SupplierNotFound");
+
+        var invertedDates = await sut.GetSupplierStatementAsync(
+            new SupplierStatementCriteria(Guid.NewGuid(), Today, Today.AddDays(-1)));
+        Assert.Equal(PurchasingOutcome.ValidationFailed, invertedDates.Outcome);
+        Assert.Contains(invertedDates.Errors!, e => e.Code == "InvalidDateRange");
     }
 }

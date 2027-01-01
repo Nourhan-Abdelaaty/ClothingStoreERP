@@ -34,23 +34,23 @@
 <form asp-controller="Purchasing" asp-action="Invoices" method="get" class="erp-filter-panel mb-4">
     <div class="erp-filter-primary">
         <div class="row g-3 align-items-end">
-            <div class="col-md-2">
-                <label asp-for="WarehouseId" class="form-label">@Localizer["Inventory_Warehouse"]</label>
-                <select asp-for="WarehouseId" class="form-select">
-                    <option value="">@Localizer["Inventory_AllWarehouses"]</option>
-                    @foreach (var wh in Model.Warehouses)
-                    {
-                        <option value="@wh.Id">@wh.Name (@wh.Code)</option>
-                    }
-                </select>
-            </div>
-            <div class="col-md-2">
+            <div class="col-md-3">
                 <label asp-for="SupplierId" class="form-label">@Localizer["Purchasing_Supplier"]</label>
                 <select asp-for="SupplierId" class="form-select">
                     <option value="">@Localizer["Common_All"]</option>
                     @foreach (var supplier in Model.Suppliers)
                     {
                         <option value="@supplier.Id">@supplier.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label asp-for="WarehouseId" class="form-label">@Localizer["Inventory_Warehouse"]</label>
+                <select asp-for="WarehouseId" class="form-select">
+                    <option value="">@Localizer["Inventory_AllWarehouses"]</option>
+                    @foreach (var wh in Model.Warehouses)
+                    {
+                        <option value="@wh.Id">@wh.Name (@wh.Code)</option>
                     }
                 </select>
             </div>
@@ -71,7 +71,15 @@
                 <label asp-for="SupplierInvoiceNumber" class="form-label">@Localizer["Purchasing_SupplierInvoiceNumber"]</label>
                 <input asp-for="SupplierInvoiceNumber" class="form-control" dir="ltr" />
             </div>
-            <div class="col-md-3 d-flex gap-2">
+            <div class="col-md-3">
+                <label asp-for="FromDate" class="form-label">@Localizer["Purchasing_FromDate"]</label>
+                <input asp-for="FromDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-3">
+                <label asp-for="ToDate" class="form-label">@Localizer["Purchasing_ToDate"]</label>
+                <input asp-for="ToDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-6 d-flex gap-2 justify-content-md-end">
                 <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
                 <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="Invoices">@Localizer["Common_Clear"]</a>
             </div>
@@ -120,7 +128,20 @@
                             <td class="erp-col-date" dir="ltr">@DateDisplayFormat.FormatDate(invoice.InvoiceDate)</td>
                             <td class="erp-col-status"><span class="badge @statusBadge">@Localizer[$"Purchasing_Status_{invoice.Status}"]</span></td>
                             <td class="erp-col-num" dir="ltr">@invoice.FinalTotal.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
-                            <td class="erp-col-num" dir="ltr">@invoice.RemainingBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]</td>
+                            <td class="erp-col-num" dir="ltr">
+                                @if (invoice.Status == PurchaseInvoiceStatus.Approved)
+                                {
+                                    @invoice.RemainingBalance.ToString("F2") @Localizer["Common_CurrencyEGP"]
+                                    @if (invoice.TotalCreditSettled > 0m)
+                                    {
+                                        <div class="small text-success">@Localizer["Purchasing_SettleCredit"]: @invoice.TotalCreditSettled.ToString("F2")</div>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
                             <td class="erp-col-actions">
                                 <div class="erp-row-actions">
                                     <a class="btn btn-sm btn-outline-primary" asp-controller="Purchasing" asp-action="InvoiceDetails" asp-route-id="@invoice.Id">@Localizer["Common_ViewDetails"]</a>

@@ -34,12 +34,19 @@ public enum PurchaseReturnStatus
     Cancelled = 3
 }
 
+public enum SupplierRefundStatus
+{
+    Active = 1,
+    Voided = 2
+}
+
 public enum SupplierCreditEntryType
 {
     ReturnOverpaymentCredit = 1,
     InvoiceSettlement = 2,
     RefundPayout = 3,
-    OpeningBalance = 4
+    OpeningBalance = 4,
+    RefundVoidReversal = 5
 }
 
 public enum SupplierCreditDirection

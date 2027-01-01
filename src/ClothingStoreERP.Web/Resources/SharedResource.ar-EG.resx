@@ -6903,4 +6903,208 @@
   <data name="Catalog_Import_Err_ProductNameConflictInFile" xml:space="preserve">
     <value>اسم الصنف تكرر من الصف {0} بمجموعة أو ماركة مختلفة. لم يُحفظ الصف.</value>
   </data>
+  <data name="Purchasing_RefundStatus_Active" xml:space="preserve">
+    <value>نشط</value>
+  </data>
+  <data name="Purchasing_RefundStatus_Voided" xml:space="preserve">
+    <value>ملغي</value>
+  </data>
+  <data name="Purchasing_VoidRefund" xml:space="preserve">
+    <value>إلغاء الاسترداد</value>
+  </data>
+  <data name="Purchasing_ConfirmVoidRefund" xml:space="preserve">
+    <value>هل أنت متأكد من إلغاء استرداد المورد هذا؟ سيتم عكس رصيد المورد والقيد المحاسبي.</value>
+  </data>
+  <data name="Purchasing_RefundVoided" xml:space="preserve">
+    <value>تم إلغاء استرداد المورد بنجاح.</value>
+  </data>
+  <data name="Purchasing_Error_RefundNotFound" xml:space="preserve">
+    <value>لم يتم العثور على استرداد المورد.</value>
+  </data>
+  <data name="Purchasing_Error_RefundAlreadyVoided" xml:space="preserve">
+    <value>تم إلغاء استرداد المورد هذا بالفعل.</value>
+  </data>
+  <data name="Purchasing_CreditEntryType_RefundVoidReversal" xml:space="preserve">
+    <value>عكس إلغاء استرداد</value>
+  </data>
+  <data name="Purchasing_CreditNote_RefundVoidReversal" xml:space="preserve">
+    <value>عكس إلغاء استرداد {0}</value>
+  </data>
+  <data name="Purchasing_WarehouseStockRefreshFailed" xml:space="preserve">
+    <value>تعذر تحديث الرصيد المتاح للمخزن المحدد.</value>
+  </data>
+  <data name="Purchasing_ConfirmDeactivateSupplier" xml:space="preserve">
+    <value>هل أنت متأكد من تعطيل هذا المورد؟ لن يظهر للاختيار في فواتير الشراء الجديدة.</value>
+  </data>
+  <data name="Purchasing_ConfirmVoidPayment" xml:space="preserve">
+    <value>هل أنت متأكد من إلغاء دفعة المورد هذه؟ سيتم عكس القيد المحاسبي وإعادة المبلغ للمستحق على الفاتورة.</value>
+  </data>
+  <data name="Purchasing_ConfirmVoidPaymentWithReturns" xml:space="preserve">
+    <value>تحذير: توجد مرتجعات معتمدة على هذه الفاتورة. إلغاء الدفعة سيعيد المبلغ المتبقي للفاتورة بينما يظل أي رصيد دائن ناتج عن المرتجع في دفتر رصيد المورد. هل تريد المتابعة؟</value>
+  </data>
+  <data name="Purchasing_ReturnCreditIssuedWarning" xml:space="preserve">
+    <value>تم تحويل {0} ج.م من المرتجعات المعتمدة على هذه الفاتورة إلى رصيد دائن لدى المورد، ولا يُخصم من المبلغ المتبقي لهذه الفاتورة إلا عند تسويته عليها.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidMoneyScale" xml:space="preserve">
+    <value>القيم المالية تدعم منزلتين عشريتين بحد أقصى.</value>
+  </data>
+  <data name="Purchasing_Error_AmountOutOfRange" xml:space="preserve">
+    <value>المبلغ المدخل يتجاوز الحد الأقصى المسموح به.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidDiscountType" xml:space="preserve">
+    <value>يرجى اختيار نوع خصم صحيح.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidDiscountAmount" xml:space="preserve">
+    <value>الخصم الثابت يجب أن يكون قيمة غير سالبة وبحد أقصى منزلتين عشريتين.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidDiscountBasis" xml:space="preserve">
+    <value>يجب أن يكون إجمالي الفاتورة الأصلية موجباً عند توزيع خصم على مستوى الفاتورة.</value>
+  </data>
+  <data name="Purchasing_Error_QuantityOutOfRange" xml:space="preserve">
+    <value>الكمية يجب أن تكون رقماً صالحاً وبحد أقصى ثلاث منازل عشرية.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidAcceptedQuantity" xml:space="preserve">
+    <value>الكمية المقبولة يجب أن تكون غير سالبة وبحد أقصى ثلاث منازل عشرية.</value>
+  </data>
+  <data name="Purchasing_Error_InvalidRejectedQuantity" xml:space="preserve">
+    <value>الكمية المرفوضة يجب أن تكون غير سالبة وبحد أقصى ثلاث منازل عشرية.</value>
+  </data>
+  <data name="Purchasing_SupplierStatementTitle" xml:space="preserve">
+    <value>كشف حساب المورد</value>
+  </data>
+  <data name="Purchasing_SupplierStatementSubtitle" xml:space="preserve">
+    <value>سجل موحّد يجمع الفواتير والدفعات والمرتجعات وتسويات الرصيد والاستردادات مع الرصيد التراكمي.</value>
+  </data>
+  <data name="Purchasing_StatementShort" xml:space="preserve">
+    <value>كشف حساب</value>
+  </data>
+  <data name="Purchasing_StatementPeriod" xml:space="preserve">
+    <value>الفترة</value>
+  </data>
+  <data name="Purchasing_OpeningBalance" xml:space="preserve">
+    <value>الرصيد الافتتاحي</value>
+  </data>
+  <data name="Purchasing_PeriodCredit" xml:space="preserve">
+    <value>المشتريات والاستردادات (دائن)</value>
+  </data>
+  <data name="Purchasing_PeriodDebit" xml:space="preserve">
+    <value>الدفعات والمرتجعات (مدين)</value>
+  </data>
+  <data name="Purchasing_ClosingBalance" xml:space="preserve">
+    <value>الرصيد الختامي</value>
+  </data>
+  <data name="Purchasing_NetBalance" xml:space="preserve">
+    <value>صافي الرصيد</value>
+  </data>
+  <data name="Purchasing_NetBalancePayableHint" xml:space="preserve">
+    <value>مستحق للمورد</value>
+  </data>
+  <data name="Purchasing_NetBalanceCreditHint" xml:space="preserve">
+    <value>رصيد لنا عند المورد</value>
+  </data>
+  <data name="Purchasing_NetBalanceSettledHint" xml:space="preserve">
+    <value>الحساب مسوّى</value>
+  </data>
+  <data name="Purchasing_StatementVoidedNote" xml:space="preserve">
+    <value>الرصيد الموجب يعني مبالغ مستحقة للمورد، والسالب يعني رصيداً دائناً لنا عنده. الدفعات والاستردادات الملغاة وتسويات الرصيد الداخلية تظهر للتتبع بأثر صفري على صافي الرصيد.</value>
+  </data>
+  <data name="Purchasing_DocumentNumber" xml:space="preserve">
+    <value>رقم المستند</value>
+  </data>
+  <data name="Purchasing_TransactionType" xml:space="preserve">
+    <value>نوع الحركة</value>
+  </data>
+  <data name="Purchasing_Debit" xml:space="preserve">
+    <value>مدين</value>
+  </data>
+  <data name="Purchasing_Credit" xml:space="preserve">
+    <value>دائن</value>
+  </data>
+  <data name="Purchasing_RunningBalance" xml:space="preserve">
+    <value>الرصيد التراكمي</value>
+  </data>
+  <data name="Purchasing_NoStatementRows" xml:space="preserve">
+    <value>لا توجد حركات خلال الفترة المحددة.</value>
+  </data>
+  <data name="Purchasing_StatementEntry_PurchaseInvoice" xml:space="preserve">
+    <value>فاتورة مشتريات</value>
+  </data>
+  <data name="Purchasing_StatementEntry_SupplierPayment" xml:space="preserve">
+    <value>دفعة لمورد</value>
+  </data>
+  <data name="Purchasing_StatementEntry_PurchaseReturn" xml:space="preserve">
+    <value>مرتجع مشتريات</value>
+  </data>
+  <data name="Purchasing_StatementEntry_CreditSettlement" xml:space="preserve">
+    <value>تسوية من رصيد دائن</value>
+  </data>
+  <data name="Purchasing_StatementEntry_SupplierRefund" xml:space="preserve">
+    <value>استرداد نقدي من مورد</value>
+  </data>
+  <data name="Purchasing_StatementEntry_OpeningBalance" xml:space="preserve">
+    <value>رصيد افتتاحي</value>
+  </data>
+  <data name="Purchasing_StatementStatus_Approved" xml:space="preserve">
+    <value>معتمد</value>
+  </data>
+  <data name="Purchasing_StatementStatus_Active" xml:space="preserve">
+    <value>نشط</value>
+  </data>
+  <data name="Purchasing_StatementStatus_Voided" xml:space="preserve">
+    <value>ملغى</value>
+  </data>
+  <data name="Purchasing_StatementStatus_Applied" xml:space="preserve">
+    <value>مسوّى</value>
+  </data>
+  <data name="Purchasing_StatementStatus_Posted" xml:space="preserve">
+    <value>مرحّل</value>
+  </data>
+  <data name="Purchasing_StatementSettlementNote" xml:space="preserve">
+    <value>تسوية داخلية من الرصيد الدائن: {0} ج.م</value>
+  </data>
+  <data name="Purchasing_SupplierCreditLedgerSubtitle" xml:space="preserve">
+    <value>سجل تدقيق زمني لأرصدة المرتجعات والتسويات والاستردادات وعكسها.</value>
+  </data>
+  <data name="Purchasing_PrintOrSavePdf" xml:space="preserve">
+    <value>طباعة / PDF</value>
+  </data>
+  <data name="Purchasing_ExportExcel" xml:space="preserve">
+    <value>تصدير Excel</value>
+  </data>
+  <data name="Purchasing_Receipt" xml:space="preserve">
+    <value>إيصال</value>
+  </data>
+  <data name="Purchasing_PaymentReceiptTitle" xml:space="preserve">
+    <value>إيصال دفع لمورد</value>
+  </data>
+  <data name="Purchasing_PaymentReceiptSubtitle" xml:space="preserve">
+    <value>سند صرف نقدي / بنكي</value>
+  </data>
+  <data name="Purchasing_RecordedAt" xml:space="preserve">
+    <value>تاريخ التسجيل</value>
+  </data>
+  <data name="Purchasing_PrintedAt" xml:space="preserve">
+    <value>تاريخ الطباعة</value>
+  </data>
+  <data name="Purchasing_SignaturePreparedBy" xml:space="preserve">
+    <value>إعداد</value>
+  </data>
+  <data name="Purchasing_SignatureReceivedBy" xml:space="preserve">
+    <value>استلام المورد</value>
+  </data>
+  <data name="Purchasing_Field" xml:space="preserve">
+    <value>البيان</value>
+  </data>
+  <data name="Purchasing_Value" xml:space="preserve">
+    <value>القيمة</value>
+  </data>
+  <data name="Purchasing_Unit" xml:space="preserve">
+    <value>الوحدة</value>
+  </data>
+  <data name="Purchasing_Currency" xml:space="preserve">
+    <value>العملة</value>
+  </data>
+  <data name="Purchasing_ReturnLines" xml:space="preserve">
+    <value>بنود المرتجع</value>
+  </data>
 </root>

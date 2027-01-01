@@ -34,7 +34,7 @@
 <form asp-controller="Purchasing" asp-action="Payments" method="get" class="erp-filter-panel mb-4">
     <div class="erp-filter-primary">
         <div class="row g-3 align-items-end">
-            <div class="col-md-3">
+            <div class="col-md-4">
                 <label asp-for="SupplierId" class="form-label">@Localizer["Purchasing_Supplier"]</label>
                 <select asp-for="SupplierId" class="form-select">
                     <option value="">@Localizer["Common_All"]</option>
@@ -44,7 +44,7 @@
                     }
                 </select>
             </div>
-            <div class="col-md-2">
+            <div class="col-md-4">
                 <label asp-for="PaymentMethod" class="form-label">@Localizer["Purchasing_PaymentMethod"]</label>
                 <select asp-for="PaymentMethod" class="form-select">
                     <option value="">@Localizer["Common_All"]</option>
@@ -53,7 +53,7 @@
                     <option value="@PaymentMethod.VodafoneCash">@Localizer["Purchasing_PaymentMethod_VodafoneCash"]</option>
                 </select>
             </div>
-            <div class="col-md-2">
+            <div class="col-md-4">
                 <label asp-for="Status" class="form-label">@Localizer["Purchasing_Status"]</label>
                 <select asp-for="Status" class="form-select">
                     <option value="">@Localizer["Common_All"]</option>
@@ -61,11 +61,15 @@
                     <option value="@SupplierPaymentStatus.Voided">@Localizer["Purchasing_PaymentStatus_Voided"]</option>
                 </select>
             </div>
-            <div class="col-md-2">
+            <div class="col-md-3">
                 <label asp-for="FromDate" class="form-label">@Localizer["Purchasing_FromDate"]</label>
                 <input asp-for="FromDate" type="date" class="form-control" dir="ltr" />
             </div>
-            <div class="col-md-3 d-flex gap-2">
+            <div class="col-md-3">
+                <label asp-for="ToDate" class="form-label">@Localizer["Purchasing_ToDate"]</label>
+                <input asp-for="ToDate" type="date" class="form-control" dir="ltr" />
+            </div>
+            <div class="col-md-6 d-flex gap-2 justify-content-md-end">
                 <button type="submit" class="btn btn-primary">@Localizer["Common_Search"]</button>
                 <a class="btn btn-outline-secondary" asp-controller="Purchasing" asp-action="Payments">@Localizer["Common_Clear"]</a>
             </div>
@@ -120,14 +124,21 @@
                                 }
                             </td>
                             <td class="erp-col-actions">
-                                @if (payment.Status == SupplierPaymentStatus.Active)
-                                {
-                                    <form asp-controller="Purchasing" asp-action="VoidPayment" method="post" class="d-flex gap-1 justify-content-end">
-                                        <input type="hidden" name="PaymentId" value="@payment.Id" />
-                                        <input name="Reason" class="form-control form-control-sm" style="min-width: 9rem;" placeholder="@Localizer["Purchasing_VoidReason"]" maxlength="500" required />
-                                        <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap">@Localizer["Purchasing_VoidPayment"]</button>
-                                    </form>
-                                }
+                                <div class="d-flex gap-1 justify-content-end align-items-center flex-wrap">
+                                    <a class="btn btn-sm btn-outline-dark text-nowrap" asp-controller="Purchasing" asp-action="PaymentReceipt" asp-route-id="@payment.Id">@Localizer["Purchasing_Receipt"]</a>
+                                    @if (payment.Status == SupplierPaymentStatus.Active)
+                                    {
+                                        <form asp-controller="Purchasing" asp-action="VoidPayment" method="post" class="d-flex gap-1 justify-content-end"
+                                              data-confirm-message="@Localizer["Purchasing_ConfirmVoidPayment"]"
+                                              data-confirm-title="@Localizer["Purchasing_VoidPayment"]"
+                                              data-confirm-ok-text="@Localizer["Purchasing_VoidPayment"]"
+                                              data-confirm-variant="danger">
+                                            <input type="hidden" name="PaymentId" value="@payment.Id" />
+                                            <input name="Reason" class="form-control form-control-sm" style="min-width: 9rem;" placeholder="@Localizer["Purchasing_VoidReason"]" maxlength="500" required />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger text-nowrap">@Localizer["Purchasing_VoidPayment"]</button>
+                                        </form>
+                                    }
+                                </div>
                             </td>
                         </tr>
                     }

@@ -238,7 +238,8 @@ public sealed record PurchaseInvoiceSummaryResult(
     DateTimeOffset? ApprovedAtUtc,
     Guid? WarehouseId = null,
     string? WarehouseCode = null,
-    string? WarehouseName = null);
+    string? WarehouseName = null,
+    decimal TotalCreditSettled = 0m);
 
 public sealed record PurchaseInvoiceDetailResult(
     Guid Id,
@@ -279,7 +280,8 @@ public sealed record PurchaseInvoiceDetailResult(
     Guid? WarehouseId = null,
     string? WarehouseCode = null,
     string? WarehouseName = null,
-    decimal TotalCreditSettled = 0m);
+    decimal TotalCreditSettled = 0m,
+    decimal ReturnCreditsIssued = 0m);
 
 // --- Supplier Payment Contracts ---
 
@@ -378,7 +380,11 @@ public sealed record ReturnableInvoiceLineResult(
     decimal AvailableStockQuantity,
     decimal UnitPurchasePrice,
     decimal ReceivedDiscountShare = 0m,
-    decimal PreviouslyReversedDiscount = 0m);
+    decimal PreviouslyReversedDiscount = 0m,
+    Guid? UnitOfMeasureId = null,
+    string? UnitNameSnapshot = null,
+    decimal ConversionFactorSnapshot = 1m,
+    decimal AvailableStockBaseQuantity = 0m);
 
 public sealed record PurchaseReturnLineResult(
     Guid Id,
@@ -542,6 +548,12 @@ public interface IPurchasingStore
         Guid invoiceId,
         CancellationToken cancellationToken);
 
+    Task<PurchasingResult<IReadOnlyList<ReturnableInvoiceLineResult>>> GetReturnableInvoiceLinesAsync(
+        Guid invoiceId,
+        Guid? warehouseId,
+        CancellationToken cancellationToken)
+        => GetReturnableInvoiceLinesAsync(invoiceId, cancellationToken);
+
     Task<PurchasingResult<Guid>> CreatePurchaseReturnDraftAsync(
         CreatePurchaseReturnInput input,
         DateTimeOffset timestampUtc,
@@ -616,10 +628,65 @@ public interface IPurchasingStore
         string performedByUserId,
         CancellationToken cancellationToken);
 
+    Task<PurchasingResult> VoidSupplierRefundAsync(
+        VoidSupplierRefundInput input,
+        DateTimeOffset timestampUtc,
+        string performedByUserId,
+        CancellationToken cancellationToken);
+
     Task<PurchasingResult<PagedResult<SupplierRefundResult>>> SearchSupplierRefundsAsync(
         SupplierRefundSearchCriteria criteria,
         CancellationToken cancellationToken);
+
+    Task<PurchasingResult<SupplierStatementResult>> GetSupplierStatementAsync(
+        SupplierStatementCriteria criteria,
+        CancellationToken cancellationToken)
+        => Task.FromResult(PurchasingResult<SupplierStatementResult>.Failure("NotImplemented"));
 }
+
+public enum SupplierStatementEntryType
+{
+    PurchaseInvoice = 1,
+    SupplierPayment = 2,
+    PurchaseReturn = 3,
+    CreditSettlement = 4,
+    SupplierRefund = 5,
+    OpeningBalance = 6
+}
+
+public sealed record SupplierStatementCriteria(
+    Guid SupplierId,
+    DateOnly? FromDate = null,
+    DateOnly? ToDate = null);
+
+public sealed record SupplierStatementRow(
+    DateOnly TransactionDate,
+    DateTimeOffset OccurredAtUtc,
+    string DocumentNumber,
+    SupplierStatementEntryType EntryType,
+    string StatusLabel,
+    bool IsVoided,
+    decimal Debit,
+    decimal Credit,
+    decimal RunningBalance,
+    decimal? ReferenceAmount,
+    string? Notes,
+    Guid? TargetId = null);
+
+public sealed record SupplierStatementResult(
+    Guid SupplierId,
+    string SupplierName,
+    DateOnly? FromDate,
+    DateOnly? ToDate,
+    decimal OpeningBalance,
+    decimal TotalPeriodDebit,
+    decimal TotalPeriodCredit,
+    decimal ClosingBalance,
+    decimal UnpaidPayableBalance,
+    decimal SupplierCreditBalance,
+    decimal NetBalance,
+    IReadOnlyList<SupplierStatementRow> Rows,
+    IReadOnlyList<SupplierCreditEntryResult> CreditEntries);
 
 public sealed record SupplierPayableSummaryResult(
     decimal UnpaidPayableBalance,
@@ -664,13 +731,18 @@ public sealed record RecordSupplierRefundInput(
     string? ReferenceNumber = null,
     string? Notes = null);
 
+public sealed record VoidSupplierRefundInput(
+    Guid RefundId,
+    string Reason);
+
 public sealed record SupplierRefundSearchCriteria(
     Guid? SupplierId = null,
     DateOnly? FromDate = null,
     DateOnly? ToDate = null,
     int PageNumber = 1,
     int PageSize = PurchasingDefaults.DefaultPageSize,
-    PaymentMethod? PaymentMethod = null);
+    PaymentMethod? PaymentMethod = null,
+    SupplierRefundStatus? Status = null);
 
 public sealed record SupplierRefundResult(
     Guid Id,
@@ -685,7 +757,11 @@ public sealed record SupplierRefundResult(
     string? ReferenceNumber,
     string? Notes,
     DateTimeOffset CreatedAtUtc,
-    string CreatedByUserId);
+    string CreatedByUserId,
+    SupplierRefundStatus Status = SupplierRefundStatus.Active,
+    DateTimeOffset? VoidedAtUtc = null,
+    string? VoidedByUserId = null,
+    string? VoidReason = null);
 
 public interface IPurchasingUseCases
 {
@@ -779,6 +855,12 @@ public interface IPurchasingUseCases
         Guid invoiceId,
         CancellationToken cancellationToken = default);
 
+    Task<PurchasingResult<IReadOnlyList<ReturnableInvoiceLineResult>>> GetReturnableInvoiceLinesAsync(
+        Guid invoiceId,
+        Guid? warehouseId,
+        CancellationToken cancellationToken = default)
+        => GetReturnableInvoiceLinesAsync(invoiceId, cancellationToken);
+
     Task<PurchasingResult<Guid>> CreatePurchaseReturnDraftAsync(
         CreatePurchaseReturnInput input,
         string performedByUserId,
@@ -844,7 +926,17 @@ public interface IPurchasingUseCases
         string performedByUserId,
         CancellationToken cancellationToken = default);
 
+    Task<PurchasingResult> VoidSupplierRefundAsync(
+        VoidSupplierRefundInput input,
+        string performedByUserId,
+        CancellationToken cancellationToken = default);
+
     Task<PurchasingResult<PagedResult<SupplierRefundResult>>> SearchSupplierRefundsAsync(
         SupplierRefundSearchCriteria criteria,
         CancellationToken cancellationToken = default);
+
+    Task<PurchasingResult<SupplierStatementResult>> GetSupplierStatementAsync(
+        SupplierStatementCriteria criteria,
+        CancellationToken cancellationToken = default)
+        => Task.FromResult(PurchasingResult<SupplierStatementResult>.Failure("NotImplemented"));
 }
